@@ -1,0 +1,48 @@
+# Use TypeThat
+
+TypeThat runs inside a PowerToys build that includes it. See [Build and develop](development.md) to get one.
+
+## Type a saved text
+
+1. Open **PowerToys Settings > Input & Output > TypeThat** and turn on **Enable TypeThat**.
+2. Select **New** > **Blank text**, then enter a name and the text to type. Or select **New** > **From file…** to import a text file.
+3. Adjust the typing speed, natural pauses and delay before typing. Each saved text keeps its own values.
+4. Optionally, assign a keyboard shortcut that types this text directly.
+5. Select **Preview typing** to try the text inside the Settings page. Preview uses what is in the editor when you select it, saved or not, including the delay before typing. Edits made while it plays apply to the next preview. Turning off **Enable TypeThat** stops a running preview and keeps your draft.
+6. Select **Save text**. The picker and saved-text shortcuts use only saved texts and values.
+7. In another app, click a text field and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>. Search the picker by name or content, choose a text and press <kbd>Enter</kbd> or select **Type selected text**. Or press that text's own shortcut to skip the picker.
+
+The picker follows the PowerToys theme. Its **PowerToys Settings** button opens the TypeThat page.
+
+To stop typing, press <kbd>Esc</kbd>, press any other key, click or scroll the mouse, or switch to another window or field.
+
+Saved-text shortcuts keep working after Settings closes and after PowerToys restarts, as long as TypeThat is enabled.
+
+## What gets typed
+
+- Plain Unicode text. Fonts, colors and syntax highlighting come from the app you type into.
+- No final <kbd>Enter</kbd> is added. What any typed key does in the destination app is up to that app.
+- Line breaks only in fields TypeThat recognizes as multiline: native Windows multiline edit controls (sent as <kbd>Enter</kbd>) and web text boxes that declare themselves multiline (sent as <kbd>Shift</kbd>+<kbd>Enter</kbd>). Terminals, Visual Studio Code and any other field are treated as single-line, and a text with line breaks is refused before the first character.
+- No tabs. Tabs move focus between controls, so a text that contains one is refused. Replace tabs with spaces.
+
+TypeThat refuses administrator windows, password fields, and read-only or disabled fields. It never falls back to pasting, does not read or write the clipboard, and has no macros or sync.
+
+## Settings
+
+| Setting | Default | Allowed values |
+|---|---|---|
+| Keyboard shortcut to open the text picker | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> | Must include <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd> |
+| Typing speed (per text) | 50 words per minute | 20 to 140 |
+| Natural pauses (per text) | On | Varies each delay by ±25% and pauses longer after `. , ! ?` and line breaks |
+| Delay before typing (per text) | 2 seconds | 0 to 10 seconds |
+| Keyboard shortcut for this text (optional) | None | <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd> plus a letter, number or F1 to F24. One text per shortcut. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> is reserved |
+
+The 50-word-per-minute default is rounded from [a large keyboard-transcription study](https://userinterfaces.aalto.fi/136Mkeystrokes/) that reported a mean of 51.56. It is a starting pace, not a speed that represents everyone. Natural pauses make the effective output slower.
+
+Unsaved edits affect only **Preview typing**. Settings asks before it discards unsaved edits when you switch texts, start a new one or close the window. Drafts are not recovered after a crash or shutdown.
+
+## Import a file
+
+**From file…** reads a file of up to 1 MB (1,048,576 bytes). The file must be UTF-8 unless it starts with a UTF-8, UTF-16 or UTF-32 byte order mark. The text opens as an unsaved draft. Select **Save text** to keep it. TypeThat stores a copy, so later changes to the file are not picked up. It keeps only the file name, not the folder path, to show where the text came from. An icon in the list marks texts as typed or imported, and edits and duplicates keep that marker.
+
+Before you rely on TypeThat, read [Known limitations](limitations.md).

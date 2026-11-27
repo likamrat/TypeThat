@@ -1,0 +1,85 @@
+// Copyright (c) Microsoft Corporation
+// The Microsoft Corporation licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for more information.
+
+using System.Runtime.InteropServices;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using TypeThat.Windows;
+
+namespace TypeThat.UnitTests
+{
+    [TestClass]
+    public sealed class KeyboardInputEncoderTests
+    {
+        [TestMethod]
+        public void UnicodeEncoderPairsEveryCodeUnitWithoutVirtualEnterOrLayoutKeys()
+        {
+            const string text = "é\U0001F469\u200D\U0001F4BB";
+            var inputs = KeyboardInputEncoder.Unicode(text);
+
+            Assert.AreEqual(text.Length * 2, inputs.Length);
+            Assert.AreEqual(40, Marshal.SizeOf<NativeMethods.Input>());
+            for (var index = 0; index < text.Length; index++)
+            {
+                var down = inputs[index * 2];
+                var up = inputs[(index * 2) + 1];
+                Assert.AreEqual(1u, down.Type);
+                Assert.AreEqual((ushort)0, down.Keyboard.VirtualKey);
+                Assert.AreEqual((ushort)text[index], down.Keyboard.ScanCode);
+                Assert.AreEqual(0x0004u, down.Keyboard.Flags);
+                Assert.AreEqual(0x0006u, up.Keyboard.Flags);
+                Assert.AreEqual(down.Keyboard.ScanCode, up.Keyboard.ScanCode);
+                Assert.AreEqual(NativeMethods.InputTag, down.Keyboard.ExtraInfo);
+                Assert.AreEqual(NativeMethods.InputTag, up.Keyboard.ExtraInfo);
+            }
+        }
+
+        [TestMethod]
+        public void BrowserLineBreakUsesShiftEnterAndReleasesBothKeys()
+        {
+            var inputs = KeyboardInputEncoder.LineBreak(shiftEnter: true);
+
+            CollectionAssert.AreEqual(new ushort[] { 0x10, 0x0D, 0x0D, 0x10 }, inputs.Select(input => input.Keyboard.VirtualKey).ToArray());
+            CollectionAssert.AreEqual(new uint[] { 0, 0, 0x0002, 0x0002 }, inputs.Select(input => input.Keyboard.Flags).ToArray());
+            Assert.IsTrue(inputs.All(input => input.Keyboard.ExtraInfo == NativeMethods.InputTag));
+        }
+
+        [TestMethod]
+        public void NativeEditorLineBreakDoesNotIntroduceAnExtraEnter()
+        {
+            var inputs = KeyboardInputEncoder.LineBreak(shiftEnter: false);
+
+            CollectionAssert.AreEqual(new ushort[] { 0x0D, 0x0D }, inputs.Select(input => input.Keyboard.VirtualKey).ToArray());
+            CollectionAssert.AreEqual(new uint[] { 0, 0x0002 }, inputs.Select(input => input.Keyboard.Flags).ToArray());
+        }
+
+        [TestMethod]
+        [DataRow(0, false, false)]
+        [DataRow(1, true, false)]
+        [DataRow(2, true, true)]
+        [DataRow(3, true, false)]
+        public void PartialShiftEnterOnlyReleasesKeysStillDown(int acceptedCount, bool shiftHeld, bool enterHeld)
+        {
+            var inputs = KeyboardInputEncoder.LineBreak(shiftEnter: true);
+            var releases = KeyboardInputEncoder.PendingKeyReleases(inputs.AsSpan(0, acceptedCount));
+            ushort[] expected = enterHeld ? [0x0D, 0x10] : shiftHeld ? [0x10] : [];
+
+            CollectionAssert.AreEqual(expected, releases.Select(input => input.Keyboard.VirtualKey).ToArray());
+            Assert.IsTrue(releases.All(input => input.Keyboard.Flags == 0x0002 && input.Keyboard.ExtraInfo == NativeMethods.InputTag));
+        }
+
+        [TestMethod]
+        public void PartialUnicodeOnlyReleasesTheLastUnpairedCodeUnit()
+        {
+            var inputs = KeyboardInputEncoder.Unicode("\U0001F469");
+            Assert.AreEqual(0, KeyboardInputEncoder.PendingKeyReleases(inputs.AsSpan(0, 2)).Length);
+
+            var releases = KeyboardInputEncoder.PendingKeyReleases(inputs.AsSpan(0, 3));
+
+            Assert.AreEqual(1, releases.Length);
+            Assert.AreEqual(inputs[2].Keyboard.ScanCode, releases[0].Keyboard.ScanCode);
+            Assert.AreEqual(0x0006u, releases[0].Keyboard.Flags);
+            Assert.AreEqual(NativeMethods.InputTag, releases[0].Keyboard.ExtraInfo);
+        }
+    }
+}

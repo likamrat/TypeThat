@@ -1,0 +1,4 @@
+CoCreateInstance
+IUIAutomation
+IUIAutomationElement
+UIA_PROPERTY_ID

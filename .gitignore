@@ -1,0 +1,35 @@
+# Visual Studio and editor state
+.vs/
+*.user
+*.suo
+*.rsuser
+.vscode/
+
+# Build output (PowerToys layout: <Platform>\<Configuration> and <Configuration>\<Platform>)
+/x64/
+/ARM64/
+/Debug/
+/Release/
+bin/
+obj/
+artifacts/
+packages/
+*.binlog
+
+# Test results
+TestResults/
+*.trx
+*.coverage
+
+# Local TypeThat data: saved texts and error logs can contain private text
+TypeThat.LocalData/
+errors.log
+
+# Scratch PowerToys checkouts and patch leftovers
+/PowerToys/
+*.orig
+*.rej
+
+# Windows
+Thumbs.db
+Desktop.ini

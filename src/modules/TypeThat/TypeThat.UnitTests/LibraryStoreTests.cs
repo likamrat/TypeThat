@@ -1,0 +1,161 @@
+// Copyright (c) Microsoft Corporation
+// The Microsoft Corporation licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for more information.
+
+using System.Text.Json;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using TypeThat.Core;
+
+namespace TypeThat.UnitTests
+{
+    [TestClass]
+    public sealed class LibraryStoreTests
+    {
+        private string _directory = string.Empty;
+
+        [TestInitialize]
+        public void Initialize()
+        {
+            _directory = Path.Combine(Path.GetTempPath(), "TypeThat.Tests", Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(_directory);
+        }
+
+        [TestCleanup]
+        public void Cleanup()
+        {
+            Directory.Delete(_directory, recursive: true);
+        }
+
+        [TestMethod]
+        public async Task FirstRunHasAnEmptyLibrary()
+        {
+            var library = await Store().LoadAsync();
+
+            Assert.IsEmpty(library.Texts);
+        }
+
+        [TestMethod]
+        public async Task SavedTextRoundTripsWithItsStableIdentifierAndPacing()
+        {
+            var text = new SavedText(Guid.NewGuid(), "Demo prompt", "Hello \U0001F44B", 80, 3000, false, new TextShortcut(3, 0x31));
+            var store = Store();
+
+            await store.SaveAsync(new TextLibrary { Texts = [text] });
+            var restored = await store.LoadAsync();
+
+            Assert.AreEqual(text, restored.Texts.Single());
+            Assert.IsEmpty(Directory.GetFiles(_directory, "*.tmp"));
+        }
+
+        [TestMethod]
+        public async Task CorruptLibraryIsReportedAndNotSilentlyReplaced()
+        {
+            var path = Path.Combine(_directory, "library.json");
+            const string corrupt = "{\"Version\":1,\"Texts\":[";
+            await File.WriteAllTextAsync(path, corrupt);
+
+            await Assert.ThrowsAsync<JsonException>(() => Store().LoadAsync());
+
+            Assert.AreEqual(corrupt, await File.ReadAllTextAsync(path));
+        }
+
+        [TestMethod]
+        public async Task DuplicateIdentifiersCannotOverwriteTheExistingLibrary()
+        {
+            var store = Store();
+            var original = new SavedText(Guid.NewGuid(), "Original", "Keep this");
+            await store.SaveAsync(new TextLibrary { Texts = [original] });
+
+            await Assert.ThrowsAsync<InvalidDataException>(() => store.SaveAsync(new TextLibrary { Texts = [original, original with { Name = "Duplicate" }] }));
+
+            Assert.AreEqual(original, (await store.LoadAsync()).Texts.Single());
+        }
+
+        [TestMethod]
+        public async Task CancellationCannotOverwriteTheExistingLibrary()
+        {
+            var store = Store();
+            var original = new SavedText(Guid.NewGuid(), "Original", "Keep this");
+            await store.SaveAsync(new TextLibrary { Texts = [original] });
+            using var cancellation = new CancellationTokenSource();
+            cancellation.Cancel();
+
+            await Assert.ThrowsAsync<OperationCanceledException>(() => store.SaveAsync(new TextLibrary { Texts = [] }, cancellation.Token));
+
+            Assert.AreEqual(original, (await store.LoadAsync()).Texts.Single());
+            Assert.IsEmpty(Directory.GetFiles(_directory, "*.tmp"));
+        }
+
+        [TestMethod]
+        public async Task UnsupportedVersionIsReported()
+        {
+            await File.WriteAllTextAsync(Path.Combine(_directory, "library.json"), "{\"Version\":3,\"Texts\":[]}");
+
+            await Assert.ThrowsAsync<InvalidDataException>(() => Store().LoadAsync());
+        }
+
+        [TestMethod]
+        public async Task MissingLibraryFieldsAreNotTreatedAsAnEmptyFirstRun()
+        {
+            foreach (var json in new[] { "{}", "{\"Version\":1}", "{\"Texts\":[]}" })
+            {
+                await File.WriteAllTextAsync(Path.Combine(_directory, "library.json"), json);
+                await Assert.ThrowsAsync<JsonException>(() => Store().LoadAsync());
+            }
+        }
+
+        [TestMethod]
+        public async Task VersionOneLibraryLoadsUnchangedAndIsSavedAsVersionTwo()
+        {
+            var id = Guid.NewGuid();
+            var path = Path.Combine(_directory, "library.json");
+            await File.WriteAllTextAsync(path, $$$"""{"Version":1,"Texts":[{"Id":"{{{id}}}","Name":"Kept","Text":"Hello","WordsPerMinute":90,"StartDelayMilliseconds":500,"NaturalPauses":false,"Shortcut":{"Modifiers":3,"Key":49}}]}""");
+            var store = Store();
+
+            var library = await store.LoadAsync();
+            await store.SaveAsync(library);
+            var saved = await File.ReadAllTextAsync(path);
+
+            Assert.AreEqual(TextLibrary.CurrentVersion, library.Version);
+            Assert.AreEqual(new SavedText(id, "Kept", "Hello", 90, 500, false, new TextShortcut(3, 49)), library.Texts.Single());
+            Assert.AreEqual(TextLibrary.CurrentVersion, JsonElement.Parse(saved).GetProperty("Version").GetInt32());
+            Assert.IsFalse(saved.Contains("SourceFileName", StringComparison.Ordinal));
+        }
+
+        [TestMethod]
+        public async Task VersionOneLibraryCannotCarryImportedFileNames()
+        {
+            await File.WriteAllTextAsync(Path.Combine(_directory, "library.json"), $$$"""{"Version":1,"Texts":[{"Id":"{{{Guid.NewGuid()}}}","Name":"A","Text":"B","SourceFileName":"a.txt"}]}""");
+
+            await Assert.ThrowsAsync<InvalidDataException>(() => Store().LoadAsync());
+        }
+
+        [TestMethod]
+        public async Task ManualAndImportedTextsKeepTheirOriginThroughEditsAndSaves()
+        {
+            var manual = new SavedText(Guid.NewGuid(), "Typed", "Typed here");
+            var imported = new SavedText(Guid.NewGuid(), "notes", "From a file", SourceFileName: "notes.txt");
+            var edited = imported with { Name = "Renamed", Text = "Edited", WordsPerMinute = 100 };
+            var duplicate = edited with { Id = Guid.NewGuid(), Name = "Renamed (copy)" };
+            var store = Store();
+
+            await store.SaveAsync(new TextLibrary { Texts = [manual, edited, duplicate] });
+            var restored = await store.LoadAsync();
+
+            CollectionAssert.AreEqual(new[] { manual, edited, duplicate }, restored.Texts);
+            Assert.IsNull(restored.Texts[0].SourceFileName);
+            Assert.AreEqual("notes.txt", restored.Texts[2].SourceFileName);
+        }
+
+        [TestMethod]
+        public void ImportedFileNamesMustBeLeafNames()
+        {
+            foreach (var name in new[] { string.Empty, " ", "..", @"C:\Users\me\notes.txt", @"folder\notes.txt", "a/b.txt", new string('n', SavedText.MaxSourceFileNameLength + 1) })
+            {
+                Assert.ThrowsExactly<ArgumentException>(() => new SavedText(Guid.NewGuid(), "A", "B", SourceFileName: name).Validate(), name);
+            }
+        }
+
+        private LibraryStore Store() => new(Path.Combine(_directory, "library.json"));
+    }
+}

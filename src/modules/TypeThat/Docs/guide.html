@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<!-- Copyright (c) Microsoft Corporation. The Microsoft Corporation licenses this file to you under the MIT license. -->
+<!-- User-facing copy of "Using TypeThat" in doc/devdocs/modules/typethat.md. Keep both in sync. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'">
+<title>TypeThat guide</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: "Segoe UI Variable Text", "Segoe UI", sans-serif; line-height: 1.5; max-width: 46rem; margin: 2rem auto; padding: 0 1.25rem; }
+  h1 { font-weight: 600; margin-bottom: 0.25rem; }
+  h2 { font-weight: 600; margin-top: 2rem; }
+  .status { opacity: 0.8; margin-top: 0; }
+  kbd { font-family: inherit; border: 1px solid currentColor; border-radius: 4px; padding: 0 0.3em; font-size: 0.9em; opacity: 0.85; }
+  img { max-width: 100%; height: auto; border: 1px solid rgba(128, 128, 128, 0.4); border-radius: 8px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; vertical-align: top; padding: 0.4rem 0.6rem; border-bottom: 1px solid rgba(128, 128, 128, 0.35); }
+</style>
+</head>
+<body>
+<h1>TypeThat</h1>
+<p class="status">Development build. Not part of a PowerToys release.</p>
+
+<p>TypeThat types saved text into the active app at a set pace. You keep a library of texts in PowerToys Settings, click into a field in another app, and press a shortcut. TypeThat then types the text one character at a time until it finishes or you stop it.</p>
+
+<h2>Get started</h2>
+<ol>
+  <li>Open <b>PowerToys Settings &gt; Input &amp; Output &gt; TypeThat</b> and turn on <b>Enable TypeThat</b>.</li>
+  <li>Select <b>New &gt; Blank text</b>, then enter a name and the text to type. Or select <b>New &gt; From file…</b> to import a text file as an editable copy.</li>
+  <li>Adjust the typing speed, natural pauses and delay before typing. Each saved text keeps its own values.</li>
+  <li>Optionally, assign a keyboard shortcut that types this text directly.</li>
+  <li>Select <b>Preview typing</b> to try the text inside the Settings page. Preview uses what is in the editor when you select it, saved or not, including the delay before typing. Edits made while it plays apply to the next preview. Turning off <b>Enable TypeThat</b> stops a running preview and keeps your draft.</li>
+  <li>Select <b>Save text</b>. The picker and saved-text shortcuts use only saved texts and values.</li>
+  <li>In another app, click a text field and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>. Search the picker by name or content, choose a text and press <kbd>Enter</kbd> or select <b>Type selected text</b>. Or press that text's own shortcut to skip the picker.</li>
+</ol>
+
+<p><picture><source srcset="picker-dark.png" media="(prefers-color-scheme: dark)"><img src="picker-light.png" width="642" height="831" alt="TypeThat text picker, filtered to one saved text, with Type selected text and PowerToys Settings buttons"></picture></p>
+
+<p>To stop typing, press <kbd>Esc</kbd>, press any other key, click or scroll the mouse, or switch to another window or field.</p>
+<p>Saved-text shortcuts keep working after Settings closes and after PowerToys restarts, as long as TypeThat is enabled.</p>
+
+<h2>What gets typed</h2>
+<ul>
+  <li>Plain Unicode text. Fonts, colors and syntax highlighting come from the app you type into.</li>
+  <li>No final <kbd>Enter</kbd> is added. What any typed key does in the destination app is up to that app.</li>
+  <li>Line breaks only in fields TypeThat recognizes as multiline. Terminals, Visual Studio Code and other fields are treated as single-line, and a text with line breaks is refused before the first character.</li>
+  <li>No tabs. Tabs move focus between controls, so a text that contains one is refused. Replace tabs with spaces.</li>
+</ul>
+<p>TypeThat refuses administrator windows, password fields, and read-only or disabled fields. It never falls back to pasting, does not read or write the clipboard, and has no macros or sync.</p>
+
+<h2>Settings</h2>
+<table>
+  <tr><th>Setting</th><th>Default</th><th>Allowed values</th></tr>
+  <tr><td>Keyboard shortcut to open the text picker</td><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd></td><td>Must include <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd></td></tr>
+  <tr><td>Typing speed (per text)</td><td>50 words per minute</td><td>20 to 140</td></tr>
+  <tr><td>Natural pauses (per text)</td><td>On</td><td>Varies each delay and pauses longer after punctuation and line breaks</td></tr>
+  <tr><td>Delay before typing (per text)</td><td>2 seconds</td><td>0 to 10 seconds</td></tr>
+  <tr><td>Keyboard shortcut for this text (optional)</td><td>None</td><td><kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd> plus a letter, number or F1 to F24. One text per shortcut. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> is reserved</td></tr>
+</table>
+<p>The default is a starting pace, not a speed that represents everyone. Natural pauses make the effective output slower. Existing saved speeds are unchanged.</p>
+<p>Unsaved edits affect only <b>Preview typing</b>. Settings asks before it discards unsaved edits. Drafts are not recovered after a crash or shutdown.</p>
+
+<h2>Importing a file</h2>
+<p><b>From file…</b> reads a file of up to 1 MB. The file must be UTF-8 unless it starts with a UTF-8, UTF-16 or UTF-32 byte order mark. The text opens as an unsaved draft. Select <b>Save text</b> to keep it. TypeThat stores a copy, so later changes to the file are not picked up. It keeps only the file name, not the folder path. An icon in the list shows which texts were imported.</p>
+
+<h2>Limitations</h2>
+<ul>
+  <li>Stopping is best effort. TypeThat cannot recall a character Windows has already accepted. In a controlled test, one queued character reached a newly focused field before typing stopped.</li>
+  <li>Only focused checks exist so far, on Windows 11 x64 with Notepad and the classic PowerShell 7 console. Other apps, Windows 10 and ARM64 are untested. File import has not yet been checked in a running build.</li>
+  <li>Saved texts are stored as plain text. Don't store passwords or secrets in TypeThat.</li>
+  <li>After you save, earlier development builds of TypeThat can't read the library.</li>
+</ul>
+</body>
+</html>

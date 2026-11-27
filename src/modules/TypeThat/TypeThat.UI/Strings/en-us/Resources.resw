@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="WindowTitleBar.Title" xml:space="preserve"><value>TypeThat · Text picker</value></data>
+  <data name="InternalTitle" xml:space="preserve"><value>PowerToys TypeThat text picker</value></data>
+  <data name="SavedTextsHeading.Text" xml:space="preserve"><value>Saved texts</value></data>
+  <data name="LibrarySearch.PlaceholderText" xml:space="preserve"><value>Search texts</value></data>
+  <data name="EditorHeading.Text" xml:space="preserve"><value>TypeThat</value></data>
+  <data name="NewTextButton.Content" xml:space="preserve"><value>New text</value></data>
+  <data name="DuplicateButton.Content" xml:space="preserve"><value>Duplicate</value></data>
+  <data name="DeleteButton.Content" xml:space="preserve"><value>Delete</value></data>
+  <data name="NameBox.Header" xml:space="preserve"><value>Name</value></data>
+  <data name="ShortcutBox.Header" xml:space="preserve"><value>Text shortcut (optional)</value></data>
+  <data name="ShortcutBox.PlaceholderText" xml:space="preserve"><value>Focus here and press a shortcut</value></data>
+  <data name="ClearShortcutButton.Content" xml:space="preserve"><value>Clear</value></data>
+  <data name="ContentBox.Header" xml:space="preserve"><value>Text to type</value></data>
+  <data name="SpeedCard.Header" xml:space="preserve"><value>Typing speed</value></data>
+  <data name="SpeedCard.Description" xml:space="preserve"><value>Words per minute</value></data>
+  <data name="NaturalPausesCard.Header" xml:space="preserve"><value>Natural pauses</value></data>
+  <data name="NaturalPausesCard.Description" xml:space="preserve"><value>Vary timing without changing the text.</value></data>
+  <data name="StartDelayCard.Header" xml:space="preserve"><value>Start delay</value></data>
+  <data name="StartDelayCard.Description" xml:space="preserve"><value>Seconds before typing starts</value></data>
+  <data name="PreviewHeading.Text" xml:space="preserve"><value>Preview</value></data>
+  <data name="PreviewButton.Content" xml:space="preserve"><value>Play preview</value></data>
+  <data name="SaveButton.Content" xml:space="preserve"><value>Save text</value></data>
+  <data name="ActivationHint.Text" xml:space="preserve"><value>Click a destination field, then use the activation shortcut configured in PowerToys. Standalone builds use Ctrl+Alt+T. This internal build uses its own local library.</value></data>
+  <data name="PickerSearch.PlaceholderText" xml:space="preserve"><value>Find a saved text</value></data>
+  <data name="TypeButton.Content" xml:space="preserve"><value>Type selected text</value></data>
+  <data name="ManageButton.Content" xml:space="preserve"><value>PowerToys Settings</value></data>
+  <data name="NewTextName" xml:space="preserve"><value>New demo text</value></data>
+  <data name="CopySuffix" xml:space="preserve"><value>(copy)</value></data>
+  <data name="DeleteTitle" xml:space="preserve"><value>Delete this saved text?</value></data>
+  <data name="DeleteLabel" xml:space="preserve"><value>Delete</value></data>
+  <data name="CancelLabel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="StopLabel" xml:space="preserve"><value>Stop preview</value></data>
+  <data name="PreviewLabel" xml:space="preserve"><value>Play preview</value></data>
+  <data name="InternalLimitations" xml:space="preserve"><value>Internal build: multiline typing is limited to recognized text fields. Terminals and unknown fields stay single-line; tabs are blocked. App compatibility checks are still in progress.</value></data>
+  <data name="OperationFailed" xml:space="preserve"><value>TypeThat could not complete this action.</value></data>
+  <data name="Saved" xml:space="preserve"><value>Text saved in the local TypeThat library.</value></data>
+  <data name="Deleted" xml:space="preserve"><value>Saved text deleted.</value></data>
+  <data name="Stopped" xml:space="preserve"><value>Typing stopped. Already typed text was not removed.</value></data>
+  <data name="Finished" xml:space="preserve"><value>Typing finished. No final Enter was added.</value></data>
+  <data name="Busy" xml:space="preserve"><value>TypeThat is loading or already typing.</value></data>
+  <data name="ChooseText" xml:space="preserve"><value>Click the field where you want to type, then use the keyboard shortcut to open this picker.</value></data>
+  <data name="InvalidStartDelay" xml:space="preserve"><value>Enter a start delay between 0 and 10 seconds.</value></data>
+  <data name="UnsavedChangesTitle" xml:space="preserve"><value>Discard unsaved changes?</value></data>
+  <data name="UnsavedChangesMessage" xml:space="preserve"><value>Save this text before continuing, or discard your changes.</value></data>
+  <data name="DiscardLabel" xml:space="preserve"><value>Discard changes</value></data>
+  <data name="KeepEditingLabel" xml:space="preserve"><value>Keep editing</value></data>
+  <data name="SourceManual" xml:space="preserve"><value>Entered in TypeThat</value></data>
+  <data name="SourceImported" xml:space="preserve"><value>Imported from {0}</value><comment>{0} is the name of the file the text was imported from.</comment></data>
+  <data name="ManageButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Manage saved texts in PowerToys Settings</value></data>
+</root>
