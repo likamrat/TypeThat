@@ -4697,7 +4697,7 @@ index 6d59687de95995ba91f9b6dfdf7394ae210a249d..42e6884d938d5ba5046d5873a97cc070
  
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
 new file mode 100644
-index 0000000000000000000000000000000000000000..8b531c5e00fac41cd4c1a9df29a789b983aa333f
+index 0000000000000000000000000000000000000000..8c1de9ab2fb946117a0363b55d7e65d627f9a903
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
 @@ -0,0 +1,1014 @@
@@ -5504,7 +5504,7 @@ index 0000000000000000000000000000000000000000..8b531c5e00fac41cd4c1a9df29a789b9
 +                                            TextWrapping="NoWrap">
 +                                            <ToolTipService.ToolTip>
 +                                                <ToolTip IsEnabled="{Binding IsTextTrimmed, ElementName=EditorDescription, Mode=OneWay}">
-+                                                    <TextBlock Text="{Binding Text, ElementName=EditorDescription, Mode=OneWay}" TextWrapping="Wrap" />
++                                                    <TextBlock Text="{x:Bind EditorDescription.Text, Mode=OneWay}" TextWrapping="Wrap" />
 +                                                </ToolTip>
 +                                            </ToolTipService.ToolTip>
 +                                        </TextBlock>
