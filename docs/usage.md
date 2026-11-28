@@ -6,9 +6,21 @@ TypeThat runs inside a PowerToys build that includes it. See [Build and try Type
 
 1. Open **PowerToys Settings > Input & Output > TypeThat** and turn on **Enable TypeThat**.
 2. Select **New** > **Blank text**, then enter a name and the text to type. Or select **New** > **From file…** to import a text file.
+
+   <picture>
+     <source media="(prefers-color-scheme: dark)" srcset="images/typethat-library-dark.png">
+     <img src="images/typethat-library-light.png" alt="The Saved texts section of the TypeThat Settings page: the library with the New menu and a search box on the left, and the selected text open on the right with its name, the text to type and the Save text button" width="760">
+   </picture>
+
 3. Adjust the typing speed, natural pauses and delay before typing. Each saved text keeps its own values.
 4. Optionally, assign a keyboard shortcut that types this text directly.
 5. Select **Preview typing** to try the text inside the Settings page. Preview uses what is in the editor when you select it, saved or not, including the delay before typing. Edits made while it plays apply to the next preview. Turning off **Enable TypeThat** stops a running preview and keeps your draft.
+
+   <picture>
+     <source media="(prefers-color-scheme: dark)" srcset="images/typethat-options-dark.png">
+     <img src="images/typethat-options-light.png" alt="Typing options for the selected text: typing speed at 50 words per minute, natural pauses on and a 2-second delay, its own keyboard shortcut Ctrl+Alt+1, and the typing preview with the Preview typing button" width="540">
+   </picture>
+
 6. Select **Save text**. The picker and saved-text shortcuts use only saved texts and values.
 7. In another app, click a text field and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>. Search the picker by name or content, choose a text and press <kbd>Enter</kbd> or select **Type selected text**. Or press that text's own shortcut to skip the picker.
 
