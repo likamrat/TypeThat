@@ -214,7 +214,11 @@ namespace TypeThat.UI
             }
         }
 
-        private async void Type_Click(object sender, RoutedEventArgs e)
+        private void Type_Click(object sender, RoutedEventArgs e) => TypeSelectedText(0);
+
+        // activationKey is the key that started typing (Enter in the picker, none for the button). Its release is
+        // awaited before the interruption monitor starts, so that key's own key-up is not treated as user input.
+        private async void TypeSelectedText(uint activationKey)
         {
             if (PickerList.SelectedItem is not SavedText text || _target is null || _playback is not null)
             {
@@ -222,7 +226,7 @@ namespace TypeThat.UI
                 return;
             }
 
-            await TypeTextAsync(text);
+            await TypeTextAsync(text, activationKey);
         }
 
         private async void ActivateTextShortcut(SavedText text)
@@ -236,7 +240,7 @@ namespace TypeThat.UI
             try
             {
                 _target = WindowsPlaybackTarget.Capture();
-                await TypeTextAsync(text);
+                await TypeTextAsync(text, text.Shortcut?.Key ?? 0);
             }
             catch (Exception exception) when (IsExpectedError(exception))
             {
@@ -246,7 +250,7 @@ namespace TypeThat.UI
             }
         }
 
-        private async Task TypeTextAsync(SavedText text)
+        private async Task TypeTextAsync(SavedText text, uint activationKey)
         {
             try
             {
@@ -259,7 +263,7 @@ namespace TypeThat.UI
                     throw new InvalidOperationException("The original destination could not be restored.");
                 }
 
-                for (var attempt = 0; !WindowsPlaybackTarget.ActivationModifiersReleased(text.Shortcut?.Key ?? 0); attempt++)
+                for (var attempt = 0; !WindowsPlaybackTarget.ActivationModifiersReleased(activationKey); attempt++)
                 {
                     if (attempt == 100)
                     {
@@ -337,7 +341,7 @@ namespace TypeThat.UI
             else if (e.Key == global::Windows.System.VirtualKey.Enter)
             {
                 e.Handled = true;
-                Type_Click(sender, new RoutedEventArgs());
+                TypeSelectedText((uint)global::Windows.System.VirtualKey.Enter);
             }
             else if (e.Key == global::Windows.System.VirtualKey.Escape)
             {
