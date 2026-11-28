@@ -87,24 +87,18 @@ See [Known limitations](limitations.md) for what TypeThat does not do.
 
 ## Test with a coding agent
 
-After a complete build, paste this prompt into a coding agent that can drive the Windows desktop. It runs the steps above and reports what it saw.
+Paste this into a coding agent that can use the Windows desktop:
 
 ```text
-Test my local TypeThat build. It is a PowerToys build at C:\src\PowerToys that already includes TypeThat; the steps are in "Run your build" in docs/development.md of https://github.com/likamrat/TypeThat.
+Test my TypeThat build at C:\src\PowerToys. The steps are in docs/development.md of https://github.com/likamrat/TypeThat.
 
-Before you start: confirm C:\src\PowerToys\x64\Debug\PowerToys.exe exists. If an installed PowerToys is running, ask me to exit it from its tray icon and wait until it has exited. Then, if %LOCALAPPDATA%\Microsoft\PowerToys exists, back it up to a new folder as that guide's "Before you start" section shows, and tell me the path. Leave my existing saved texts in place.
+1. Ask me to exit any installed PowerToys and back up my PowerToys settings if they exist. Start C:\src\PowerToys\x64\Debug\PowerToys.exe --open-settings=TypeThat and turn on Enable TypeThat.
+2. Create and save a text named "Agent test" with a sentence long enough to stop partway. If that name already exists, ask me first. Preview it.
+3. Open a new Notepad window, confirm it has focus, press Ctrl+Alt+T and type the text. Type it again and press Esc partway.
+4. Close the Notepad windows you opened without saving, delete only "Agent test", exit PowerToys and restore the backup if you made one.
 
-Then drive the desktop UI:
-1. Run C:\src\PowerToys\x64\Debug\PowerToys.exe --open-settings=TypeThat and turn on Enable TypeThat.
-2. If the library already has a text named "Agent test", stop and ask me. Otherwise select New > Blank text, name it "Agent test" and set its text to "Hello from TypeThat. This sentence is long enough to stop partway." Select Save text.
-3. Select Preview typing and confirm the text appears in the preview box.
-4. Start a new, empty Notepad window yourself. Click in it and confirm Notepad has keyboard focus before you send any keys. Press Ctrl+Alt+T, choose "Agent test" and press Enter. Confirm Notepad shows the text.
-5. Do step 4 again and press Esc while it is typing. Confirm typing stops before the end of the sentence.
-6. Close every Notepad window you started, without saving. Delete the "Agent test" text you created, and only that one. Exit PowerToys from its tray icon. If you made a settings backup, restore it as the guide's Finish section shows.
-
-Report PASS, FAIL or BLOCKED for each step, based on what you saw on screen. If you cannot drive the desktop UI, report BLOCKED and tell me which step to do by hand; unit test results do not count as a UI result.
+Report PASS, FAIL or BLOCKED for preview, typing and Esc, based on what you see on screen. If you can't use the desktop, tell me which step to do by hand.
 ```
-
 ## Finish
 
 Exit your build from its tray icon (**Exit**) rather than ending the process, so TypeThat's background app shuts down with it. To go back to your installed PowerToys, put your backup back and start PowerToys from the Start menu. The test settings are renamed, not deleted:
