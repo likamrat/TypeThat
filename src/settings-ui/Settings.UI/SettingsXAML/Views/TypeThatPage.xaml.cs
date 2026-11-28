@@ -13,6 +13,7 @@ using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using CommunityToolkit.WinUI.Controls;
 using Microsoft.PowerToys.Settings.UI.Helpers;
 using Microsoft.PowerToys.Settings.UI.Library;
 using Microsoft.PowerToys.Settings.UI.Library.ViewModels.Commands;
@@ -21,6 +22,7 @@ using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Navigation;
 using TypeThat.Core;
 using TypeThat.Windows;
@@ -42,6 +44,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         private CancellationTokenSource _preview;
         private int _previewGeneration;
         private bool _ready;
+        private double _resizeStartHeight;
         private bool _refreshing;
         private bool _saving;
         private bool _confirmingDiscard;
@@ -133,6 +136,33 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         private void MatchLibraryHeight() =>
             LibraryPanel.Height = IsStacked ? double.NaN : EditorPanel.ActualHeight;
+
+        // ContentSizer ignores a drag or key step that would cross MinHeight/MaxHeight, which can stop short of a bound.
+        // Clamping here lets the field reach its exact limits; the arrow keys are handled so they never scroll the page.
+        private void ResizeHandle_ManipulationStarted(object sender, ManipulationStartedRoutedEventArgs e) =>
+            _resizeStartHeight = ((ContentSizer)sender).TargetControl.ActualHeight;
+
+        private void ResizeHandle_ManipulationDelta(object sender, ManipulationDeltaRoutedEventArgs e) =>
+            SetClampedHeight(((ContentSizer)sender).TargetControl, _resizeStartHeight + Math.Truncate(e.Cumulative.Translation.Y));
+
+        private void ResizeHandle_KeyDown(object sender, KeyRoutedEventArgs e)
+        {
+            var sizer = (ContentSizer)sender;
+            var step = e.Key switch
+            {
+                global::Windows.System.VirtualKey.Up => -sizer.KeyboardIncrement,
+                global::Windows.System.VirtualKey.Down => sizer.KeyboardIncrement,
+                _ => 0,
+            };
+            if (step != 0)
+            {
+                SetClampedHeight(sizer.TargetControl, sizer.TargetControl.ActualHeight + step);
+                e.Handled = true;
+            }
+        }
+
+        private static void SetClampedHeight(FrameworkElement target, double height) =>
+            target.Height = Math.Clamp(height, target.MinHeight, target.MaxHeight);
 
         private string GetString(string key) => ResourceLoaderInstance.ResourceLoader.GetString("TypeThatLibrary_" + key);
 
