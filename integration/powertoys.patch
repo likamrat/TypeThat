@@ -31,7 +31,7 @@ index 123293e44629549dd28cdd56349816f0467fceb4..e38d3b9edd7ee038f807c6d040133d67
  | [ZoomIt](zoomit.md) | Screen zoom and annotation tool |
 diff --git a/doc/devdocs/modules/typethat.md b/doc/devdocs/modules/typethat.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..9a740a6e199c845b5eb0653ce1c73ecf33114f55
+index 0000000000000000000000000000000000000000..43605e848f1ffded5e3a90700562c07100c0bc0f
 --- /dev/null
 +++ b/doc/devdocs/modules/typethat.md
 @@ -0,0 +1,135 @@
@@ -89,7 +89,7 @@ index 0000000000000000000000000000000000000000..9a740a6e199c845b5eb0653ce1c73ecf
 +### Known limitations
 +
 +- Stopping is best effort. TypeThat checks the window, the focused field and your input between characters, but it cannot recall a character Windows has already accepted. In a controlled test, one queued character reached a newly focused field before typing stopped.
-+- Only focused checks exist so far, on Windows 11 x64 with Notepad and the classic PowerShell 7 console. Browsers, code editors (auto-indent and auto-closing brackets), Windows Terminal, Windows 10 and ARM64 are untested. File import is build-tested but has not yet been checked in a running build. Speeds above 140 words per minute have unit tests but have not yet been checked in a running build.
++- Only focused checks exist so far, on Windows 11 x64 with Notepad and the classic PowerShell 7 console. Browsers, code editors (auto-indent and auto-closing brackets), Windows Terminal, Windows 10 and ARM64 are untested. File import is build-tested but has not yet been checked in a running build. In a running build, Settings accepts 1,000 and rejects 1,001 words per minute, and a 200-character preview at 1,000 words per minute, with no pauses or delay, finished in about 3.4 seconds. Typing into another app above 140 words per minute has not been checked.
 +- The library is a plain JSON file. Don't store passwords or secrets in it.
 +- Once a text is saved, the library uses format version 2, which earlier development builds of TypeThat cannot read.
 +
@@ -272,7 +272,7 @@ index 0000000000000000000000000000000000000000..3c068d11ed9e2b1468f927fd59000b51
 +</svg>
 diff --git a/src/modules/TypeThat/Docs/guide.html b/src/modules/TypeThat/Docs/guide.html
 new file mode 100644
-index 0000000000000000000000000000000000000000..829b4c2dc7039ff815ca1e1fd0953e0da4360001
+index 0000000000000000000000000000000000000000..7ce260dfa7b788d70d5e48b08dc2aca7616b7a49
 --- /dev/null
 +++ b/src/modules/TypeThat/Docs/guide.html
 @@ -0,0 +1,74 @@
@@ -344,7 +344,7 @@ index 0000000000000000000000000000000000000000..829b4c2dc7039ff815ca1e1fd0953e0d
 +<h2>Limitations</h2>
 +<ul>
 +  <li>Stopping is best effort. TypeThat cannot recall a character Windows has already accepted. In a controlled test, one queued character reached a newly focused field before typing stopped.</li>
-+  <li>Only focused checks exist so far, on Windows 11 x64 with Notepad and the classic PowerShell 7 console. Other apps, Windows 10 and ARM64 are untested. File import has not yet been checked in a running build. Speeds above 140 words per minute have unit tests but have not yet been checked in a running build.</li>
++  <li>Only focused checks exist so far, on Windows 11 x64 with Notepad and the classic PowerShell 7 console. Other apps, Windows 10 and ARM64 are untested. File import has not yet been checked in a running build. In a running build, Settings accepts 1,000 and rejects 1,001 words per minute, and a 200-character preview at 1,000 words per minute, with no pauses or delay, finished in about 3.4 seconds. Typing into another app above 140 words per minute has not been checked.</li>
 +  <li>Saved texts are stored as plain text. Don't store passwords or secrets in TypeThat.</li>
 +  <li>After you save, earlier development builds of TypeThat can't read the library.</li>
 +</ul>
