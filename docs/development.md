@@ -6,15 +6,15 @@ TypeThat is a PowerToys module, so you build it inside a PowerToys source tree a
 
 - Install the [PowerToys build prerequisites](https://github.com/microsoft/PowerToys/blob/main/doc/devdocs/readme.md): Visual Studio with the listed workloads, the Windows SDK and Node.js. Also install `nuget.exe` (`winget install Microsoft.NuGet`).
 - Clone PowerToys to a short folder such as `C:\pt`. Deeper folders hit the 260-character Windows path limit during the WinUI build. You don't need to turn on Windows long path support; the build commands below skip that check.
+- If PowerToys is installed, exit it from its tray icon (**Exit**) before making the backup. While it runs, the development build hands over to it and closes. The development build runs from its own folder and does not change your installed copy.
 - Back up your PowerToys settings. A development build reads and writes the same `%LOCALAPPDATA%\Microsoft\PowerToys` folder as an installed PowerToys. This copies them to a new dated folder and prints its path; keep that path for [Finish](#finish):
 
   ```powershell
   $Backup = "$env:USERPROFILE\PowerToys-settings-backup-$(Get-Date -Format yyyyMMdd-HHmmss)"
+  if (Test-Path $Backup) { throw "Choose an unused backup folder: $Backup" }
   Copy-Item "$env:LOCALAPPDATA\Microsoft\PowerToys" $Backup -Recurse -ErrorAction Stop
   $Backup
   ```
-
-- If PowerToys is installed, exit it from its tray icon (**Exit**). While it runs, the development build hands over to it and closes. The development build runs from its own folder and does not change your installed copy.
 
 ## Get the source
 
