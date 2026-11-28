@@ -17,668 +17,6 @@ index 89bcda5676545fb1432d1fdcc78c50be54e4fccb..fd709c1568fbf1288bcf0f226d0c94fb
    <Folder Name="/modules/interface/">
      <File Path="src/modules/interface/powertoy_module_interface.h" />
    </Folder>
-diff --git a/doc/devdocs/images/typethat/picker-dark.png b/doc/devdocs/images/typethat/picker-dark.png
-new file mode 100644
-index 0000000000000000000000000000000000000000..d0f6cf3e5bf5f0bf453687b6335ad5686ac381e4
-GIT binary patch
-literal 20937
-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
-VS#s<&d^aQNhKh!AwxY4${{RZ7>MsBQ
-
-literal 0
-HcmV?d00001
-
-diff --git a/doc/devdocs/images/typethat/picker-light.png b/doc/devdocs/images/typethat/picker-light.png
-new file mode 100644
-index 0000000000000000000000000000000000000000..119aa9c423b0ba0506ebe9ccba0846bdbe2acbce
-GIT binary patch
-literal 21091
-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
-Obyr?hE=$%p;C}!tO*q>C
-
-literal 0
-HcmV?d00001
-
 diff --git a/doc/devdocs/modules/readme.md b/doc/devdocs/modules/readme.md
 index 123293e44629549dd28cdd56349816f0467fceb4..e38d3b9edd7ee038f807c6d040133d6782e2380d 100644
 --- a/doc/devdocs/modules/readme.md
@@ -693,15 +31,15 @@ index 123293e44629549dd28cdd56349816f0467fceb4..e38d3b9edd7ee038f807c6d040133d67
  | [ZoomIt](zoomit.md) | Screen zoom and annotation tool |
 diff --git a/doc/devdocs/modules/typethat.md b/doc/devdocs/modules/typethat.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..73de1ab93ebd452f79de601b46d8772f938ea840
+index 0000000000000000000000000000000000000000..f644361c60e3054e077ecb6dfaec3468103a7505
 --- /dev/null
 +++ b/doc/devdocs/modules/typethat.md
-@@ -0,0 +1,135 @@
+@@ -0,0 +1,133 @@
 +# TypeThat
 +
 +TypeThat types saved text into the active app at a set pace. You keep a library of texts in PowerToys Settings, click into a field in another app, and press a shortcut. TypeThat then types the text one character at a time until it finishes or you stop it.
 +
-+Status: in development and not part of any release. There is no installer, signing, Group Policy or Microsoft Learn page yet. See [Upstream contribution requirements](#upstream-contribution-requirements).
++Status: in development and not part of any PowerToys release. There is no installer, signing, Group Policy or Microsoft Learn page yet. See [Upstream contribution requirements](#upstream-contribution-requirements).
 +
 +## Using TypeThat
 +
@@ -713,9 +51,7 @@ index 0000000000000000000000000000000000000000..73de1ab93ebd452f79de601b46d8772f
 +6. Select **Save text**. The picker and saved-text shortcuts use only saved texts and values.
 +7. In another app, click a text field and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>. Search the picker by name or content, choose a text and press <kbd>Enter</kbd> or select **Type selected text**. Or press that text's own shortcut to skip the picker.
 +
-+![TypeThat text picker in light theme, filtered to one saved text, with Type selected text and PowerToys Settings buttons](../images/typethat/picker-light.png)
-+
-+The picker follows the PowerToys theme ([dark theme](../images/typethat/picker-dark.png)). **PowerToys Settings** opens the TypeThat page.
++The picker follows the PowerToys theme. Its **PowerToys Settings** button opens the TypeThat page.
 +
 +To stop typing, press <kbd>Esc</kbd>, press any other key, click or scroll the mouse, or switch to another window or field.
 +
@@ -740,7 +76,7 @@ index 0000000000000000000000000000000000000000..73de1ab93ebd452f79de601b46d8772f
 +| Delay before typing (per text) | 2 seconds | 0 to 10 seconds |
 +| Keyboard shortcut for this text (optional) | None | <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd> plus a letter, number or F1 to F24. One text per shortcut. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> is reserved |
 +
-+The 50-word-per-minute default is rounded from [a large keyboard-transcription study](https://userinterfaces.aalto.fi/136Mkeystrokes/) that reported a mean of 51.56. It is a starting pace, not a speed that represents everyone. Natural pauses make the effective output slower. Existing saved speeds are unchanged.
++The 50-word-per-minute default is rounded from [a large keyboard-transcription study](https://userinterfaces.aalto.fi/136Mkeystrokes/) that reported a mean of 51.56. It is a starting pace, not a speed that represents everyone. Natural pauses make the effective output slower.
 +
 +Unsaved edits affect only **Preview typing**. Settings asks before it discards unsaved edits when you switch texts, start a new one or close the window. Drafts are not recovered after a crash or shutdown.
 +
@@ -815,13 +151,13 @@ index 0000000000000000000000000000000000000000..73de1ab93ebd452f79de601b46d8772f
 +
 +- Start `x64\Debug\PowerToys.exe`, enable TypeThat and press the picker shortcut. Attach to `PowerToys.TypeThat.exe` for the app, or to `PowerToys.exe` for the module interface.
 +- App exceptions go to `errors.log` in the data folder.
-+- [`Start-TypeThatLocal.ps1`](/src/modules/TypeThat/Scripts/Start-TypeThatLocal.ps1) (PowerShell 7) starts the built app minimized without Runner. In this mode the picker shortcut is fixed to <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>. The other scripts in that folder target an earlier standalone build and are not part of the Runner-integrated flow.
++- [`Start-TypeThatLocal.ps1`](/src/modules/TypeThat/Scripts/Start-TypeThatLocal.ps1) (PowerShell 7) starts the built app minimized without Runner. In this mode the picker shortcut is fixed to <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>.
 +- Typing tests take over the keyboard and foreground window. Run them in a VM or on an isolated desktop, not on a desktop you are working on.
 +- Native settings code resolves `%LOCALAPPDATA%` with `SHGetKnownFolderPath`, so overriding the `LOCALAPPDATA` environment variable does not isolate a test from your real settings. Back them up and restore them afterwards.
 +
 +## Upstream contribution requirements
 +
-+The current code is a development candidate. [Creating a new PowerToy](../development/new-powertoy.md) expects the following of any new module, and TypeThat does not meet them yet:
++[Creating a new PowerToy](../development/new-powertoy.md) expects the following of any new module. TypeThat does not meet them yet:
 +
 +- Move the library and `errors.log` to a per-user folder such as `%LOCALAPPDATA%\Microsoft\PowerToys\TypeThat\`. The install folder is not writable for standard users.
 +- Group Policy: `ModuleGpoHelper` returns `Unavailable` for TypeThat and there is no ADMX policy. See [GPO](../processes/gpo.md).
@@ -934,10 +270,10 @@ index 0000000000000000000000000000000000000000..3c068d11ed9e2b1468f927fd59000b51
 +</svg>
 diff --git a/src/modules/TypeThat/Docs/guide.html b/src/modules/TypeThat/Docs/guide.html
 new file mode 100644
-index 0000000000000000000000000000000000000000..1c13c1a4db6a8fe20479679485886fdbc2eaaf5d
+index 0000000000000000000000000000000000000000..56a63f34d2028ad0233dfc9b7fae1dc29260b113
 --- /dev/null
 +++ b/src/modules/TypeThat/Docs/guide.html
-@@ -0,0 +1,76 @@
+@@ -0,0 +1,73 @@
 +<!DOCTYPE html>
 +<!-- Copyright (c) Microsoft Corporation. The Microsoft Corporation licenses this file to you under the MIT license. -->
 +<!-- User-facing copy of "Using TypeThat" in doc/devdocs/modules/typethat.md. Keep both in sync. -->
@@ -945,7 +281,7 @@ index 0000000000000000000000000000000000000000..1c13c1a4db6a8fe20479679485886fdb
 +<head>
 +<meta charset="utf-8">
 +<meta name="viewport" content="width=device-width, initial-scale=1">
-+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'">
++<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
 +<title>TypeThat guide</title>
 +<style>
 +  :root { color-scheme: light dark; }
@@ -954,7 +290,6 @@ index 0000000000000000000000000000000000000000..1c13c1a4db6a8fe20479679485886fdb
 +  h2 { font-weight: 600; margin-top: 2rem; }
 +  .status { opacity: 0.8; margin-top: 0; }
 +  kbd { font-family: inherit; border: 1px solid currentColor; border-radius: 4px; padding: 0 0.3em; font-size: 0.9em; opacity: 0.85; }
-+  img { max-width: 100%; height: auto; border: 1px solid rgba(128, 128, 128, 0.4); border-radius: 8px; }
 +  table { border-collapse: collapse; width: 100%; }
 +  th, td { text-align: left; vertical-align: top; padding: 0.4rem 0.6rem; border-bottom: 1px solid rgba(128, 128, 128, 0.35); }
 +</style>
@@ -975,8 +310,6 @@ index 0000000000000000000000000000000000000000..1c13c1a4db6a8fe20479679485886fdb
 +  <li>Select <b>Save text</b>. The picker and saved-text shortcuts use only saved texts and values.</li>
 +  <li>In another app, click a text field and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>. Search the picker by name or content, choose a text and press <kbd>Enter</kbd> or select <b>Type selected text</b>. Or press that text's own shortcut to skip the picker.</li>
 +</ol>
-+
-+<p><picture><source srcset="picker-dark.png" media="(prefers-color-scheme: dark)"><img src="picker-light.png" width="642" height="831" alt="TypeThat text picker, filtered to one saved text, with Type selected text and PowerToys Settings buttons"></picture></p>
 +
 +<p>To stop typing, press <kbd>Esc</kbd>, press any other key, click or scroll the mouse, or switch to another window or field.</p>
 +<p>Saved-text shortcuts keep working after Settings closes and after PowerToys restarts, as long as TypeThat is enabled.</p>
@@ -999,7 +332,7 @@ index 0000000000000000000000000000000000000000..1c13c1a4db6a8fe20479679485886fdb
 +  <tr><td>Delay before typing (per text)</td><td>2 seconds</td><td>0 to 10 seconds</td></tr>
 +  <tr><td>Keyboard shortcut for this text (optional)</td><td>None</td><td><kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd> plus a letter, number or F1 to F24. One text per shortcut. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> is reserved</td></tr>
 +</table>
-+<p>The default is a starting pace, not a speed that represents everyone. Natural pauses make the effective output slower. Existing saved speeds are unchanged.</p>
++<p>The default is a starting pace, not a speed that represents everyone. Natural pauses make the effective output slower.</p>
 +<p>Unsaved edits affect only <b>Preview typing</b>. Settings asks before it discards unsaved edits. Drafts are not recovered after a crash or shutdown.</p>
 +
 +<h2>Importing a file</h2>
@@ -1014,114 +347,9 @@ index 0000000000000000000000000000000000000000..1c13c1a4db6a8fe20479679485886fdb
 +</ul>
 +</body>
 +</html>
-diff --git a/src/modules/TypeThat/Scripts/New-TypeThatPortable.ps1 b/src/modules/TypeThat/Scripts/New-TypeThatPortable.ps1
-new file mode 100644
-index 0000000000000000000000000000000000000000..bca7b6c7e006725eb18168a8c9a4519b41c37d54
---- /dev/null
-+++ b/src/modules/TypeThat/Scripts/New-TypeThatPortable.ps1
-@@ -0,0 +1,66 @@
-+# Copyright (c) Microsoft Corporation
-+# The Microsoft Corporation licenses this file to you under the MIT license.
-+# See the LICENSE file in the project root for more information.
-+
-+#requires -Version 7.0
-+param(
-+    [Parameter(Mandatory)]
-+    [string]$DestinationDirectory,
-+    [ValidateSet('x64','ARM64')]
-+    [string]$Platform = 'x64'
-+)
-+$ErrorActionPreference = 'Stop'
-+$root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\..\..'))
-+$runtime = Join-Path $root "$Platform\Release\WinUI3Apps"
-+foreach ($file in @('PowerToys.TypeThat.exe','PowerToys.TypeThat.dll','PowerToys.TypeThat.pri','PowerToys.TypeThat.runtimeconfig.json')) {
-+    if (!(Test-Path -LiteralPath (Join-Path $runtime $file) -PathType Leaf)) {
-+        throw "Build the complete Release TypeThat.UI project first. Missing: $file"
-+    }
-+}
-+if (Test-Path -LiteralPath (Join-Path $runtime 'TypeThat.LocalData')) {
-+    throw 'The build directory contains a local library. Refusing to package it.'
-+}
-+$destination = [IO.Path]::GetFullPath($DestinationDirectory)
-+$archive = $destination + '.zip'
-+if (Test-Path -LiteralPath $destination) {
-+    throw "Choose a new package destination to avoid overwriting data: $destination"
-+}
-+if (Test-Path -LiteralPath $archive) {
-+    throw "Archive already exists: $archive"
-+}
-+if ($destination.StartsWith($runtime + [IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)) {
-+    throw 'The package destination must not be inside the runtime being copied.'
-+}
-+New-Item -ItemType Directory -Path $destination | Out-Null
-+Copy-Item -LiteralPath $runtime -Destination (Join-Path $destination 'runtime') -Recurse
-+foreach ($file in @('Start-TypeThatDemo.ps1','Test-TypeThatDemoReadiness.ps1','Test-TypeThatShortcutCapture.ps1')) {
-+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot $file) -Destination $destination
-+}
-+foreach ($file in @('LICENSE','NOTICE.md')) {
-+    if (Test-Path -LiteralPath (Join-Path $root $file)) {
-+        Copy-Item -LiteralPath (Join-Path $root $file) -Destination $destination
-+    }
-+}
-+$manifest = [Collections.Generic.List[object]]::new()
-+foreach ($file in Get-ChildItem -LiteralPath $destination -File -Recurse) {
-+    $manifest.Add([pscustomobject]@{
-+        Path = [IO.Path]::GetRelativePath($destination,$file.FullName)
-+        Length = $file.Length
-+        Sha256 = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
-+    })
-+}
-+[pscustomobject]@{
-+    Application = 'TypeThat'
-+    Configuration = 'Release'
-+    Platform = $Platform
-+    LocalUncommittedBuild = $true
-+    Scope = 'Standalone native app testing; not a full PowerToys installer or integration sign-off'
-+    CreatedUtc = [DateTimeOffset]::UtcNow.ToString('O')
-+    Files = $manifest
-+} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $destination 'manifest.json')
-+[IO.Compression.ZipFile]::CreateFromDirectory($destination,$archive,[IO.Compression.CompressionLevel]::Optimal,$false)
-+[pscustomobject]@{
-+    PackageDirectory = $destination
-+    Archive = $archive
-+    Sha256 = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
-+}
-diff --git a/src/modules/TypeThat/Scripts/Start-TypeThatDemo.ps1 b/src/modules/TypeThat/Scripts/Start-TypeThatDemo.ps1
-new file mode 100644
-index 0000000000000000000000000000000000000000..48beaa92e9dd455e6a62193da2a8ce303f8e4c7a
---- /dev/null
-+++ b/src/modules/TypeThat/Scripts/Start-TypeThatDemo.ps1
-@@ -0,0 +1,27 @@
-+# Copyright (c) Microsoft Corporation
-+# The Microsoft Corporation licenses this file to you under the MIT license.
-+# See the LICENSE file in the project root for more information.
-+
-+#requires -Version 7.0
-+$ErrorActionPreference = 'Stop'
-+$runtime = Join-Path $PSScriptRoot 'runtime'
-+$executable = Join-Path $runtime 'PowerToys.TypeThat.exe'
-+if (!(Test-Path -LiteralPath $executable -PathType Leaf)) {
-+    throw 'Extract the complete portable package before launching TypeThat.'
-+}
-+if (Get-CimInstance Win32_Process -Filter "Name='PowerToys.TypeThat.exe'") {
-+    throw 'TypeThat is already running. A second instance will not be activated.'
-+}
-+$data = Join-Path $PSScriptRoot 'data'
-+$process = Start-Process -FilePath $executable -ArgumentList @('--minimized','--data-directory',('"' + $data + '"')) -WindowStyle Minimized -WorkingDirectory $runtime -PassThru
-+Start-Sleep -Seconds 2
-+$process.Refresh()
-+if ($process.HasExited) {
-+    throw "TypeThat exited with code $($process.ExitCode)."
-+}
-+[pscustomobject]@{
-+    ProcessId = $process.Id
-+    DataDirectory = $data
-+    RequestedWindowState = 'Minimized, without activation'
-+    InstalledPowerToysModified = $false
-+}
 diff --git a/src/modules/TypeThat/Scripts/Start-TypeThatLocal.ps1 b/src/modules/TypeThat/Scripts/Start-TypeThatLocal.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..908c0c04402841a17c932a5d2c4d0596e6164fef
+index 0000000000000000000000000000000000000000..8c49ebb69d01a10b416d6e74ae44736bd6e6e698
 --- /dev/null
 +++ b/src/modules/TypeThat/Scripts/Start-TypeThatLocal.ps1
 @@ -0,0 +1,39 @@
@@ -1150,7 +378,7 @@ index 0000000000000000000000000000000000000000..908c0c04402841a17c932a5d2c4d0596
 +$resolvedData = [IO.Path]::GetFullPath($DataDirectory)
 +$running = Get-CimInstance Win32_Process -Filter "Name='PowerToys.TypeThat.exe'"
 +if ($running) {
-+    throw 'TypeThat is already running. A second launch could activate its editor; it was not started.'
++    throw 'TypeThat is already running, so it was not started again.'
 +}
 +$process = Start-Process -FilePath $executable -ArgumentList @('--minimized','--data-directory',('"' + $resolvedData + '"')) -WindowStyle Minimized -WorkingDirectory $binaryDirectory -PassThru
 +Start-Sleep -Seconds 2
@@ -1164,329 +392,9 @@ index 0000000000000000000000000000000000000000..908c0c04402841a17c932a5d2c4d0596
 +    DataDirectory = $resolvedData
 +    RequestedWindowState = 'Minimized, without activation'
 +}
-diff --git a/src/modules/TypeThat/Scripts/Test-TypeThatConsoleCapture.ps1 b/src/modules/TypeThat/Scripts/Test-TypeThatConsoleCapture.ps1
-new file mode 100644
-index 0000000000000000000000000000000000000000..bbed697d9af26da725b13eb92d4231bbf10b12e1
---- /dev/null
-+++ b/src/modules/TypeThat/Scripts/Test-TypeThatConsoleCapture.ps1
-@@ -0,0 +1,144 @@
-+# Copyright (c) Microsoft Corporation
-+# The Microsoft Corporation licenses this file to you under the MIT license.
-+# See the LICENSE file in the project root for more information.
-+
-+#requires -Version 7.0
-+param(
-+    [Parameter(Mandatory)][string]$RuntimeDirectory,
-+    [Parameter(Mandatory)][string]$WinAppPath,
-+    [Parameter(Mandatory)][string]$ForegroundGuardScript,
-+    [Parameter(Mandatory)][string]$ArtifactsDirectory,
-+    [switch]$IsolatedDesktop
-+)
-+$ErrorActionPreference = 'Stop'
-+if (!$IsolatedDesktop) { throw 'Run this foreground-input regression only on an isolated test desktop.' }
-+if (Test-Path -LiteralPath $ArtifactsDirectory) { throw 'Choose a new artifacts directory.' }
-+foreach ($file in @((Join-Path $RuntimeDirectory 'PowerToys.TypeThat.exe'),$WinAppPath,$ForegroundGuardScript)) {
-+    if (!(Test-Path -LiteralPath $file -PathType Leaf)) { throw "Required file not found: $file" }
-+}
-+$session = [Diagnostics.Process]::GetCurrentProcess().SessionId
-+if (Get-CimInstance Win32_Process -Filter "Name='PowerToys.TypeThat.exe'" | Where-Object SessionId -eq $session) {
-+    throw 'Another TypeThat process is running. It will not be activated or closed.'
-+}
-+$env:PATH = (Split-Path $WinAppPath) + ';' + $env:PATH
-+. $ForegroundGuardScript
-+if ([PtFg]::GetForegroundWindow() -eq [IntPtr]::Zero) { throw 'No input desktop is attached.' }
-+Add-Type -AssemblyName UIAutomationClient
-+New-Item -ItemType Directory -Path $ArtifactsDirectory | Out-Null
-+$originalForeground = [PtFg]::GetForegroundWindow()
-+$fixture = Join-Path $ArtifactsDirectory 'Wait-ConsoleInput.ps1'
-+$readyPath = Join-Path $ArtifactsDirectory 'console-ready.json'
-+$app = $null
-+$console = $null
-+$ready = $null
-+$failure = $null
-+$providerProcessId = 0
-+$windowOwner = [uint32]0
-+$passed = $false
-+$diagnostic = $null
-+@'
-+#requires -Version 7.0
-+param([string]$ReadyPath)
-+Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class TypeThatCaptureConsole { [DllImport("kernel32.dll")] public static extern IntPtr GetConsoleWindow(); [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hwnd); }'
-+[Console]::Title = 'TypeThat console capture regression'
-+[Console]::WriteLine('Disposable console fixture. No entered text will be executed.')
-+[pscustomobject]@{
-+    ProcessId = $PID
-+    Window = [TypeThatCaptureConsole]::GetConsoleWindow().ToInt64()
-+    Visible = [TypeThatCaptureConsole]::IsWindowVisible([TypeThatCaptureConsole]::GetConsoleWindow())
-+    InputRedirected = [Console]::IsInputRedirected
-+} | ConvertTo-Json | Set-Content -LiteralPath $ReadyPath
-+[void][Console]::ReadLine()
-+'@ | Set-Content -LiteralPath $fixture -Encoding utf8
-+function Invoke-ConsoleTestUi {
-+    $output = & $WinAppPath ui @args 2>&1
-+    $code = $LASTEXITCODE
-+    Add-Content -LiteralPath (Join-Path $ArtifactsDirectory 'steps.log') -Value (($args -join ' ') + "`n" + ($output -join "`n"))
-+    if ($code -ne 0) { throw ($output -join ' ') }
-+    return ($output -join "`n")
-+}
-+try {
-+    $app = Start-Process -FilePath (Join-Path $RuntimeDirectory 'PowerToys.TypeThat.exe') -WorkingDirectory $RuntimeDirectory -WindowStyle Minimized -PassThru `
-+        -ArgumentList @('--minimized','--data-directory',('"' + (Join-Path $ArtifactsDirectory 'data') + '"'))
-+    $event = $null
-+    $deadline = [DateTime]::UtcNow.AddSeconds(30)
-+    while (![Threading.EventWaitHandle]::TryOpenExisting('Local\PowerToys.TypeThat.App.ShowPicker',[ref]$event)) {
-+        $app.Refresh()
-+        if ($app.HasExited -or [DateTime]::UtcNow -gt $deadline) { throw 'TypeThat did not initialize.' }
-+        Start-Sleep -Milliseconds 100
-+    }
-+    $event.Dispose()
-+    $arguments = '"' + (Join-Path $PSHOME 'pwsh.exe') + '" -NoLogo -NoProfile -File "' + $fixture + '" -ReadyPath "' + $readyPath + '"'
-+    $console = Start-Process -FilePath (Join-Path $env:WINDIR 'System32\conhost.exe') -ArgumentList $arguments -WindowStyle Minimized -PassThru
-+    $deadline = [DateTime]::UtcNow.AddSeconds(15)
-+    while (!(Test-Path -LiteralPath $readyPath) -and [DateTime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 100 }
-+    if (!(Test-Path -LiteralPath $readyPath)) { throw 'The console fixture did not initialize.' }
-+    $ready = Get-Content -LiteralPath $readyPath -Raw | ConvertFrom-Json
-+    if (!$ready.Visible -or $ready.InputRedirected) { throw 'The fixture is not a visible native console with real input.' }
-+    $window = [IntPtr][long]$ready.Window
-+    [void][PtFg]::GetWindowThreadProcessId($window,[ref]$windowOwner)
-+    if ($windowOwner -ne $ready.ProcessId) { throw 'The console window is not owned by the fixture shell.' }
-+    Assert-PtForegroundOrAbort -AppId "$windowOwner"
-+    Invoke-ConsoleTestUi focus 'Text Area' -w $window | Out-Null
-+    if ([PtFg]::GetForegroundWindow() -ne $window) { throw 'The exact owned console is not foreground. No keys were sent.' }
-+    $deadline = [DateTime]::UtcNow.AddSeconds(5)
-+    do {
-+        if ([PtFg]::GetForegroundWindow() -ne $window) { throw 'The console lost foreground while its input was initializing.' }
-+        $focused = [System.Windows.Automation.AutomationElement]::FromHandle($window).FindFirst(
-+            [System.Windows.Automation.TreeScope]::Subtree,
-+            [System.Windows.Automation.AndCondition]::new(
-+                [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::HasKeyboardFocusProperty,$true),
-+                [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty,[System.Windows.Automation.ControlType]::Document)))
-+        $focusedDocument = $null -ne $focused
-+        if ($focusedDocument) { break }
-+        Start-Sleep -Milliseconds 100
-+    } while ([DateTime]::UtcNow -lt $deadline)
-+    if (!$focusedDocument) { throw 'The console document did not acquire accessibility focus.' }
-+    $providerProcessId = $focused.Current.ProcessId
-+    if ($providerProcessId -eq $windowOwner) { throw 'This environment did not provide the cross-process console case required by the regression.' }
-+    Assert-PtForegroundOrAbort -AppId "$windowOwner"
-+    Invoke-ConsoleTestUi send-keys ctrl+alt+t -w $window --via send-input | Out-Null
-+    Invoke-ConsoleTestUi wait-for TypeThatPickerSearch -a $app.Id -t 8000 | Out-Null
-+    Invoke-ConsoleTestUi screenshot -a $app.Id -o (Join-Path $ArtifactsDirectory 'console-picker.png') | Out-Null
-+    $passed = $true
-+}
-+catch {
-+    $failure = $_.Exception.Message
-+    if ($app) {
-+        $app.Refresh()
-+        if (!$app.HasExited) {
-+            try {
-+                $status = Invoke-ConsoleTestUi inspect TypeThatStatus -a $app.Id --depth 3 --json
-+                $diagnostic = @([regex]::Matches($status,'"name"\s*:\s*"([^"]*)"') | ForEach-Object {$_.Groups[1].Value}) -join '; '
-+            }
-+            catch { $diagnostic = 'Status inspection failed: ' + $_.Exception.Message }
-+        }
-+        else { $diagnostic = "App exit code: $($app.ExitCode)" }
-+    }
-+}
-+finally {
-+    if ($app) {
-+        $app.Refresh()
-+        if (!$app.HasExited) {
-+            $shutdown = $null
-+            if ([Threading.EventWaitHandle]::TryOpenExisting('Local\PowerToys.TypeThat.Shutdown',[ref]$shutdown)) {
-+                try { [void]$shutdown.Set() } finally { $shutdown.Dispose() }
-+                [void]$app.WaitForExit(3000)
-+            }
-+            $app.Refresh()
-+            if (!$app.HasExited) { Stop-Process -Id $app.Id }
-+        }
-+    }
-+    if ($ready) {
-+        $child = Get-CimInstance Win32_Process -Filter ("ProcessId=" + $ready.ProcessId)
-+        if ($child -and $child.CommandLine -and $child.CommandLine.Contains($fixture)) { Stop-Process -Id $child.ProcessId }
-+    }
-+    if ($console) {
-+        $console.Refresh()
-+        if (!$console.HasExited) { Stop-Process -Id $console.Id }
-+    }
-+    [void][PtFg]::SetForegroundWindow($originalForeground)
-+    [pscustomobject]@{Passed=$passed;WindowOwner=$windowOwner;ProviderProcessId=$providerProcessId;Error=$failure;Diagnostic=$diagnostic} |
-+        ConvertTo-Json | Set-Content -LiteralPath (Join-Path $ArtifactsDirectory 'results.json')
-+}
-+if ($failure) { throw $failure }
-diff --git a/src/modules/TypeThat/Scripts/Test-TypeThatDemoReadiness.ps1 b/src/modules/TypeThat/Scripts/Test-TypeThatDemoReadiness.ps1
-new file mode 100644
-index 0000000000000000000000000000000000000000..6ca813c3a5981b2bb0717116ff437134cef99f5a
---- /dev/null
-+++ b/src/modules/TypeThat/Scripts/Test-TypeThatDemoReadiness.ps1
-@@ -0,0 +1,30 @@
-+# Copyright (c) Microsoft Corporation
-+# The Microsoft Corporation licenses this file to you under the MIT license.
-+# See the LICENSE file in the project root for more information.
-+
-+#requires -Version 7.0
-+$ErrorActionPreference = 'Stop'
-+Add-Type @'
-+using System;
-+using System.Runtime.InteropServices;
-+public static class TypeThatDemoDesktop
-+{
-+    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
-+}
-+'@
-+$winapp = Get-Command winapp -ErrorAction SilentlyContinue
-+$powerToys = Get-CimInstance Win32_Process -Filter "Name='PowerToys.exe'"
-+$os = Get-CimInstance Win32_OperatingSystem
-+[pscustomobject]@{
-+    Architecture = [Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
-+    WindowsVersion = $os.Version
-+    WindowsBuild = $os.BuildNumber
-+    PowerShellVersion = $PSVersionTable.PSVersion.ToString()
-+    SessionId = [Diagnostics.Process]::GetCurrentProcess().SessionId
-+    UserInteractive = [Environment]::UserInteractive
-+    ForegroundWindowAvailable = [TypeThatDemoDesktop]::GetForegroundWindow() -ne [IntPtr]::Zero
-+    UiAutomationCliAvailable = $null -ne $winapp
-+    InstalledPowerToysRunning = @($powerToys).Count -gt 0
-+    DebugUniversalCRuntimePresent = Test-Path -LiteralPath (Join-Path $env:WINDIR 'System32\ucrtbased.dll')
-+    ProbeOnly = $true
-+} | ConvertTo-Json
-diff --git a/src/modules/TypeThat/Scripts/Test-TypeThatShortcutCapture.ps1 b/src/modules/TypeThat/Scripts/Test-TypeThatShortcutCapture.ps1
-new file mode 100644
-index 0000000000000000000000000000000000000000..47d94c6160b9e7a8e7ae2ecbd5160d5590eb31cd
---- /dev/null
-+++ b/src/modules/TypeThat/Scripts/Test-TypeThatShortcutCapture.ps1
-@@ -0,0 +1,128 @@
-+# Copyright (c) Microsoft Corporation
-+# The Microsoft Corporation licenses this file to you under the MIT license.
-+# See the LICENSE file in the project root for more information.
-+
-+#requires -Version 7.0
-+param(
-+    [Parameter(Mandatory)]
-+    [string]$RuntimeDirectory,
-+    [Parameter(Mandatory)]
-+    [string]$WinAppPath,
-+    [Parameter(Mandatory)]
-+    [string]$ArtifactsDirectory,
-+    [switch]$IsolatedDesktop
-+)
-+$ErrorActionPreference = 'Stop'
-+if (!$IsolatedDesktop) { throw 'Run this foreground-input regression check only on an isolated test desktop.' }
-+if (Test-Path -LiteralPath $ArtifactsDirectory) { throw 'Choose a new artifacts directory to avoid overwriting data.' }
-+$executable = Join-Path $RuntimeDirectory 'PowerToys.TypeThat.exe'
-+foreach ($path in @($executable,$WinAppPath)) {
-+    if (!(Test-Path -LiteralPath $path -PathType Leaf)) { throw "Required executable not found: $path" }
-+}
-+$session = [Diagnostics.Process]::GetCurrentProcess().SessionId
-+if (Get-CimInstance Win32_Process -Filter "Name='PowerToys.TypeThat.exe'" | Where-Object SessionId -eq $session) {
-+    throw 'Another TypeThat process is running. It will not be activated or closed.'
-+}
-+Add-Type -TypeDefinition @'
-+using System;
-+using System.Runtime.InteropServices;
-+public static class TypeThatShortcutTestForeground
-+{
-+    [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
-+    [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr window,out uint process);
-+}
-+'@
-+if ([TypeThatShortcutTestForeground]::GetForegroundWindow() -eq [IntPtr]::Zero) {
-+    throw 'No input desktop is attached.'
-+}
-+New-Item -ItemType Directory -Path $ArtifactsDirectory | Out-Null
-+$data = Join-Path $ArtifactsDirectory 'data'
-+$results = [Collections.Generic.List[object]]::new()
-+$app = $null
-+$failure = $null
-+function Invoke-ShortcutTestUi {
-+    $output = & $WinAppPath ui @args 2>&1
-+    $code = $LASTEXITCODE
-+    Add-Content -LiteralPath (Join-Path $ArtifactsDirectory 'steps.log') -Value (($args -join ' ') + "`n" + ($output -join "`n"))
-+    if ($code -ne 0) { throw ($output -join ' ') }
-+    return ($output -join "`n")
-+}
-+function Assert-PtForegroundOrAbort([int]$AppId) {
-+    $owner = [uint32]0
-+    [void][TypeThatShortcutTestForeground]::GetWindowThreadProcessId(
-+        [TypeThatShortcutTestForeground]::GetForegroundWindow(),[ref]$owner)
-+    if ($owner -ne $AppId) { throw 'The owned test app is not foreground. No keys were sent.' }
-+}
-+try {
-+    $app = Start-Process -FilePath $executable -WorkingDirectory $RuntimeDirectory -WindowStyle Minimized -PassThru `
-+        -ArgumentList @('--minimized','--data-directory',('"' + $data + '"'))
-+    $event = $null
-+    $deadline = [DateTime]::UtcNow.AddSeconds(30)
-+    while (![Threading.EventWaitHandle]::TryOpenExisting('Local\PowerToys.TypeThat.App.ShowEditor',[ref]$event)) {
-+        $app.Refresh()
-+        if ($app.HasExited -or [DateTime]::UtcNow -gt $deadline) { throw 'The test app did not initialize.' }
-+        Start-Sleep -Milliseconds 100
-+    }
-+    try { [void]$event.Set() } finally { $event.Dispose() }
-+    Invoke-ShortcutTestUi wait-for TypeThatName -a $app.Id -t 8000 | Out-Null
-+    Invoke-ShortcutTestUi set-value TypeThatName 'Shortcut capture regression' -a $app.Id | Out-Null
-+    Invoke-ShortcutTestUi set-value TypeThatContent 'demo' -a $app.Id | Out-Null
-+    foreach ($attempt in 1..3) {
-+        Invoke-ShortcutTestUi invoke TypeThatClearShortcut -a $app.Id | Out-Null
-+        Invoke-ShortcutTestUi focus TypeThatTextShortcut -a $app.Id | Out-Null
-+        Assert-PtForegroundOrAbort -AppId $app.Id
-+        Invoke-ShortcutTestUi send-keys ctrl+alt+shift+f8 -a $app.Id --via send-input | Out-Null
-+        Invoke-ShortcutTestUi invoke TypeThatSave -a $app.Id | Out-Null
-+        $deadline = [DateTime]::UtcNow.AddSeconds(3)
-+        do {
-+            Start-Sleep -Milliseconds 100
-+            $stream = [IO.File]::Open((Join-Path $data 'library.json'),[IO.FileMode]::Open,[IO.FileAccess]::Read,
-+                [IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete)
-+            $reader = [IO.StreamReader]::new($stream)
-+            try { $library = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
-+            $shortcut = $library.Texts[-1].Shortcut
-+            $passed = $shortcut.Modifiers -eq 7 -and $shortcut.Key -eq 119
-+        } while (!$passed -and [DateTime]::UtcNow -lt $deadline)
-+        $results.Add([pscustomobject]@{Attempt=$attempt;Passed=$passed;Shortcut=$shortcut})
-+        if (!$passed) { throw "Fast shortcut capture failed on attempt $attempt." }
-+    }
-+    Invoke-ShortcutTestUi screenshot -a $app.Id -o (Join-Path $ArtifactsDirectory 'shortcut-captured.png') | Out-Null
-+    Invoke-ShortcutTestUi invoke TypeThatNewText -a $app.Id | Out-Null
-+    Invoke-ShortcutTestUi set-value TypeThatName 'Conflicting shortcut draft' -a $app.Id | Out-Null
-+    Invoke-ShortcutTestUi set-value TypeThatContent 'another demo' -a $app.Id | Out-Null
-+    Invoke-ShortcutTestUi focus TypeThatTextShortcut -a $app.Id | Out-Null
-+    Assert-PtForegroundOrAbort -AppId $app.Id
-+    Invoke-ShortcutTestUi send-keys ctrl+alt+shift+f8 -a $app.Id --via send-input | Out-Null
-+    Invoke-ShortcutTestUi invoke TypeThatSave -a $app.Id | Out-Null
-+    if ($app.WaitForExit(1000)) { throw "Shortcut conflict closed the app with exit code $($app.ExitCode)." }
-+    $stream = [IO.File]::Open((Join-Path $data 'library.json'),[IO.FileMode]::Open,[IO.FileAccess]::Read,
-+        [IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete)
-+    $reader = [IO.StreamReader]::new($stream)
-+    try { $library = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
-+    if (@($library.Texts).Count -ne 1 -or $library.Texts[0].Name -ne 'Shortcut capture regression') {
-+        throw 'A conflicting shortcut changed the original saved text library.'
-+    }
-+    $status = Invoke-ShortcutTestUi inspect TypeThatStatus -a $app.Id --depth 3 --json
-+    if ($status -notmatch [regex]::Escape('A shortcut cannot be assigned to more than one text.')) {
-+        throw 'The shortcut conflict was not reported in the native status bar.'
-+    }
-+    Invoke-ShortcutTestUi screenshot -a $app.Id -o (Join-Path $ArtifactsDirectory 'shortcut-conflict.png') | Out-Null
-+}
-+catch { $failure = $_.Exception.Message }
-+finally {
-+    if ($app) {
-+        $app.Refresh()
-+        if (!$app.HasExited) {
-+            $shutdown = $null
-+            if ([Threading.EventWaitHandle]::TryOpenExisting('Local\PowerToys.TypeThat.Shutdown',[ref]$shutdown)) {
-+                try { [void]$shutdown.Set() } finally { $shutdown.Dispose() }
-+                [void]$app.WaitForExit(3000)
-+            }
-+            $app.Refresh()
-+            if (!$app.HasExited) { Stop-Process -Id $app.Id }
-+        }
-+    }
-+    [pscustomobject]@{Results=$results.ToArray();Error=$failure;RuntimeDirectory=$RuntimeDirectory} |
-+        ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $ArtifactsDirectory 'results.json')
-+}
-+if ($failure) { throw $failure }
 diff --git a/src/modules/TypeThat/TypeThat.Core/DestinationInputPolicy.cs b/src/modules/TypeThat/TypeThat.Core/DestinationInputPolicy.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..ca2ee3098b57b3430dbea0c3dd4fd61cbac87fa4
+index 0000000000000000000000000000000000000000..0a8043ac3f716de440180e3c2acd0ffa442f1f7b
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Core/DestinationInputPolicy.cs
 @@ -0,0 +1,69 @@
@@ -1554,7 +462,7 @@ index 0000000000000000000000000000000000000000..ca2ee3098b57b3430dbea0c3dd4fd61c
 +            if ((destination == TextDestinationKind.SingleLine || destination == TextDestinationKind.Terminal) &&
 +                (text.Contains('\r') || text.Contains('\n') || text.Contains('\u2028') || text.Contains('\u2029')))
 +            {
-+                throw new InvalidOperationException("This destination accepts single-line demo text only. Nothing has been typed.");
++                throw new InvalidOperationException("This destination accepts single-line text only. Nothing has been typed.");
 +            }
 +        }
 +    }
@@ -2935,10 +1843,10 @@ index 0000000000000000000000000000000000000000..af558da4beb8a22bf729d5606bb9af9d
 +}
 diff --git a/src/modules/TypeThat/TypeThat.UI/Strings/en-us/Resources.resw b/src/modules/TypeThat/TypeThat.UI/Strings/en-us/Resources.resw
 new file mode 100644
-index 0000000000000000000000000000000000000000..ba581f97d9405acda7af72b8d76846714920f0e2
+index 0000000000000000000000000000000000000000..41c57a260fdca0374348a98c68637e06f29f11f1
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UI/Strings/en-us/Resources.resw
-@@ -0,0 +1,56 @@
+@@ -0,0 +1,20 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<root>
 +  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
@@ -2947,60 +1855,24 @@ index 0000000000000000000000000000000000000000..ba581f97d9405acda7af72b8d7684671
 +  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
 +  <data name="WindowTitleBar.Title" xml:space="preserve"><value>TypeThat · Text picker</value></data>
 +  <data name="InternalTitle" xml:space="preserve"><value>PowerToys TypeThat text picker</value></data>
-+  <data name="SavedTextsHeading.Text" xml:space="preserve"><value>Saved texts</value></data>
-+  <data name="LibrarySearch.PlaceholderText" xml:space="preserve"><value>Search texts</value></data>
-+  <data name="EditorHeading.Text" xml:space="preserve"><value>TypeThat</value></data>
-+  <data name="NewTextButton.Content" xml:space="preserve"><value>New text</value></data>
-+  <data name="DuplicateButton.Content" xml:space="preserve"><value>Duplicate</value></data>
-+  <data name="DeleteButton.Content" xml:space="preserve"><value>Delete</value></data>
-+  <data name="NameBox.Header" xml:space="preserve"><value>Name</value></data>
-+  <data name="ShortcutBox.Header" xml:space="preserve"><value>Text shortcut (optional)</value></data>
-+  <data name="ShortcutBox.PlaceholderText" xml:space="preserve"><value>Focus here and press a shortcut</value></data>
-+  <data name="ClearShortcutButton.Content" xml:space="preserve"><value>Clear</value></data>
-+  <data name="ContentBox.Header" xml:space="preserve"><value>Text to type</value></data>
-+  <data name="SpeedCard.Header" xml:space="preserve"><value>Typing speed</value></data>
-+  <data name="SpeedCard.Description" xml:space="preserve"><value>Words per minute</value></data>
-+  <data name="NaturalPausesCard.Header" xml:space="preserve"><value>Natural pauses</value></data>
-+  <data name="NaturalPausesCard.Description" xml:space="preserve"><value>Vary timing without changing the text.</value></data>
-+  <data name="StartDelayCard.Header" xml:space="preserve"><value>Start delay</value></data>
-+  <data name="StartDelayCard.Description" xml:space="preserve"><value>Seconds before typing starts</value></data>
-+  <data name="PreviewHeading.Text" xml:space="preserve"><value>Preview</value></data>
-+  <data name="PreviewButton.Content" xml:space="preserve"><value>Play preview</value></data>
-+  <data name="SaveButton.Content" xml:space="preserve"><value>Save text</value></data>
-+  <data name="ActivationHint.Text" xml:space="preserve"><value>Click a destination field, then use the activation shortcut configured in PowerToys. Standalone builds use Ctrl+Alt+T. This internal build uses its own local library.</value></data>
 +  <data name="PickerSearch.PlaceholderText" xml:space="preserve"><value>Find a saved text</value></data>
 +  <data name="TypeButton.Content" xml:space="preserve"><value>Type selected text</value></data>
 +  <data name="ManageButton.Content" xml:space="preserve"><value>PowerToys Settings</value></data>
-+  <data name="NewTextName" xml:space="preserve"><value>New demo text</value></data>
-+  <data name="CopySuffix" xml:space="preserve"><value>(copy)</value></data>
-+  <data name="DeleteTitle" xml:space="preserve"><value>Delete this saved text?</value></data>
-+  <data name="DeleteLabel" xml:space="preserve"><value>Delete</value></data>
-+  <data name="CancelLabel" xml:space="preserve"><value>Cancel</value></data>
-+  <data name="StopLabel" xml:space="preserve"><value>Stop preview</value></data>
-+  <data name="PreviewLabel" xml:space="preserve"><value>Play preview</value></data>
-+  <data name="InternalLimitations" xml:space="preserve"><value>Internal build: multiline typing is limited to recognized text fields. Terminals and unknown fields stay single-line; tabs are blocked. App compatibility checks are still in progress.</value></data>
 +  <data name="OperationFailed" xml:space="preserve"><value>TypeThat could not complete this action.</value></data>
-+  <data name="Saved" xml:space="preserve"><value>Text saved in the local TypeThat library.</value></data>
-+  <data name="Deleted" xml:space="preserve"><value>Saved text deleted.</value></data>
 +  <data name="Stopped" xml:space="preserve"><value>Typing stopped. Already typed text was not removed.</value></data>
 +  <data name="Finished" xml:space="preserve"><value>Typing finished. No final Enter was added.</value></data>
 +  <data name="Busy" xml:space="preserve"><value>TypeThat is loading or already typing.</value></data>
 +  <data name="ChooseText" xml:space="preserve"><value>Click the field where you want to type, then use the keyboard shortcut to open this picker.</value></data>
-+  <data name="InvalidStartDelay" xml:space="preserve"><value>Enter a start delay between 0 and 10 seconds.</value></data>
-+  <data name="UnsavedChangesTitle" xml:space="preserve"><value>Discard unsaved changes?</value></data>
-+  <data name="UnsavedChangesMessage" xml:space="preserve"><value>Save this text before continuing, or discard your changes.</value></data>
-+  <data name="DiscardLabel" xml:space="preserve"><value>Discard changes</value></data>
-+  <data name="KeepEditingLabel" xml:space="preserve"><value>Keep editing</value></data>
 +  <data name="SourceManual" xml:space="preserve"><value>Entered in TypeThat</value></data>
 +  <data name="SourceImported" xml:space="preserve"><value>Imported from {0}</value><comment>{0} is the name of the file the text was imported from.</comment></data>
 +  <data name="ManageButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Manage saved texts in PowerToys Settings</value></data>
 +</root>
 diff --git a/src/modules/TypeThat/TypeThat.UI/TypeThat.UI.csproj b/src/modules/TypeThat/TypeThat.UI/TypeThat.UI.csproj
 new file mode 100644
-index 0000000000000000000000000000000000000000..5e4b11e9f7825528b6598504fe969edb1f64923c
+index 0000000000000000000000000000000000000000..a7d4387f4a2fb3b03356f0e8077bac08fb33dbe0
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UI/TypeThat.UI.csproj
-@@ -0,0 +1,34 @@
+@@ -0,0 +1,32 @@
 +<Project Sdk="Microsoft.NET.Sdk">
 +  <Import Project="$(RepoRoot)src\Common.Dotnet.CsWinRT.props" />
 +  <Import Project="$(RepoRoot)src\Common.SelfContained.props" />
@@ -3024,8 +1896,6 @@ index 0000000000000000000000000000000000000000..5e4b11e9f7825528b6598504fe969edb
 +    <Content Include="..\Assets\TypeThat.png" Link="Assets\TypeThat.png" CopyToOutputDirectory="PreserveNewest" />
 +    <Content Include="..\Assets\TypeThat.ico" Link="Assets\TypeThat.ico" CopyToOutputDirectory="PreserveNewest" />
 +    <Content Include="..\Docs\guide.html" Link="Assets\TypeThat\Guide\guide.html" CopyToOutputDirectory="PreserveNewest" />
-+    <Content Include="..\..\..\..\doc\devdocs\images\typethat\picker-light.png" Link="Assets\TypeThat\Guide\picker-light.png" CopyToOutputDirectory="PreserveNewest" />
-+    <Content Include="..\..\..\..\doc\devdocs\images\typethat\picker-dark.png" Link="Assets\TypeThat\Guide\picker-dark.png" CopyToOutputDirectory="PreserveNewest" />
 +    <PackageReference Include="Microsoft.WindowsAppSDK" />
 +    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" />
 +    <PackageReference Include="CommunityToolkit.WinUI.Controls.SettingsControls" />
@@ -6900,10 +5770,10 @@ index 0000000000000000000000000000000000000000..d5135d58fcdf150c987740b586f84b88
 +    }
 +}
 diff --git a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
-index c7c62a361772d652f47aff09d6def1d811606d11..e8a0420fc5145c94e671028a0054384fd265dc44 100644
+index c7c62a361772d652f47aff09d6def1d811606d11..37588fdf7d65d31d11584244eb207b12704a8626 100644
 --- a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
 +++ b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
-@@ -6989,4 +6989,88 @@ Text uses the current drawing color.</value>
+@@ -6989,4 +6989,82 @@ Text uses the current drawing color.</value>
    <data name="MouseWithoutBorders_PairingUpdateFailed.Message" xml:space="preserve">
      <value>Pairing could not be loaded or updated. Try again.</value>
    </data>
@@ -6912,9 +5782,6 @@ index c7c62a361772d652f47aff09d6def1d811606d11..e8a0420fc5145c94e671028a0054384f
 +  <data name="TypeThat.ModuleDescription" xml:space="preserve"><value>Type saved text into the app you are using, at a natural pace you control.</value></data>
 +  <data name="TypeThat_Enable.Header" xml:space="preserve"><value>Enable TypeThat</value></data>
 +  <data name="TypeThat_TextsGroup.Header" xml:space="preserve"><value>Saved texts</value></data>
-+  <data name="TypeThat_Manage.Header" xml:space="preserve"><value>Manage texts</value></data>
-+  <data name="TypeThat_Manage.Description" xml:space="preserve"><value>Create texts and configure speed, natural pauses, and start delay.</value></data>
-+  <data name="TypeThat_OpenEditor.Content" xml:space="preserve"><value>Open editor</value></data>
 +  <data name="TypeThat_ActivationGroup.Header" xml:space="preserve"><value>Activation</value></data>
 +  <data name="TypeThat_ActivationShortcut.Header" xml:space="preserve"><value>Keyboard shortcut to open the text picker</value></data>
 +  <data name="TypeThat_ActivationShortcut.Description" xml:space="preserve"><value>Open the saved text picker in the app you are using.</value></data>
@@ -6923,7 +5790,6 @@ index c7c62a361772d652f47aff09d6def1d811606d11..e8a0420fc5145c94e671028a0054384f
 +  <data name="TypeThat_PickerShortcutControl.CaptureDescription" xml:space="preserve"><value>Press Ctrl, Alt, or Windows with another key to open the text picker.</value></data>
 +  <data name="TypeThatLibrary_Search.PlaceholderText" xml:space="preserve"><value>Find a saved text</value></data>
 +  <data name="TypeThatLibrary_New.Text" xml:space="preserve"><value>Blank text</value></data>
-+  <data name="TypeThatLibrary_LibraryHeader.Text" xml:space="preserve"><value>Saved texts</value></data>
 +  <data name="TypeThatLibrary_KeyboardShortcut.Header" xml:space="preserve"><value>Keyboard shortcut for this text (optional)</value></data>
 +  <data name="TypeThatLibrary_KeyboardShortcut.Description" xml:space="preserve"><value>Use this key combination in another app to type this saved text directly, without opening the picker.</value></data>
 +  <data name="TypeThatLibrary_ShortcutControl.Header" xml:space="preserve"><value>Keyboard shortcut for this saved text</value></data>
@@ -6938,8 +5804,6 @@ index c7c62a361772d652f47aff09d6def1d811606d11..e8a0420fc5145c94e671028a0054384f
 +  <data name="TypeThatLibrary_Preview.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Typing preview</value></data>
 +  <data name="TypeThatLibrary_Preview.PlaceholderText" xml:space="preserve"><value>Preview appears here</value></data>
 +  <data name="TypeThatLibrary_PreviewButton.Content" xml:space="preserve"><value>Preview typing</value></data>
-+  <data name="TypeThatLibrary_Duplicate.Content" xml:space="preserve"><value>Duplicate</value></data>
-+  <data name="TypeThatLibrary_Delete.Content" xml:space="preserve"><value>Delete</value></data>
 +  <data name="TypeThatLibrary_Save.Content" xml:space="preserve"><value>Save text</value></data>
 +  <data name="TypeThatLibrary_NewTextName" xml:space="preserve"><value>Untitled text</value></data>
 +  <data name="TypeThatLibrary_CopySuffix" xml:space="preserve"><value>(copy)</value></data>
