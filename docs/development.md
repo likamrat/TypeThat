@@ -93,11 +93,11 @@ Paste this into a coding agent that can use the Windows desktop:
 Test my TypeThat build at C:\src\PowerToys. The steps are in docs/development.md of https://github.com/likamrat/TypeThat.
 
 1. Ask me to exit any installed PowerToys and back up my PowerToys settings if they exist. Start C:\src\PowerToys\x64\Debug\PowerToys.exe --open-settings=TypeThat and turn on Enable TypeThat.
-2. Create and save a text named "Agent test" with a sentence long enough to stop partway. If that name already exists, ask me first. Preview it.
-3. Open a new Notepad window, confirm it has focus, press Ctrl+Alt+T and type the text. Type it again and press Esc partway.
-4. Close the Notepad windows you opened without saving, delete only "Agent test", exit PowerToys and restore the backup if you made one.
+2. Create and save a text with a unique name such as "Agent test" plus the current time, and a sentence long enough to stop partway. Remember the name. Preview it.
+3. Open a new Notepad window and confirm it has focus. Press Ctrl+Alt+T, choose your text in the TypeThat picker and press Enter. Start it the same way again and press Esc partway.
+4. Close the Notepad windows you opened without saving, delete only the text you created, exit PowerToys and restore the backup if you made one.
 
-Report PASS, FAIL or BLOCKED for preview, typing and Esc, based on what you see on screen. If you can't use the desktop, tell me which step to do by hand.
+Report PASS, FAIL or BLOCKED for preview, typing and Esc, based on what you see on screen. If you can't use the desktop, report BLOCKED and tell me which step to do by hand.
 ```
 ## Finish
 

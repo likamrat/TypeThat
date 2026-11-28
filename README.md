@@ -32,7 +32,7 @@ Follow its AGENTS.md and docs/development.md.
 - Check the PowerToys build prerequisites for the commit in integration/POWERTOYS_COMMIT. Ask me before installing anything, running elevated or changing system settings.
 - Clone TypeThat to C:\src\TypeThat and PowerToys to C:\src\PowerToys. If either folder exists, ask me first.
 - Check out the pinned commit, apply integration/powertoys.patch once and build the full solution. If the build fails, report the first error from its log and leave the source unchanged.
-- Ask me to exit any running PowerToys, then back up my PowerToys settings as the guide shows. Leave the installed PowerToys untouched.
+- Ask me to exit any running PowerToys, then back up my PowerToys settings, if present, as the guide shows. Leave the installed PowerToys untouched.
 - Start C:\src\PowerToys\x64\Debug\PowerToys.exe --open-settings=TypeThat.
 
 You're done when the TypeThat settings page from this build is open, or when you can name the step and error that block it. Tell me the backup path. Make no commits or pushes.
