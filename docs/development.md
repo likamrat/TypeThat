@@ -1,32 +1,82 @@
-# Build and develop
+# Build and try TypeThat
 
-TypeThat is a PowerToys module, so it builds inside a PowerToys source tree. `integration\powertoys.patch` is the complete change to PowerToys: it adds every TypeThat file and registers the module with PowerToys Runner and Settings. The `src\` folder holds the same TypeThat files for reading and review.
+TypeThat is a PowerToys module, so you build it inside a PowerToys source tree and run that build. `integration\powertoys.patch` is the complete change to PowerToys: it adds every TypeThat file and registers the module with PowerToys Runner and Settings. The `src\` folder holds the same TypeThat files for reading and review.
 
-## Get a build
+## Before you start
 
-You need the [PowerToys build prerequisites](https://github.com/microsoft/PowerToys/blob/main/doc/devdocs/readme.md), including Visual Studio and the Windows SDK it lists.
+- Install the [PowerToys build prerequisites](https://github.com/microsoft/PowerToys/blob/main/doc/devdocs/readme.md): Visual Studio with the listed workloads, the Windows SDK and Node.js. Also install `nuget.exe` (`winget install Microsoft.NuGet`).
+- Clone PowerToys to a short folder such as `C:\pt`. Deeper folders hit the 260-character Windows path limit during the WinUI build. You don't need to turn on Windows long path support; the build commands below skip that check.
+- Back up your PowerToys settings. A development build reads and writes the same `%LOCALAPPDATA%\Microsoft\PowerToys` folder as an installed PowerToys:
+
+  ```powershell
+  Copy-Item "$env:LOCALAPPDATA\Microsoft\PowerToys" "$env:USERPROFILE\PowerToys-settings-backup" -Recurse
+  ```
+
+- If PowerToys is installed, exit it from its tray icon (**Exit**). While it runs, the development build hands over to it and closes. The development build runs from its own folder and does not change your installed copy.
+
+## Get the source
 
 ```powershell
-$TypeThat = 'C:\src\TypeThat'     # this repository
-$PowerToys = 'C:\src\PowerToys'
+$TypeThat = 'C:\src\TypeThat'
+$PowerToys = 'C:\pt'
 
+git clone https://github.com/likamrat/TypeThat.git $TypeThat
 git clone https://github.com/microsoft/PowerToys.git $PowerToys
 git -C $PowerToys checkout (Get-Content "$TypeThat\integration\POWERTOYS_COMMIT")
-git -C $PowerToys submodule update --init --recursive
 git -C $PowerToys apply "$TypeThat\integration\powertoys.patch"
 ```
 
 Apply the patch to a clean checkout and don't copy `src\` into the PowerToys tree as well; the patch already adds those files. It targets the PowerToys commit in `integration\POWERTOYS_COMMIT` and may not apply to another commit.
 
-Restore packages once with `tools\build\build-essentials.cmd`. Then run `tools\build\build.ps1 -Platform x64 -Configuration Debug` from inside each project folder of the PowerToys tree, in this order, and stop at the first non-zero exit code:
+## Build
 
-1. `src\modules\TypeThat\TypeThatModuleInterface`
-2. `src\modules\TypeThat\TypeThat.UI`
-3. `src\settings-ui\Settings.UI`
-4. `src\settings-ui\QuickAccess.UI`
-5. `src\runner`
+Run these from a **Developer PowerShell for VS**, which puts `msbuild` on the path. First restore packages:
 
-On failure, read `artifacts\logs\<project>\build.debug.x64.errors.log`. Start `x64\Debug\PowerToys.exe` only after every build succeeds. Don't copy development output over an installed PowerToys.
+```powershell
+cd $PowerToys
+nuget restore src\modules\TypeThat\TypeThatModuleInterface\packages.config -PackagesDirectory "$PowerToys\packages"
+foreach ($project in 'src\modules\TypeThat\TypeThat.UI\TypeThat.UI.csproj', 'src\settings-ui\Settings.UI\PowerToys.Settings.csproj', 'src\settings-ui\QuickAccess.UI\PowerToys.QuickAccess.csproj', 'src\runner\runner.vcxproj') {
+    msbuild $project /t:restore /p:Platform=x64 /p:Configuration=Debug
+}
+```
+
+Then build the TypeThat module, the TypeThat app, Settings, Quick Access and Runner, in this order. The loop stops at the first failure:
+
+```powershell
+foreach ($folder in 'src\modules\TypeThat\TypeThatModuleInterface', 'src\modules\TypeThat\TypeThat.UI', 'src\settings-ui\Settings.UI', 'src\settings-ui\QuickAccess.UI', 'src\runner') {
+    Push-Location "$PowerToys\$folder"
+    & "$PowerToys\tools\build\build.ps1" -Platform x64 -Configuration Debug '/p:SkipLongPathsCheck=true'
+    $code = $LASTEXITCODE
+    Pop-Location
+    if ($code -ne 0) { throw "Build failed in $folder" }
+}
+```
+
+Each build takes about a minute. On failure, read `artifacts\logs\<project>\build.debug.x64.errors.log` in the PowerToys folder.
+
+## Try it
+
+Start `C:\pt\x64\Debug\PowerToys.exe`. Its tray icon appears; open **Settings** from it.
+
+1. Go to **Input & Output > TypeThat** and turn on **Enable TypeThat**.
+2. Select **New** > **Blank text**. Enter a name and two short lines of text, then select **Save text**. To try import instead, use **New** > **From file…** with a small `.txt` file, then select **Save text**.
+3. Select **Preview typing**. The text types into the preview box after the 2-second delay.
+4. Open Notepad and click in an empty document. Press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>, choose your text and press <kbd>Enter</kbd>. After the delay, TypeThat types it into Notepad. Use a scratch document, not one with anything sensitive.
+5. Start it again and press <kbd>Esc</kbd> partway through. Typing stops.
+6. Optional: give the text its own keyboard shortcut, select **Save text**, close Settings and press the shortcut in Notepad.
+
+See [Known limitations](limitations.md) for what TypeThat does not do.
+
+## Finish
+
+Exit the development build from its tray icon (**Exit**) rather than ending the process, so TypeThat's background app shuts down with it. To go back to your installed PowerToys, restore the settings backup and start PowerToys from the Start menu:
+
+```powershell
+Remove-Item "$env:LOCALAPPDATA\Microsoft\PowerToys" -Recurse
+Copy-Item "$env:USERPROFILE\PowerToys-settings-backup" "$env:LOCALAPPDATA\Microsoft\PowerToys" -Recurse
+```
+
+Saved texts stay in `C:\pt\x64\Debug\WinUI3Apps\TypeThat.LocalData\` and are removed with the PowerToys folder.
 
 ## Code map
 
@@ -44,11 +94,11 @@ The integration patch adds TypeThat to Runner's module list, the Settings naviga
 
 ## Test
 
-Tests run with `vstest.console.exe` from a Visual Studio Developer PowerShell, not `dotnet test`. Build each test project from its folder first.
+Tests run with `vstest.console.exe` from a Visual Studio Developer PowerShell, not `dotnet test`. Build each test project from its folder first, with the same `build.ps1` command as above.
 
 - `src\modules\TypeThat\TypeThat.UnitTests`: destination rules, input encoding, storage, pacing, cancellation and shortcuts. Run `vstest.console.exe x64\Debug\tests\TypeThat.UnitTests\TypeThat.UnitTests.dll` from the PowerToys root.
-- `src\settings-ui\Settings.UI.UnitTests`: view model tests and the settings round trip. Run the built `Settings.UI.UnitTests.dll` under `Debug\x64\tests\SettingsTests\` with `/TestCaseFilter:"FullyQualifiedName~TypeThat"`.
-- `src\modules\TypeThat\TypeThat.FuzzTests`: library and file-import fuzz targets with a local smoke test.
+- `src\settings-ui\Settings.UI.UnitTests`: view model tests and the settings round trip. Run `vstest.console.exe Debug\x64\tests\SettingsTests\net11.0-windows10.0.26100.0\Settings.UI.UnitTests.dll /TestCaseFilter:"FullyQualifiedName~TypeThat"`.
+- `src\modules\TypeThat\TypeThat.FuzzTests`: library and file-import fuzz targets with a local smoke test. Run `vstest.console.exe x64\Debug\tests\TypeThat.FuzzTests\TypeThat.FuzzTests.dll`.
 
 Typing tests take over the keyboard and the foreground window. Run them in a virtual machine or on an isolated desktop, not on one you are working on.
 
@@ -56,6 +106,6 @@ Typing tests take over the keyboard and the foreground window. Run them in a vir
 
 - Attach to `PowerToys.TypeThat.exe` for the app, or to `PowerToys.exe` for the module interface.
 - App exceptions go to `errors.log` beside `library.json` in `WinUI3Apps\TypeThat.LocalData\`.
-- PowerToys native settings code finds `%LOCALAPPDATA%` through `SHGetKnownFolderPath`, so changing the `LOCALAPPDATA` environment variable does not isolate a test. Back up your PowerToys settings before testing and restore them afterwards.
+- PowerToys native settings code finds `%LOCALAPPDATA%` through `SHGetKnownFolderPath`, so changing the `LOCALAPPDATA` environment variable does not isolate a test. Use the backup from [Before you start](#before-you-start).
 
 For how PowerToys modules fit together, see [Creating a new PowerToy](https://github.com/microsoft/PowerToys/blob/main/doc/devdocs/development/new-powertoy.md) and the [build guidelines](https://github.com/microsoft/PowerToys/blob/main/tools/build/BUILD-GUIDELINES.md).

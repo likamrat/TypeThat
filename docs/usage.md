@@ -1,6 +1,6 @@
 # Use TypeThat
 
-TypeThat runs inside a PowerToys build that includes it. See [Build and develop](development.md) to get one.
+TypeThat runs inside a PowerToys build that includes it. See [Build and try TypeThat](development.md) to get one.
 
 ## Type a saved text
 
