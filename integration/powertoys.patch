@@ -31,7 +31,7 @@ index 123293e44629549dd28cdd56349816f0467fceb4..e38d3b9edd7ee038f807c6d040133d67
  | [ZoomIt](zoomit.md) | Screen zoom and annotation tool |
 diff --git a/doc/devdocs/modules/typethat.md b/doc/devdocs/modules/typethat.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..7547e7a51fd24115f68be66c60aad87a53d2c1a1
+index 0000000000000000000000000000000000000000..e515464484ef6aa7aaad7ac0df37e8521dec19d2
 --- /dev/null
 +++ b/doc/devdocs/modules/typethat.md
 @@ -0,0 +1,137 @@
@@ -90,8 +90,8 @@ index 0000000000000000000000000000000000000000..7547e7a51fd24115f68be66c60aad87a
 +
 +### Known limitations
 +
-+- Stopping is best effort. TypeThat checks the window, the focused field and your input between characters, but it cannot recall a character Windows has already accepted. In a controlled test, one queued character reached a newly focused field before typing stopped.
-+- Only focused checks exist so far, on Windows 11 x64 with Notepad and the classic PowerShell 7 console. Browsers, code editors (auto-indent and auto-closing brackets), Windows Terminal, Windows 10 and ARM64 are untested. File import is build-tested but has not yet been checked in a running build. In a running build, Settings accepts 1,000 and rejects 1,001 words per minute, and a 200-character preview at 1,000 words per minute, with no pauses or delay, finished in about 3.4 seconds. Typing into another app above 140 words per minute has not been checked.
++- Stopping is best effort. TypeThat checks the window, the focused field and your input between characters, but it cannot recall a character Windows has already accepted, so one queued character can still reach a newly focused field.
++- What a typed key does is up to the destination app. Code editors may add indentation or closing brackets, and some fields treat <kbd>Enter</kbd> as submit.
 +- The library is a plain JSON file. Don't store passwords or secrets in it.
 +- Once a text is saved, the library uses format version 2, which earlier development builds of TypeThat cannot read.
 +
@@ -105,7 +105,7 @@ index 0000000000000000000000000000000000000000..7547e7a51fd24115f68be66c60aad87a
 +| Windows input | [`TypeThat.Windows`](/src/modules/TypeThat/TypeThat.Windows) | `WindowsPlaybackTarget` (UI Automation capture and checks, `SendInput`), `InputInterruptionMonitor`, `TextShortcutRegistry`. |
 +| Settings | [`TypeThatPage.xaml`](/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml), [`TypeThatViewModel.cs`](/src/settings-ui/Settings.UI/ViewModels/TypeThatViewModel.cs), [`TypeThatSettings.cs`](/src/settings-ui/Settings.UI.Library/TypeThatSettings.cs) | Library editor, preview and picker shortcut. Edits `library.json` directly through `TypeThat.Core`. |
 +
-+Runner and Settings registration: `knownModules` in [`main.cpp`](/src/runner/main.cpp), the `--open-settings=TypeThat` route in [`settings_window.cpp`](/src/runner/settings_window.cpp), `ModuleType.TypeThat`, the Input & Output navigation item and the Quick Access entry.
++Runner and Settings registration: `knownModules` in [`main.cpp`](https://github.com/microsoft/PowerToys/blob/main/src/runner/main.cpp), the `--open-settings=TypeThat` route in [`settings_window.cpp`](https://github.com/microsoft/PowerToys/blob/main/src/runner/settings_window.cpp), `ModuleType.TypeThat`, the Input & Output navigation item and the Quick Access entry.
 +
 +### Process flow
 +
@@ -161,16 +161,16 @@ index 0000000000000000000000000000000000000000..7547e7a51fd24115f68be66c60aad87a
 +
 +## Upstream contribution requirements
 +
-+[Creating a new PowerToy](../development/new-powertoy.md) expects the following of any new module. TypeThat does not meet them yet:
++[Creating a new PowerToy](https://github.com/microsoft/PowerToys/blob/main/doc/devdocs/development/new-powertoy.md) expects the following of any new module. TypeThat does not meet them yet:
 +
 +- Move the library and `errors.log` to a per-user folder such as `%LOCALAPPDATA%\Microsoft\PowerToys\TypeThat\`. The install folder is not writable for standard users.
-+- Group Policy: `ModuleGpoHelper` returns `Unavailable` for TypeThat and there is no ADMX policy. See [GPO](../processes/gpo.md).
-+- Installer and signing: no WiX component or ESRP signing entries. See [Installer](../core/installer.md).
-+- [Shortcut conflict detection](../core/settings/settings-implementation.md#shortcut-conflict-detection): `TypeThatViewModel` reports the picker shortcut, but saved-text shortcuts are registered by the app with `RegisterHotKey` and are not in the conflict list.
-+- A `UITest.Next` suite ([UI tests](../development/ui-tests.md)).
-+- `OneFuzzConfig.json` for the fuzz project ([Fuzzing tests](../tools/fuzzingtesting.md#step-3-configure-onefuzzconfigjson)).
++- Group Policy: `ModuleGpoHelper` returns `Unavailable` for TypeThat and there is no ADMX policy. See [GPO](https://github.com/microsoft/PowerToys/blob/main/doc/devdocs/processes/gpo.md).
++- Installer and signing: no WiX component or ESRP signing entries. See [Installer](https://github.com/microsoft/PowerToys/blob/main/doc/devdocs/core/installer.md).
++- [Shortcut conflict detection](https://github.com/microsoft/PowerToys/blob/main/doc/devdocs/core/settings/settings-implementation.md#shortcut-conflict-detection): `TypeThatViewModel` reports the picker shortcut, but saved-text shortcuts are registered by the app with `RegisterHotKey` and are not in the conflict list.
++- A `UITest.Next` suite ([UI tests](https://github.com/microsoft/PowerToys/blob/main/doc/devdocs/development/ui-tests.md)).
++- `OneFuzzConfig.json` for the fuzz project ([Fuzzing tests](https://github.com/microsoft/PowerToys/blob/main/doc/devdocs/tools/fuzzingtesting.md#step-3-configure-onefuzzconfigjson)).
 +- An out-of-box experience (OOBE) page, plus module icon and images from the design team.
-+- Telemetry and Desired State Configuration (DSC): neither exists. Adding telemetry events also requires entries in [`DATA_AND_PRIVACY.md`](/DATA_AND_PRIVACY.md).
++- Telemetry and Desired State Configuration (DSC): neither exists. Adding telemetry events also requires entries in [`DATA_AND_PRIVACY.md`](https://github.com/microsoft/PowerToys/blob/main/DATA_AND_PRIVACY.md).
 +- Microsoft Learn documentation, written by the PowerToys team at merge time.
 diff --git a/src/common/ManagedCommon/ModuleType.cs b/src/common/ManagedCommon/ModuleType.cs
 index e869659d45f96a751e160f11ef2cfce0c5a7ec20..ad13c621aef9fc6e53c4037d5a3f7549c8196f58 100644
@@ -274,10 +274,10 @@ index 0000000000000000000000000000000000000000..3c068d11ed9e2b1468f927fd59000b51
 +</svg>
 diff --git a/src/modules/TypeThat/Docs/guide.html b/src/modules/TypeThat/Docs/guide.html
 new file mode 100644
-index 0000000000000000000000000000000000000000..09d5f9f13e617f3a60b5c56cd7bda160885be819
+index 0000000000000000000000000000000000000000..446a150ea441cb225fe6acaaa3bfb713904357a5
 --- /dev/null
 +++ b/src/modules/TypeThat/Docs/guide.html
-@@ -0,0 +1,75 @@
+@@ -0,0 +1,74 @@
 +<!DOCTYPE html>
 +<!-- Copyright (c) Microsoft Corporation. The Microsoft Corporation licenses this file to you under the MIT license. -->
 +<!-- User-facing copy of "Using TypeThat" in doc/devdocs/modules/typethat.md. Keep both in sync. -->
@@ -346,8 +346,7 @@ index 0000000000000000000000000000000000000000..09d5f9f13e617f3a60b5c56cd7bda160
 +
 +<h2>Limitations</h2>
 +<ul>
-+  <li>Stopping is best effort. TypeThat cannot recall a character Windows has already accepted. In a controlled test, one queued character reached a newly focused field before typing stopped.</li>
-+  <li>Only focused checks exist so far, on Windows 11 x64 with Notepad and the classic PowerShell 7 console. Other apps, Windows 10 and ARM64 are untested. File import has not yet been checked in a running build. In a running build, Settings accepts 1,000 and rejects 1,001 words per minute, and a 200-character preview at 1,000 words per minute, with no pauses or delay, finished in about 3.4 seconds. Typing into another app above 140 words per minute has not been checked.</li>
++  <li>Stopping is best effort. TypeThat cannot recall a character Windows has already accepted, so one queued character can still reach a newly focused field.</li>
 +  <li>Saved texts are stored as plain text. Don't store passwords or secrets in TypeThat.</li>
 +  <li>After you save, earlier development builds of TypeThat can't read the library.</li>
 +</ul>
