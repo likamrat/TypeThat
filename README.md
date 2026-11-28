@@ -8,10 +8,10 @@ TypeThat types saved text into the active app at a set pace. You keep a library 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/typethat-settings-dark.png">
-  <img src="docs/images/typethat-settings-light.png" alt="Mockup of the TypeThat page in PowerToys Settings: a library of six saved texts on the left and the selected text open in the editor, with its name, text, typing options, its own keyboard shortcut and a preview button" width="960">
+  <img src="docs/images/typethat-settings-light.png" alt="The TypeThat page in PowerToys Settings: a library of six saved texts on the left and the selected text open in the editor, with its name, text, typing options, its own keyboard shortcut and a finished typing preview" width="960">
 </picture>
 
-<sub>Mockup with sample texts.</sub>
+<sub>Sample texts.</sub>
 
 > [!IMPORTANT]
 > TypeThat is a PowerToys module in development. It is not part of any official PowerToys release and does not run on its own. To try it, build PowerToys from source with TypeThat added. There is no installer and there are no signed binaries.
