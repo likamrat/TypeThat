@@ -4697,10 +4697,10 @@ index 6d59687de95995ba91f9b6dfdf7394ae210a249d..42e6884d938d5ba5046d5873a97cc070
  
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
 new file mode 100644
-index 0000000000000000000000000000000000000000..a3649f56a88d9f98423949356c8870eeb3b24702
+index 0000000000000000000000000000000000000000..8b531c5e00fac41cd4c1a9df29a789b983aa333f
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
-@@ -0,0 +1,1000 @@
+@@ -0,0 +1,1014 @@
 +﻿<local:NavigablePage
 +    x:Class="Microsoft.PowerToys.Settings.UI.Views.TypeThatPage"
 +    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -5495,6 +5495,20 @@ index 0000000000000000000000000000000000000000..a3649f56a88d9f98423949356c8870ee
 +                                    x:Name="EditorCard"
 +                                    x:Uid="TypeThatLibrary_EditorCard"
 +                                    HeaderIcon="{ui:FontIcon Glyph=&#xE70F;}">
++                                    <toolkit:SettingsCard.Description>
++                                        <!--  One line keeps the header height stable when switching texts; the full text stays available on hover and to assistive technology.  -->
++                                        <TextBlock
++                                            x:Name="EditorDescription"
++                                            MaxLines="1"
++                                            TextTrimming="CharacterEllipsis"
++                                            TextWrapping="NoWrap">
++                                            <ToolTipService.ToolTip>
++                                                <ToolTip IsEnabled="{Binding IsTextTrimmed, ElementName=EditorDescription, Mode=OneWay}">
++                                                    <TextBlock Text="{Binding Text, ElementName=EditorDescription, Mode=OneWay}" TextWrapping="Wrap" />
++                                                </ToolTip>
++                                            </ToolTipService.ToolTip>
++                                        </TextBlock>
++                                    </toolkit:SettingsCard.Description>
 +                                    <StackPanel Orientation="Horizontal" Spacing="4">
 +                                        <Button
 +                                            x:Uid="TypeThatLibrary_Save"
@@ -5697,14 +5711,14 @@ index 0000000000000000000000000000000000000000..a3649f56a88d9f98423949356c8870ee
 +            <controls:PageLink x:Uid="TypeThat_LearnMore" />
 +        </controls:SettingsPageControl.PrimaryLinks>
 +        <controls:SettingsPageControl.SecondaryLinks>
-+            <controls:PageLink x:Uid="Attribution_TypeThat" Link="https://github.com/likamrat" />
++            <controls:PageLink x:Uid="Attribution_TypeThat" Link="https://github.com/likamrat/TypeThat" />
 +        </controls:SettingsPageControl.SecondaryLinks>
 +    </controls:SettingsPageControl>
 +</local:NavigablePage>
 \ No newline at end of file
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..f1d734d5b3d9554ce9c7b8735a809395b319ffb8
+index 0000000000000000000000000000000000000000..7865b0cde5ca1b4f9f9f9d9f92ada7c03825ab9a
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
 @@ -0,0 +1,700 @@
@@ -5994,8 +6008,8 @@ index 0000000000000000000000000000000000000000..f1d734d5b3d9554ce9c7b8735a809395
 +            PreviewBox.Text = string.Empty;
 +            StatusBar.IsOpen = false;
 +            EditorCard.HeaderIcon = new FontIcon { Glyph = SourceGlyph(_sourceFileName) };
-+            EditorCard.Description = _sourceFileName is null
-+                ? GetString("EditorCard/Description")
++            EditorDescription.Text = _sourceFileName is null
++                ? GetString("EditorManual")
 +                : string.Format(CultureInfo.CurrentCulture, GetString("EditorImported"), _sourceFileName);
 +        }
 +
@@ -6409,7 +6423,7 @@ index 0000000000000000000000000000000000000000..f1d734d5b3d9554ce9c7b8735a809395
 +    }
 +}
 diff --git a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
-index c7c62a361772d652f47aff09d6def1d811606d11..4fd797c0a1d5a8e1310b604a5e9fe6c40ed775f5 100644
+index c7c62a361772d652f47aff09d6def1d811606d11..fdc036b7a52b818e9cfd023b7a9e7e7b03673696 100644
 --- a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
 +++ b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
 @@ -6989,4 +6989,88 @@ Text uses the current drawing color.</value>
@@ -6463,7 +6477,7 @@ index c7c62a361772d652f47aff09d6def1d811606d11..4fd797c0a1d5a8e1310b604a5e9fe6c4
 +  <data name="TypeThatLibrary_Search.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Find a saved text</value></data>
 +  <data name="TypeThatLibrary_LibraryCard.Header" xml:space="preserve"><value>Library</value></data>
 +  <data name="TypeThatLibrary_EditorCard.Header" xml:space="preserve"><value>Edit text</value></data>
-+  <data name="TypeThatLibrary_EditorCard.Description" xml:space="preserve"><value>Save to use your changes in the picker and shortcuts.</value></data>
++  <data name="TypeThatLibrary_EditorManual" xml:space="preserve"><value>Save to use your changes in the picker and shortcuts.</value></data>
 +  <data name="TypeThatLibrary_DuplicateCommand.Text" xml:space="preserve"><value>Duplicate</value></data>
 +  <data name="TypeThatLibrary_DeleteCommand.Text" xml:space="preserve"><value>Delete</value></data>
 +  <data name="TypeThatLibrary_NameCard.Header" xml:space="preserve"><value>Text name</value></data>
@@ -6487,7 +6501,7 @@ index c7c62a361772d652f47aff09d6def1d811606d11..4fd797c0a1d5a8e1310b604a5e9fe6c4
 +  <data name="TypeThatLibrary_Imported" xml:space="preserve"><value>File imported. Review it, then select Save text to add it to your library.</value></data>
 +  <data name="TypeThatLibrary_SourceManual" xml:space="preserve"><value>Entered in TypeThat</value></data>
 +  <data name="TypeThatLibrary_SourceImported" xml:space="preserve"><value>Imported from {0}</value><comment>{0} is the name of the file the text was imported from.</comment></data>
-+  <data name="TypeThatLibrary_EditorImported" xml:space="preserve"><value>Imported from {0}. The original file isn't changed. Save to use your changes.</value><comment>{0} is the name of the file the text was imported from.</comment></data>
++  <data name="TypeThatLibrary_EditorImported" xml:space="preserve"><value>Imported from {0}. Save to use your changes; the file isn't changed.</value><comment>{0} is the name of the file the text was imported from.</comment></data>
 +  <data name="TypeThatLibrary_ImportDialogFailed" xml:space="preserve"><value>The file dialog could not open (error {0}).</value><comment>{0} is the hexadecimal error code returned by the Windows file dialog.</comment></data>
 +  <data name="TypeThatLibrary_NewMenu.Content" xml:space="preserve"><value>New</value></data>
 +  <data name="TypeThatLibrary_NewMenu.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>New text</value></data>
