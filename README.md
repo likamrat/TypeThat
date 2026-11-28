@@ -19,7 +19,7 @@ TypeThat types saved text into the active app at a set pace. You keep a library 
 ## Requirements
 
 - Windows 11 x64. The build guide builds an x64 Debug PowerToys.
-- A [PowerToys](https://github.com/microsoft/PowerToys) source checkout and its [build prerequisites](https://github.com/microsoft/PowerToys/blob/main/doc/devdocs/readme.md).
+- A [PowerToys](https://github.com/microsoft/PowerToys) source checkout at the pinned commit and its [build prerequisites](docs/development.md#before-you-start), including the exact .NET SDK.
 
 ## Get started with a coding agent
 
@@ -29,7 +29,7 @@ Paste this into a coding agent on the Windows PC where you want to try TypeThat:
 Set up, build and start TypeThat on this Windows 11 PC: https://github.com/likamrat/TypeThat
 Follow its AGENTS.md and docs/development.md.
 
-- Check the PowerToys build prerequisites for the commit in integration/POWERTOYS_COMMIT. Ask me before installing anything, running elevated or changing system settings.
+- Check the guide's prerequisites, including the exact .NET SDK in the pinned global.json. Ask me before installing anything, running elevated or changing system settings.
 - Clone TypeThat to C:\src\TypeThat and PowerToys to C:\src\PowerToys. If either folder exists, ask me first.
 - Check out the pinned commit, apply integration/powertoys.patch once and build the full solution. If the build fails, report the first error from its log and leave the source unchanged.
 - Ask me to exit any running PowerToys, then back up my PowerToys settings, if present, as the guide shows. Leave the installed PowerToys untouched.
