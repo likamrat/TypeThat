@@ -23,7 +23,7 @@ if (!$DataDirectory) {
 $resolvedData = [IO.Path]::GetFullPath($DataDirectory)
 $running = Get-CimInstance Win32_Process -Filter "Name='PowerToys.TypeThat.exe'"
 if ($running) {
-    throw 'TypeThat is already running. A second launch could activate its editor; it was not started.'
+    throw 'TypeThat is already running, so it was not started again.'
 }
 $process = Start-Process -FilePath $executable -ArgumentList @('--minimized','--data-directory',('"' + $resolvedData + '"')) -WindowStyle Minimized -WorkingDirectory $binaryDirectory -PassThru
 Start-Sleep -Seconds 2

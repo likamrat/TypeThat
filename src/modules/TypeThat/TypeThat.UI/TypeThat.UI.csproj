@@ -21,8 +21,6 @@
     <Content Include="..\Assets\TypeThat.png" Link="Assets\TypeThat.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\Assets\TypeThat.ico" Link="Assets\TypeThat.ico" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\Docs\guide.html" Link="Assets\TypeThat\Guide\guide.html" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="..\..\..\..\doc\devdocs\images\typethat\picker-light.png" Link="Assets\TypeThat\Guide\picker-light.png" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="..\..\..\..\doc\devdocs\images\typethat\picker-dark.png" Link="Assets\TypeThat\Guide\picker-dark.png" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="Microsoft.WindowsAppSDK" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" />
     <PackageReference Include="CommunityToolkit.WinUI.Controls.SettingsControls" />

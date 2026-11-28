@@ -2,7 +2,7 @@
 
 TypeThat types saved text into the active app at a set pace. You keep a library of texts in PowerToys Settings, click into a field in another app, and press a shortcut. TypeThat then types the text one character at a time until it finishes or you stop it.
 
-Status: in development and not part of any release. There is no installer, signing, Group Policy or Microsoft Learn page yet. See [Upstream contribution requirements](#upstream-contribution-requirements).
+Status: in development and not part of any PowerToys release. There is no installer, signing, Group Policy or Microsoft Learn page yet. See [Upstream contribution requirements](#upstream-contribution-requirements).
 
 ## Using TypeThat
 
@@ -39,7 +39,7 @@ TypeThat refuses administrator windows, password fields, and read-only or disabl
 | Delay before typing (per text) | 2 seconds | 0 to 10 seconds |
 | Keyboard shortcut for this text (optional) | None | <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd> plus a letter, number or F1 to F24. One text per shortcut. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> is reserved |
 
-The 50-word-per-minute default is rounded from [a large keyboard-transcription study](https://userinterfaces.aalto.fi/136Mkeystrokes/) that reported a mean of 51.56. It is a starting pace, not a speed that represents everyone. Natural pauses make the effective output slower. Existing saved speeds are unchanged.
+The 50-word-per-minute default is rounded from [a large keyboard-transcription study](https://userinterfaces.aalto.fi/136Mkeystrokes/) that reported a mean of 51.56. It is a starting pace, not a speed that represents everyone. Natural pauses make the effective output slower.
 
 Unsaved edits affect only **Preview typing**. Settings asks before it discards unsaved edits when you switch texts, start a new one or close the window. Drafts are not recovered after a crash or shutdown.
 
@@ -114,13 +114,12 @@ Tests run with `vstest.console.exe` (from a Visual Studio Developer PowerShell),
 
 - Start `x64\Debug\PowerToys.exe`, enable TypeThat and press the picker shortcut. Attach to `PowerToys.TypeThat.exe` for the app, or to `PowerToys.exe` for the module interface.
 - App exceptions go to `errors.log` in the data folder.
-- [`Start-TypeThatLocal.ps1`](/src/modules/TypeThat/Scripts/Start-TypeThatLocal.ps1) (PowerShell 7) starts the built app minimized without Runner. In this mode the picker shortcut is fixed to <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>. The other scripts in that folder target an earlier standalone build and are not part of the Runner-integrated flow.
-- Typing tests take over the keyboard and foreground window. Run them in a VM or on an isolated desktop, not on a desktop you are working on.
+- [`Start-TypeThatLocal.ps1`](/src/modules/TypeThat/Scripts/Start-TypeThatLocal.ps1) (PowerShell 7) starts the built app minimized without Runner. In this mode the picker shortcut is fixed to <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>.- Typing tests take over the keyboard and foreground window. Run them in a VM or on an isolated desktop, not on a desktop you are working on.
 - Native settings code resolves `%LOCALAPPDATA%` with `SHGetKnownFolderPath`, so overriding the `LOCALAPPDATA` environment variable does not isolate a test from your real settings. Back them up and restore them afterwards.
 
 ## Upstream contribution requirements
 
-The current code is a development candidate. [Creating a new PowerToy](../development/new-powertoy.md) expects the following of any new module, and TypeThat does not meet them yet:
+[Creating a new PowerToy](../development/new-powertoy.md) expects the following of any new module. TypeThat does not meet them yet:
 
 - Move the library and `errors.log` to a per-user folder such as `%LOCALAPPDATA%\Microsoft\PowerToys\TypeThat\`. The install folder is not writable for standard users.
 - Group Policy: `ModuleGpoHelper` returns `Unavailable` for TypeThat and there is no ADMX policy. See [GPO](../processes/gpo.md).
