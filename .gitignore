@@ -4,6 +4,7 @@
 *.suo
 *.rsuser
 .vscode/
+/.impeccable/hook.cache.json
 
 # Build output (PowerToys layout: <Platform>\<Configuration> and <Configuration>\<Platform>)
 /x64/
