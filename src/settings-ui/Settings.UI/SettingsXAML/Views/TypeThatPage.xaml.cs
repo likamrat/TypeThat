@@ -284,8 +284,8 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             PreviewBox.Text = string.Empty;
             StatusBar.IsOpen = false;
             EditorCard.HeaderIcon = new FontIcon { Glyph = SourceGlyph(_sourceFileName) };
-            EditorCard.Description = _sourceFileName is null
-                ? GetString("EditorCard/Description")
+            EditorDescription.Text = _sourceFileName is null
+                ? GetString("EditorManual")
                 : string.Format(CultureInfo.CurrentCulture, GetString("EditorImported"), _sourceFileName);
         }
 

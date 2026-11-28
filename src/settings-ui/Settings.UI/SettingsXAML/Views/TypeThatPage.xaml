@@ -792,6 +792,20 @@
                                     x:Name="EditorCard"
                                     x:Uid="TypeThatLibrary_EditorCard"
                                     HeaderIcon="{ui:FontIcon Glyph=&#xE70F;}">
+                                    <toolkit:SettingsCard.Description>
+                                        <!--  One line keeps the header height stable when switching texts; the full text stays available on hover and to assistive technology.  -->
+                                        <TextBlock
+                                            x:Name="EditorDescription"
+                                            MaxLines="1"
+                                            TextTrimming="CharacterEllipsis"
+                                            TextWrapping="NoWrap">
+                                            <ToolTipService.ToolTip>
+                                                <ToolTip IsEnabled="{Binding IsTextTrimmed, ElementName=EditorDescription, Mode=OneWay}">
+                                                    <TextBlock Text="{Binding Text, ElementName=EditorDescription, Mode=OneWay}" TextWrapping="Wrap" />
+                                                </ToolTip>
+                                            </ToolTipService.ToolTip>
+                                        </TextBlock>
+                                    </toolkit:SettingsCard.Description>
                                     <StackPanel Orientation="Horizontal" Spacing="4">
                                         <Button
                                             x:Uid="TypeThatLibrary_Save"
@@ -994,7 +1008,7 @@
             <controls:PageLink x:Uid="TypeThat_LearnMore" />
         </controls:SettingsPageControl.PrimaryLinks>
         <controls:SettingsPageControl.SecondaryLinks>
-            <controls:PageLink x:Uid="Attribution_TypeThat" Link="https://github.com/likamrat" />
+            <controls:PageLink x:Uid="Attribution_TypeThat" Link="https://github.com/likamrat/TypeThat" />
         </controls:SettingsPageControl.SecondaryLinks>
     </controls:SettingsPageControl>
 </local:NavigablePage>
