@@ -14,6 +14,8 @@ TypeThat runs inside a PowerToys build that includes it. See [Build and try Type
 
 The picker follows the PowerToys theme. Its **PowerToys Settings** button opens the TypeThat page.
 
+To see more of a long text, drag the grip under **Text to type** or **Typing preview**, or press <kbd>Tab</kbd> to reach it and use the <kbd>Up</kbd> and <kbd>Down</kbd> arrow keys. Each box stops at a maximum height, and longer text scrolls. The sizes reset when you reopen Settings.
+
 To stop typing, press <kbd>Esc</kbd>, press any other key, click or scroll the mouse, or switch to another window or field.
 
 Saved-text shortcuts keep working after Settings closes and after PowerToys restarts, as long as TypeThat is enabled.
