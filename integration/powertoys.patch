@@ -1436,10 +1436,10 @@ index 0000000000000000000000000000000000000000..6f0f725fb399e4aad8b9060cb70c7bcc
 +</winuiex:WindowEx>
 diff --git a/src/modules/TypeThat/TypeThat.UI/MainWindow.xaml.cs b/src/modules/TypeThat/TypeThat.UI/MainWindow.xaml.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..af558da4beb8a22bf729d5606bb9af9dceeecade
+index 0000000000000000000000000000000000000000..b4e733db055400cc7b3454d287b8bb9e7cefd180
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UI/MainWindow.xaml.cs
-@@ -0,0 +1,373 @@
+@@ -0,0 +1,377 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -1656,7 +1656,11 @@ index 0000000000000000000000000000000000000000..af558da4beb8a22bf729d5606bb9af9d
 +            }
 +        }
 +
-+        private async void Type_Click(object sender, RoutedEventArgs e)
++        private void Type_Click(object sender, RoutedEventArgs e) => TypeSelectedText(0);
++
++        // activationKey is the key that started typing (Enter in the picker, none for the button). Its release is
++        // awaited before the interruption monitor starts, so that key's own key-up is not treated as user input.
++        private async void TypeSelectedText(uint activationKey)
 +        {
 +            if (PickerList.SelectedItem is not SavedText text || _target is null || _playback is not null)
 +            {
@@ -1664,7 +1668,7 @@ index 0000000000000000000000000000000000000000..af558da4beb8a22bf729d5606bb9af9d
 +                return;
 +            }
 +
-+            await TypeTextAsync(text);
++            await TypeTextAsync(text, activationKey);
 +        }
 +
 +        private async void ActivateTextShortcut(SavedText text)
@@ -1678,7 +1682,7 @@ index 0000000000000000000000000000000000000000..af558da4beb8a22bf729d5606bb9af9d
 +            try
 +            {
 +                _target = WindowsPlaybackTarget.Capture();
-+                await TypeTextAsync(text);
++                await TypeTextAsync(text, text.Shortcut?.Key ?? 0);
 +            }
 +            catch (Exception exception) when (IsExpectedError(exception))
 +            {
@@ -1688,7 +1692,7 @@ index 0000000000000000000000000000000000000000..af558da4beb8a22bf729d5606bb9af9d
 +            }
 +        }
 +
-+        private async Task TypeTextAsync(SavedText text)
++        private async Task TypeTextAsync(SavedText text, uint activationKey)
 +        {
 +            try
 +            {
@@ -1701,7 +1705,7 @@ index 0000000000000000000000000000000000000000..af558da4beb8a22bf729d5606bb9af9d
 +                    throw new InvalidOperationException("The original destination could not be restored.");
 +                }
 +
-+                for (var attempt = 0; !WindowsPlaybackTarget.ActivationModifiersReleased(text.Shortcut?.Key ?? 0); attempt++)
++                for (var attempt = 0; !WindowsPlaybackTarget.ActivationModifiersReleased(activationKey); attempt++)
 +                {
 +                    if (attempt == 100)
 +                    {
@@ -1779,7 +1783,7 @@ index 0000000000000000000000000000000000000000..af558da4beb8a22bf729d5606bb9af9d
 +            else if (e.Key == global::Windows.System.VirtualKey.Enter)
 +            {
 +                e.Handled = true;
-+                Type_Click(sender, new RoutedEventArgs());
++                TypeSelectedText((uint)global::Windows.System.VirtualKey.Enter);
 +            }
 +            else if (e.Key == global::Windows.System.VirtualKey.Escape)
 +            {
