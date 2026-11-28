@@ -14,9 +14,7 @@ Status: in development and not part of any release. There is no installer, signi
 6. Select **Save text**. The picker and saved-text shortcuts use only saved texts and values.
 7. In another app, click a text field and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>. Search the picker by name or content, choose a text and press <kbd>Enter</kbd> or select **Type selected text**. Or press that text's own shortcut to skip the picker.
 
-![TypeThat text picker in light theme, filtered to one saved text, with Type selected text and PowerToys Settings buttons](../images/typethat/picker-light.png)
-
-The picker follows the PowerToys theme ([dark theme](../images/typethat/picker-dark.png)). **PowerToys Settings** opens the TypeThat page.
+The picker follows the PowerToys theme. Its **PowerToys Settings** button opens the TypeThat page.
 
 To stop typing, press <kbd>Esc</kbd>, press any other key, click or scroll the mouse, or switch to another window or field.
 
