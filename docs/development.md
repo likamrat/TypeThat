@@ -1,6 +1,6 @@
 # Build and try TypeThat
 
-TypeThat is a PowerToys module, so you build it inside a PowerToys source tree and run that build. `integration\powertoys.patch` is the complete change to PowerToys: it adds every TypeThat file and registers the module with PowerToys Runner and Settings. The `src\` folder holds the same TypeThat files for reading and review.
+TypeThat is a PowerToys module, so you build it inside a PowerToys source tree and run that build. `integration\powertoys.patch` is the complete change to PowerToys: it adds every TypeThat file and registers the module with PowerToys Runner and Settings. The `src\` and `doc\` folders hold the files the patch adds, at their PowerToys paths, so you can read them here. `doc\devdocs\modules\typethat.md` is the developer page that PowerToys expects every module to have.
 
 ## Before you start
 
