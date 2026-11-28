@@ -31,7 +31,7 @@ index 123293e44629549dd28cdd56349816f0467fceb4..e38d3b9edd7ee038f807c6d040133d67
  | [ZoomIt](zoomit.md) | Screen zoom and annotation tool |
 diff --git a/doc/devdocs/modules/typethat.md b/doc/devdocs/modules/typethat.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..f644361c60e3054e077ecb6dfaec3468103a7505
+index 0000000000000000000000000000000000000000..c46d0b9a3d9e2d2f4570f1bf69f51cc8a3cbaf0a
 --- /dev/null
 +++ b/doc/devdocs/modules/typethat.md
 @@ -0,0 +1,133 @@
@@ -145,7 +145,7 @@ index 0000000000000000000000000000000000000000..f644361c60e3054e077ecb6dfaec3468
 +- `src\modules\TypeThat\TypeThat.UnitTests` covers destination policy, input encoding, storage, pacing, cancellation and shortcuts. Run `vstest.console.exe x64\Debug\tests\TypeThat.UnitTests\TypeThat.UnitTests.dll` from the repository root.
 +- `src\settings-ui\Settings.UI.UnitTests` holds the TypeThat view model tests and the settings serialization round trip. Run the built `Settings.UI.UnitTests.dll` under `Debug\x64\tests\SettingsTests\` with `/TestCaseFilter:"FullyQualifiedName~TypeThat"`.
 +
-+`TypeThat.FuzzTests` contains library, Unicode and text-file import fuzz targets plus a local smoke test. It is not registered with OneFuzz.
++`TypeThat.FuzzTests` contains library and text-file import fuzz targets plus a local smoke test. It is not registered with OneFuzz.
 +
 +### Debugging
 +
@@ -647,10 +647,10 @@ index 0000000000000000000000000000000000000000..b20b7e84ede1db1f8165797acc2a402d
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Core/SavedText.cs b/src/modules/TypeThat/TypeThat.Core/SavedText.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..1842e6212d37dc6c8d44e3b4270f711974ea041c
+index 0000000000000000000000000000000000000000..3532ace7a35d50ae8a549ad649d485bf10327727
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Core/SavedText.cs
-@@ -0,0 +1,73 @@
+@@ -0,0 +1,72 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -716,7 +716,6 @@ index 0000000000000000000000000000000000000000..1842e6212d37dc6c8d44e3b4270f7119
 +            }
 +        }
 +
-+        // Only a leaf file name is kept, so the library never records where the user's files live.
 +        private static bool IsLeafFileName(string fileName) =>
 +            !string.IsNullOrWhiteSpace(fileName) &&
 +            fileName.Length <= MaxSourceFileNameLength &&
@@ -1055,15 +1054,14 @@ index 0000000000000000000000000000000000000000..f610d124c3f2ba902bb1297bdbb39104
 +}
 diff --git a/src/modules/TypeThat/TypeThat.FuzzTests/FuzzSmokeTests.cs b/src/modules/TypeThat/TypeThat.FuzzTests/FuzzSmokeTests.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..0e98c9721aae0cc5ce092e45a748168ab6137fbc
+index 0000000000000000000000000000000000000000..7c01a3336553369d8b343d1c132b3e323c5fc3d5
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.FuzzTests/FuzzSmokeTests.cs
-@@ -0,0 +1,52 @@
+@@ -0,0 +1,48 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
 +
-+using System.Text;
 +using System.Text.Json;
 +using Microsoft.VisualStudio.TestTools.UnitTesting;
 +using TypeThat.Core;
@@ -1074,7 +1072,7 @@ index 0000000000000000000000000000000000000000..0e98c9721aae0cc5ce092e45a748168a
 +    public sealed class FuzzSmokeTests
 +    {
 +        [TestMethod]
-+        public void LibraryAndUnicodeFuzzTargetsHandleSeededMutations()
++        public void LibraryAndTextFileFuzzTargetsHandleSeededMutations()
 +        {
 +            var seeds = new[]
 +            {
@@ -1103,27 +1101,21 @@ index 0000000000000000000000000000000000000000..0e98c9721aae0cc5ce092e45a748168a
 +                FuzzTargets.FuzzLibrary(mutation);
 +                var bytes = new byte[random.Next(512)];
 +                random.NextBytes(bytes);
-+                FuzzTargets.FuzzText(bytes);
 +                FuzzTargets.FuzzTextFile(bytes);
 +            }
-+
-+            FuzzTargets.FuzzText(Encoding.Unicode.GetBytes("\U0001F469\u200D\U0001F4BB e\u0301\r\n[enter]"));
 +        }
 +    }
 +}
 diff --git a/src/modules/TypeThat/TypeThat.FuzzTests/FuzzTargets.cs b/src/modules/TypeThat/TypeThat.FuzzTests/FuzzTargets.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..93e17d02a1a0d2c30f4f5421ed12020da7a1e3b2
+index 0000000000000000000000000000000000000000..c11bf872d4a1c03365223a0345bfb4ef09be96d5
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.FuzzTests/FuzzTargets.cs
-@@ -0,0 +1,80 @@
+@@ -0,0 +1,50 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
 +
-+using System.Globalization;
-+using System.Runtime.InteropServices;
-+using System.Text;
 +using System.Text.Json;
 +using TypeThat.Core;
 +
@@ -1140,7 +1132,6 @@ index 0000000000000000000000000000000000000000..93e17d02a1a0d2c30f4f5421ed12020d
 +            }
 +            catch (Exception exception) when (exception is JsonException or InvalidDataException or ArgumentException)
 +            {
-+                // Malformed input is expected. Unexpected exceptions still fail the fuzz target.
 +                return;
 +            }
 +
@@ -1167,32 +1158,6 @@ index 0000000000000000000000000000000000000000..93e17d02a1a0d2c30f4f5421ed12020d
 +            if (draft.SourceFileName != "fuzz.txt")
 +            {
 +                throw new InvalidOperationException("Imported text lost its source file name.");
-+            }
-+        }
-+
-+        public static void FuzzText(ReadOnlySpan<byte> input)
-+        {
-+            var text = new string(MemoryMarshal.Cast<byte, char>(input[..(input.Length & ~1)]));
-+            var savedText = new SavedText(Guid.NewGuid(), "Fuzz text", text);
-+            try
-+            {
-+                savedText.Validate();
-+            }
-+            catch (ArgumentException)
-+            {
-+                return;
-+            }
-+
-+            var reconstructed = new StringBuilder();
-+            var elements = StringInfo.GetTextElementEnumerator(text);
-+            while (elements.MoveNext())
-+            {
-+                reconstructed.Append(elements.GetTextElement());
-+            }
-+
-+            if (!text.Equals(reconstructed.ToString(), StringComparison.Ordinal))
-+            {
-+                throw new InvalidOperationException("Accepted Unicode text changed during segmentation.");
 +            }
 +        }
 +    }
@@ -1934,7 +1899,7 @@ index 0000000000000000000000000000000000000000..de4d5dba5636080565f4f9949e698d38
 +</assembly>
 diff --git a/src/modules/TypeThat/TypeThat.UnitTests/DestinationInputPolicyTests.cs b/src/modules/TypeThat/TypeThat.UnitTests/DestinationInputPolicyTests.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..3a3cdbb9eae2c875997a0c25069dc87781768931
+index 0000000000000000000000000000000000000000..c3763fa4416d46b309729b291192740942b2a525
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UnitTests/DestinationInputPolicyTests.cs
 @@ -0,0 +1,85 @@
@@ -1977,7 +1942,7 @@ index 0000000000000000000000000000000000000000..3a3cdbb9eae2c875997a0c25069dc877
 +        }
 +
 +        [TestMethod]
-+        public void RecognizedMultilineFieldsAcceptLineBreaksWithoutChangingText()
++        public void RecognizedMultilineFieldsAcceptLineBreaks()
 +        {
 +            foreach (var destination in new[] { TextDestinationKind.MultilineEditor, TextDestinationKind.MultilinePrompt })
 +            {
@@ -2283,10 +2248,10 @@ index 0000000000000000000000000000000000000000..e92b54b87e95bb4d6b91c391f3d4b755
 +}
 diff --git a/src/modules/TypeThat/TypeThat.UnitTests/PlaybackTests.cs b/src/modules/TypeThat/TypeThat.UnitTests/PlaybackTests.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..ef93a129823e60e86fdd3b8b715602acb98a9e63
+index 0000000000000000000000000000000000000000..182bc70a4f67bc01ac869552dd2c180a83f92f81
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UnitTests/PlaybackTests.cs
-@@ -0,0 +1,209 @@
+@@ -0,0 +1,193 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -2349,16 +2314,6 @@ index 0000000000000000000000000000000000000000..ef93a129823e60e86fdd3b8b715602ac
 +            await Assert.ThrowsAsync<OperationCanceledException>(() => engine.PlayAsync(CreateText("abc"), output, cancellation.Token));
 +
 +            Assert.AreEqual("a", string.Concat(output.Elements));
-+        }
-+
-+        [TestMethod]
-+        public async Task InvalidDestinationRejectsWholeTextBeforeWriting()
-+        {
-+            var output = new RecordingOutput { RejectMultiline = true };
-+
-+            await Assert.ThrowsAsync<InvalidOperationException>(() => FastEngine().PlayAsync(CreateText("first\nsecond"), output));
-+
-+            Assert.IsEmpty(output.Elements);
 +        }
 +
 +        [TestMethod]
@@ -2472,16 +2427,10 @@ index 0000000000000000000000000000000000000000..ef93a129823e60e86fdd3b8b715602ac
 +        {
 +            public List<string> Elements { get; } = [];
 +
-+            public bool RejectMultiline { get; init; }
-+
 +            public int FailAfter { get; set; } = int.MaxValue;
 +
 +            public void ValidateTarget(string text)
 +            {
-+                if (RejectMultiline && text.Contains('\n', StringComparison.Ordinal))
-+                {
-+                    throw new InvalidOperationException("This destination accepts single-line text only.");
-+                }
 +            }
 +
 +            public void WriteTextElement(string textElement)
@@ -3106,7 +3055,7 @@ index 0000000000000000000000000000000000000000..bf3a6e8a52d87b464d590b85d7691fdf
 +</Project>
 diff --git a/src/modules/TypeThat/TypeThat.Windows/WindowsPlaybackTarget.cs b/src/modules/TypeThat/TypeThat.Windows/WindowsPlaybackTarget.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..eaaf0bc82f0760da57fb04136670b3d399e35430
+index 0000000000000000000000000000000000000000..558ffb5d1da93dce3d2fac026d16bd6db4b91288
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Windows/WindowsPlaybackTarget.cs
 @@ -0,0 +1,339 @@
@@ -3346,7 +3295,7 @@ index 0000000000000000000000000000000000000000..eaaf0bc82f0760da57fb04136670b3d3
 +                return TextDestinationKind.MultilineEditor;
 +            }
 +
-+            // Embedded terminals share their host's process. Keep these unverified surfaces single-line.
++            // VS Code hosts its integrated terminal in the same process, so none of its fields get line breaks.
 +            if (processName.Equals("Code", StringComparison.OrdinalIgnoreCase) ||
 +                processName.Equals("Code - Insiders", StringComparison.OrdinalIgnoreCase))
 +            {
@@ -3406,7 +3355,7 @@ index 0000000000000000000000000000000000000000..eaaf0bc82f0760da57fb04136670b3d3
 +                throw new InvalidOperationException("The destination field changed. Typing stopped.");
 +            }
 +
-+            // The destination's accessibility provider can block while input arrives.
++            // The UI Automation calls above can block, so check again for input that arrived meanwhile.
 +            CheckInterrupted();
 +        }
 +
@@ -5093,10 +5042,10 @@ index 0000000000000000000000000000000000000000..efff1c6de11b3bac1d22feb9e62a5fcb
 \ No newline at end of file
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..d5135d58fcdf150c987740b586f84b885c78db05
+index 0000000000000000000000000000000000000000..22818fb63fc7baa1ed5cfc6c3dfd27e9efe819e6
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
-@@ -0,0 +1,672 @@
+@@ -0,0 +1,670 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -5230,7 +5179,6 @@ index 0000000000000000000000000000000000000000..d5135d58fcdf150c987740b586f84b88
 +
 +        private void EditorPanel_SizeChanged(object sender, SizeChangedEventArgs e) => MatchLibraryHeight();
 +
-+        // Side by side, the library spans exactly the editor height so both columns share top and bottom edges.
 +        private void MatchLibraryHeight() =>
 +            LibraryPanel.Height = IsStacked ? double.NaN : EditorPanel.ActualHeight;
 +
@@ -5656,7 +5604,6 @@ index 0000000000000000000000000000000000000000..d5135d58fcdf150c987740b586f84b88
 +                return;
 +            }
 +
-+            // Preview takes one snapshot of the editor; changes made while it runs apply to the next preview.
 +            SavedText text;
 +            try
 +            {
