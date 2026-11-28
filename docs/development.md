@@ -85,6 +85,26 @@ Then try TypeThat:
 
 See [Known limitations](limitations.md) for what TypeThat does not do.
 
+## Test with a coding agent
+
+After a complete build, paste this prompt into a coding agent that can drive the Windows desktop. It runs the steps above and reports what it saw.
+
+```text
+Test my local TypeThat build. It is a PowerToys build at C:\src\PowerToys that already includes TypeThat; the steps are in "Run your build" in docs/development.md of https://github.com/likamrat/TypeThat.
+
+Before you start: confirm C:\src\PowerToys\x64\Debug\PowerToys.exe exists. If %LOCALAPPDATA%\Microsoft\PowerToys exists, back it up to a new folder as that guide's "Before you start" section shows, and tell me the path. If an installed PowerToys is running, ask me to exit it from its tray icon. Leave my existing saved texts in place.
+
+Then drive the desktop UI:
+1. Run C:\src\PowerToys\x64\Debug\PowerToys.exe --open-settings=TypeThat and turn on Enable TypeThat.
+2. Select New > Blank text. Name it "Agent test" and set its text to "Hello from TypeThat. This sentence is long enough to stop partway." Select Save text.
+3. Select Preview typing and confirm the text appears in the preview box.
+4. Start a new, empty Notepad window yourself. Click in it and confirm Notepad has keyboard focus before you send any keys. Press Ctrl+Alt+T, choose "Agent test" and press Enter. Confirm Notepad shows the text.
+5. Do step 4 again and press Esc while it is typing. Confirm typing stops before the end of the sentence.
+6. Close your Notepad window without saving, delete "Agent test" from the library, and exit PowerToys from its tray icon. Restore my settings backup as the guide's Finish section shows.
+
+Report PASS, FAIL or BLOCKED for each step, based on what you saw on screen. If you cannot drive the desktop UI, report BLOCKED and tell me which step to do by hand; unit test results do not count as a UI result.
+```
+
 ## Finish
 
 Exit your build from its tray icon (**Exit**) rather than ending the process, so TypeThat's background app shuts down with it. To go back to your installed PowerToys, put your backup back and start PowerToys from the Start menu. The test settings are renamed, not deleted:

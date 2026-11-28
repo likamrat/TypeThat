@@ -21,7 +21,26 @@ TypeThat types saved text into the active app at a set pace. You keep a library 
 - Windows 11 x64. The build guide builds an x64 Debug PowerToys.
 - A [PowerToys](https://github.com/microsoft/PowerToys) source checkout and its [build prerequisites](https://github.com/microsoft/PowerToys/blob/main/doc/devdocs/readme.md).
 
-## Get started
+## Get started with a coding agent
+
+Paste this prompt into a coding agent running on the Windows PC where you want to build TypeThat. It sets up the prerequisites, builds PowerToys with TypeThat and opens the TypeThat settings page. Your agent still asks you before it installs anything or changes system settings.
+
+```text
+Set up, build and start TypeThat on this Windows 11 x64 PC. TypeThat is a PowerToys module published as source at https://github.com/likamrat/TypeThat. Its build guide, docs/development.md, is the source of truth for commands; this prompt sets the order and the safety rules.
+
+1. Prerequisites. Read integration/POWERTOYS_COMMIT in TypeThat, then check this PC against the PowerToys build prerequisites at that commit: Visual Studio with the components in PowerToys' .vsconfig, the Windows SDK, the .NET SDK version in PowerToys' global.json, Node.js and Git. List what is missing and ask me before you install anything, run elevated or change a system setting.
+2. Source. Clone TypeThat to C:\src\TypeThat and PowerToys to C:\src\PowerToys. If either folder already exists, stop and ask me what to do. Keep every folder in these paths free of names that look like language codes, such as pt or de.
+3. Patch. In PowerToys, check out the commit from integration/POWERTOYS_COMMIT and apply integration/powertoys.patch once. The patch already adds the TypeThat files, so leave TypeThat's src folder where it is.
+4. Build. Build the whole PowerToys solution with the full-build command in the guide's Build section. A non-zero exit code is a failure: read artifacts\logs\PowerToys\build.debug.x64.errors.log and report the first error. Fix only environment problems, such as a missing workload; leave source files unchanged.
+5. Protect my setup. If %LOCALAPPDATA%\Microsoft\PowerToys exists, back it up to a new folder as the guide's "Before you start" section shows. If an installed PowerToys is running, ask me to exit it from its tray icon. Leave the installed PowerToys folder untouched.
+6. Start. Run C:\src\PowerToys\x64\Debug\PowerToys.exe --open-settings=TypeThat. Use this PowerToys.exe from the build output; TypeThat runs inside it.
+
+You are done when PowerToys Settings from this build shows the TypeThat page, or when you can name the exact step, command and error that blocks it. A successful build on its own is not done. Finish by telling me the backup folder path, that I can turn on Enable TypeThat to try it, and that the guide's Finish section restores my settings. Keep all changes inside C:\src\TypeThat and C:\src\PowerToys, and make no commits or pushes.
+```
+
+To check a build that already exists, use the test prompt in [Build and try TypeThat](docs/development.md#test-with-a-coding-agent).
+
+## Get started manually
 
 1. Build PowerToys with TypeThat and start it, as described in [Build and try TypeThat](docs/development.md). Back up your PowerToys settings and exit any installed PowerToys first.
 2. Open **PowerToys Settings > Input & Output > TypeThat** and turn on **Enable TypeThat**.
