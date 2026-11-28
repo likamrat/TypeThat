@@ -34,12 +34,14 @@ TypeThat refuses administrator windows, password fields, and read-only or disabl
 | Setting | Default | Allowed values |
 |---|---|---|
 | Keyboard shortcut to open the text picker | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> | Must include <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd> |
-| Typing speed (per text) | 50 words per minute | 20 to 140 |
+| Typing speed (per text) | 50 words per minute | 20 to 1,000 |
 | Natural pauses (per text) | On | Varies each delay by ±25% and pauses longer after `. , ! ?` and line breaks |
 | Delay before typing (per text) | 2 seconds | 0 to 10 seconds |
 | Keyboard shortcut for this text (optional) | None | <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd> plus a letter, number or F1 to F24. One text per shortcut. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> is reserved |
 
-The 50-word-per-minute default is rounded from [a large keyboard-transcription study](https://userinterfaces.aalto.fi/136Mkeystrokes/) that reported a mean of 51.56. It is a starting pace, not a speed that represents everyone. Natural pauses make the effective output slower.
+The 50-word-per-minute default is rounded from [a large keyboard-transcription study](https://userinterfaces.aalto.fi/136Mkeystrokes/) that reported a mean of 51.56. It is a starting pace, not a speed that represents everyone.
+
+Speed uses five text elements per word: at 1,000 words per minute, steady typing waits 12 milliseconds between elements. Natural pauses make the effective output slower.
 
 Unsaved edits affect only **Preview typing**. Settings asks before it discards unsaved edits when you switch texts, start a new one or close the window. Drafts are not recovered after a crash or shutdown.
 
@@ -50,7 +52,7 @@ Unsaved edits affect only **Preview typing**. Settings asks before it discards u
 ### Known limitations
 
 - Stopping is best effort. TypeThat checks the window, the focused field and your input between characters, but it cannot recall a character Windows has already accepted. In a controlled test, one queued character reached a newly focused field before typing stopped.
-- Only focused checks exist so far, on Windows 11 x64 with Notepad and the classic PowerShell 7 console. Browsers, code editors (auto-indent and auto-closing brackets), Windows Terminal, Windows 10 and ARM64 are untested. File import is build-tested but has not yet been checked in a running build.
+- Only focused checks exist so far, on Windows 11 x64 with Notepad and the classic PowerShell 7 console. Browsers, code editors (auto-indent and auto-closing brackets), Windows Terminal, Windows 10 and ARM64 are untested. File import is build-tested but has not yet been checked in a running build. Speeds above 140 words per minute have unit tests but have not yet been checked in a running build.
 - The library is a plain JSON file. Don't store passwords or secrets in it.
 - Once a text is saved, the library uses format version 2, which earlier development builds of TypeThat cannot read.
 

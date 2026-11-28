@@ -35,9 +35,11 @@ namespace TypeThat.UnitTests
         }
 
         [TestMethod]
-        public async Task SavedTextRoundTripsWithItsStableIdentifierAndPacing()
+        [DataRow(80)]
+        [DataRow(1000)]
+        public async Task SavedTextRoundTripsWithItsStableIdentifierAndPacing(int wordsPerMinute)
         {
-            var text = new SavedText(Guid.NewGuid(), "Demo prompt", "Hello \U0001F44B", 80, 3000, false, new TextShortcut(3, 0x31));
+            var text = new SavedText(Guid.NewGuid(), "Demo prompt", "Hello \U0001F44B", wordsPerMinute, 3000, false, new TextShortcut(3, 0x31));
             var store = Store();
 
             await store.SaveAsync(new TextLibrary { Texts = [text] });
@@ -45,6 +47,14 @@ namespace TypeThat.UnitTests
 
             Assert.AreEqual(text, restored.Texts.Single());
             Assert.IsEmpty(Directory.GetFiles(_directory, "*.tmp"));
+        }
+
+        [TestMethod]
+        public void SavedTextRejectsSpeedAboveTheSupportedMaximum()
+        {
+            var text = new SavedText(Guid.NewGuid(), "Demo prompt", "Hello", WordsPerMinute: 1001);
+
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => text.Validate());
         }
 
         [TestMethod]

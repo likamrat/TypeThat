@@ -45,7 +45,9 @@ namespace TypeThat.UnitTests
         }
 
         [TestMethod]
-        public async Task CancellationDuringPlaybackDoesNotWriteNextCharacter()
+        [DataRow(50)]
+        [DataRow(1000)]
+        public async Task CancellationDuringPlaybackDoesNotWriteNextCharacter(int wordsPerMinute)
         {
             using var cancellation = new CancellationTokenSource();
             var output = new RecordingOutput();
@@ -57,7 +59,7 @@ namespace TypeThat.UnitTests
                 },
                 () => 0.5);
 
-            await Assert.ThrowsAsync<OperationCanceledException>(() => engine.PlayAsync(CreateText("abc"), output, cancellation.Token));
+            await Assert.ThrowsAsync<OperationCanceledException>(() => engine.PlayAsync(CreateText("abc") with { WordsPerMinute = wordsPerMinute }, output, cancellation.Token));
 
             Assert.AreEqual("a", string.Concat(output.Elements));
         }
@@ -136,7 +138,9 @@ namespace TypeThat.UnitTests
         }
 
         [TestMethod]
-        public async Task SteadyPacingDoesNotAddNaturalPauses()
+        [DataRow(60, 200)]
+        [DataRow(1000, 12)]
+        public async Task SteadyPacingDoesNotAddNaturalPauses(int wordsPerMinute, int expectedDelayMilliseconds)
         {
             var delays = new List<TimeSpan>();
             var engine = new PlaybackEngine(
@@ -147,9 +151,12 @@ namespace TypeThat.UnitTests
                 },
                 () => throw new AssertFailedException("Steady pacing must not request randomness."));
 
-            await engine.PlayAsync(CreateText("a.b") with { WordsPerMinute = 60, NaturalPauses = false }, new RecordingOutput());
+            var output = new RecordingOutput();
+            await engine.PlayAsync(CreateText("a.b") with { WordsPerMinute = wordsPerMinute, NaturalPauses = false }, output);
 
-            CollectionAssert.AreEqual(new[] { TimeSpan.FromMilliseconds(200), TimeSpan.FromMilliseconds(200) }, delays);
+            CollectionAssert.AreEqual(new[] { TimeSpan.FromMilliseconds(expectedDelayMilliseconds), TimeSpan.FromMilliseconds(expectedDelayMilliseconds) }, delays);
+            Assert.AreEqual("a.b", string.Concat(output.Elements));
+            Assert.AreEqual(3, output.Elements.Count);
         }
 
         [TestMethod]

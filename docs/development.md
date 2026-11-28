@@ -64,7 +64,7 @@ Start `C:\src\PowerToys\x64\Debug\PowerToys.exe`. Its tray icon appears; open **
 
 1. Go to **Input & Output > TypeThat** and turn on **Enable TypeThat**.
 2. Select **New** > **Blank text**. Enter a name and two short lines of text, then select **Save text**. To try import instead, use **New** > **From file…** with a small `.txt` file, then select **Save text**.
-3. Select **Preview typing**. The text types into the preview box after the 2-second delay.
+3. Under **Typing options**, choose a speed from 20 to 1,000 words per minute. Then select **Preview typing**. The text types into the preview box after the 2-second delay.
 4. Open Notepad and click in an empty document. Press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>, choose your text and press <kbd>Enter</kbd>. After the delay, TypeThat types it into Notepad. Use a scratch document, not one with anything sensitive.
 5. Start it again and press <kbd>Esc</kbd> partway through. Typing stops.
 6. Optional: give the text its own keyboard shortcut, select **Save text**, close Settings and press the shortcut in Notepad.

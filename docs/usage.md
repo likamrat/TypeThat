@@ -32,12 +32,14 @@ TypeThat refuses administrator windows, password fields, and read-only or disabl
 | Setting | Default | Allowed values |
 |---|---|---|
 | Keyboard shortcut to open the text picker | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> | Must include <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd> |
-| Typing speed (per text) | 50 words per minute | 20 to 140 |
+| Typing speed (per text) | 50 words per minute | 20 to 1,000 |
 | Natural pauses (per text) | On | Varies each delay by ±25% and pauses longer after `. , ! ?` and line breaks |
 | Delay before typing (per text) | 2 seconds | 0 to 10 seconds |
 | Keyboard shortcut for this text (optional) | None | <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd> plus a letter, number or F1 to F24. One text per shortcut. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> is reserved |
 
-The 50-word-per-minute default is rounded from [a large keyboard-transcription study](https://userinterfaces.aalto.fi/136Mkeystrokes/) that reported a mean of 51.56. It is a starting pace, not a speed that represents everyone. Natural pauses make the effective output slower.
+The 50-word-per-minute default is rounded from [a large keyboard-transcription study](https://userinterfaces.aalto.fi/136Mkeystrokes/) that reported a mean of 51.56. It is a starting pace, not a speed that represents everyone.
+
+Speed counts five characters per word. At 1,000 words per minute, steady typing uses a 12-millisecond delay between characters. Natural pauses make the actual pace slower.
 
 Unsaved edits affect only **Preview typing**. Settings asks before it discards unsaved edits when you switch texts, start a new one or close the window. Drafts are not recovered after a crash or shutdown.
 

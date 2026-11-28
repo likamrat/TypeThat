@@ -239,7 +239,7 @@
                                                     VerticalAlignment="Center"
                                                     AutomationProperties.AutomationId="TypeThatSpeed"
                                                     AutomationProperties.Name="Typing speed"
-                                                    Maximum="140"
+                                                    Maximum="{x:Bind core:SavedText.MaxWordsPerMinute}"
                                                     Minimum="20"
                                                     StepFrequency="1"
                                                     Value="{x:Bind core:SavedText.DefaultWordsPerMinute}" />

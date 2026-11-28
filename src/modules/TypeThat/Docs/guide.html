@@ -51,12 +51,13 @@
 <table>
   <tr><th>Setting</th><th>Default</th><th>Allowed values</th></tr>
   <tr><td>Keyboard shortcut to open the text picker</td><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd></td><td>Must include <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd></td></tr>
-  <tr><td>Typing speed (per text)</td><td>50 words per minute</td><td>20 to 140</td></tr>
+  <tr><td>Typing speed (per text)</td><td>50 words per minute</td><td>20 to 1,000</td></tr>
   <tr><td>Natural pauses (per text)</td><td>On</td><td>Varies each delay and pauses longer after punctuation and line breaks</td></tr>
   <tr><td>Delay before typing (per text)</td><td>2 seconds</td><td>0 to 10 seconds</td></tr>
   <tr><td>Keyboard shortcut for this text (optional)</td><td>None</td><td><kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd> plus a letter, number or F1 to F24. One text per shortcut. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> is reserved</td></tr>
 </table>
-<p>The default is a starting pace, not a speed that represents everyone. Natural pauses make the effective output slower.</p>
+<p>The default is a starting pace, not a speed that represents everyone.</p>
+<p>Speed counts five characters per word. At 1,000 words per minute, steady typing uses a 12-millisecond delay between characters. Natural pauses make the actual pace slower.</p>
 <p>Unsaved edits affect only <b>Preview typing</b>. Settings asks before it discards unsaved edits. Drafts are not recovered after a crash or shutdown.</p>
 
 <h2>Importing a file</h2>
@@ -65,7 +66,7 @@
 <h2>Limitations</h2>
 <ul>
   <li>Stopping is best effort. TypeThat cannot recall a character Windows has already accepted. In a controlled test, one queued character reached a newly focused field before typing stopped.</li>
-  <li>Only focused checks exist so far, on Windows 11 x64 with Notepad and the classic PowerShell 7 console. Other apps, Windows 10 and ARM64 are untested. File import has not yet been checked in a running build.</li>
+  <li>Only focused checks exist so far, on Windows 11 x64 with Notepad and the classic PowerShell 7 console. Other apps, Windows 10 and ARM64 are untested. File import has not yet been checked in a running build. Speeds above 140 words per minute have unit tests but have not yet been checked in a running build.</li>
   <li>Saved texts are stored as plain text. Don't store passwords or secrets in TypeThat.</li>
   <li>After you save, earlier development builds of TypeThat can't read the library.</li>
 </ul>

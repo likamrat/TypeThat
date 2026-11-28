@@ -20,6 +20,8 @@ namespace TypeThat.Core
     {
         public const int DefaultWordsPerMinute = 50;
 
+        public const int MaxWordsPerMinute = 1000;
+
         public const int MaxSourceFileNameLength = 255;
 
         public void Validate()
@@ -32,7 +34,7 @@ namespace TypeThat.Core
             ArgumentException.ThrowIfNullOrWhiteSpace(Name);
             ArgumentException.ThrowIfNullOrEmpty(Text);
             ArgumentOutOfRangeException.ThrowIfLessThan(WordsPerMinute, 20);
-            ArgumentOutOfRangeException.ThrowIfGreaterThan(WordsPerMinute, 140);
+            ArgumentOutOfRangeException.ThrowIfGreaterThan(WordsPerMinute, MaxWordsPerMinute);
             ArgumentOutOfRangeException.ThrowIfNegative(StartDelayMilliseconds);
             ArgumentOutOfRangeException.ThrowIfGreaterThan(StartDelayMilliseconds, 10000);
             if (SourceFileName is not null && !IsLeafFileName(SourceFileName))
