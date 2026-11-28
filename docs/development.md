@@ -5,7 +5,7 @@ TypeThat is a PowerToys module, so you build it inside a PowerToys source tree a
 ## Before you start
 
 - Install the [PowerToys build prerequisites](https://github.com/microsoft/PowerToys/blob/main/doc/devdocs/readme.md): Visual Studio with the listed workloads, the Windows SDK and Node.js. Also install `nuget.exe` (`winget install Microsoft.NuGet`).
-- Clone PowerToys to a short folder such as `C:\pt`. Deeper folders hit the 260-character Windows path limit during the WinUI build. You don't need to turn on Windows long path support; the build commands below skip that check.
+- Clone PowerToys to a short folder such as `C:\src\PowerToys`. Deeper folders hit the 260-character Windows path limit during the WinUI build. Don't name any folder in the path like a language code (`pt`, `de`, `en`, `fr`): the build then tags every string with that language and Settings fails to start. You don't need to turn on Windows long path support; the build commands below skip that check.
 - If PowerToys is installed, exit it from its tray icon (**Exit**) before making the backup. While it runs, the development build hands over to it and closes. The development build runs from its own folder and does not change your installed copy.
 - Back up your PowerToys settings. A development build reads and writes the same `%LOCALAPPDATA%\Microsoft\PowerToys` folder as an installed PowerToys. This copies them to a new dated folder and prints its path; keep that path for [Finish](#finish):
 
@@ -20,7 +20,7 @@ TypeThat is a PowerToys module, so you build it inside a PowerToys source tree a
 
 ```powershell
 $TypeThat = 'C:\src\TypeThat'
-$PowerToys = 'C:\pt'
+$PowerToys = 'C:\src\PowerToys'
 
 git clone https://github.com/likamrat/TypeThat.git $TypeThat
 git clone https://github.com/microsoft/PowerToys.git $PowerToys
@@ -60,7 +60,7 @@ Each build takes about a minute. On failure, read `artifacts\logs\<project>\buil
 
 ## Try it
 
-Start `C:\pt\x64\Debug\PowerToys.exe`. Its tray icon appears; open **Settings** from it.
+Start `C:\src\PowerToys\x64\Debug\PowerToys.exe`. Its tray icon appears; open **Settings** from it.
 
 1. Go to **Input & Output > TypeThat** and turn on **Enable TypeThat**.
 2. Select **New** > **Blank text**. Enter a name and two short lines of text, then select **Save text**. To try import instead, use **New** > **From file…** with a small `.txt` file, then select **Save text**.
@@ -82,7 +82,7 @@ Rename-Item "$env:LOCALAPPDATA\Microsoft\PowerToys" "PowerToys-typethat-test-$(G
 Copy-Item $Backup "$env:LOCALAPPDATA\Microsoft\PowerToys" -Recurse -ErrorAction Stop
 ```
 
-Saved texts stay in `C:\pt\x64\Debug\WinUI3Apps\TypeThat.LocalData\` and are removed with the PowerToys folder.
+Saved texts stay in `C:\src\PowerToys\x64\Debug\WinUI3Apps\TypeThat.LocalData\` and are removed with the PowerToys folder.
 
 ## Code map
 
