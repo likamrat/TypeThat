@@ -140,36 +140,6 @@ namespace TypeThat.Windows
             }
         }
 
-        public static TextShortcut CaptureShortcut(uint key)
-        {
-            uint modifiers = 0;
-
-            // Read the queued key-event state, even if a quick chord has already been released.
-            if ((NativeMethods.GetKeyState(0x12) & 0x8000) != 0)
-            {
-                modifiers |= 1;
-            }
-
-            if ((NativeMethods.GetKeyState(0x11) & 0x8000) != 0)
-            {
-                modifiers |= 2;
-            }
-
-            if ((NativeMethods.GetKeyState(0x10) & 0x8000) != 0)
-            {
-                modifiers |= 4;
-            }
-
-            if (((NativeMethods.GetKeyState(0x5B) | NativeMethods.GetKeyState(0x5C)) & 0x8000) != 0)
-            {
-                modifiers |= 8;
-            }
-
-            var shortcut = new TextShortcut(modifiers, key);
-            shortcut.Validate();
-            return shortcut;
-        }
-
         public static void UnregisterPickerShortcut(nint window)
         {
             if (NativeMethods.IsWindow(window) && !NativeMethods.UnregisterHotKey(window, 1))

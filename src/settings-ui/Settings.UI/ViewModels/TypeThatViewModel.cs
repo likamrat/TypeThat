@@ -7,7 +7,6 @@ using System.Collections.Generic;
 using System.Text.Json;
 using Microsoft.PowerToys.Settings.UI.Library;
 using Microsoft.PowerToys.Settings.UI.Library.Interfaces;
-using Microsoft.PowerToys.Settings.UI.Library.ViewModels.Commands;
 using Microsoft.PowerToys.Settings.UI.SerializationContext;
 
 namespace Microsoft.PowerToys.Settings.UI.ViewModels
@@ -31,10 +30,7 @@ namespace Microsoft.PowerToys.Settings.UI.ViewModels
             _generalRepository = general;
             _settings = settings.SettingsConfig;
             _send = send;
-            OpenEditorCommand = new ButtonClickCommand(() => _send("{\"action\":{\"TypeThat\":{\"action_name\":\"Launch\",\"value\":\"\"}}}"));
         }
-
-        public ButtonClickCommand OpenEditorCommand { get; }
 
         public override Dictionary<string, HotkeySettings[]> GetAllHotkeySettings() => new()
         {

@@ -24,7 +24,6 @@ namespace
     constexpr wchar_t EditorEvent[] = L"Local\\PowerToys.TypeThat.ShowEditor";
     constexpr wchar_t ShutdownEvent[] = L"Local\\PowerToys.TypeThat.Shutdown";
     constexpr wchar_t AppPickerEvent[] = L"Local\\PowerToys.TypeThat.App.ShowPicker";
-    constexpr wchar_t AppEditorEvent[] = L"Local\\PowerToys.TypeThat.App.ShowEditor";
     constexpr wchar_t AppLibraryChangedEvent[] = L"Local\\PowerToys.TypeThat.App.LibraryChanged";
     constexpr wchar_t InstanceMutex[] = L"Local\\PowerToys.TypeThat.Internal";
 }
@@ -37,7 +36,6 @@ class TypeThatModule final : public PowertoyModuleIface
     wil::unique_handle m_editor;
     wil::unique_handle m_shutdown;
     wil::unique_handle m_appPicker;
-    wil::unique_handle m_appEditor;
     wil::unique_handle m_appLibraryChanged;
     EventWaiter m_pickerWaiter;
     EventWaiter m_editorWaiter;
@@ -221,11 +219,7 @@ public:
         try
         {
             auto values = PowerToysSettings::CustomActionObject::from_json_string(action);
-            if (m_enabled && values.get_name() == L"Launch")
-            {
-                open_settings();
-            }
-            else if (m_enabled && values.get_name() == L"LibraryChanged")
+            if (m_enabled && values.get_name() == L"LibraryChanged")
             {
                 wil::unique_handle instance{ OpenMutexW(SYNCHRONIZE, FALSE, InstanceMutex) };
                 if (instance || has_text_shortcuts())
@@ -250,9 +244,8 @@ public:
         m_editor.reset(CreateDefaultEvent(EditorEvent));
         m_shutdown.reset(CreateDefaultEvent(ShutdownEvent));
         m_appPicker.reset(CreateDefaultEvent(AppPickerEvent));
-        m_appEditor.reset(CreateDefaultEvent(AppEditorEvent));
         m_appLibraryChanged.reset(CreateDefaultEvent(AppLibraryChangedEvent));
-        if (!m_picker || !m_editor || !m_shutdown || !m_appPicker || !m_appEditor || !m_appLibraryChanged)
+        if (!m_picker || !m_editor || !m_shutdown || !m_appPicker || !m_appLibraryChanged)
         {
             Logger::error(L"TypeThat events could not be created: {}", GetLastError());
             return;
@@ -261,7 +254,6 @@ public:
         ResetEvent(m_picker.get());
         ResetEvent(m_editor.get());
         ResetEvent(m_appPicker.get());
-        ResetEvent(m_appEditor.get());
         ResetEvent(m_appLibraryChanged.get());
         m_enabled = true;
         const auto listen = [this](HANDLE request, DWORD error) {

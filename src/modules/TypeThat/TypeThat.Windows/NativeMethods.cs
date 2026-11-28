@@ -40,9 +40,6 @@ namespace TypeThat.Windows
         [LibraryImport("user32.dll")]
         internal static partial short GetAsyncKeyState(int key);
 
-        [LibraryImport("user32.dll")]
-        internal static partial short GetKeyState(int key);
-
         [LibraryImport("user32.dll", EntryPoint = "GetWindowLongPtrW", SetLastError = true)]
         internal static partial nint GetWindowLongPtr(nint window, int index);
 
