@@ -4697,10 +4697,10 @@ index 6d59687de95995ba91f9b6dfdf7394ae210a249d..42e6884d938d5ba5046d5873a97cc070
  
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
 new file mode 100644
-index 0000000000000000000000000000000000000000..fb5601f9bc9824403d20c6cde8adc56e1023a39b
+index 0000000000000000000000000000000000000000..a3649f56a88d9f98423949356c8870eeb3b24702
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
-@@ -0,0 +1,1132 @@
+@@ -0,0 +1,1000 @@
 +﻿<local:NavigablePage
 +    x:Class="Microsoft.PowerToys.Settings.UI.Views.TypeThatPage"
 +    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -4715,7 +4715,7 @@ index 0000000000000000000000000000000000000000..fb5601f9bc9824403d20c6cde8adc56e
 +    Loaded="Page_Loaded"
 +    Unloaded="Page_Unloaded">
 +    <local:NavigablePage.Resources>
-+        <!--  Copy of the WinUI 2.6.5 DefaultScrollBarStyle. Applied only to the Text to type and Typing preview fields so their vertical scroll bar keeps the full-width appearance when idle instead of the thin indicator that expands only on hover. Native touch, auto-hide and disabled states are unchanged.  -->
++        <!--  Copy of the WinUI 2.6.5 DefaultScrollBarStyle. Applied only to the Text to type and Typing preview fields so their vertical scroll bar always shows the regular full-width bar whenever the text overflows, including when idle, instead of the thin or hidden indicator. Touch input and the disabled state are unchanged.  -->
 +        <Style x:Key="TypeThatExpandedScrollBarStyle" TargetType="ScrollBar">
 +            <Setter Property="MinWidth" Value="{StaticResource ScrollBarSize}" />
 +            <Setter Property="MinHeight" Value="{StaticResource ScrollBarSize}" />
@@ -5278,149 +5278,17 @@ index 0000000000000000000000000000000000000000..fb5601f9bc9824403d20c6cde8adc56e
 +
 +                                        </VisualState.Setters>
 +                                    </VisualState>
++                                    <!--  TypeThat: when input goes idle the ScrollViewer sets IndicatorMode to None. Keep the full mouse bar visible here so overflowing text always shows a regular scroll bar.  -->
 +                                    <VisualState x:Name="NoIndicator">
 +                                        <VisualState.Setters>
-+                                            <Setter Target="HorizontalThumb.Background" Value="{ThemeResource ScrollBarPanningThumbBackground}" />
-+                                            <Setter Target="VerticalThumb.Background" Value="{ThemeResource ScrollBarPanningThumbBackground}" />
++                                            <Setter Target="HorizontalPanningRoot.Visibility" Value="Collapsed" />
++                                            <Setter Target="VerticalPanningRoot.Visibility" Value="Collapsed" />
++                                            <Setter Target="HorizontalRoot.IsHitTestVisible" Value="True" />
++                                            <Setter Target="VerticalRoot.IsHitTestVisible" Value="True" />
++                                            <Setter Target="HorizontalThumb.Opacity" Value="1" />
++                                            <Setter Target="VerticalThumb.Opacity" Value="1" />
 +
 +                                        </VisualState.Setters>
-+
-+                                        <Storyboard>
-+                                            <DoubleAnimation
-+                                                Storyboard.TargetName="VerticalSmallIncrease"
-+                                                Storyboard.TargetProperty="Opacity"
-+                                                To="0"
-+                                                Duration="{StaticResource ScrollBarOpacityChangeDuration}" />
-+                                            <DoubleAnimation
-+                                                Storyboard.TargetName="VerticalLargeIncrease"
-+                                                Storyboard.TargetProperty="Opacity"
-+                                                To="0"
-+                                                Duration="{StaticResource ScrollBarOpacityChangeDuration}" />
-+                                            <DoubleAnimation
-+                                                Storyboard.TargetName="VerticalLargeDecrease"
-+                                                Storyboard.TargetProperty="Opacity"
-+                                                To="0"
-+                                                Duration="{StaticResource ScrollBarOpacityChangeDuration}" />
-+                                            <DoubleAnimation
-+                                                Storyboard.TargetName="VerticalThumb"
-+                                                Storyboard.TargetProperty="Opacity"
-+                                                To="0"
-+                                                Duration="{StaticResource ScrollBarOpacityChangeDuration}" />
-+                                            <DoubleAnimation
-+                                                Storyboard.TargetName="VerticalSmallDecrease"
-+                                                Storyboard.TargetProperty="Opacity"
-+                                                To="0"
-+                                                Duration="{StaticResource ScrollBarOpacityChangeDuration}" />
-+                                            <DoubleAnimation
-+                                                Storyboard.TargetName="VerticalTrackRect"
-+                                                Storyboard.TargetProperty="Opacity"
-+                                                To="0"
-+                                                Duration="{StaticResource ScrollBarOpacityChangeDuration}" />
-+                                            <DoubleAnimation
-+                                                Storyboard.TargetName="HorizontalSmallIncrease"
-+                                                Storyboard.TargetProperty="Opacity"
-+                                                To="0"
-+                                                Duration="{StaticResource ScrollBarOpacityChangeDuration}" />
-+                                            <DoubleAnimation
-+                                                Storyboard.TargetName="HorizontalLargeIncrease"
-+                                                Storyboard.TargetProperty="Opacity"
-+                                                To="0"
-+                                                Duration="{StaticResource ScrollBarOpacityChangeDuration}" />
-+                                            <DoubleAnimation
-+                                                Storyboard.TargetName="HorizontalLargeDecrease"
-+                                                Storyboard.TargetProperty="Opacity"
-+                                                To="0"
-+                                                Duration="{StaticResource ScrollBarOpacityChangeDuration}" />
-+                                            <DoubleAnimation
-+                                                Storyboard.TargetName="HorizontalThumb"
-+                                                Storyboard.TargetProperty="Opacity"
-+                                                To="0"
-+                                                Duration="{StaticResource ScrollBarOpacityChangeDuration}" />
-+                                            <DoubleAnimation
-+                                                Storyboard.TargetName="HorizontalSmallDecrease"
-+                                                Storyboard.TargetProperty="Opacity"
-+                                                To="0"
-+                                                Duration="{StaticResource ScrollBarOpacityChangeDuration}" />
-+                                            <DoubleAnimation
-+                                                Storyboard.TargetName="HorizontalTrackRect"
-+                                                Storyboard.TargetProperty="Opacity"
-+                                                To="0"
-+                                                Duration="{StaticResource ScrollBarOpacityChangeDuration}" />
-+                                            <DoubleAnimationUsingKeyFrames
-+                                                EnableDependentAnimation="True"
-+                                                Storyboard.TargetName="VerticalThumb"
-+                                                Storyboard.TargetProperty="Width">
-+                                                <SplineDoubleKeyFrame
-+                                                    KeySpline="0,0,0,1"
-+                                                    KeyTime="{StaticResource ScrollBarContractDuration}"
-+                                                    Value="{StaticResource ScrollBarVerticalThumbMinWidth}" />
-+                                            </DoubleAnimationUsingKeyFrames>
-+                                            <DoubleAnimationUsingKeyFrames
-+                                                EnableDependentAnimation="True"
-+                                                Storyboard.TargetName="VerticalThumbTransform"
-+                                                Storyboard.TargetProperty="X">
-+                                                <SplineDoubleKeyFrame
-+                                                    KeySpline="0,0,0,1"
-+                                                    KeyTime="{StaticResource ScrollBarContractDuration}"
-+                                                    Value="{StaticResource ScrollBarThumbOffset}" />
-+                                            </DoubleAnimationUsingKeyFrames>
-+                                            <DoubleAnimationUsingKeyFrames
-+                                                EnableDependentAnimation="True"
-+                                                Storyboard.TargetName="HorizontalThumb"
-+                                                Storyboard.TargetProperty="Height">
-+                                                <SplineDoubleKeyFrame
-+                                                    KeySpline="0,0,0,1"
-+                                                    KeyTime="{StaticResource ScrollBarContractDuration}"
-+                                                    Value="{StaticResource ScrollBarHorizontalThumbMinHeight}" />
-+                                            </DoubleAnimationUsingKeyFrames>
-+                                            <DoubleAnimationUsingKeyFrames
-+                                                EnableDependentAnimation="True"
-+                                                Storyboard.TargetName="HorizontalThumbTransform"
-+                                                Storyboard.TargetProperty="Y">
-+                                                <SplineDoubleKeyFrame
-+                                                    KeySpline="0,0,0,1"
-+                                                    KeyTime="{StaticResource ScrollBarContractDuration}"
-+                                                    Value="{StaticResource ScrollBarThumbOffset}" />
-+                                            </DoubleAnimationUsingKeyFrames>
-+                                            <ObjectAnimationUsingKeyFrames Storyboard.TargetName="HorizontalRoot" Storyboard.TargetProperty="Visibility">
-+                                                <DiscreteObjectKeyFrame KeyTime="{StaticResource ScrollBarOpacityChangeDuration}">
-+                                                    <DiscreteObjectKeyFrame.Value>
-+                                                        <Visibility>Collapsed</Visibility>
-+                                                    </DiscreteObjectKeyFrame.Value>
-+                                                </DiscreteObjectKeyFrame>
-+                                            </ObjectAnimationUsingKeyFrames>
-+                                            <ObjectAnimationUsingKeyFrames Storyboard.TargetName="VerticalRoot" Storyboard.TargetProperty="Visibility">
-+                                                <DiscreteObjectKeyFrame KeyTime="{StaticResource ScrollBarOpacityChangeDuration}">
-+                                                    <DiscreteObjectKeyFrame.Value>
-+                                                        <Visibility>Collapsed</Visibility>
-+                                                    </DiscreteObjectKeyFrame.Value>
-+                                                </DiscreteObjectKeyFrame>
-+                                            </ObjectAnimationUsingKeyFrames>
-+                                            <DoubleAnimation
-+                                                Storyboard.TargetName="HorizontalPanningRoot"
-+                                                Storyboard.TargetProperty="Opacity"
-+                                                To="0"
-+                                                Duration="{StaticResource ScrollBarOpacityChangeDuration}" />
-+                                            <DoubleAnimation
-+                                                Storyboard.TargetName="VerticalPanningRoot"
-+                                                Storyboard.TargetProperty="Opacity"
-+                                                To="0"
-+                                                Duration="{StaticResource ScrollBarOpacityChangeDuration}" />
-+                                            <ObjectAnimationUsingKeyFrames Storyboard.TargetName="HorizontalPanningRoot" Storyboard.TargetProperty="Visibility">
-+                                                <DiscreteObjectKeyFrame KeyTime="{StaticResource ScrollBarContractDuration}">
-+                                                    <DiscreteObjectKeyFrame.Value>
-+                                                        <Visibility>Collapsed</Visibility>
-+                                                    </DiscreteObjectKeyFrame.Value>
-+                                                </DiscreteObjectKeyFrame>
-+                                            </ObjectAnimationUsingKeyFrames>
-+                                            <ObjectAnimationUsingKeyFrames Storyboard.TargetName="VerticalPanningRoot" Storyboard.TargetProperty="Visibility">
-+                                                <DiscreteObjectKeyFrame KeyTime="{StaticResource ScrollBarContractDuration}">
-+                                                    <DiscreteObjectKeyFrame.Value>
-+                                                        <Visibility>Collapsed</Visibility>
-+                                                    </DiscreteObjectKeyFrame.Value>
-+                                                </DiscreteObjectKeyFrame>
-+                                            </ObjectAnimationUsingKeyFrames>
-+                                        </Storyboard>
 +                                    </VisualState>
 +
 +                                </VisualStateGroup>
@@ -6541,7 +6409,7 @@ index 0000000000000000000000000000000000000000..f1d734d5b3d9554ce9c7b8735a809395
 +    }
 +}
 diff --git a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
-index c7c62a361772d652f47aff09d6def1d811606d11..e3d7447766769171e602caea7c29697208b18ac9 100644
+index c7c62a361772d652f47aff09d6def1d811606d11..4fd797c0a1d5a8e1310b604a5e9fe6c40ed775f5 100644
 --- a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
 +++ b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
 @@ -6989,4 +6989,88 @@ Text uses the current drawing color.</value>
@@ -6556,7 +6424,7 @@ index c7c62a361772d652f47aff09d6def1d811606d11..e3d7447766769171e602caea7c296972
 +  <data name="TypeThat_ActivationGroup.Header" xml:space="preserve"><value>Activation</value></data>
 +  <data name="TypeThat_ActivationShortcut.Header" xml:space="preserve"><value>Keyboard shortcut to open the text picker</value></data>
 +  <data name="TypeThat_ActivationShortcut.Description" xml:space="preserve"><value>Open the saved text picker in the app you are using.</value></data>
-+  <data name="TypeThat_InternalNotice.Message" xml:space="preserve"><value>Internal build: multiline typing is limited to recognized text fields. Terminals and unknown fields stay single-line. Press Escape or change the destination to stop. No final Enter is added.</value></data>
++  <data name="TypeThat_InternalNotice.Message" xml:space="preserve"><value>Multiline typing is limited to recognized text fields. Terminals and unknown fields stay single-line. Press Escape or change the destination to stop. No final Enter is added.</value></data>
 +  <data name="TypeThat_PickerShortcutControl.Header" xml:space="preserve"><value>Keyboard shortcut to open the text picker</value></data>
 +  <data name="TypeThat_PickerShortcutControl.CaptureDescription" xml:space="preserve"><value>Press Ctrl, Alt, or Windows with another key to open the text picker.</value></data>
 +  <data name="TypeThatLibrary_Search.PlaceholderText" xml:space="preserve"><value>Find a saved text</value></data>
