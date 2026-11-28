@@ -5,15 +5,16 @@ TypeThat is a PowerToys module, so you build it inside a PowerToys source tree a
 ## Before you start
 
 - Install the [PowerToys build prerequisites](https://github.com/microsoft/PowerToys/blob/34fb13fc0db65cdcf6e1c92b7ca0a1d0ca401d08/doc/devdocs/readme.md) for the pinned commit: Visual Studio with the components in its [`.vsconfig`](https://github.com/microsoft/PowerToys/blob/34fb13fc0db65cdcf6e1c92b7ca0a1d0ca401d08/.vsconfig), the Windows SDK and Node.js. Install the exact .NET SDK in its [`global.json`](https://github.com/microsoft/PowerToys/blob/34fb13fc0db65cdcf6e1c92b7ca0a1d0ca401d08/global.json) (11.0.100) alongside any other SDKs; the build won't roll forward to a newer one, and the prerequisites page still names an older .NET version. Also install `nuget.exe` (`winget install Microsoft.NuGet`).
-- Clone PowerToys to a short folder such as `C:\src\PowerToys`. Deeper folders hit the 260-character Windows path limit during the WinUI build. Don't name any folder in the path like a language code (`pt`, `de`, `en`, `fr`): the build then tags every string with that language and Settings fails to start. You don't need to turn on Windows long path support; the build commands below skip that check.
+- Clone PowerToys to a short folder you can write to, such as `C:\src\PowerToys`. Deeper folders hit the 260-character Windows path limit during the WinUI build. Don't name any folder in the path like a language code (`pt`, `de`, `en`, `fr`): the build then tags every string with that language and Settings fails to start. You don't need to turn on Windows long path support; the build commands below skip that check.
 - If PowerToys is installed, exit it from its tray icon (**Exit**) before making the backup. While it runs, the development build hands over to it and closes. The development build runs from its own folder and does not change your installed copy.
-- Back up your PowerToys settings. A development build reads and writes the same `%LOCALAPPDATA%\Microsoft\PowerToys` folder as an installed PowerToys. This copies them to a new dated folder and prints its path; keep that path for [Finish](#finish):
+- Back up your PowerToys settings. A development build reads and writes the same `%LOCALAPPDATA%\Microsoft\PowerToys` folder as an installed PowerToys. This copies them to a new dated folder and prints its path; keep that path for [Finish](#finish). If you have no settings yet, it says so and there is nothing to restore:
 
   ```powershell
+  $Settings = "$env:LOCALAPPDATA\Microsoft\PowerToys"
   $Backup = "$env:USERPROFILE\PowerToys-settings-backup-$(Get-Date -Format yyyyMMdd-HHmmss)"
-  if (Test-Path $Backup) { throw "Choose an unused backup folder: $Backup" }
-  Copy-Item "$env:LOCALAPPDATA\Microsoft\PowerToys" $Backup -Recurse -ErrorAction Stop
-  $Backup
+  if (-not (Test-Path $Settings)) { 'No PowerToys settings to back up' }
+  elseif (Test-Path $Backup) { throw "Choose an unused backup folder: $Backup" }
+  else { Copy-Item $Settings $Backup -Recurse -ErrorAction Stop; $Backup }
   ```
 
 ## Get the source
@@ -23,9 +24,13 @@ $TypeThat = 'C:\src\TypeThat'
 $PowerToys = 'C:\src\PowerToys'
 
 git clone https://github.com/likamrat/TypeThat.git $TypeThat
+if ($LASTEXITCODE -ne 0) { throw 'Cloning TypeThat failed' }
 git clone https://github.com/microsoft/PowerToys.git $PowerToys
+if ($LASTEXITCODE -ne 0) { throw 'Cloning PowerToys failed' }
 git -C $PowerToys checkout (Get-Content "$TypeThat\integration\POWERTOYS_COMMIT")
+if ($LASTEXITCODE -ne 0) { throw 'Checking out the pinned commit failed' }
 git -C $PowerToys apply "$TypeThat\integration\powertoys.patch"
+if ($LASTEXITCODE -ne 0) { throw 'Applying the patch failed' }
 ```
 
 Apply the patch to a clean checkout and don't copy `src\` into the PowerToys tree as well; the patch already adds those files. It targets the PowerToys commit in `integration\POWERTOYS_COMMIT` and may not apply to another commit.
@@ -72,7 +77,7 @@ On failure, read `artifacts\logs\<project>\build.debug.x64.errors.log` in the Po
 ## Run your build
 
 1. Make sure any installed PowerToys has exited and you have a settings backup, as described in [Before you start](#before-you-start).
-2. Start `C:\src\PowerToys\x64\Debug\PowerToys.exe` from your build output. Start this file, not `WinUI3Apps\PowerToys.TypeThat.exe`: TypeThat runs through PowerToys. A PowerToys tray icon appears; open **Settings** from it.
+2. Start `x64\Debug\PowerToys.exe` in your PowerToys folder (`C:\src\PowerToys\x64\Debug\PowerToys.exe` with the folders above). Start this file, not `WinUI3Apps\PowerToys.TypeThat.exe`: TypeThat runs through PowerToys. A PowerToys tray icon appears; open **Settings** from it.
 
 Then try TypeThat:
 
@@ -101,13 +106,13 @@ Report PASS, FAIL or BLOCKED for preview, typing and Esc, based on what you see 
 ```
 ## Finish
 
-Exit your build from its tray icon (**Exit**) rather than ending the process, so TypeThat's background app shuts down with it. To go back to your installed PowerToys, put your backup back and start PowerToys from the Start menu. The test settings are renamed, not deleted:
+Exit your build from its tray icon (**Exit**) rather than ending the process, so TypeThat's background app shuts down with it. To go back to your installed PowerToys, put your backup back, if you made one, and start PowerToys from the Start menu. The test settings are renamed, not deleted:
 
 ```powershell
-$Backup = '<backup path printed in Before you start>'
-if (-not (Test-Path "$Backup\settings.json")) { throw "No PowerToys settings found in $Backup" }
+$Backup = '<backup path printed in Before you start, or leave empty if there was none>'
+if ($Backup -and -not (Test-Path "$Backup\settings.json")) { throw "No PowerToys settings found in $Backup" }
 Rename-Item "$env:LOCALAPPDATA\Microsoft\PowerToys" "PowerToys-typethat-test-$(Get-Date -Format yyyyMMdd-HHmmss)" -ErrorAction Stop
-Copy-Item $Backup "$env:LOCALAPPDATA\Microsoft\PowerToys" -Recurse -ErrorAction Stop
+if ($Backup) { Copy-Item $Backup "$env:LOCALAPPDATA\Microsoft\PowerToys" -Recurse -ErrorAction Stop }
 ```
 
 Saved texts stay in `C:\src\PowerToys\x64\Debug\WinUI3Apps\TypeThat.LocalData\` and are removed with the PowerToys folder.
