@@ -8,7 +8,7 @@
 
 ## Testing so far
 
-Only focused checks exist, on Windows 11 x64 with Notepad and the classic PowerShell 7 console. Browsers, code editors, Windows Terminal, Windows 10 and ARM64 are untested. File import is build-tested but has not yet been checked in a running build. Speeds above 140 words per minute have unit tests but have not yet been checked in a running build.
+Only focused checks exist, on Windows 11 x64 with Notepad and the classic PowerShell 7 console. Browsers, code editors, Windows Terminal, Windows 10 and ARM64 are untested. File import is build-tested but has not yet been checked in a running build. In a running build, Settings accepts 1,000 and rejects 1,001 words per minute, and a 200-character preview at 1,000 words per minute, with no pauses or delay, finished in about 3.4 seconds. Typing into another app above 140 words per minute has not been checked.
 
 ## Data
 
