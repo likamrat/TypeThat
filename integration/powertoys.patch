@@ -2826,10 +2826,10 @@ index 0000000000000000000000000000000000000000..feaee5de835a4d6c99cfdf8bc8661e14
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Windows/NativeMethods.cs b/src/modules/TypeThat/TypeThat.Windows/NativeMethods.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..988a3598b698fb72f0db2c0b13aba2a1beb6fd2c
+index 0000000000000000000000000000000000000000..6efde47d9d3fdff299b9790dd412f6b94e3b3f86
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Windows/NativeMethods.cs
-@@ -0,0 +1,104 @@
+@@ -0,0 +1,101 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -2871,9 +2871,6 @@ index 0000000000000000000000000000000000000000..988a3598b698fb72f0db2c0b13aba2a1
 +
 +        [LibraryImport("user32.dll")]
 +        internal static partial short GetAsyncKeyState(int key);
-+
-+        [LibraryImport("user32.dll")]
-+        internal static partial short GetKeyState(int key);
 +
 +        [LibraryImport("user32.dll", EntryPoint = "GetWindowLongPtrW", SetLastError = true)]
 +        internal static partial nint GetWindowLongPtr(nint window, int index);
@@ -3055,10 +3052,10 @@ index 0000000000000000000000000000000000000000..bf3a6e8a52d87b464d590b85d7691fdf
 +</Project>
 diff --git a/src/modules/TypeThat/TypeThat.Windows/WindowsPlaybackTarget.cs b/src/modules/TypeThat/TypeThat.Windows/WindowsPlaybackTarget.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..558ffb5d1da93dce3d2fac026d16bd6db4b91288
+index 0000000000000000000000000000000000000000..bb407448f96f33267d3b2d503a68e8c783c6deae
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Windows/WindowsPlaybackTarget.cs
-@@ -0,0 +1,339 @@
+@@ -0,0 +1,309 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -3199,36 +3196,6 @@ index 0000000000000000000000000000000000000000..558ffb5d1da93dce3d2fac026d16bd6d
 +            {
 +                throw new Win32Exception(Marshal.GetLastPInvokeError(), "The TypeThat shortcut is already in use.");
 +            }
-+        }
-+
-+        public static TextShortcut CaptureShortcut(uint key)
-+        {
-+            uint modifiers = 0;
-+
-+            // Read the queued key-event state, even if a quick chord has already been released.
-+            if ((NativeMethods.GetKeyState(0x12) & 0x8000) != 0)
-+            {
-+                modifiers |= 1;
-+            }
-+
-+            if ((NativeMethods.GetKeyState(0x11) & 0x8000) != 0)
-+            {
-+                modifiers |= 2;
-+            }
-+
-+            if ((NativeMethods.GetKeyState(0x10) & 0x8000) != 0)
-+            {
-+                modifiers |= 4;
-+            }
-+
-+            if (((NativeMethods.GetKeyState(0x5B) | NativeMethods.GetKeyState(0x5C)) & 0x8000) != 0)
-+            {
-+                modifiers |= 8;
-+            }
-+
-+            var shortcut = new TextShortcut(modifiers, key);
-+            shortcut.Validate();
-+            return shortcut;
 +        }
 +
 +        public static void UnregisterPickerShortcut(nint window)
@@ -3451,10 +3418,10 @@ index 0000000000000000000000000000000000000000..3bab2aade5c07dfe8a9489d07e149c96
 +</Project>
 diff --git a/src/modules/TypeThat/TypeThatModuleInterface/dllmain.cpp b/src/modules/TypeThat/TypeThatModuleInterface/dllmain.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..75e30355bed9523eafcf826f9ee24c66f193b52d
+index 0000000000000000000000000000000000000000..09e959de372f913c61423181f4da86a2568b6a8d
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThatModuleInterface/dllmain.cpp
-@@ -0,0 +1,322 @@
+@@ -0,0 +1,314 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -3481,7 +3448,6 @@ index 0000000000000000000000000000000000000000..75e30355bed9523eafcf826f9ee24c66
 +    constexpr wchar_t EditorEvent[] = L"Local\\PowerToys.TypeThat.ShowEditor";
 +    constexpr wchar_t ShutdownEvent[] = L"Local\\PowerToys.TypeThat.Shutdown";
 +    constexpr wchar_t AppPickerEvent[] = L"Local\\PowerToys.TypeThat.App.ShowPicker";
-+    constexpr wchar_t AppEditorEvent[] = L"Local\\PowerToys.TypeThat.App.ShowEditor";
 +    constexpr wchar_t AppLibraryChangedEvent[] = L"Local\\PowerToys.TypeThat.App.LibraryChanged";
 +    constexpr wchar_t InstanceMutex[] = L"Local\\PowerToys.TypeThat.Internal";
 +}
@@ -3494,7 +3460,6 @@ index 0000000000000000000000000000000000000000..75e30355bed9523eafcf826f9ee24c66
 +    wil::unique_handle m_editor;
 +    wil::unique_handle m_shutdown;
 +    wil::unique_handle m_appPicker;
-+    wil::unique_handle m_appEditor;
 +    wil::unique_handle m_appLibraryChanged;
 +    EventWaiter m_pickerWaiter;
 +    EventWaiter m_editorWaiter;
@@ -3678,11 +3643,7 @@ index 0000000000000000000000000000000000000000..75e30355bed9523eafcf826f9ee24c66
 +        try
 +        {
 +            auto values = PowerToysSettings::CustomActionObject::from_json_string(action);
-+            if (m_enabled && values.get_name() == L"Launch")
-+            {
-+                open_settings();
-+            }
-+            else if (m_enabled && values.get_name() == L"LibraryChanged")
++            if (m_enabled && values.get_name() == L"LibraryChanged")
 +            {
 +                wil::unique_handle instance{ OpenMutexW(SYNCHRONIZE, FALSE, InstanceMutex) };
 +                if (instance || has_text_shortcuts())
@@ -3707,9 +3668,8 @@ index 0000000000000000000000000000000000000000..75e30355bed9523eafcf826f9ee24c66
 +        m_editor.reset(CreateDefaultEvent(EditorEvent));
 +        m_shutdown.reset(CreateDefaultEvent(ShutdownEvent));
 +        m_appPicker.reset(CreateDefaultEvent(AppPickerEvent));
-+        m_appEditor.reset(CreateDefaultEvent(AppEditorEvent));
 +        m_appLibraryChanged.reset(CreateDefaultEvent(AppLibraryChangedEvent));
-+        if (!m_picker || !m_editor || !m_shutdown || !m_appPicker || !m_appEditor || !m_appLibraryChanged)
++        if (!m_picker || !m_editor || !m_shutdown || !m_appPicker || !m_appLibraryChanged)
 +        {
 +            Logger::error(L"TypeThat events could not be created: {}", GetLastError());
 +            return;
@@ -3718,7 +3678,6 @@ index 0000000000000000000000000000000000000000..75e30355bed9523eafcf826f9ee24c66
 +        ResetEvent(m_picker.get());
 +        ResetEvent(m_editor.get());
 +        ResetEvent(m_appPicker.get());
-+        ResetEvent(m_appEditor.get());
 +        ResetEvent(m_appLibraryChanged.get());
 +        m_enabled = true;
 +        const auto listen = [this](HANDLE request, DWORD error) {
@@ -5805,10 +5764,10 @@ index c7c62a361772d652f47aff09d6def1d811606d11..37588fdf7d65d31d11584244eb207b12
  </root>
 diff --git a/src/settings-ui/Settings.UI/ViewModels/TypeThatViewModel.cs b/src/settings-ui/Settings.UI/ViewModels/TypeThatViewModel.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..8ca8d9623e1611284f9049fd143b00eb54a0b818
+index 0000000000000000000000000000000000000000..9991b604c8db68ba5c96c968ed0493057736fa7c
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/ViewModels/TypeThatViewModel.cs
-@@ -0,0 +1,81 @@
+@@ -0,0 +1,77 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -5818,7 +5777,6 @@ index 0000000000000000000000000000000000000000..8ca8d9623e1611284f9049fd143b00eb
 +using System.Text.Json;
 +using Microsoft.PowerToys.Settings.UI.Library;
 +using Microsoft.PowerToys.Settings.UI.Library.Interfaces;
-+using Microsoft.PowerToys.Settings.UI.Library.ViewModels.Commands;
 +using Microsoft.PowerToys.Settings.UI.SerializationContext;
 +
 +namespace Microsoft.PowerToys.Settings.UI.ViewModels
@@ -5842,10 +5800,7 @@ index 0000000000000000000000000000000000000000..8ca8d9623e1611284f9049fd143b00eb
 +            _generalRepository = general;
 +            _settings = settings.SettingsConfig;
 +            _send = send;
-+            OpenEditorCommand = new ButtonClickCommand(() => _send("{\"action\":{\"TypeThat\":{\"action_name\":\"Launch\",\"value\":\"\"}}}"));
 +        }
-+
-+        public ButtonClickCommand OpenEditorCommand { get; }
 +
 +        public override Dictionary<string, HotkeySettings[]> GetAllHotkeySettings() => new()
 +        {
