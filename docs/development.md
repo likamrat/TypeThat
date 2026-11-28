@@ -56,11 +56,16 @@ foreach ($folder in 'src\modules\TypeThat\TypeThatModuleInterface', 'src\modules
 }
 ```
 
-Each build takes about a minute. On failure, read `artifacts\logs\<project>\build.debug.x64.errors.log` in the PowerToys folder.
+On failure, read `artifacts\logs\<project>\build.debug.x64.errors.log` in the PowerToys folder.
 
-## Try it
+This builds a Debug PowerToys that includes TypeThat. A Debug Runner skips utilities that weren't built, so the other utilities don't load. To get them, or if `PowerToys.exe` doesn't start, build the whole `PowerToys.slnx` solution in Visual Studio. Run the build on the machine where you built it; Debug builds rely on the debug runtime that Visual Studio installs.
 
-Start `C:\src\PowerToys\x64\Debug\PowerToys.exe`. Its tray icon appears; open **Settings** from it.
+## Run your build
+
+1. Make sure any installed PowerToys has exited and you have a settings backup, as described in [Before you start](#before-you-start).
+2. Start `C:\src\PowerToys\x64\Debug\PowerToys.exe`. Start this file, not `WinUI3Apps\PowerToys.TypeThat.exe`: TypeThat runs through PowerToys. A PowerToys tray icon appears; open **Settings** from it.
+
+Then try TypeThat:
 
 1. Go to **Input & Output > TypeThat** and turn on **Enable TypeThat**.
 2. Select **New** > **Blank text**. Enter a name and two short lines of text, then select **Save text**. To try import instead, use **New** > **From file…** with a small `.txt` file, then select **Save text**.
@@ -73,7 +78,7 @@ See [Known limitations](limitations.md) for what TypeThat does not do.
 
 ## Finish
 
-Exit the development build from its tray icon (**Exit**) rather than ending the process, so TypeThat's background app shuts down with it. To go back to your installed PowerToys, put your backup back and start PowerToys from the Start menu. The test settings are renamed, not deleted:
+Exit your build from its tray icon (**Exit**) rather than ending the process, so TypeThat's background app shuts down with it. To go back to your installed PowerToys, put your backup back and start PowerToys from the Start menu. The test settings are renamed, not deleted:
 
 ```powershell
 $Backup = '<backup path printed in Before you start>'

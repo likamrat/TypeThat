@@ -18,7 +18,7 @@ TypeThat types saved text into the active app at a set pace. You keep a library 
 
 ## Requirements
 
-- Windows 11 x64. Windows 10 and ARM64 are untested.
+- Windows 11 x64. The build guide builds an x64 Debug PowerToys.
 - A [PowerToys](https://github.com/microsoft/PowerToys) source checkout and its [build prerequisites](https://github.com/microsoft/PowerToys/blob/main/doc/devdocs/readme.md).
 
 ## Get started

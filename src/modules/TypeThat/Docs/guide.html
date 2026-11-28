@@ -66,8 +66,7 @@
 
 <h2>Limitations</h2>
 <ul>
-  <li>Stopping is best effort. TypeThat cannot recall a character Windows has already accepted. In a controlled test, one queued character reached a newly focused field before typing stopped.</li>
-  <li>Only focused checks exist so far, on Windows 11 x64 with Notepad and the classic PowerShell 7 console. Other apps, Windows 10 and ARM64 are untested. File import has not yet been checked in a running build. In a running build, Settings accepts 1,000 and rejects 1,001 words per minute, and a 200-character preview at 1,000 words per minute, with no pauses or delay, finished in about 3.4 seconds. Typing into another app above 140 words per minute has not been checked.</li>
+  <li>Stopping is best effort. TypeThat cannot recall a character Windows has already accepted, so one queued character can still reach a newly focused field.</li>
   <li>Saved texts are stored as plain text. Don't store passwords or secrets in TypeThat.</li>
   <li>After you save, earlier development builds of TypeThat can't read the library.</li>
 </ul>
