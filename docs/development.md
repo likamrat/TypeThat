@@ -6,10 +6,12 @@ TypeThat is a PowerToys module, so you build it inside a PowerToys source tree a
 
 - Install the [PowerToys build prerequisites](https://github.com/microsoft/PowerToys/blob/main/doc/devdocs/readme.md): Visual Studio with the listed workloads, the Windows SDK and Node.js. Also install `nuget.exe` (`winget install Microsoft.NuGet`).
 - Clone PowerToys to a short folder such as `C:\pt`. Deeper folders hit the 260-character Windows path limit during the WinUI build. You don't need to turn on Windows long path support; the build commands below skip that check.
-- Back up your PowerToys settings. A development build reads and writes the same `%LOCALAPPDATA%\Microsoft\PowerToys` folder as an installed PowerToys:
+- Back up your PowerToys settings. A development build reads and writes the same `%LOCALAPPDATA%\Microsoft\PowerToys` folder as an installed PowerToys. This copies them to a new dated folder and prints its path; keep that path for [Finish](#finish):
 
   ```powershell
-  Copy-Item "$env:LOCALAPPDATA\Microsoft\PowerToys" "$env:USERPROFILE\PowerToys-settings-backup" -Recurse
+  $Backup = "$env:USERPROFILE\PowerToys-settings-backup-$(Get-Date -Format yyyyMMdd-HHmmss)"
+  Copy-Item "$env:LOCALAPPDATA\Microsoft\PowerToys" $Backup -Recurse -ErrorAction Stop
+  $Backup
   ```
 
 - If PowerToys is installed, exit it from its tray icon (**Exit**). While it runs, the development build hands over to it and closes. The development build runs from its own folder and does not change your installed copy.
@@ -35,8 +37,10 @@ Run these from a **Developer PowerShell for VS**, which puts `msbuild` on the pa
 ```powershell
 cd $PowerToys
 nuget restore src\modules\TypeThat\TypeThatModuleInterface\packages.config -PackagesDirectory "$PowerToys\packages"
+if ($LASTEXITCODE -ne 0) { throw 'nuget restore failed' }
 foreach ($project in 'src\modules\TypeThat\TypeThat.UI\TypeThat.UI.csproj', 'src\settings-ui\Settings.UI\PowerToys.Settings.csproj', 'src\settings-ui\QuickAccess.UI\PowerToys.QuickAccess.csproj', 'src\runner\runner.vcxproj') {
     msbuild $project /t:restore /p:Platform=x64 /p:Configuration=Debug
+    if ($LASTEXITCODE -ne 0) { throw "Restore failed for $project" }
 }
 ```
 
@@ -69,11 +73,13 @@ See [Known limitations](limitations.md) for what TypeThat does not do.
 
 ## Finish
 
-Exit the development build from its tray icon (**Exit**) rather than ending the process, so TypeThat's background app shuts down with it. To go back to your installed PowerToys, restore the settings backup and start PowerToys from the Start menu:
+Exit the development build from its tray icon (**Exit**) rather than ending the process, so TypeThat's background app shuts down with it. To go back to your installed PowerToys, put your backup back and start PowerToys from the Start menu. The test settings are renamed, not deleted:
 
 ```powershell
-Remove-Item "$env:LOCALAPPDATA\Microsoft\PowerToys" -Recurse
-Copy-Item "$env:USERPROFILE\PowerToys-settings-backup" "$env:LOCALAPPDATA\Microsoft\PowerToys" -Recurse
+$Backup = '<backup path printed in Before you start>'
+if (-not (Test-Path "$Backup\settings.json")) { throw "No PowerToys settings found in $Backup" }
+Rename-Item "$env:LOCALAPPDATA\Microsoft\PowerToys" "PowerToys-typethat-test-$(Get-Date -Format yyyyMMdd-HHmmss)" -ErrorAction Stop
+Copy-Item $Backup "$env:LOCALAPPDATA\Microsoft\PowerToys" -Recurse -ErrorAction Stop
 ```
 
 Saved texts stay in `C:\pt\x64\Debug\WinUI3Apps\TypeThat.LocalData\` and are removed with the PowerToys folder.
