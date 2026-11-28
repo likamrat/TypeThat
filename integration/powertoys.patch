@@ -31,10 +31,10 @@ index 123293e44629549dd28cdd56349816f0467fceb4..e38d3b9edd7ee038f807c6d040133d67
  | [ZoomIt](zoomit.md) | Screen zoom and annotation tool |
 diff --git a/doc/devdocs/modules/typethat.md b/doc/devdocs/modules/typethat.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..c46d0b9a3d9e2d2f4570f1bf69f51cc8a3cbaf0a
+index 0000000000000000000000000000000000000000..9a740a6e199c845b5eb0653ce1c73ecf33114f55
 --- /dev/null
 +++ b/doc/devdocs/modules/typethat.md
-@@ -0,0 +1,133 @@
+@@ -0,0 +1,135 @@
 +# TypeThat
 +
 +TypeThat types saved text into the active app at a set pace. You keep a library of texts in PowerToys Settings, click into a field in another app, and press a shortcut. TypeThat then types the text one character at a time until it finishes or you stop it.
@@ -71,12 +71,14 @@ index 0000000000000000000000000000000000000000..c46d0b9a3d9e2d2f4570f1bf69f51cc8
 +| Setting | Default | Allowed values |
 +|---|---|---|
 +| Keyboard shortcut to open the text picker | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> | Must include <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd> |
-+| Typing speed (per text) | 50 words per minute | 20 to 140 |
++| Typing speed (per text) | 50 words per minute | 20 to 1,000 |
 +| Natural pauses (per text) | On | Varies each delay by ±25% and pauses longer after `. , ! ?` and line breaks |
 +| Delay before typing (per text) | 2 seconds | 0 to 10 seconds |
 +| Keyboard shortcut for this text (optional) | None | <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd> plus a letter, number or F1 to F24. One text per shortcut. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> is reserved |
 +
-+The 50-word-per-minute default is rounded from [a large keyboard-transcription study](https://userinterfaces.aalto.fi/136Mkeystrokes/) that reported a mean of 51.56. It is a starting pace, not a speed that represents everyone. Natural pauses make the effective output slower.
++The 50-word-per-minute default is rounded from [a large keyboard-transcription study](https://userinterfaces.aalto.fi/136Mkeystrokes/) that reported a mean of 51.56. It is a starting pace, not a speed that represents everyone.
++
++Speed uses five text elements per word: at 1,000 words per minute, steady typing waits 12 milliseconds between elements. Natural pauses make the effective output slower.
 +
 +Unsaved edits affect only **Preview typing**. Settings asks before it discards unsaved edits when you switch texts, start a new one or close the window. Drafts are not recovered after a crash or shutdown.
 +
@@ -87,7 +89,7 @@ index 0000000000000000000000000000000000000000..c46d0b9a3d9e2d2f4570f1bf69f51cc8
 +### Known limitations
 +
 +- Stopping is best effort. TypeThat checks the window, the focused field and your input between characters, but it cannot recall a character Windows has already accepted. In a controlled test, one queued character reached a newly focused field before typing stopped.
-+- Only focused checks exist so far, on Windows 11 x64 with Notepad and the classic PowerShell 7 console. Browsers, code editors (auto-indent and auto-closing brackets), Windows Terminal, Windows 10 and ARM64 are untested. File import is build-tested but has not yet been checked in a running build.
++- Only focused checks exist so far, on Windows 11 x64 with Notepad and the classic PowerShell 7 console. Browsers, code editors (auto-indent and auto-closing brackets), Windows Terminal, Windows 10 and ARM64 are untested. File import is build-tested but has not yet been checked in a running build. Speeds above 140 words per minute have unit tests but have not yet been checked in a running build.
 +- The library is a plain JSON file. Don't store passwords or secrets in it.
 +- Once a text is saved, the library uses format version 2, which earlier development builds of TypeThat cannot read.
 +
@@ -270,10 +272,10 @@ index 0000000000000000000000000000000000000000..3c068d11ed9e2b1468f927fd59000b51
 +</svg>
 diff --git a/src/modules/TypeThat/Docs/guide.html b/src/modules/TypeThat/Docs/guide.html
 new file mode 100644
-index 0000000000000000000000000000000000000000..56a63f34d2028ad0233dfc9b7fae1dc29260b113
+index 0000000000000000000000000000000000000000..829b4c2dc7039ff815ca1e1fd0953e0da4360001
 --- /dev/null
 +++ b/src/modules/TypeThat/Docs/guide.html
-@@ -0,0 +1,73 @@
+@@ -0,0 +1,74 @@
 +<!DOCTYPE html>
 +<!-- Copyright (c) Microsoft Corporation. The Microsoft Corporation licenses this file to you under the MIT license. -->
 +<!-- User-facing copy of "Using TypeThat" in doc/devdocs/modules/typethat.md. Keep both in sync. -->
@@ -327,12 +329,13 @@ index 0000000000000000000000000000000000000000..56a63f34d2028ad0233dfc9b7fae1dc2
 +<table>
 +  <tr><th>Setting</th><th>Default</th><th>Allowed values</th></tr>
 +  <tr><td>Keyboard shortcut to open the text picker</td><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd></td><td>Must include <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd></td></tr>
-+  <tr><td>Typing speed (per text)</td><td>50 words per minute</td><td>20 to 140</td></tr>
++  <tr><td>Typing speed (per text)</td><td>50 words per minute</td><td>20 to 1,000</td></tr>
 +  <tr><td>Natural pauses (per text)</td><td>On</td><td>Varies each delay and pauses longer after punctuation and line breaks</td></tr>
 +  <tr><td>Delay before typing (per text)</td><td>2 seconds</td><td>0 to 10 seconds</td></tr>
 +  <tr><td>Keyboard shortcut for this text (optional)</td><td>None</td><td><kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd> plus a letter, number or F1 to F24. One text per shortcut. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> is reserved</td></tr>
 +</table>
-+<p>The default is a starting pace, not a speed that represents everyone. Natural pauses make the effective output slower.</p>
++<p>The default is a starting pace, not a speed that represents everyone.</p>
++<p>Speed counts five characters per word. At 1,000 words per minute, steady typing uses a 12-millisecond delay between characters. Natural pauses make the actual pace slower.</p>
 +<p>Unsaved edits affect only <b>Preview typing</b>. Settings asks before it discards unsaved edits. Drafts are not recovered after a crash or shutdown.</p>
 +
 +<h2>Importing a file</h2>
@@ -341,7 +344,7 @@ index 0000000000000000000000000000000000000000..56a63f34d2028ad0233dfc9b7fae1dc2
 +<h2>Limitations</h2>
 +<ul>
 +  <li>Stopping is best effort. TypeThat cannot recall a character Windows has already accepted. In a controlled test, one queued character reached a newly focused field before typing stopped.</li>
-+  <li>Only focused checks exist so far, on Windows 11 x64 with Notepad and the classic PowerShell 7 console. Other apps, Windows 10 and ARM64 are untested. File import has not yet been checked in a running build.</li>
++  <li>Only focused checks exist so far, on Windows 11 x64 with Notepad and the classic PowerShell 7 console. Other apps, Windows 10 and ARM64 are untested. File import has not yet been checked in a running build. Speeds above 140 words per minute have unit tests but have not yet been checked in a running build.</li>
 +  <li>Saved texts are stored as plain text. Don't store passwords or secrets in TypeThat.</li>
 +  <li>After you save, earlier development builds of TypeThat can't read the library.</li>
 +</ul>
@@ -647,10 +650,10 @@ index 0000000000000000000000000000000000000000..b20b7e84ede1db1f8165797acc2a402d
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Core/SavedText.cs b/src/modules/TypeThat/TypeThat.Core/SavedText.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..3532ace7a35d50ae8a549ad649d485bf10327727
+index 0000000000000000000000000000000000000000..d7dd993569ab03c26bfe28c47e1a741631ec0576
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Core/SavedText.cs
-@@ -0,0 +1,72 @@
+@@ -0,0 +1,74 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -673,6 +676,8 @@ index 0000000000000000000000000000000000000000..3532ace7a35d50ae8a549ad649d485bf
 +    {
 +        public const int DefaultWordsPerMinute = 50;
 +
++        public const int MaxWordsPerMinute = 1000;
++
 +        public const int MaxSourceFileNameLength = 255;
 +
 +        public void Validate()
@@ -685,7 +690,7 @@ index 0000000000000000000000000000000000000000..3532ace7a35d50ae8a549ad649d485bf
 +            ArgumentException.ThrowIfNullOrWhiteSpace(Name);
 +            ArgumentException.ThrowIfNullOrEmpty(Text);
 +            ArgumentOutOfRangeException.ThrowIfLessThan(WordsPerMinute, 20);
-+            ArgumentOutOfRangeException.ThrowIfGreaterThan(WordsPerMinute, 140);
++            ArgumentOutOfRangeException.ThrowIfGreaterThan(WordsPerMinute, MaxWordsPerMinute);
 +            ArgumentOutOfRangeException.ThrowIfNegative(StartDelayMilliseconds);
 +            ArgumentOutOfRangeException.ThrowIfGreaterThan(StartDelayMilliseconds, 10000);
 +            if (SourceFileName is not null && !IsLeafFileName(SourceFileName))
@@ -2081,10 +2086,10 @@ index 0000000000000000000000000000000000000000..88c2f092d4501cdaf8942b7429f4b5a6
 +}
 diff --git a/src/modules/TypeThat/TypeThat.UnitTests/LibraryStoreTests.cs b/src/modules/TypeThat/TypeThat.UnitTests/LibraryStoreTests.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..e92b54b87e95bb4d6b91c391f3d4b755d381e2c6
+index 0000000000000000000000000000000000000000..07e05a2ec4b6e411abb73290346dbd544960aaab
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UnitTests/LibraryStoreTests.cs
-@@ -0,0 +1,161 @@
+@@ -0,0 +1,171 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -2122,9 +2127,11 @@ index 0000000000000000000000000000000000000000..e92b54b87e95bb4d6b91c391f3d4b755
 +        }
 +
 +        [TestMethod]
-+        public async Task SavedTextRoundTripsWithItsStableIdentifierAndPacing()
++        [DataRow(80)]
++        [DataRow(1000)]
++        public async Task SavedTextRoundTripsWithItsStableIdentifierAndPacing(int wordsPerMinute)
 +        {
-+            var text = new SavedText(Guid.NewGuid(), "Demo prompt", "Hello \U0001F44B", 80, 3000, false, new TextShortcut(3, 0x31));
++            var text = new SavedText(Guid.NewGuid(), "Demo prompt", "Hello \U0001F44B", wordsPerMinute, 3000, false, new TextShortcut(3, 0x31));
 +            var store = Store();
 +
 +            await store.SaveAsync(new TextLibrary { Texts = [text] });
@@ -2132,6 +2139,14 @@ index 0000000000000000000000000000000000000000..e92b54b87e95bb4d6b91c391f3d4b755
 +
 +            Assert.AreEqual(text, restored.Texts.Single());
 +            Assert.IsEmpty(Directory.GetFiles(_directory, "*.tmp"));
++        }
++
++        [TestMethod]
++        public void SavedTextRejectsSpeedAboveTheSupportedMaximum()
++        {
++            var text = new SavedText(Guid.NewGuid(), "Demo prompt", "Hello", WordsPerMinute: 1001);
++
++            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => text.Validate());
 +        }
 +
 +        [TestMethod]
@@ -2248,10 +2263,10 @@ index 0000000000000000000000000000000000000000..e92b54b87e95bb4d6b91c391f3d4b755
 +}
 diff --git a/src/modules/TypeThat/TypeThat.UnitTests/PlaybackTests.cs b/src/modules/TypeThat/TypeThat.UnitTests/PlaybackTests.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..182bc70a4f67bc01ac869552dd2c180a83f92f81
+index 0000000000000000000000000000000000000000..e248786772a7e32b34c20685fddb791a5f4d699d
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UnitTests/PlaybackTests.cs
-@@ -0,0 +1,193 @@
+@@ -0,0 +1,200 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -2299,7 +2314,9 @@ index 0000000000000000000000000000000000000000..182bc70a4f67bc01ac869552dd2c180a
 +        }
 +
 +        [TestMethod]
-+        public async Task CancellationDuringPlaybackDoesNotWriteNextCharacter()
++        [DataRow(50)]
++        [DataRow(1000)]
++        public async Task CancellationDuringPlaybackDoesNotWriteNextCharacter(int wordsPerMinute)
 +        {
 +            using var cancellation = new CancellationTokenSource();
 +            var output = new RecordingOutput();
@@ -2311,7 +2328,7 @@ index 0000000000000000000000000000000000000000..182bc70a4f67bc01ac869552dd2c180a
 +                },
 +                () => 0.5);
 +
-+            await Assert.ThrowsAsync<OperationCanceledException>(() => engine.PlayAsync(CreateText("abc"), output, cancellation.Token));
++            await Assert.ThrowsAsync<OperationCanceledException>(() => engine.PlayAsync(CreateText("abc") with { WordsPerMinute = wordsPerMinute }, output, cancellation.Token));
 +
 +            Assert.AreEqual("a", string.Concat(output.Elements));
 +        }
@@ -2390,7 +2407,9 @@ index 0000000000000000000000000000000000000000..182bc70a4f67bc01ac869552dd2c180a
 +        }
 +
 +        [TestMethod]
-+        public async Task SteadyPacingDoesNotAddNaturalPauses()
++        [DataRow(60, 200)]
++        [DataRow(1000, 12)]
++        public async Task SteadyPacingDoesNotAddNaturalPauses(int wordsPerMinute, int expectedDelayMilliseconds)
 +        {
 +            var delays = new List<TimeSpan>();
 +            var engine = new PlaybackEngine(
@@ -2401,9 +2420,12 @@ index 0000000000000000000000000000000000000000..182bc70a4f67bc01ac869552dd2c180a
 +                },
 +                () => throw new AssertFailedException("Steady pacing must not request randomness."));
 +
-+            await engine.PlayAsync(CreateText("a.b") with { WordsPerMinute = 60, NaturalPauses = false }, new RecordingOutput());
++            var output = new RecordingOutput();
++            await engine.PlayAsync(CreateText("a.b") with { WordsPerMinute = wordsPerMinute, NaturalPauses = false }, output);
 +
-+            CollectionAssert.AreEqual(new[] { TimeSpan.FromMilliseconds(200), TimeSpan.FromMilliseconds(200) }, delays);
++            CollectionAssert.AreEqual(new[] { TimeSpan.FromMilliseconds(expectedDelayMilliseconds), TimeSpan.FromMilliseconds(expectedDelayMilliseconds) }, delays);
++            Assert.AreEqual("a.b", string.Concat(output.Elements));
++            Assert.AreEqual(3, output.Elements.Count);
 +        }
 +
 +        [TestMethod]
@@ -4664,7 +4686,7 @@ index 6d59687de95995ba91f9b6dfdf7394ae210a249d..42e6884d938d5ba5046d5873a97cc070
  
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
 new file mode 100644
-index 0000000000000000000000000000000000000000..efff1c6de11b3bac1d22feb9e62a5fcb57dc18fd
+index 0000000000000000000000000000000000000000..fcbc579f2380780d2b335443eca52a89f9f8c5b7
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
 @@ -0,0 +1,330 @@
@@ -4909,7 +4931,7 @@ index 0000000000000000000000000000000000000000..efff1c6de11b3bac1d22feb9e62a5fcb
 +                                                    VerticalAlignment="Center"
 +                                                    AutomationProperties.AutomationId="TypeThatSpeed"
 +                                                    AutomationProperties.Name="Typing speed"
-+                                                    Maximum="140"
++                                                    Maximum="{x:Bind core:SavedText.MaxWordsPerMinute}"
 +                                                    Minimum="20"
 +                                                    StepFrequency="1"
 +                                                    Value="{x:Bind core:SavedText.DefaultWordsPerMinute}" />
