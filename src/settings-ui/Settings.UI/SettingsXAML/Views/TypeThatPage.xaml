@@ -801,7 +801,7 @@
                                             TextWrapping="NoWrap">
                                             <ToolTipService.ToolTip>
                                                 <ToolTip IsEnabled="{Binding IsTextTrimmed, ElementName=EditorDescription, Mode=OneWay}">
-                                                    <TextBlock Text="{Binding Text, ElementName=EditorDescription, Mode=OneWay}" TextWrapping="Wrap" />
+                                                    <TextBlock Text="{x:Bind EditorDescription.Text, Mode=OneWay}" TextWrapping="Wrap" />
                                                 </ToolTip>
                                             </ToolTipService.ToolTip>
                                         </TextBlock>
