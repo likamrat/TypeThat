@@ -12,7 +12,7 @@ TypeThat is a PowerToys module, so you build it inside a PowerToys source tree a
   ```powershell
   $Settings = "$env:LOCALAPPDATA\Microsoft\PowerToys"
   $Backup = "$env:USERPROFILE\PowerToys-settings-backup-$(Get-Date -Format yyyyMMdd-HHmmss)"
-  if (-not (Test-Path $Settings)) { 'No PowerToys settings to back up' }
+  if (-not (Test-Path $Settings)) { $Backup = $null; 'No PowerToys settings to back up' }
   elseif (Test-Path $Backup) { throw "Choose an unused backup folder: $Backup" }
   else { Copy-Item $Settings $Backup -Recurse -ErrorAction Stop; $Backup }
   ```
@@ -76,7 +76,7 @@ On failure, read `artifacts\logs\<project>\build.debug.x64.errors.log` in the Po
 
 ## Run your build
 
-1. Make sure any installed PowerToys has exited and you have a settings backup, as described in [Before you start](#before-you-start).
+1. Make sure any installed PowerToys has exited and, if you had PowerToys settings, you have a backup, as described in [Before you start](#before-you-start).
 2. Start `x64\Debug\PowerToys.exe` in your PowerToys folder (`C:\src\PowerToys\x64\Debug\PowerToys.exe` with the folders above). Start this file, not `WinUI3Apps\PowerToys.TypeThat.exe`: TypeThat runs through PowerToys. A PowerToys tray icon appears; open **Settings** from it.
 
 Then try TypeThat:
