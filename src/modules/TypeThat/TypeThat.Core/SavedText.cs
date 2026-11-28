@@ -63,7 +63,6 @@ namespace TypeThat.Core
             }
         }
 
-        // Only a leaf file name is kept, so the library never records where the user's files live.
         private static bool IsLeafFileName(string fileName) =>
             !string.IsNullOrWhiteSpace(fileName) &&
             fileName.Length <= MaxSourceFileNameLength &&

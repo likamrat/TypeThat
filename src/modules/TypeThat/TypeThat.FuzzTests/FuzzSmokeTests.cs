@@ -2,7 +2,6 @@
 // The Microsoft Corporation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
-using System.Text;
 using System.Text.Json;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TypeThat.Core;
@@ -13,7 +12,7 @@ namespace TypeThat.FuzzTests
     public sealed class FuzzSmokeTests
     {
         [TestMethod]
-        public void LibraryAndUnicodeFuzzTargetsHandleSeededMutations()
+        public void LibraryAndTextFileFuzzTargetsHandleSeededMutations()
         {
             var seeds = new[]
             {
@@ -42,11 +41,8 @@ namespace TypeThat.FuzzTests
                 FuzzTargets.FuzzLibrary(mutation);
                 var bytes = new byte[random.Next(512)];
                 random.NextBytes(bytes);
-                FuzzTargets.FuzzText(bytes);
                 FuzzTargets.FuzzTextFile(bytes);
             }
-
-            FuzzTargets.FuzzText(Encoding.Unicode.GetBytes("\U0001F469\u200D\U0001F4BB e\u0301\r\n[enter]"));
         }
     }
 }

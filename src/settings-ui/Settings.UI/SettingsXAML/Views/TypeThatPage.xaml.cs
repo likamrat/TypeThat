@@ -131,7 +131,6 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         private void EditorPanel_SizeChanged(object sender, SizeChangedEventArgs e) => MatchLibraryHeight();
 
-        // Side by side, the library spans exactly the editor height so both columns share top and bottom edges.
         private void MatchLibraryHeight() =>
             LibraryPanel.Height = IsStacked ? double.NaN : EditorPanel.ActualHeight;
 
@@ -557,7 +556,6 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 return;
             }
 
-            // Preview takes one snapshot of the editor; changes made while it runs apply to the next preview.
             SavedText text;
             try
             {

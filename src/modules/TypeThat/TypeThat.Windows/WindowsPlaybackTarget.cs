@@ -234,7 +234,7 @@ namespace TypeThat.Windows
                 return TextDestinationKind.MultilineEditor;
             }
 
-            // Embedded terminals share their host's process. Keep these unverified surfaces single-line.
+            // VS Code hosts its integrated terminal in the same process, so none of its fields get line breaks.
             if (processName.Equals("Code", StringComparison.OrdinalIgnoreCase) ||
                 processName.Equals("Code - Insiders", StringComparison.OrdinalIgnoreCase))
             {
@@ -294,7 +294,7 @@ namespace TypeThat.Windows
                 throw new InvalidOperationException("The destination field changed. Typing stopped.");
             }
 
-            // The destination's accessibility provider can block while input arrives.
+            // The UI Automation calls above can block, so check again for input that arrived meanwhile.
             CheckInterrupted();
         }
 

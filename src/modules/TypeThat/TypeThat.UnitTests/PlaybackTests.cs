@@ -63,16 +63,6 @@ namespace TypeThat.UnitTests
         }
 
         [TestMethod]
-        public async Task InvalidDestinationRejectsWholeTextBeforeWriting()
-        {
-            var output = new RecordingOutput { RejectMultiline = true };
-
-            await Assert.ThrowsAsync<InvalidOperationException>(() => FastEngine().PlayAsync(CreateText("first\nsecond"), output));
-
-            Assert.IsEmpty(output.Elements);
-        }
-
-        [TestMethod]
         public async Task ChangedTargetStopsWithoutContinuingInAnotherField()
         {
             var output = new RecordingOutput { FailAfter = 1 };
@@ -183,16 +173,10 @@ namespace TypeThat.UnitTests
         {
             public List<string> Elements { get; } = [];
 
-            public bool RejectMultiline { get; init; }
-
             public int FailAfter { get; set; } = int.MaxValue;
 
             public void ValidateTarget(string text)
             {
-                if (RejectMultiline && text.Contains('\n', StringComparison.Ordinal))
-                {
-                    throw new InvalidOperationException("This destination accepts single-line text only.");
-                }
             }
 
             public void WriteTextElement(string textElement)

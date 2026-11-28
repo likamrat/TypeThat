@@ -108,7 +108,7 @@ Tests run with `vstest.console.exe` (from a Visual Studio Developer PowerShell),
 - `src\modules\TypeThat\TypeThat.UnitTests` covers destination policy, input encoding, storage, pacing, cancellation and shortcuts. Run `vstest.console.exe x64\Debug\tests\TypeThat.UnitTests\TypeThat.UnitTests.dll` from the repository root.
 - `src\settings-ui\Settings.UI.UnitTests` holds the TypeThat view model tests and the settings serialization round trip. Run the built `Settings.UI.UnitTests.dll` under `Debug\x64\tests\SettingsTests\` with `/TestCaseFilter:"FullyQualifiedName~TypeThat"`.
 
-`TypeThat.FuzzTests` contains library, Unicode and text-file import fuzz targets plus a local smoke test. It is not registered with OneFuzz.
+`TypeThat.FuzzTests` contains library and text-file import fuzz targets plus a local smoke test. It is not registered with OneFuzz.
 
 ### Debugging
 

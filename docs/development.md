@@ -48,7 +48,7 @@ Tests run with `vstest.console.exe` from a Visual Studio Developer PowerShell, n
 
 - `src\modules\TypeThat\TypeThat.UnitTests`: destination rules, input encoding, storage, pacing, cancellation and shortcuts. Run `vstest.console.exe x64\Debug\tests\TypeThat.UnitTests\TypeThat.UnitTests.dll` from the PowerToys root.
 - `src\settings-ui\Settings.UI.UnitTests`: view model tests and the settings round trip. Run the built `Settings.UI.UnitTests.dll` under `Debug\x64\tests\SettingsTests\` with `/TestCaseFilter:"FullyQualifiedName~TypeThat"`.
-- `src\modules\TypeThat\TypeThat.FuzzTests`: library, Unicode and file-import fuzz targets with a local smoke test.
+- `src\modules\TypeThat\TypeThat.FuzzTests`: library and file-import fuzz targets with a local smoke test.
 
 Typing tests take over the keyboard and the foreground window. Run them in a virtual machine or on an isolated desktop, not on one you are working on.
 

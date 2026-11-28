@@ -37,7 +37,7 @@ namespace TypeThat.UnitTests
         }
 
         [TestMethod]
-        public void RecognizedMultilineFieldsAcceptLineBreaksWithoutChangingText()
+        public void RecognizedMultilineFieldsAcceptLineBreaks()
         {
             foreach (var destination in new[] { TextDestinationKind.MultilineEditor, TextDestinationKind.MultilinePrompt })
             {
