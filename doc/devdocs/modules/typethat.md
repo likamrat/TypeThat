@@ -68,7 +68,7 @@ Unsaved edits affect only **Preview typing**. Settings asks before it discards u
 | Windows input | [`TypeThat.Windows`](/src/modules/TypeThat/TypeThat.Windows) | `WindowsPlaybackTarget` (UI Automation capture and checks, `SendInput`), `InputInterruptionMonitor`, `TextShortcutRegistry`. |
 | Settings | [`TypeThatPage.xaml`](/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml), [`TypeThatViewModel.cs`](/src/settings-ui/Settings.UI/ViewModels/TypeThatViewModel.cs), [`TypeThatSettings.cs`](/src/settings-ui/Settings.UI.Library/TypeThatSettings.cs) | Library editor, preview and picker shortcut. Edits `library.json` directly through `TypeThat.Core`. |
 
-Runner and Settings registration: `knownModules` in [`main.cpp`](/src/runner/main.cpp), the `--open-settings=TypeThat` route in [`settings_window.cpp`](/src/runner/settings_window.cpp), `ModuleType.TypeThat`, the Input & Output navigation item and the Quick Access entry.
+Runner and Settings registration: `knownModules` in [`main.cpp`](https://github.com/microsoft/PowerToys/blob/main/src/runner/main.cpp), the `--open-settings=TypeThat` route in [`settings_window.cpp`](https://github.com/microsoft/PowerToys/blob/main/src/runner/settings_window.cpp), `ModuleType.TypeThat`, the Input & Output navigation item and the Quick Access entry.
 
 ### Process flow
 
@@ -124,14 +124,14 @@ Tests run with `vstest.console.exe` (from a Visual Studio Developer PowerShell),
 
 ## Upstream contribution requirements
 
-[Creating a new PowerToy](../development/new-powertoy.md) expects the following of any new module. TypeThat does not meet them yet:
+[Creating a new PowerToy](https://github.com/microsoft/PowerToys/blob/main/doc/devdocs/development/new-powertoy.md) expects the following of any new module. TypeThat does not meet them yet:
 
 - Move the library and `errors.log` to a per-user folder such as `%LOCALAPPDATA%\Microsoft\PowerToys\TypeThat\`. The install folder is not writable for standard users.
-- Group Policy: `ModuleGpoHelper` returns `Unavailable` for TypeThat and there is no ADMX policy. See [GPO](../processes/gpo.md).
-- Installer and signing: no WiX component or ESRP signing entries. See [Installer](../core/installer.md).
-- [Shortcut conflict detection](../core/settings/settings-implementation.md#shortcut-conflict-detection): `TypeThatViewModel` reports the picker shortcut, but saved-text shortcuts are registered by the app with `RegisterHotKey` and are not in the conflict list.
-- A `UITest.Next` suite ([UI tests](../development/ui-tests.md)).
-- `OneFuzzConfig.json` for the fuzz project ([Fuzzing tests](../tools/fuzzingtesting.md#step-3-configure-onefuzzconfigjson)).
+- Group Policy: `ModuleGpoHelper` returns `Unavailable` for TypeThat and there is no ADMX policy. See [GPO](https://github.com/microsoft/PowerToys/blob/main/doc/devdocs/processes/gpo.md).
+- Installer and signing: no WiX component or ESRP signing entries. See [Installer](https://github.com/microsoft/PowerToys/blob/main/doc/devdocs/core/installer.md).
+- [Shortcut conflict detection](https://github.com/microsoft/PowerToys/blob/main/doc/devdocs/core/settings/settings-implementation.md#shortcut-conflict-detection): `TypeThatViewModel` reports the picker shortcut, but saved-text shortcuts are registered by the app with `RegisterHotKey` and are not in the conflict list.
+- A `UITest.Next` suite ([UI tests](https://github.com/microsoft/PowerToys/blob/main/doc/devdocs/development/ui-tests.md)).
+- `OneFuzzConfig.json` for the fuzz project ([Fuzzing tests](https://github.com/microsoft/PowerToys/blob/main/doc/devdocs/tools/fuzzingtesting.md#step-3-configure-onefuzzconfigjson)).
 - An out-of-box experience (OOBE) page, plus module icon and images from the design team.
-- Telemetry and Desired State Configuration (DSC): neither exists. Adding telemetry events also requires entries in [`DATA_AND_PRIVACY.md`](/DATA_AND_PRIVACY.md).
+- Telemetry and Desired State Configuration (DSC): neither exists. Adding telemetry events also requires entries in [`DATA_AND_PRIVACY.md`](https://github.com/microsoft/PowerToys/blob/main/DATA_AND_PRIVACY.md).
 - Microsoft Learn documentation, written by the PowerToys team at merge time.

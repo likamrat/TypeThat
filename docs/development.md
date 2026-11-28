@@ -32,7 +32,18 @@ Apply the patch to a clean checkout and don't copy `src\` into the PowerToys tre
 
 ## Build
 
-Run these from a **Developer PowerShell for VS**, which puts `msbuild` on the path. First restore packages:
+Build the whole PowerToys solution once. Run this from a **Developer PowerShell for VS**, in the PowerToys folder:
+
+```powershell
+cd $PowerToys
+.\tools\build\build.ps1 -Platform x64 -Configuration Debug '/p:SkipLongPathsCheck=true'
+```
+
+This restores packages and builds `PowerToys.slnx`, the same as **Build Solution** in Visual Studio, into `x64\Debug`. It needs the Visual Studio workloads listed in the PowerToys prerequisites. Run the build on the machine where you built it; Debug builds rely on the debug runtime that Visual Studio installs. On failure, read `artifacts\logs\PowerToys\build.debug.x64.errors.log`.
+
+### Rebuild after changing TypeThat
+
+After a complete build, you can rebuild only the projects TypeThat touches. Run these from the same Developer PowerShell. First restore packages:
 
 ```powershell
 cd $PowerToys
@@ -44,7 +55,7 @@ foreach ($project in 'src\modules\TypeThat\TypeThat.UI\TypeThat.UI.csproj', 'src
 }
 ```
 
-Then build the TypeThat module, the TypeThat app, Settings, Quick Access and Runner, in this order. The loop stops at the first failure:
+Then rebuild the TypeThat module, the TypeThat app, Settings, Quick Access and Runner, in this order. The loop stops at the first failure:
 
 ```powershell
 foreach ($folder in 'src\modules\TypeThat\TypeThatModuleInterface', 'src\modules\TypeThat\TypeThat.UI', 'src\settings-ui\Settings.UI', 'src\settings-ui\QuickAccess.UI', 'src\runner') {
@@ -58,12 +69,10 @@ foreach ($folder in 'src\modules\TypeThat\TypeThatModuleInterface', 'src\modules
 
 On failure, read `artifacts\logs\<project>\build.debug.x64.errors.log` in the PowerToys folder.
 
-This builds a Debug PowerToys that includes TypeThat. A Debug Runner skips utilities that weren't built, so the other utilities don't load. To get them, or if `PowerToys.exe` doesn't start, build the whole `PowerToys.slnx` solution in Visual Studio. Run the build on the machine where you built it; Debug builds rely on the debug runtime that Visual Studio installs.
-
 ## Run your build
 
 1. Make sure any installed PowerToys has exited and you have a settings backup, as described in [Before you start](#before-you-start).
-2. Start `C:\src\PowerToys\x64\Debug\PowerToys.exe`. Start this file, not `WinUI3Apps\PowerToys.TypeThat.exe`: TypeThat runs through PowerToys. A PowerToys tray icon appears; open **Settings** from it.
+2. Start `C:\src\PowerToys\x64\Debug\PowerToys.exe` from your build output. Start this file, not `WinUI3Apps\PowerToys.TypeThat.exe`: TypeThat runs through PowerToys. A PowerToys tray icon appears; open **Settings** from it.
 
 Then try TypeThat:
 
