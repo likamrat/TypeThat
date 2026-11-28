@@ -2,6 +2,25 @@
 
 TypeThat is a PowerToys module, so you build it inside a PowerToys source tree and run that build. `integration\powertoys.patch` is the complete change to PowerToys: it adds every TypeThat file and registers the module with PowerToys Runner and Settings. The `src\` and `doc\` folders hold the files the patch adds, at their PowerToys paths, so you can read them here. `doc\devdocs\modules\typethat.md` is the developer page that PowerToys expects every module to have.
 
+## Build and run with a coding agent
+
+Paste this into a coding agent on the Windows PC where you want to try TypeThat. To do it yourself, start at [Before you start](#before-you-start).
+
+```text
+Set up, build and start TypeThat on this Windows 11 PC: https://github.com/likamrat/TypeThat
+Follow its AGENTS.md and docs/development.md.
+
+- Check the guide's prerequisites, including the exact .NET SDK in the pinned global.json. Ask me before installing anything, running elevated or changing system settings.
+- Clone TypeThat to C:\src\TypeThat and PowerToys to C:\src\PowerToys. If either folder exists, ask me first.
+- Check out the pinned commit, apply integration/powertoys.patch once and build the full solution. If the build fails, report the first error from its log and leave the source unchanged.
+- Ask me to exit any running PowerToys, then back up my PowerToys settings, if present, as the guide shows. Leave the installed PowerToys untouched.
+- Start C:\src\PowerToys\x64\Debug\PowerToys.exe --open-settings=TypeThat.
+
+You're done when the TypeThat settings page from this build is open, or when you can name the step and error that block it. Tell me the backup path. Make no commits or pushes.
+```
+
+To test a build you already have, use the [test prompt](#test-with-a-coding-agent).
+
 ## Before you start
 
 - Install the [PowerToys build prerequisites](https://github.com/microsoft/PowerToys/blob/34fb13fc0db65cdcf6e1c92b7ca0a1d0ca401d08/doc/devdocs/readme.md) for the pinned commit: Visual Studio with the components in its [`.vsconfig`](https://github.com/microsoft/PowerToys/blob/34fb13fc0db65cdcf6e1c92b7ca0a1d0ca401d08/.vsconfig), the Windows SDK and Node.js. Install the exact .NET SDK in its [`global.json`](https://github.com/microsoft/PowerToys/blob/34fb13fc0db65cdcf6e1c92b7ca0a1d0ca401d08/global.json) (11.0.100) alongside any other SDKs; the build won't roll forward to a newer one, and the prerequisites page still names an older .NET version. Also install `nuget.exe` (`winget install Microsoft.NuGet`).
