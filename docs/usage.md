@@ -53,7 +53,7 @@ TypeThat refuses administrator windows, password fields, and read-only or disabl
 
 The 50-word-per-minute default is rounded from [a large keyboard-transcription study](https://userinterfaces.aalto.fi/136Mkeystrokes/) that reported a mean of 51.56. It is a starting pace, not a speed that represents everyone.
 
-Speed counts five characters per word. At 1,000 words per minute, steady typing uses a 12-millisecond delay between characters. Natural pauses make the actual pace slower.
+Speed counts five characters per word. At 1,000 words per minute with natural pauses off, TypeThat waits 12 milliseconds between characters.
 
 Unsaved edits affect only **Preview typing**. Settings asks before it discards unsaved edits when you switch texts, start a new one or close the window. Drafts are not recovered after a crash or shutdown.
 

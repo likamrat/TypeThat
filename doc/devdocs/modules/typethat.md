@@ -43,7 +43,7 @@ TypeThat refuses administrator windows, password fields, and read-only or disabl
 
 The 50-word-per-minute default is rounded from [a large keyboard-transcription study](https://userinterfaces.aalto.fi/136Mkeystrokes/) that reported a mean of 51.56. It is a starting pace, not a speed that represents everyone.
 
-Speed uses five text elements per word: at 1,000 words per minute, steady typing waits 12 milliseconds between elements. Natural pauses make the effective output slower.
+Speed counts five characters per word. At 1,000 words per minute with natural pauses off, TypeThat waits 12 milliseconds between characters.
 
 Unsaved edits affect only **Preview typing**. Settings asks before it discards unsaved edits when you switch texts, start a new one or close the window. Drafts are not recovered after a crash or shutdown.
 
@@ -92,7 +92,7 @@ Runner and Settings registration: `knownModules` in [`main.cpp`](https://github.
 
 ## Build and test
 
-Run `tools\build\build.ps1 -Platform x64 -Configuration Debug` from inside each project folder, in this order, and stop at the first non-zero exit code:
+After building the full solution, use `build.ps1` to rebuild these projects for your PC's architecture (`x64` or `ARM64`). Run it from inside each project folder in this order:
 
 1. `src\modules\TypeThat\TypeThatModuleInterface`
 2. `src\modules\TypeThat\TypeThat.UI`
@@ -102,23 +102,24 @@ Run `tools\build\build.ps1 -Platform x64 -Configuration Debug` from inside each 
 
 ```powershell
 cd src\modules\TypeThat\TypeThat.UI
-..\..\..\..\tools\build\build.ps1 -Platform x64 -Configuration Debug
+$Platform = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
+..\..\..\..\tools\build\build.ps1 -Platform $Platform -Configuration Debug
 ```
 
-On failure, read `artifacts\logs\<project>\build.debug.x64.errors.log` before launching anything.
+If a build fails, look for `build.debug.x64.errors.log` or `build.debug.arm64.errors.log` under `artifacts\logs\<project>` before continuing.
 
 Tests run with `vstest.console.exe` (from a Visual Studio Developer PowerShell), not `dotnet test`. Build each test project from its folder first.
 
-- `src\modules\TypeThat\TypeThat.UnitTests` covers destination policy, input encoding, storage, pacing, cancellation and shortcuts. Run `vstest.console.exe x64\Debug\tests\TypeThat.UnitTests\TypeThat.UnitTests.dll` from the repository root.
-- `src\settings-ui\Settings.UI.UnitTests` holds the TypeThat view model tests and the settings serialization round trip. Run `vstest.console.exe Debug\x64\tests\SettingsTests\net11.0-windows10.0.26100.0\Settings.UI.UnitTests.dll /TestCaseFilter:"FullyQualifiedName~TypeThat"`.
+- `src\modules\TypeThat\TypeThat.UnitTests` covers destination policy, input encoding, storage, pacing, cancellation and shortcuts. From the repository root, run `vstest.console.exe "$Platform\Debug\tests\TypeThat.UnitTests\TypeThat.UnitTests.dll"`.
+- `src\settings-ui\Settings.UI.UnitTests` holds the TypeThat view model tests and the settings serialization round trip. Run `vstest.console.exe "Debug\$Platform\tests\SettingsTests\net11.0-windows10.0.26100.0\Settings.UI.UnitTests.dll" /TestCaseFilter:"FullyQualifiedName~TypeThat"`.
 
 `TypeThat.FuzzTests` contains library and text-file import fuzz targets plus a local smoke test. It is not registered with OneFuzz.
 
 ### Debugging
 
-- Start `x64\Debug\PowerToys.exe`, enable TypeThat and press the picker shortcut. Attach to `PowerToys.TypeThat.exe` for the app, or to `PowerToys.exe` for the module interface.
+- Start `PowerToys.exe` from your build's `Debug` folder, enable TypeThat and press the picker shortcut. Attach to `PowerToys.TypeThat.exe` for the app, or to `PowerToys.exe` for the module interface.
 - App exceptions go to `errors.log` in the data folder.
-- [`Start-TypeThatLocal.ps1`](/src/modules/TypeThat/Scripts/Start-TypeThatLocal.ps1) (PowerShell 7) starts the built app minimized without Runner. In this mode the picker shortcut is fixed to <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>.
+- [`Start-TypeThatLocal.ps1`](/src/modules/TypeThat/Scripts/Start-TypeThatLocal.ps1) (PowerShell 7) starts the app minimized without Runner. Pass `-Platform $Platform` to pick the build. In this mode the picker shortcut is fixed to <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>.
 - Typing tests take over the keyboard and foreground window. Run them in a VM or on an isolated desktop, not on a desktop you are working on.
 - Native settings code resolves `%LOCALAPPDATA%` with `SHGetKnownFolderPath`, so overriding the `LOCALAPPDATA` environment variable does not isolate a test from your real settings. Back them up and restore them afterwards.
 

@@ -46,10 +46,10 @@ index 123293e44629549dd28cdd56349816f0467fceb4..e38d3b9edd7ee038f807c6d040133d67
  | [ZoomIt](zoomit.md) | Screen zoom and annotation tool |
 diff --git a/doc/devdocs/modules/typethat.md b/doc/devdocs/modules/typethat.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..e515464484ef6aa7aaad7ac0df37e8521dec19d2
+index 0000000000000000000000000000000000000000..3fef799de48c7e13ba9a7b9c99928b4e2d018bc8
 --- /dev/null
 +++ b/doc/devdocs/modules/typethat.md
-@@ -0,0 +1,137 @@
+@@ -0,0 +1,138 @@
 +# TypeThat
 +
 +TypeThat types saved text into the active app at a set pace. You keep a library of texts in PowerToys Settings, click into a field in another app, and press a shortcut. TypeThat then types the text one character at a time until it finishes or you stop it.
@@ -95,7 +95,7 @@ index 0000000000000000000000000000000000000000..e515464484ef6aa7aaad7ac0df37e852
 +
 +The 50-word-per-minute default is rounded from [a large keyboard-transcription study](https://userinterfaces.aalto.fi/136Mkeystrokes/) that reported a mean of 51.56. It is a starting pace, not a speed that represents everyone.
 +
-+Speed uses five text elements per word: at 1,000 words per minute, steady typing waits 12 milliseconds between elements. Natural pauses make the effective output slower.
++Speed counts five characters per word. At 1,000 words per minute with natural pauses off, TypeThat waits 12 milliseconds between characters.
 +
 +Unsaved edits affect only **Preview typing**. Settings asks before it discards unsaved edits when you switch texts, start a new one or close the window. Drafts are not recovered after a crash or shutdown.
 +
@@ -144,7 +144,7 @@ index 0000000000000000000000000000000000000000..e515464484ef6aa7aaad7ac0df37e852
 +
 +## Build and test
 +
-+Run `tools\build\build.ps1 -Platform x64 -Configuration Debug` from inside each project folder, in this order, and stop at the first non-zero exit code:
++After building the full solution, use `build.ps1` to rebuild these projects for your PC's architecture (`x64` or `ARM64`). Run it from inside each project folder in this order:
 +
 +1. `src\modules\TypeThat\TypeThatModuleInterface`
 +2. `src\modules\TypeThat\TypeThat.UI`
@@ -154,23 +154,24 @@ index 0000000000000000000000000000000000000000..e515464484ef6aa7aaad7ac0df37e852
 +
 +```powershell
 +cd src\modules\TypeThat\TypeThat.UI
-+..\..\..\..\tools\build\build.ps1 -Platform x64 -Configuration Debug
++$Platform = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
++..\..\..\..\tools\build\build.ps1 -Platform $Platform -Configuration Debug
 +```
 +
-+On failure, read `artifacts\logs\<project>\build.debug.x64.errors.log` before launching anything.
++If a build fails, look for `build.debug.x64.errors.log` or `build.debug.arm64.errors.log` under `artifacts\logs\<project>` before continuing.
 +
 +Tests run with `vstest.console.exe` (from a Visual Studio Developer PowerShell), not `dotnet test`. Build each test project from its folder first.
 +
-+- `src\modules\TypeThat\TypeThat.UnitTests` covers destination policy, input encoding, storage, pacing, cancellation and shortcuts. Run `vstest.console.exe x64\Debug\tests\TypeThat.UnitTests\TypeThat.UnitTests.dll` from the repository root.
-+- `src\settings-ui\Settings.UI.UnitTests` holds the TypeThat view model tests and the settings serialization round trip. Run `vstest.console.exe Debug\x64\tests\SettingsTests\net11.0-windows10.0.26100.0\Settings.UI.UnitTests.dll /TestCaseFilter:"FullyQualifiedName~TypeThat"`.
++- `src\modules\TypeThat\TypeThat.UnitTests` covers destination policy, input encoding, storage, pacing, cancellation and shortcuts. From the repository root, run `vstest.console.exe "$Platform\Debug\tests\TypeThat.UnitTests\TypeThat.UnitTests.dll"`.
++- `src\settings-ui\Settings.UI.UnitTests` holds the TypeThat view model tests and the settings serialization round trip. Run `vstest.console.exe "Debug\$Platform\tests\SettingsTests\net11.0-windows10.0.26100.0\Settings.UI.UnitTests.dll" /TestCaseFilter:"FullyQualifiedName~TypeThat"`.
 +
 +`TypeThat.FuzzTests` contains library and text-file import fuzz targets plus a local smoke test. It is not registered with OneFuzz.
 +
 +### Debugging
 +
-+- Start `x64\Debug\PowerToys.exe`, enable TypeThat and press the picker shortcut. Attach to `PowerToys.TypeThat.exe` for the app, or to `PowerToys.exe` for the module interface.
++- Start `PowerToys.exe` from your build's `Debug` folder, enable TypeThat and press the picker shortcut. Attach to `PowerToys.TypeThat.exe` for the app, or to `PowerToys.exe` for the module interface.
 +- App exceptions go to `errors.log` in the data folder.
-+- [`Start-TypeThatLocal.ps1`](/src/modules/TypeThat/Scripts/Start-TypeThatLocal.ps1) (PowerShell 7) starts the built app minimized without Runner. In this mode the picker shortcut is fixed to <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>.
++- [`Start-TypeThatLocal.ps1`](/src/modules/TypeThat/Scripts/Start-TypeThatLocal.ps1) (PowerShell 7) starts the app minimized without Runner. Pass `-Platform $Platform` to pick the build. In this mode the picker shortcut is fixed to <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>.
 +- Typing tests take over the keyboard and foreground window. Run them in a VM or on an isolated desktop, not on a desktop you are working on.
 +- Native settings code resolves `%LOCALAPPDATA%` with `SHGetKnownFolderPath`, so overriding the `LOCALAPPDATA` environment variable does not isolate a test from your real settings. Back them up and restore them afterwards.
 +
@@ -289,7 +290,7 @@ index 0000000000000000000000000000000000000000..3c068d11ed9e2b1468f927fd59000b51
 +</svg>
 diff --git a/src/modules/TypeThat/Docs/guide.html b/src/modules/TypeThat/Docs/guide.html
 new file mode 100644
-index 0000000000000000000000000000000000000000..446a150ea441cb225fe6acaaa3bfb713904357a5
+index 0000000000000000000000000000000000000000..a06e3f28c5c076352c1d34319cfe639e1eaa72d9
 --- /dev/null
 +++ b/src/modules/TypeThat/Docs/guide.html
 @@ -0,0 +1,74 @@
@@ -348,12 +349,12 @@ index 0000000000000000000000000000000000000000..446a150ea441cb225fe6acaaa3bfb713
 +  <tr><th>Setting</th><th>Default</th><th>Allowed values</th></tr>
 +  <tr><td>Keyboard shortcut to open the text picker</td><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd></td><td>Must include <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd></td></tr>
 +  <tr><td>Typing speed (per text)</td><td>50 words per minute</td><td>20 to 1,000</td></tr>
-+  <tr><td>Natural pauses (per text)</td><td>On</td><td>Varies each delay and pauses longer after punctuation and line breaks</td></tr>
++  <tr><td>Natural pauses (per text)</td><td>On</td><td>Varies each delay by up to 25% and pauses longer after <code>. , ! ?</code> and line breaks</td></tr>
 +  <tr><td>Delay before typing (per text)</td><td>2 seconds</td><td>0 to 10 seconds</td></tr>
 +  <tr><td>Keyboard shortcut for this text (optional)</td><td>None</td><td><kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd> plus a letter, number or F1 to F24. One text per shortcut. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> is reserved</td></tr>
 +</table>
 +<p>The default is a starting pace, not a speed that represents everyone.</p>
-+<p>Speed counts five characters per word. At 1,000 words per minute, steady typing uses a 12-millisecond delay between characters. Natural pauses make the actual pace slower.</p>
++<p>Speed counts five characters per word. At 1,000 words per minute with natural pauses off, TypeThat waits 12 milliseconds between characters.</p>
 +<p>Unsaved edits affect only <b>Preview typing</b>. Settings asks before it discards unsaved edits. Drafts are not recovered after a crash or shutdown.</p>
 +
 +<h2>Importing a file</h2>
@@ -362,7 +363,7 @@ index 0000000000000000000000000000000000000000..446a150ea441cb225fe6acaaa3bfb713
 +<h2>Limitations</h2>
 +<ul>
 +  <li>Stopping is best effort. TypeThat cannot recall a character Windows has already accepted, so one queued character can still reach a newly focused field.</li>
-+  <li>Saved texts are stored as plain text. Don't store passwords or secrets in TypeThat.</li>
++  <li>Saved texts are stored as plain JSON. Don't store passwords or secrets in TypeThat.</li>
 +  <li>After you save, earlier development builds of TypeThat can't read the library.</li>
 +</ul>
 +</body>

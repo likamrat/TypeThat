@@ -18,7 +18,7 @@ Save text in PowerToys Settings, click a field in another app and press a shortc
 
 ## Requirements
 
-- Windows 11 on x64 or ARM64. Use the Debug build for your PC's architecture.
+- Windows 11 on x64 or ARM64.
 - A [PowerToys](https://github.com/microsoft/PowerToys) source checkout at the pinned commit and its [build prerequisites](docs/development.md#before-you-start), including the exact .NET SDK.
 
 ## Get started with a coding agent

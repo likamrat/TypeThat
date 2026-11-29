@@ -23,8 +23,7 @@ To test a build you already have, use the [test prompt](#test-with-a-coding-agen
 
 ## Before you start
 
-- Install the [PowerToys build prerequisites](https://github.com/microsoft/PowerToys/blob/34fb13fc0db65cdcf6e1c92b7ca0a1d0ca401d08/doc/devdocs/readme.md) for the pinned commit: Visual Studio with the components in its [`.vsconfig`](https://github.com/microsoft/PowerToys/blob/34fb13fc0db65cdcf6e1c92b7ca0a1d0ca401d08/.vsconfig), the Windows SDK and Node.js. Install the exact .NET SDK in its [`global.json`](https://github.com/microsoft/PowerToys/blob/34fb13fc0db65cdcf6e1c92b7ca0a1d0ca401d08/global.json) (11.0.100) alongside any other SDKs; the build won't roll forward to a newer one, and the prerequisites page still names an older .NET version. Also install `nuget.exe` (`winget install Microsoft.NuGet`).
-- On ARM64, install the ARM64 C++ build tools in Visual Studio and use the ARM64 installer for .NET SDK 11.0.100.
+- Install the [PowerToys build prerequisites](https://github.com/microsoft/PowerToys/blob/34fb13fc0db65cdcf6e1c92b7ca0a1d0ca401d08/doc/devdocs/readme.md): Visual Studio with the components in [`.vsconfig`](https://github.com/microsoft/PowerToys/blob/34fb13fc0db65cdcf6e1c92b7ca0a1d0ca401d08/.vsconfig), the Windows SDK and Node.js. Use the C++ build tools and .NET SDK for your PC's architecture. The build requires the exact .NET SDK version in [`global.json`](https://github.com/microsoft/PowerToys/blob/34fb13fc0db65cdcf6e1c92b7ca0a1d0ca401d08/global.json) (11.0.100), even if you have a newer SDK. Install `nuget.exe` with `winget install Microsoft.NuGet`.
 - Clone PowerToys to a short folder you can write to, such as `C:\src\PowerToys`. Deeper folders hit the 260-character Windows path limit during the WinUI build. Don't name any folder in the path like a language code (`pt`, `de`, `en`, `fr`): the build then tags every string with that language and Settings fails to start. You don't need to turn on Windows long path support; the build commands below skip that check.
 - If PowerToys is installed, exit it from its tray icon (**Exit**) before making the backup. While it runs, the development build hands over to it and closes. The development build runs from its own folder and does not change your installed copy.
 - Back up your PowerToys settings. A development build reads and writes the same `%LOCALAPPDATA%\Microsoft\PowerToys` folder as an installed PowerToys. This copies them to a new dated folder and prints its path; keep that path for [Finish](#finish). If you have no settings yet, it says so and there is nothing to restore:
@@ -57,32 +56,26 @@ Apply the patch to a clean checkout and don't copy `src\` into the PowerToys tre
 
 ## Build
 
-Open **Developer PowerShell for VS** and build the full solution once. On x64, run:
+Open **Developer PowerShell for VS** and build PowerToys for your PC's architecture. This command builds the app without the test projects.
 
 ```powershell
 cd $PowerToys
-.\tools\build\build.ps1 -Platform x64 -Configuration Debug -ExtraArgs '/p:SkipLongPathsCheck=true'
+$Platform = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
+.\tools\build\build.ps1 -Platform $Platform -Configuration Debug -ExtraArgs @('/p:SkipLongPathsCheck=true', '/p:BuildTests=false')
 ```
 
-On ARM64, skip test projects for a build you want to run. The Workspaces test project at the pinned commit fails with `AL1012`.
-
-```powershell
-cd $PowerToys
-.\tools\build\build.ps1 -Platform ARM64 -Configuration Debug -ExtraArgs @('/p:SkipLongPathsCheck=true', '/p:BuildTests=false')
-```
-
-The commands restore packages and build `PowerToys.slnx`. The output is in `x64\Debug` or `ARM64\Debug`. Run the build on the same PC because it needs the Visual Studio debug runtime. Look for `build.debug.x64.errors.log` or `build.debug.arm64.errors.log` under `artifacts\logs\PowerToys`.
+The command restores packages and builds `PowerToys.slnx`. The output is in `x64\Debug` or `ARM64\Debug`. Run the build on the same PC because it needs the Visual Studio debug runtime. Look for `build.debug.x64.errors.log` or `build.debug.arm64.errors.log` under `artifacts\logs\PowerToys`.
 
 ### Rebuild after changing TypeThat
 
-After a full build, you can rebuild just the projects TypeThat touches. Use the same Developer PowerShell and replace `x64` with `ARM64` in the commands if you built for ARM64. First restore packages:
+After a full build, you can rebuild just the projects TypeThat touches. Use the same Developer PowerShell so `$Platform` is still set. First restore packages:
 
 ```powershell
 cd $PowerToys
 nuget restore src\modules\TypeThat\TypeThatModuleInterface\packages.config -PackagesDirectory "$PowerToys\packages"
 if ($LASTEXITCODE -ne 0) { throw 'nuget restore failed' }
 foreach ($project in 'src\modules\TypeThat\TypeThat.UI\TypeThat.UI.csproj', 'src\settings-ui\Settings.UI\PowerToys.Settings.csproj', 'src\settings-ui\QuickAccess.UI\PowerToys.QuickAccess.csproj', 'src\runner\runner.vcxproj') {
-    msbuild $project /t:restore /p:Platform=x64 /p:Configuration=Debug
+    msbuild $project /t:restore "/p:Platform=$Platform" /p:Configuration=Debug
     if ($LASTEXITCODE -ne 0) { throw "Restore failed for $project" }
 }
 ```
@@ -92,7 +85,7 @@ Then rebuild the TypeThat module, the TypeThat app, Settings, Quick Access and R
 ```powershell
 foreach ($folder in 'src\modules\TypeThat\TypeThatModuleInterface', 'src\modules\TypeThat\TypeThat.UI', 'src\settings-ui\Settings.UI', 'src\settings-ui\QuickAccess.UI', 'src\runner') {
     Push-Location "$PowerToys\$folder"
-    & "$PowerToys\tools\build\build.ps1" -Platform x64 -Configuration Debug -ExtraArgs '/p:SkipLongPathsCheck=true'
+    & "$PowerToys\tools\build\build.ps1" -Platform $Platform -Configuration Debug -ExtraArgs '/p:SkipLongPathsCheck=true'
     $code = $LASTEXITCODE
     Pop-Location
     if ($code -ne 0) { throw "Build failed in $folder" }
@@ -161,11 +154,11 @@ The integration patch adds TypeThat to Runner's module list, the Settings naviga
 
 ## Test
 
-Build each test project from its folder with `build.ps1` without `/p:BuildTests=false`. Run it with `vstest.console.exe` from Developer PowerShell. Replace `x64` with `ARM64` in the paths if you built the project for ARM64.
+Build each test project from its folder with `build.ps1` without `/p:BuildTests=false`. Run these commands from the PowerToys root in the same Developer PowerShell:
 
-- `src\modules\TypeThat\TypeThat.UnitTests`: destination rules, input encoding, storage, pacing, cancellation and shortcuts. Run `vstest.console.exe x64\Debug\tests\TypeThat.UnitTests\TypeThat.UnitTests.dll` from the PowerToys root.
-- `src\settings-ui\Settings.UI.UnitTests`: view model tests and the settings round trip. Run `vstest.console.exe Debug\x64\tests\SettingsTests\net11.0-windows10.0.26100.0\Settings.UI.UnitTests.dll /TestCaseFilter:"FullyQualifiedName~TypeThat"`.
-- `src\modules\TypeThat\TypeThat.FuzzTests`: library and file-import fuzz targets with a local smoke test. Run `vstest.console.exe x64\Debug\tests\TypeThat.FuzzTests\TypeThat.FuzzTests.dll`.
+- `src\modules\TypeThat\TypeThat.UnitTests`: destination rules, input encoding, storage, pacing, cancellation and shortcuts. Run `vstest.console.exe "$Platform\Debug\tests\TypeThat.UnitTests\TypeThat.UnitTests.dll"`.
+- `src\settings-ui\Settings.UI.UnitTests`: view model tests and the settings round trip. Run `vstest.console.exe "Debug\$Platform\tests\SettingsTests\net11.0-windows10.0.26100.0\Settings.UI.UnitTests.dll" /TestCaseFilter:"FullyQualifiedName~TypeThat"`.
+- `src\modules\TypeThat\TypeThat.FuzzTests`: library and file-import fuzz targets with a local smoke test. Run `vstest.console.exe "$Platform\Debug\tests\TypeThat.FuzzTests\TypeThat.FuzzTests.dll"`.
 
 Typing tests take over the keyboard and the foreground window. Run them in a virtual machine or on an isolated desktop, not on one you are working on.
 
