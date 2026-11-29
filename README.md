@@ -4,7 +4,7 @@
 
 # TypeThat
 
-TypeThat types saved text into the active app at a set pace. You keep a library of texts in PowerToys Settings, click into a field in another app and press a shortcut. TypeThat types the text one character at a time until it finishes or you stop it.
+Save text in PowerToys Settings, click a field in another app and press a shortcut. TypeThat types the saved text one character at a time, at the speed you choose.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/typethat-settings-dark.png">
@@ -18,7 +18,7 @@ TypeThat types saved text into the active app at a set pace. You keep a library 
 
 ## Requirements
 
-- Windows 11 x64. The build guide builds an x64 Debug PowerToys.
+- Windows 11 on x64 or ARM64. Use the Debug build for your PC's architecture.
 - A [PowerToys](https://github.com/microsoft/PowerToys) source checkout at the pinned commit and its [build prerequisites](docs/development.md#before-you-start), including the exact .NET SDK.
 
 ## Get started with a coding agent
@@ -29,16 +29,17 @@ Paste this into a coding agent on the Windows PC where you want to try TypeThat:
 Set up, build and start TypeThat on this Windows 11 PC: https://github.com/likamrat/TypeThat
 Follow its AGENTS.md and docs/development.md.
 
-- Check the guide's prerequisites, including the exact .NET SDK in the pinned global.json. Ask me before installing anything, running elevated or changing system settings.
+- Check the prerequisites for this PC's architecture (x64 or ARM64), including the exact .NET SDK in the pinned global.json. Ask me before installing anything, running elevated or changing system settings.
 - Clone TypeThat to C:\src\TypeThat and PowerToys to C:\src\PowerToys. If either folder exists, ask me first.
-- Check out the pinned commit, apply integration/powertoys.patch once and build the full solution. If the build fails, report the first error from its log and leave the source unchanged.
-- Ask me to exit any running PowerToys, then back up my PowerToys settings, if present, as the guide shows. Leave the installed PowerToys untouched.
-- Start C:\src\PowerToys\x64\Debug\PowerToys.exe --open-settings=TypeThat.
+- Before building, ask me to exit PowerToys if it's running. Back up my PowerToys settings if they exist. Leave the installed copy untouched.
+- Check out the pinned PowerToys commit, apply integration/powertoys.patch once and use the guide's full-solution build command for this PC. If the build fails, report the first error from its log and leave the source unchanged.
+- Start C:\src\PowerToys\<platform>\Debug\PowerToys.exe --open-settings=TypeThat, using x64 or ARM64 for <platform>.
 
 You're done when the TypeThat settings page from this build is open, or when you can name the step and error that block it. Tell me the backup path. Make no commits or pushes.
 ```
 
 To test an existing build, use the [test prompt](docs/development.md#test-with-a-coding-agent).
+
 ## Get started manually
 
 1. Build PowerToys with TypeThat and start it, as described in [Build and try TypeThat](docs/development.md). Back up your PowerToys settings and exit any installed PowerToys first.

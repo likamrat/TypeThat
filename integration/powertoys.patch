@@ -1,17 +1,32 @@
 diff --git a/PowerToys.slnx b/PowerToys.slnx
-index 89bcda5676545fb1432d1fdcc78c50be54e4fccb..fd709c1568fbf1288bcf0f226d0c94fbe600e54b 100644
+index 89bcda5676545fb1432d1fdcc78c50be54e4fccb..e71295d9e162dc732d7923bef80493c4f3be1472 100644
 --- a/PowerToys.slnx
 +++ b/PowerToys.slnx
-@@ -753,6 +753,14 @@
+@@ -753,6 +753,29 @@
        <Platform Solution="*|x64" Project="x64" />
      </Project>
    </Folder>
 +  <Folder Name="/modules/TypeThat/">
-+    <Project Path="src/modules/TypeThat/TypeThat.Core/TypeThat.Core.csproj" />
-+    <Project Path="src/modules/TypeThat/TypeThat.Windows/TypeThat.Windows.csproj" />
-+    <Project Path="src/modules/TypeThat/TypeThat.UI/TypeThat.UI.csproj" />
-+    <Project Path="src/modules/TypeThat/TypeThat.UnitTests/TypeThat.UnitTests.csproj" />
-+    <Project Path="src/modules/TypeThat/TypeThat.FuzzTests/TypeThat.FuzzTests.csproj" />
++    <Project Path="src/modules/TypeThat/TypeThat.Core/TypeThat.Core.csproj">
++      <Platform Solution="*|ARM64" Project="ARM64" />
++      <Platform Solution="*|x64" Project="x64" />
++    </Project>
++    <Project Path="src/modules/TypeThat/TypeThat.Windows/TypeThat.Windows.csproj">
++      <Platform Solution="*|ARM64" Project="ARM64" />
++      <Platform Solution="*|x64" Project="x64" />
++    </Project>
++    <Project Path="src/modules/TypeThat/TypeThat.UI/TypeThat.UI.csproj">
++      <Platform Solution="*|ARM64" Project="ARM64" />
++      <Platform Solution="*|x64" Project="x64" />
++    </Project>
++    <Project Path="src/modules/TypeThat/TypeThat.UnitTests/TypeThat.UnitTests.csproj">
++      <Platform Solution="*|ARM64" Project="ARM64" />
++      <Platform Solution="*|x64" Project="x64" />
++    </Project>
++    <Project Path="src/modules/TypeThat/TypeThat.FuzzTests/TypeThat.FuzzTests.csproj">
++      <Platform Solution="*|ARM64" Project="ARM64" />
++      <Platform Solution="*|x64" Project="x64" />
++    </Project>
 +    <Project Path="src/modules/TypeThat/TypeThatModuleInterface/TypeThatModuleInterface.vcxproj" Id="fa9929dd-4562-4318-8f14-c763dd59f60f" />
 +  </Folder>
    <Folder Name="/modules/interface/">

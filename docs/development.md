@@ -1,6 +1,6 @@
 # Build and try TypeThat
 
-TypeThat is a PowerToys module, so you build it inside a PowerToys source tree and run that build. `integration\powertoys.patch` is the complete change to PowerToys: it adds every TypeThat file and registers the module with PowerToys Runner and Settings. The `src\` and `doc\` folders hold the files the patch adds, at their PowerToys paths, so you can read them here. `doc\devdocs\modules\typethat.md` is the developer page that PowerToys expects every module to have.
+Build TypeThat inside a PowerToys source tree. `integration\powertoys.patch` adds the TypeThat files and registers the module with PowerToys Runner and Settings. The `src\` and `doc\` folders mirror the files the patch adds, including the [module developer page](../doc/devdocs/modules/typethat.md).
 
 ## Build and run with a coding agent
 
@@ -10,11 +10,11 @@ Paste this into a coding agent on the Windows PC where you want to try TypeThat.
 Set up, build and start TypeThat on this Windows 11 PC: https://github.com/likamrat/TypeThat
 Follow its AGENTS.md and docs/development.md.
 
-- Check the guide's prerequisites, including the exact .NET SDK in the pinned global.json. Ask me before installing anything, running elevated or changing system settings.
+- Check the prerequisites for this PC's architecture (x64 or ARM64), including the exact .NET SDK in the pinned global.json. Ask me before installing anything, running elevated or changing system settings.
 - Clone TypeThat to C:\src\TypeThat and PowerToys to C:\src\PowerToys. If either folder exists, ask me first.
-- Check out the pinned commit, apply integration/powertoys.patch once and build the full solution. If the build fails, report the first error from its log and leave the source unchanged.
-- Ask me to exit any running PowerToys, then back up my PowerToys settings, if present, as the guide shows. Leave the installed PowerToys untouched.
-- Start C:\src\PowerToys\x64\Debug\PowerToys.exe --open-settings=TypeThat.
+- Before building, ask me to exit PowerToys if it's running. Back up my PowerToys settings if they exist. Leave the installed copy untouched.
+- Check out the pinned PowerToys commit, apply integration/powertoys.patch once and use the guide's full-solution build command for this PC. If the build fails, report the first error from its log and leave the source unchanged.
+- Start C:\src\PowerToys\<platform>\Debug\PowerToys.exe --open-settings=TypeThat, using x64 or ARM64 for <platform>.
 
 You're done when the TypeThat settings page from this build is open, or when you can name the step and error that block it. Tell me the backup path. Make no commits or pushes.
 ```
@@ -24,6 +24,7 @@ To test a build you already have, use the [test prompt](#test-with-a-coding-agen
 ## Before you start
 
 - Install the [PowerToys build prerequisites](https://github.com/microsoft/PowerToys/blob/34fb13fc0db65cdcf6e1c92b7ca0a1d0ca401d08/doc/devdocs/readme.md) for the pinned commit: Visual Studio with the components in its [`.vsconfig`](https://github.com/microsoft/PowerToys/blob/34fb13fc0db65cdcf6e1c92b7ca0a1d0ca401d08/.vsconfig), the Windows SDK and Node.js. Install the exact .NET SDK in its [`global.json`](https://github.com/microsoft/PowerToys/blob/34fb13fc0db65cdcf6e1c92b7ca0a1d0ca401d08/global.json) (11.0.100) alongside any other SDKs; the build won't roll forward to a newer one, and the prerequisites page still names an older .NET version. Also install `nuget.exe` (`winget install Microsoft.NuGet`).
+- On ARM64, install the ARM64 C++ build tools in Visual Studio and use the ARM64 installer for .NET SDK 11.0.100.
 - Clone PowerToys to a short folder you can write to, such as `C:\src\PowerToys`. Deeper folders hit the 260-character Windows path limit during the WinUI build. Don't name any folder in the path like a language code (`pt`, `de`, `en`, `fr`): the build then tags every string with that language and Settings fails to start. You don't need to turn on Windows long path support; the build commands below skip that check.
 - If PowerToys is installed, exit it from its tray icon (**Exit**) before making the backup. While it runs, the development build hands over to it and closes. The development build runs from its own folder and does not change your installed copy.
 - Back up your PowerToys settings. A development build reads and writes the same `%LOCALAPPDATA%\Microsoft\PowerToys` folder as an installed PowerToys. This copies them to a new dated folder and prints its path; keep that path for [Finish](#finish). If you have no settings yet, it says so and there is nothing to restore:
@@ -56,18 +57,25 @@ Apply the patch to a clean checkout and don't copy `src\` into the PowerToys tre
 
 ## Build
 
-Build the whole PowerToys solution once. Run this from a **Developer PowerShell for VS**, in the PowerToys folder:
+Open **Developer PowerShell for VS** and build the full solution once. On x64, run:
 
 ```powershell
 cd $PowerToys
-.\tools\build\build.ps1 -Platform x64 -Configuration Debug '/p:SkipLongPathsCheck=true'
+.\tools\build\build.ps1 -Platform x64 -Configuration Debug -ExtraArgs '/p:SkipLongPathsCheck=true'
 ```
 
-This restores packages and builds `PowerToys.slnx`, the same as **Build Solution** in Visual Studio, into `x64\Debug`. It needs the Visual Studio workloads listed in the PowerToys prerequisites. Run the build on the machine where you built it; Debug builds rely on the debug runtime that Visual Studio installs. On failure, read `artifacts\logs\PowerToys\build.debug.x64.errors.log`.
+On ARM64, skip test projects for a build you want to run. The Workspaces test project at the pinned commit fails with `AL1012`.
+
+```powershell
+cd $PowerToys
+.\tools\build\build.ps1 -Platform ARM64 -Configuration Debug -ExtraArgs @('/p:SkipLongPathsCheck=true', '/p:BuildTests=false')
+```
+
+The commands restore packages and build `PowerToys.slnx`. The output is in `x64\Debug` or `ARM64\Debug`. Run the build on the same PC because it needs the Visual Studio debug runtime. Look for `build.debug.x64.errors.log` or `build.debug.arm64.errors.log` under `artifacts\logs\PowerToys`.
 
 ### Rebuild after changing TypeThat
 
-After a complete build, you can rebuild only the projects TypeThat touches. Run these from the same Developer PowerShell. First restore packages:
+After a full build, you can rebuild just the projects TypeThat touches. Use the same Developer PowerShell and replace `x64` with `ARM64` in the commands if you built for ARM64. First restore packages:
 
 ```powershell
 cd $PowerToys
@@ -84,19 +92,19 @@ Then rebuild the TypeThat module, the TypeThat app, Settings, Quick Access and R
 ```powershell
 foreach ($folder in 'src\modules\TypeThat\TypeThatModuleInterface', 'src\modules\TypeThat\TypeThat.UI', 'src\settings-ui\Settings.UI', 'src\settings-ui\QuickAccess.UI', 'src\runner') {
     Push-Location "$PowerToys\$folder"
-    & "$PowerToys\tools\build\build.ps1" -Platform x64 -Configuration Debug '/p:SkipLongPathsCheck=true'
+    & "$PowerToys\tools\build\build.ps1" -Platform x64 -Configuration Debug -ExtraArgs '/p:SkipLongPathsCheck=true'
     $code = $LASTEXITCODE
     Pop-Location
     if ($code -ne 0) { throw "Build failed in $folder" }
 }
 ```
 
-On failure, read `artifacts\logs\<project>\build.debug.x64.errors.log` in the PowerToys folder.
+On failure, look for `build.debug.x64.errors.log` or `build.debug.arm64.errors.log` under `artifacts\logs\<project>` in the PowerToys checkout.
 
 ## Run your build
 
 1. Make sure any installed PowerToys has exited and, if you had PowerToys settings, you have a backup, as described in [Before you start](#before-you-start).
-2. Start `x64\Debug\PowerToys.exe` in your PowerToys folder (`C:\src\PowerToys\x64\Debug\PowerToys.exe` with the folders above). Start this file, not `WinUI3Apps\PowerToys.TypeThat.exe`: TypeThat runs through PowerToys. A PowerToys tray icon appears; open **Settings** from it.
+2. From your PowerToys folder, start `x64\Debug\PowerToys.exe` or `ARM64\Debug\PowerToys.exe`. PowerToys starts the TypeThat app when needed. Open **Settings** from the PowerToys tray icon, or start `PowerToys.exe` with `--open-settings=TypeThat` to go straight to the page.
 
 Then try TypeThat:
 
@@ -116,13 +124,14 @@ Paste this into a coding agent that can use the Windows desktop:
 ```text
 Test my TypeThat build at C:\src\PowerToys. The steps are in docs/development.md of https://github.com/likamrat/TypeThat.
 
-1. Ask me to exit any installed PowerToys and back up my PowerToys settings if they exist. Start C:\src\PowerToys\x64\Debug\PowerToys.exe --open-settings=TypeThat and turn on Enable TypeThat.
+1. Ask me to exit any installed PowerToys and back up my PowerToys settings if they exist. Start C:\src\PowerToys\<platform>\Debug\PowerToys.exe --open-settings=TypeThat, using x64 or ARM64 for <platform>. Turn on Enable TypeThat.
 2. Create and save a text with a unique name such as "Agent test" plus the current time, and a sentence long enough to stop partway. Remember the name. Preview it.
 3. Open a new Notepad window and confirm it has focus. Press Ctrl+Alt+T, choose your text in the TypeThat picker and press Enter. Start it the same way again and press Esc partway.
 4. Close the Notepad windows you opened without saving, delete only the text you created, exit PowerToys and restore the backup if you made one.
 
 Report PASS, FAIL or BLOCKED for preview, typing and Esc, based on what you see on screen. If you can't use the desktop, report BLOCKED and tell me which step to do by hand.
 ```
+
 ## Finish
 
 Exit your build from its tray icon (**Exit**) rather than ending the process, so TypeThat's background app shuts down with it. To go back to your installed PowerToys, put your backup back, if you made one, and start PowerToys from the Start menu. The test settings are renamed, not deleted:
@@ -134,7 +143,7 @@ Rename-Item "$env:LOCALAPPDATA\Microsoft\PowerToys" "PowerToys-typethat-test-$(G
 if ($Backup) { Copy-Item $Backup "$env:LOCALAPPDATA\Microsoft\PowerToys" -Recurse -ErrorAction Stop }
 ```
 
-Saved texts stay in `C:\src\PowerToys\x64\Debug\WinUI3Apps\TypeThat.LocalData\` and are removed with the PowerToys folder.
+Saved texts stay in `WinUI3Apps\TypeThat.LocalData\` under your build's `Debug` folder. Deleting the PowerToys folder deletes those texts.
 
 ## Code map
 
@@ -152,7 +161,7 @@ The integration patch adds TypeThat to Runner's module list, the Settings naviga
 
 ## Test
 
-Tests run with `vstest.console.exe` from a Visual Studio Developer PowerShell, not `dotnet test`. Build each test project from its folder first, with the same `build.ps1` command as above.
+Build each test project from its folder with `build.ps1` without `/p:BuildTests=false`. Run it with `vstest.console.exe` from Developer PowerShell. Replace `x64` with `ARM64` in the paths if you built the project for ARM64.
 
 - `src\modules\TypeThat\TypeThat.UnitTests`: destination rules, input encoding, storage, pacing, cancellation and shortcuts. Run `vstest.console.exe x64\Debug\tests\TypeThat.UnitTests\TypeThat.UnitTests.dll` from the PowerToys root.
 - `src\settings-ui\Settings.UI.UnitTests`: view model tests and the settings round trip. Run `vstest.console.exe Debug\x64\tests\SettingsTests\net11.0-windows10.0.26100.0\Settings.UI.UnitTests.dll /TestCaseFilter:"FullyQualifiedName~TypeThat"`.
