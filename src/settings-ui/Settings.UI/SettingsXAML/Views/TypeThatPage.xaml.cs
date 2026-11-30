@@ -21,6 +21,7 @@ using Microsoft.PowerToys.Settings.UI.ViewModels;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Navigation;
@@ -38,6 +39,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         private readonly LibraryStore _store = new(Path.Combine(AppContext.BaseDirectory, "TypeThat.LocalData", "library.json"));
         private readonly PlaybackEngine _engine = new();
         private TextLibrary _library = new();
+        private TypeThatLibraryScope[] _folderScopes = [];
         private SavedText _baseline;
         private string _loadedContent;
         private Guid? _editingId;
@@ -53,6 +55,8 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         private MainWindow _window;
 
         private SavedText[] Texts => _library.Texts;
+
+        private TypeThatLibraryScope CurrentScope => FolderScope.SelectedItem as TypeThatLibraryScope;
 
         public TypeThatPage()
         {
@@ -252,13 +256,15 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         private void RefreshTexts()
         {
-            var showAll = FolderScope.SelectedIndex == 0;
-            var folderId = SelectedFolderId(FolderScope);
-            var query = LibrarySearch.Text;
-            var visibleTexts = Texts.Where(text =>
-                (showAll || text.FolderId == folderId) &&
-                (text.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase) ||
-                text.Text.Contains(query, StringComparison.CurrentCultureIgnoreCase))).ToArray();
+            if (CurrentScope is not TypeThatLibraryScope scope)
+            {
+                return;
+            }
+
+            var (visibleTexts, emptyMessageKey) = scope.Browse(_library, LibrarySearch.Text);
+            LibraryScopeHeading.Text = scope.FolderId.HasValue
+                ? string.Format(CultureInfo.CurrentCulture, GetString("ScopeFolderHeading"), scope.Name)
+                : scope.Name;
             _refreshing = true;
             try
             {
@@ -268,6 +274,17 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             finally
             {
                 _refreshing = false;
+            }
+
+            var emptyMessage = emptyMessageKey is null ? string.Empty : GetString(emptyMessageKey);
+            if (LibraryEmptyMessage.Text != emptyMessage)
+            {
+                LibraryEmptyMessage.Text = emptyMessage;
+                LibraryEmptyMessage.Visibility = emptyMessageKey is null ? Visibility.Collapsed : Visibility.Visible;
+                if (emptyMessageKey is not null && FrameworkElementAutomationPeer.FromElement(LibraryEmptyMessage) is AutomationPeer peer)
+                {
+                    peer.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+                }
             }
         }
 
@@ -308,15 +325,22 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             var folders = _library.Folders.OrderBy(folder => folder.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
             var unfiled = GetString("Unfiled");
             var folderFormat = GetString("NamedFolder");
+            var allTextsScope = new TypeThatLibraryScope(GetString("AllTexts"), "\uE8FD", showsAllTexts: true);
+            var unfiledScope = new TypeThatLibraryScope(unfiled, "\uE8A5");
+            _folderScopes = folders.Select(folder => new TypeThatLibraryScope(folder.Name, "\uE8B7", folder.Id)).ToArray();
+            var selected = _folderScopes.FirstOrDefault(scope => scope.FolderId == scopeFolderId) ?? (showAll ? allTextsScope : unfiledScope);
+            TypeThatLibraryScope.RefreshFolderCounts(_folderScopes, _library);
             _refreshing = true;
             try
             {
-                FolderScope.ItemsSource = new[]
+                FolderScopeViewSource.Source = new[]
                 {
-                    new ComboBoxItem { Content = GetString("AllTexts") },
-                    new ComboBoxItem { Content = unfiled },
-                }.Concat(folders.Select(FolderOption)).ToArray();
-                SelectFolder(FolderScope, scopeFolderId, defaultIndex: showAll ? 0 : 1);
+                    new TypeThatLibraryScopeGroup(GetString("ScopeViews"), [allTextsScope, unfiledScope]),
+                    new TypeThatLibraryScopeGroup(GetString("ScopeFolders"), _folderScopes),
+                };
+                FolderScope.ItemsSource = FolderScopeViewSource.View;
+                FolderScope.SelectedItem = selected;
+                FolderScope.ScrollIntoView(selected);
                 EditorFolder.ItemsSource = new[] { new ComboBoxItem { Content = unfiled } }.Concat(folders.Select(FolderOption)).ToArray();
                 SelectFolder(EditorFolder, editorFolderId, defaultIndex: 0);
             }
@@ -339,13 +363,47 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         {
             if (_ready && !_saving && !_refreshing)
             {
+                if (CurrentScope is null && e.RemovedItems.OfType<TypeThatLibraryScope>().FirstOrDefault() is TypeThatLibraryScope previous)
+                {
+                    FolderScope.SelectedItem = previous;
+                    return;
+                }
+
                 RefreshTexts();
                 UpdateFolderActions();
             }
         }
 
+        private void RefreshFolderCounts()
+        {
+            TypeThatLibraryScope.RefreshFolderCounts(_folderScopes, _library);
+            foreach (var scope in _folderScopes)
+            {
+                if (FolderScope.ContainerFromItem(scope) is ListViewItem container)
+                {
+                    SetScopeAutomationName(container, scope);
+                }
+            }
+        }
+
+        private void FolderScope_ContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
+        {
+            if (!args.InRecycleQueue && args.Item is TypeThatLibraryScope scope)
+            {
+                SetScopeAutomationName(args.ItemContainer, scope);
+            }
+        }
+
+        private void SetScopeAutomationName(DependencyObject container, TypeThatLibraryScope scope)
+        {
+            var name = scope.FolderId.HasValue
+                ? string.Format(CultureInfo.CurrentCulture, GetString("ScopeFolderAutomationName"), scope.Name, scope.TextCountLabel)
+                : scope.Name;
+            AutomationProperties.SetName(container, name);
+        }
+
         private void UpdateFolderActions() =>
-            FolderActionsButton.IsEnabled = _ready && !_saving && SelectedFolderId(FolderScope).HasValue;
+            FolderActionsButton.IsEnabled = _ready && !_saving && CurrentScope?.FolderId is not null;
 
         private void SelectText(SavedText text)
         {
@@ -436,7 +494,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         private void BeginNewText()
         {
             SetListSelection(null);
-            SelectText(new SavedText(Guid.NewGuid(), GetString("NewTextName"), string.Empty) { FolderId = SelectedFolderId(FolderScope) });
+            SelectText(new SavedText(Guid.NewGuid(), GetString("NewTextName"), string.Empty) { FolderId = CurrentScope?.FolderId });
         }
 
         private bool HasUnsavedChanges() => _baseline is SavedText baseline &&
@@ -495,7 +553,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         private async void RenameFolder_Click(object sender, RoutedEventArgs e)
         {
-            if (SelectedFolderId(FolderScope) is Guid id && _library.Folders.FirstOrDefault(item => item.Id == id) is TextFolder folder)
+            if (CurrentScope?.FolderId is Guid id && _library.Folders.FirstOrDefault(item => item.Id == id) is TextFolder folder)
             {
                 await EditFolderAsync(folder);
             }
@@ -569,7 +627,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         private async void DeleteFolder_Click(object sender, RoutedEventArgs e)
         {
             if (_saving || _confirmingDiscard ||
-                SelectedFolderId(FolderScope) is not Guid id ||
+                CurrentScope?.FolderId is not Guid id ||
                 _library.Folders.FirstOrDefault(item => item.Id == id) is not TextFolder folder)
             {
                 return;
@@ -650,7 +708,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 }
 
                 SetListSelection(null);
-                SelectText(draft with { FolderId = SelectedFolderId(FolderScope) });
+                SelectText(draft with { FolderId = CurrentScope?.FolderId });
                 Report("Imported");
             }
             catch (Exception exception) when (IsExpectedError(exception))
@@ -761,6 +819,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 await _store.SaveAsync(library);
                 _library = library;
                 SelectText(text);
+                RefreshFolderCounts();
                 RefreshTexts();
                 ViewModel.NotifyLibraryChanged();
                 Report("Saved");
@@ -813,6 +872,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 var library = _library with { Texts = Texts.Where(text => text.Id != _editingId).ToArray() };
                 await _store.SaveAsync(library);
                 _library = library;
+                RefreshFolderCounts();
                 RefreshTexts();
                 BeginNewText();
                 ViewModel.NotifyLibraryChanged();

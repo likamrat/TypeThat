@@ -65,7 +65,7 @@ In the library, right-click a saved text (or focus its row and press <kbd>Shift<
 
 Select **New** > **New folder** to create a folder. To move a text, open it, choose a **Folder** or **Unfiled**, and select **Save text**. New and imported drafts start in the selected folder when you are browsing one. A duplicate keeps its source text's folder.
 
-The Library starts in **All texts**, including existing texts that have no folder. Select **Unfiled** or a named folder to narrow the list and search within it. Use **Folder options** to rename or delete the selected folder. Deleting a folder moves its texts to **Unfiled** and keeps their contents, typing options and shortcuts. The quick picker still searches all saved texts and types one at a time.
+The Library starts in the **All texts** view. Switch to **Unfiled** to find texts that have no folder, or select a named folder to browse and search its texts. The number beside each folder is its total saved texts, even while you search. Use **Folder options** to rename or delete the selected folder. Deleting a folder moves its texts to **Unfiled** and keeps their contents, typing options and shortcuts. The quick picker still searches all saved texts and types one at a time.
 
 ## Import a file
 

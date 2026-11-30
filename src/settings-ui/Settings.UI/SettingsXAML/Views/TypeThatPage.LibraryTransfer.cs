@@ -102,8 +102,8 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 {
                     await _store.SaveAsync(result.Library);
                     committed = true;
-                    var scopeFolderId = SelectedFolderId(FolderScope);
-                    var showAll = FolderScope.SelectedIndex == 0;
+                    var scopeFolderId = CurrentScope?.FolderId;
+                    var showAll = CurrentScope?.ShowsAllTexts == true;
                     var editorFolderId = SelectedFolderId(EditorFolder);
                     _library = result.Library;
                     RefreshFolderOptions(scopeFolderId, showAll, editorFolderId);
