@@ -44,7 +44,7 @@ To test an existing build, use the [test prompt](docs/development.md#test-with-a
 
 1. Build PowerToys with TypeThat and start it, as described in [Build and try TypeThat](docs/development.md). Back up your PowerToys settings and exit any installed PowerToys first.
 2. Open **PowerToys Settings > Input & Output > TypeThat** and turn on **Enable TypeThat**.
-3. Select **New** > **Blank text**, enter a name and the text, then select **Save text**.
+3. In the Library, select **Actions** > **New text**, enter a name and the text, then select **Save text**.
 4. Click a text field in another app and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>. Choose the text and press <kbd>Enter</kbd>.
 
 Press <kbd>Esc</kbd> to stop typing.

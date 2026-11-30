@@ -712,57 +712,58 @@
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
                             <toolkit:SettingsCard x:Uid="TypeThatLibrary_LibraryCard" HeaderIcon="{ui:FontIcon Glyph=&#xE8F1;}">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <DropDownButton
-                                        x:Name="NewMenuButton"
-                                        x:Uid="TypeThatLibrary_NewMenu"
-                                        IsEnabled="False">
-                                        <DropDownButton.Flyout>
-                                            <MenuFlyout Placement="BottomEdgeAlignedRight">
-                                                <MenuFlyoutItem
-                                                    x:Uid="TypeThatLibrary_New"
-                                                    AutomationProperties.AutomationId="TypeThatNewText"
-                                                    Click="NewText_Click"
-                                                    Icon="{ui:FontIcon Glyph=&#xE710;}"
-                                                    IsEnabled="{x:Bind ViewModel.IsEnabled, Mode=OneWay}" />
-                                                <MenuFlyoutItem
-                                                    x:Uid="TypeThatLibrary_Import"
-                                                    AutomationProperties.AutomationId="TypeThatImportFile"
-                                                    Click="ImportFile_Click"
-                                                    Icon="{ui:FontIcon Glyph=&#xE8E5;}"
-                                                    IsEnabled="{x:Bind ViewModel.IsEnabled, Mode=OneWay}" />
-                                                <MenuFlyoutSeparator />
-                                                <MenuFlyoutItem
-                                                    x:Uid="TypeThatLibrary_NewFolderCommand"
-                                                    AutomationProperties.AutomationId="TypeThatNewFolder"
-                                                    Click="NewFolder_Click"
-                                                    Icon="{ui:FontIcon Glyph=&#xE8F4;}"
-                                                    IsEnabled="{x:Bind ViewModel.IsEnabled, Mode=OneWay}" />
-                                            </MenuFlyout>
-                                        </DropDownButton.Flyout>
-                                    </DropDownButton>
-                                    <Button
-                                        x:Name="LibraryTransferButton"
-                                        x:Uid="TypeThatLibrary_MoreActions"
-                                        AutomationProperties.AutomationId="TypeThatLibraryTransfer"
-                                        IsEnabled="False">
-                                        <Button.Flyout>
-                                            <MenuFlyout Placement="BottomEdgeAlignedRight">
-                                                <MenuFlyoutItem
-                                                    x:Uid="TypeThatLibrary_ExportLibrary"
-                                                    AutomationProperties.AutomationId="TypeThatExportLibrary"
-                                                    Click="ExportLibrary_Click"
-                                                    Icon="{ui:FontIcon Glyph=&#xE898;}" />
-                                                <MenuFlyoutItem
-                                                    x:Uid="TypeThatLibrary_ImportLibrary"
-                                                    AutomationProperties.AutomationId="TypeThatImportLibrary"
-                                                    Click="ImportLibrary_Click"
-                                                    Icon="{ui:FontIcon Glyph=&#xE8E5;}" />
-                                            </MenuFlyout>
-                                        </Button.Flyout>
-                                        <FontIcon Glyph="&#xE712;" />
-                                    </Button>
-                                </StackPanel>
+                                <DropDownButton
+                                    x:Name="LibraryActionsButton"
+                                    x:Uid="TypeThatLibrary_ActionsMenu"
+                                    AutomationProperties.AutomationId="TypeThatLibraryActions"
+                                    IsEnabled="False">
+                                    <DropDownButton.Flyout>
+                                        <MenuFlyout Opening="LibraryActions_Opening" Placement="BottomEdgeAlignedRight">
+                                            <MenuFlyoutItem
+                                                x:Uid="TypeThatLibrary_New"
+                                                AutomationProperties.AutomationId="TypeThatNewText"
+                                                Click="NewText_Click"
+                                                Icon="{ui:FontIcon Glyph=&#xE710;}"
+                                                IsEnabled="{x:Bind ViewModel.IsEnabled, Mode=OneWay}" />
+                                            <MenuFlyoutItem
+                                                x:Uid="TypeThatLibrary_NewFolderCommand"
+                                                AutomationProperties.AutomationId="TypeThatNewFolder"
+                                                Click="NewFolder_Click"
+                                                Icon="{ui:FontIcon Glyph=&#xE8F4;}"
+                                                IsEnabled="{x:Bind ViewModel.IsEnabled, Mode=OneWay}" />
+                                            <MenuFlyoutItem
+                                                x:Uid="TypeThatLibrary_Import"
+                                                AutomationProperties.AutomationId="TypeThatImportFile"
+                                                Click="ImportFile_Click"
+                                                Icon="{ui:FontIcon Glyph=&#xE8E5;}"
+                                                IsEnabled="{x:Bind ViewModel.IsEnabled, Mode=OneWay}" />
+                                            <MenuFlyoutSeparator />
+                                            <MenuFlyoutItem
+                                                x:Uid="TypeThatLibrary_ImportLibrary"
+                                                AutomationProperties.AutomationId="TypeThatImportLibrary"
+                                                Click="ImportLibrary_Click"
+                                                Icon="{ui:FontIcon Glyph=&#xE8B5;}" />
+                                            <MenuFlyoutItem
+                                                x:Uid="TypeThatLibrary_ExportLibrary"
+                                                AutomationProperties.AutomationId="TypeThatExportLibrary"
+                                                Click="ExportLibrary_Click"
+                                                Icon="{ui:FontIcon Glyph=&#xE898;}" />
+                                            <MenuFlyoutSeparator x:Name="SelectedFolderSeparator" Visibility="Collapsed" />
+                                            <MenuFlyoutItem
+                                                x:Name="RenameSelectedFolder"
+                                                x:Uid="TypeThatLibrary_RenameFolderCommand"
+                                                AutomationProperties.AutomationId="TypeThatRenameFolder"
+                                                Click="RenameFolder_Click"
+                                                Visibility="Collapsed" />
+                                            <MenuFlyoutItem
+                                                x:Name="DeleteSelectedFolder"
+                                                x:Uid="TypeThatLibrary_DeleteFolderCommand"
+                                                AutomationProperties.AutomationId="TypeThatDeleteFolder"
+                                                Click="DeleteFolder_Click"
+                                                Visibility="Collapsed" />
+                                        </MenuFlyout>
+                                    </DropDownButton.Flyout>
+                                </DropDownButton>
                             </toolkit:SettingsCard>
                             <Grid
                                 Grid.Row="1"
@@ -775,143 +776,101 @@
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
                                     <RowDefinition Height="*" />
                                 </Grid.RowDefinitions>
-                                <Grid ColumnSpacing="4">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <ListView
-                                        x:Name="FolderScope"
-                                        x:Uid="TypeThatLibrary_FolderScope"
-                                        MaxHeight="240"
-                                        HorizontalAlignment="Stretch"
-                                        AutomationProperties.AutomationId="TypeThatFolderScope"
-                                        ContainerContentChanging="FolderScope_ContainerContentChanging"
-                                        IsEnabled="False"
-                                        ScrollViewer.HorizontalScrollMode="Disabled"
-                                        ScrollViewer.VerticalScrollBarVisibility="Auto"
-                                        SelectionChanged="FolderScope_SelectionChanged"
-                                        SelectionMode="Single">
-                                        <ListView.ItemContainerStyle>
-                                            <Style TargetType="ListViewItem">
-                                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                                            </Style>
-                                        </ListView.ItemContainerStyle>
-                                        <ListView.ItemTemplate>
-                                            <DataTemplate x:DataType="vm:TypeThatLibraryScope">
+                                <ListView
+                                    x:Name="FolderScope"
+                                    x:Uid="TypeThatLibrary_FolderScope"
+                                    MaxHeight="240"
+                                    HorizontalAlignment="Stretch"
+                                    AutomationProperties.AutomationId="TypeThatFolderScope"
+                                    ContainerContentChanging="FolderScope_ContainerContentChanging"
+                                    IsEnabled="False"
+                                    ScrollViewer.HorizontalScrollMode="Disabled"
+                                    ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                    SelectionChanged="FolderScope_SelectionChanged"
+                                    SelectionMode="Single">
+                                    <ListView.ItemContainerStyle>
+                                        <Style TargetType="ListViewItem">
+                                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                        </Style>
+                                    </ListView.ItemContainerStyle>
+                                    <ListView.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:TypeThatLibraryScope">
+                                            <Grid
+                                                AllowDrop="True"
+                                                Background="Transparent"
+                                                ColumnSpacing="8"
+                                                DragOver="FolderRow_DragOver"
+                                                Drop="FolderRow_Drop">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <FontIcon
+                                                    AutomationProperties.AccessibilityView="Raw"
+                                                    FontSize="16"
+                                                    Glyph="{x:Bind Glyph}" />
                                                 <Grid
-                                                    AllowDrop="True"
-                                                    Background="Transparent"
-                                                    ColumnSpacing="8"
-                                                    DragOver="FolderRow_DragOver"
-                                                    Drop="FolderRow_Drop">
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="Auto" />
-                                                        <ColumnDefinition Width="*" />
-                                                    </Grid.ColumnDefinitions>
-                                                    <FontIcon
-                                                        AutomationProperties.AccessibilityView="Raw"
-                                                        FontSize="16"
-                                                        Glyph="{x:Bind Glyph}" />
-                                                    <Grid
-                                                        Grid.Column="1"
-                                                        HorizontalAlignment="Left"
+                                                    Grid.Column="1"
+                                                    HorizontalAlignment="Left"
+                                                    VerticalAlignment="Center"
+                                                    ColumnDefinitions="*,Auto"
+                                                    ColumnSpacing="8">
+                                                    <TextBlock
+                                                        x:Name="ScopeName"
                                                         VerticalAlignment="Center"
-                                                        ColumnDefinitions="*,Auto"
-                                                        ColumnSpacing="8">
-                                                        <TextBlock
-                                                            x:Name="ScopeName"
-                                                            VerticalAlignment="Center"
-                                                            Style="{StaticResource BodyTextBlockStyle}"
-                                                            Text="{x:Bind Name}"
-                                                            TextTrimming="CharacterEllipsis"
-                                                            TextWrapping="NoWrap">
-                                                            <ToolTipService.ToolTip>
-                                                                <ToolTip IsEnabled="{Binding IsTextTrimmed, ElementName=ScopeName, Mode=OneWay}">
-                                                                    <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
-                                                                </ToolTip>
-                                                            </ToolTipService.ToolTip>
-                                                        </TextBlock>
-                                                        <TextBlock
-                                                            Grid.Column="1"
-                                                            VerticalAlignment="Center"
-                                                            AutomationProperties.AccessibilityView="Raw"
-                                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                            Style="{StaticResource BodyTextBlockStyle}"
-                                                            Text="{x:Bind views:TypeThatPage.ScopeCountLabel(TextCountLabel), Mode=OneWay}" />
-                                                    </Grid>
+                                                        Style="{StaticResource BodyTextBlockStyle}"
+                                                        Text="{x:Bind Name}"
+                                                        TextTrimming="CharacterEllipsis"
+                                                        TextWrapping="NoWrap">
+                                                        <ToolTipService.ToolTip>
+                                                            <ToolTip IsEnabled="{Binding IsTextTrimmed, ElementName=ScopeName, Mode=OneWay}">
+                                                                <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
+                                                            </ToolTip>
+                                                        </ToolTipService.ToolTip>
+                                                    </TextBlock>
+                                                    <TextBlock
+                                                        Grid.Column="1"
+                                                        VerticalAlignment="Center"
+                                                        AutomationProperties.AccessibilityView="Raw"
+                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                        Style="{StaticResource BodyTextBlockStyle}"
+                                                        Text="{x:Bind views:TypeThatPage.ScopeCountLabel(TextCountLabel), Mode=OneWay}" />
                                                 </Grid>
-                                            </DataTemplate>
-                                        </ListView.ItemTemplate>
-                                        <ListView.GroupStyle>
-                                            <GroupStyle HidesIfEmpty="True">
-                                                <GroupStyle.HeaderContainerStyle>
-                                                    <Style BasedOn="{StaticResource PlainListViewHeaderItemStyle}" TargetType="ListViewHeaderItem">
-                                                        <Setter Property="Padding" Value="12,8,0,4" />
-                                                    </Style>
-                                                </GroupStyle.HeaderContainerStyle>
-                                                <GroupStyle.HeaderTemplate>
-                                                    <DataTemplate x:DataType="vm:TypeThatLibraryScopeGroup">
-                                                        <TextBlock
-                                                            AutomationProperties.HeadingLevel="Level3"
-                                                            Style="{StaticResource SecondaryTextStyle}"
-                                                            Text="{x:Bind Title}"
-                                                            TextWrapping="Wrap" />
-                                                    </DataTemplate>
-                                                </GroupStyle.HeaderTemplate>
-                                            </GroupStyle>
-                                        </ListView.GroupStyle>
-                                    </ListView>
-                                    <Button
-                                        x:Name="FolderActionsButton"
-                                        x:Uid="TypeThatLibrary_FolderActions"
-                                        Grid.Column="1"
-                                        Width="40"
-                                        VerticalAlignment="Top"
-                                        Content="&#xE712;"
-                                        FontFamily="{ThemeResource SymbolThemeFontFamily}"
-                                        IsEnabled="False"
-                                        Style="{StaticResource SubtleButtonStyle}">
-                                        <Button.Flyout>
-                                            <MenuFlyout>
-                                                <MenuFlyoutItem
-                                                    x:Uid="TypeThatLibrary_RenameFolderCommand"
-                                                    AutomationProperties.AutomationId="TypeThatRenameFolder"
-                                                    Click="RenameFolder_Click" />
-                                                <MenuFlyoutItem
-                                                    x:Uid="TypeThatLibrary_DeleteFolderCommand"
-                                                    AutomationProperties.AutomationId="TypeThatDeleteFolder"
-                                                    Click="DeleteFolder_Click" />
-                                            </MenuFlyout>
-                                        </Button.Flyout>
-                                    </Button>
-                                </Grid>
-                                <TextBlock
-                                    x:Name="LibraryScopeHeading"
-                                    Grid.Row="1"
-                                    AutomationProperties.HeadingLevel="Level3"
-                                    MaxLines="2"
-                                    Style="{StaticResource BodyStrongTextBlockStyle}"
-                                    TextTrimming="CharacterEllipsis"
-                                    TextWrapping="Wrap">
-                                    <ToolTipService.ToolTip>
-                                        <ToolTip IsEnabled="{Binding IsTextTrimmed, ElementName=LibraryScopeHeading, Mode=OneWay}">
-                                            <TextBlock Text="{Binding Text, ElementName=LibraryScopeHeading, Mode=OneWay}" TextWrapping="Wrap" />
-                                        </ToolTip>
-                                    </ToolTipService.ToolTip>
-                                </TextBlock>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListView.ItemTemplate>
+                                    <ListView.GroupStyle>
+                                        <GroupStyle HidesIfEmpty="True">
+                                            <GroupStyle.HeaderContainerStyle>
+                                                <Style BasedOn="{StaticResource PlainListViewHeaderItemStyle}" TargetType="ListViewHeaderItem">
+                                                    <Setter Property="Padding" Value="0" />
+                                                </Style>
+                                            </GroupStyle.HeaderContainerStyle>
+                                            <GroupStyle.HeaderTemplate>
+                                                <DataTemplate x:DataType="vm:TypeThatLibraryScopeGroup">
+                                                    <TextBlock
+                                                        Margin="12,8,0,4"
+                                                        AutomationProperties.HeadingLevel="Level3"
+                                                        Style="{StaticResource SecondaryTextStyle}"
+                                                        Text="{x:Bind Title}"
+                                                        TextWrapping="Wrap"
+                                                        Visibility="{x:Bind Title, Converter={StaticResource StringVisibilityConverter}}" />
+                                                </DataTemplate>
+                                            </GroupStyle.HeaderTemplate>
+                                        </GroupStyle>
+                                    </ListView.GroupStyle>
+                                </ListView>
                                 <TextBox
                                     x:Name="LibrarySearch"
                                     x:Uid="TypeThatLibrary_Search"
-                                    Grid.Row="2"
+                                    Grid.Row="1"
                                     AutomationProperties.AutomationId="TypeThatLibrarySearch"
                                     TextChanged="LibrarySearch_TextChanged" />
                                 <ListView
                                     x:Name="TextList"
-                                    Grid.Row="3"
+                                    Grid.Row="2"
                                     Margin="-12,0"
                                     AutomationProperties.AutomationId="TypeThatTextList"
                                     CanDragItems="True"
@@ -958,7 +917,7 @@
                                 </ListView>
                                 <TextBlock
                                     x:Name="LibraryEmptyMessage"
-                                    Grid.Row="3"
+                                    Grid.Row="2"
                                     Margin="0,4,0,0"
                                     AutomationProperties.AutomationId="TypeThatLibraryEmptyMessage"
                                     AutomationProperties.LiveSetting="Polite"

@@ -263,9 +263,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             }
 
             var (visibleTexts, emptyMessageKey) = scope.Browse(_library, LibrarySearch.Text);
-            LibraryScopeHeading.Text = scope.FolderId.HasValue
-                ? string.Format(CultureInfo.CurrentCulture, GetString("ScopeFolderHeading"), scope.Name)
-                : scope.Name;
+            AutomationProperties.SetName(LibrarySearch, string.Format(CultureInfo.CurrentCulture, GetString("ScopeSearchName"), scope.Name));
             _refreshing = true;
             try
             {
@@ -336,7 +334,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             {
                 FolderScopeViewSource.Source = new[]
                 {
-                    new TypeThatLibraryScopeGroup(GetString("ScopeViews"), [allTextsScope, unfiledScope]),
+                    new TypeThatLibraryScopeGroup(string.Empty, [allTextsScope, unfiledScope]),
                     new TypeThatLibraryScopeGroup(GetString("ScopeFolders"), _folderScopes),
                 };
                 FolderScope.ItemsSource = FolderScopeViewSource.View;
@@ -351,7 +349,6 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             }
 
             RefreshTexts();
-            UpdateFolderActions();
 
             ComboBoxItem FolderOption(TextFolder folder) => new()
             {
@@ -371,7 +368,6 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 }
 
                 RefreshTexts();
-                UpdateFolderActions();
             }
         }
 
@@ -403,8 +399,13 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             AutomationProperties.SetName(container, name);
         }
 
-        private void UpdateFolderActions() =>
-            FolderActionsButton.IsEnabled = _ready && !_saving && CurrentScope?.FolderId is not null;
+        private void LibraryActions_Opening(object sender, object args)
+        {
+            var visibility = CurrentScope?.FolderId is not null ? Visibility.Visible : Visibility.Collapsed;
+            SelectedFolderSeparator.Visibility = visibility;
+            RenameSelectedFolder.Visibility = visibility;
+            DeleteSelectedFolder.Visibility = visibility;
+        }
 
         private void SelectText(SavedText text)
         {
@@ -863,12 +864,10 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         private void SetEditingBusy(bool busy)
         {
             _saving = busy;
-            LibraryTransferButton.IsEnabled = _ready && !busy;
+            LibraryActionsButton.IsEnabled = _ready && !busy;
             EditorPanel.IsEnabled = _ready && !busy;
-            NewMenuButton.IsEnabled = _ready && !busy;
             TextList.IsEnabled = _ready && !busy;
             FolderScope.IsEnabled = _ready && !busy;
-            UpdateFolderActions();
         }
 
         private async void Delete_Click(object sender, RoutedEventArgs e)

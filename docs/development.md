@@ -102,7 +102,7 @@ On failure, look for `build.debug.x64.errors.log` or `build.debug.arm64.errors.l
 Then try TypeThat:
 
 1. Go to **Input & Output > TypeThat** and turn on **Enable TypeThat**.
-2. Select **New** > **Blank text**. Enter a name and two short lines of text, then select **Save text**. To try import instead, use **New** > **From file…** with a small `.txt` file, then select **Save text**.
+2. Select **Actions** > **New text**. Enter a name and two short lines of text, then select **Save text**. To try opening a file instead, use **Actions** > **Open text file…** with a small `.txt` file, then select **Save text**.
 3. Under **Typing options**, choose a speed from 20 to 1,000 words per minute. Then select **Preview typing**. The text types into the preview box after the 2-second delay.
 4. Open Notepad and click in an empty document. Press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>, choose your text and press <kbd>Enter</kbd>. After the delay, TypeThat types it into Notepad. Use a scratch document, not one with anything sensitive.
 5. Start it again and press <kbd>Esc</kbd> partway through. Typing stops.
