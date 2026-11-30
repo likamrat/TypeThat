@@ -6,11 +6,13 @@ using System;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
+using CommunityToolkit.WinUI;
 using Microsoft.PowerToys.Settings.UI.ViewModels;
 using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
 using TypeThat.Core;
 using Windows.UI;
@@ -105,6 +107,26 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             }
         }
 
+        private static void TitleColorPicker_Loaded(object sender, RoutedEventArgs e)
+        {
+            if (sender is ColorPicker picker && picker.FindDescendant("ColorSpectrum") is ColorSpectrum spectrum)
+            {
+                picker.Loaded -= TitleColorPicker_Loaded;
+                spectrum.RegisterPropertyChangedCallback(UIElement.FocusStateProperty, static (target, _) => UpdateColorNameTooltip((ColorSpectrum)target));
+                UpdateColorNameTooltip(spectrum);
+            }
+        }
+
+        private static void UpdateColorNameTooltip(ColorSpectrum spectrum)
+        {
+            // WinUI opens this template tooltip on pointer focus too; its automation value is independent.
+            if (spectrum.FindDescendant("SelectionEllipse") is FrameworkElement selection &&
+                ToolTipService.GetToolTip(selection) is ToolTip { Name: "ColorNameToolTip" } tooltip)
+            {
+                tooltip.Visibility = spectrum.FocusState == FocusState.Keyboard ? Visibility.Visible : Visibility.Collapsed;
+            }
+        }
+
         private async void ChangeFolderColor_Click(object sender, RoutedEventArgs e)
         {
             var fromActions = ReferenceEquals(sender, ColorSelectedFolder);
@@ -149,6 +171,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                     IsMoreButtonVisible = false,
                     Orientation = Orientation.Horizontal,
                 };
+                picker.Loaded += TitleColorPicker_Loaded;
                 AutomationProperties.SetName(picker, GetString("TitleColorPickerName"));
                 AutomationProperties.SetAutomationId(picker, "TypeThatTitleColorPicker");
 
