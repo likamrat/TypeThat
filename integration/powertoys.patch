@@ -46,10 +46,10 @@ index 123293e..e38d3b9 100644
  | [ZoomIt](zoomit.md) | Screen zoom and annotation tool |
 diff --git a/doc/devdocs/modules/typethat.md b/doc/devdocs/modules/typethat.md
 new file mode 100644
-index 0000000..c014831
+index 0000000..141b561
 --- /dev/null
 +++ b/doc/devdocs/modules/typethat.md
-@@ -0,0 +1,158 @@
+@@ -0,0 +1,162 @@
 +# TypeThat
 +
 +TypeThat types saved text into the active app at a set pace. You keep a library of texts in PowerToys Settings, click into a field in another app, and press a shortcut. TypeThat then types the text one character at a time until it finishes or you stop it.
@@ -113,15 +113,19 @@ index 0000000..c014831
 +
 +To move a saved text, drag its row onto a visible folder, or open the row menu (right-click or <kbd>Shift</kbd>+<kbd>F10</kbd>) and choose **Move to folder**. Use **Unfiled** to move a text out of a folder. **Duplicate** opens a copy in the same folder; **Duplicate to folder** opens a copy with a different destination already selected. Select **Save text** to keep the copy. The original and its shortcut stay unchanged.
 +
++To copy a whole folder, select it, choose **Actions** > **Duplicate folder…**, and enter a name for the copy. This copies every saved text in the folder, even if a search hides it. Unsaved edits are not copied, and the originals keep their shortcuts.
++
++Use a folder or text row's menu to change its title color. Choose a color on the wheel or enter a hex value, then select **Apply**. A text without its own color uses its current folder's color. A custom text color stays with the text when you move or duplicate it; use **Use folder color** or **Use default color** to remove it. Only titles in the Settings Library change.
++
 +### Importing a file
 +
 +**Open text file…** reads a file of up to 1 MB (1,048,576 bytes). The file must be UTF-8 unless it starts with a UTF-8, UTF-16 or UTF-32 byte order mark. The text opens as an unsaved draft. Select **Save text** to keep it. TypeThat stores a copy, so later changes to the file are not picked up. It keeps only the file name, not the folder path, to show where the text came from. An icon in the list marks texts as typed or imported, and edits and duplicates keep that marker.
 +
 +### Move your library to another PC
 +
-+In the Library, select **Actions** > **Export library…**. Save a new `.typethat` file, move it to the other PC and select **Actions** > **Import library…** there. The file is unencrypted and anyone with access can read your saved texts. It includes typing settings and folders, including empty folders, but not unsaved edits or the PC's picker shortcut.
++In the Library, select **Actions** > **Export library…**. Save a new `.typethat` file, move it to the other PC and select **Actions** > **Import library…** there. The file is unencrypted and anyone with access can read your saved texts. It includes typing settings, folders (including empty ones), and title colors, but not unsaved edits or the PC's picker shortcut. Older uncolored exports still import; exports with title colors require a build that supports them.
 +
-+Import adds to the destination library without replacing existing texts. A differing version of an existing text is added as an **imported copy**. Unavailable shortcuts are left unassigned, and folder name conflicts are reported. This is separate from **Open text file…**, which opens a single text file as a draft.
++Import adds to the destination library without replacing existing texts. A differing version of an existing text is added as an **imported copy**. Unavailable shortcuts are left unassigned, and folder name or color conflicts are reported. If an imported folder matches an existing folder's identity, the existing name and color are kept. This is separate from **Open text file…**, which opens a single text file as a draft.
 +
 +### Known limitations
 +
@@ -310,10 +314,10 @@ index 0000000..3c068d1
 +</svg>
 diff --git a/src/modules/TypeThat/Docs/guide.html b/src/modules/TypeThat/Docs/guide.html
 new file mode 100644
-index 0000000..c46d435
+index 0000000..0cba914
 --- /dev/null
 +++ b/src/modules/TypeThat/Docs/guide.html
-@@ -0,0 +1,87 @@
+@@ -0,0 +1,90 @@
 +<!DOCTYPE html>
 +<!-- Copyright (c) Microsoft Corporation. The Microsoft Corporation licenses this file to you under the MIT license. -->
 +<!-- User-facing copy of "Using TypeThat" in doc/devdocs/modules/typethat.md. Keep both in sync. -->
@@ -385,13 +389,16 @@ index 0000000..c46d435
 +<p>The Library shows folders first, then texts that aren't in a folder. Select a folder to see its texts, or use the back arrow next to its name to return to the Library. The number beside a folder is its saved text count. Open a folder to find <b>Rename folder</b> and <b>Delete folder</b> in <b>Actions</b>. Deleting it returns its texts to the Library without changing their contents, typing options or shortcuts.</p>
 +<p>The search box looks across the Library for folder names and text names or contents. Folder results open the folder; text results open the editor. Text results show <b>Entered in TypeThat</b> or <b>From file</b>, and show the folder name when the text is filed. Importing a whole library preserves the source labels. Clear the search to return to where you were browsing. The quick picker still searches all saved texts.</p>
 +<p>To move a saved text, drag its row onto a visible folder, or open the row menu (right-click or <kbd>Shift</kbd>+<kbd>F10</kbd>) and choose <b>Move to folder</b>. Use <b>Unfiled</b> to move a text out of a folder. <b>Duplicate</b> opens a copy in the same folder; <b>Duplicate to folder</b> opens a copy with a different destination already selected. Select <b>Save text</b> to keep the copy. The original and its shortcut stay unchanged.</p>
++<p>To copy a whole folder, select it, choose <b>Actions &gt; Duplicate folder…</b>, and enter a name for the copy. This copies every saved text in the folder, even if a search hides it. Unsaved edits are not copied, and the originals keep their shortcuts.</p>
++
++<p>Use a folder or text row's menu to change its title color. Choose a color on the wheel or enter a hex value, then select <b>Apply</b>. A text without its own color uses its current folder's color. A custom text color stays with the text when you move or duplicate it; use <b>Use folder color</b> or <b>Use default color</b> to remove it. Only titles in the Settings Library change.</p>
 +
 +<h2>Importing a file</h2>
 +<p><b>Open text file…</b> reads a file of up to 1 MB. The file must be UTF-8 unless it starts with a UTF-8, UTF-16 or UTF-32 byte order mark. The text opens as an unsaved draft. Select <b>Save text</b> to keep it. TypeThat stores a copy, so later changes to the file are not picked up. It keeps only the file name, not the folder path. An icon in the list shows which texts were imported.</p>
 +
 +<h2>Move your library to another PC</h2>
-+<p>In the Library, select <b>Actions &gt; Export library…</b>. Save a new <code>.typethat</code> file, move it to the other PC and select <b>Actions &gt; Import library…</b> there. The file is unencrypted and anyone with access can read your saved texts. It includes typing settings and folders, including empty folders, but not unsaved edits or the PC's picker shortcut.</p>
-+<p>Import adds to the destination library without replacing existing texts. A differing version of an existing text is added as an <b>imported copy</b>. Unavailable shortcuts are left unassigned, and folder name conflicts are reported. This is separate from <b>Open text file…</b>, which opens a single text file as a draft.</p>
++<p>In the Library, select <b>Actions &gt; Export library…</b>. Save a new <code>.typethat</code> file, move it to the other PC and select <b>Actions &gt; Import library…</b> there. The file is unencrypted and anyone with access can read your saved texts. It includes typing settings, folders (including empty ones), and title colors, but not unsaved edits or the PC's picker shortcut. Older uncolored exports still import; exports with title colors require a build that supports them.</p>
++<p>Import adds to the destination library without replacing existing texts. A differing version of an existing text is added as an <b>imported copy</b>. Unavailable shortcuts are left unassigned, and folder name or color conflicts are reported. If an imported folder matches an existing folder's identity, the existing name and color are kept. This is separate from <b>Open text file…</b>, which opens a single text file as a draft.</p>
 +
 +<h2>Limitations</h2>
 +<ul>
@@ -715,10 +722,10 @@ index 0000000..b20b7e8
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Core/SavedText.cs b/src/modules/TypeThat/TypeThat.Core/SavedText.cs
 new file mode 100644
-index 0000000..aed5193
+index 0000000..03ba6dc
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Core/SavedText.cs
-@@ -0,0 +1,80 @@
+@@ -0,0 +1,83 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -747,6 +754,9 @@ index 0000000..aed5193
 +
 +        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 +        public Guid? FolderId { get; init; }
++
++        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++        public string? TitleColor { get; init; }
 +
 +        public SavedText DuplicateAsDraft(string name) =>
 +            this with { Id = Guid.NewGuid(), Name = name, Shortcut = null };
@@ -913,19 +923,24 @@ index 0000000..35f0fff
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Core/TextFolder.cs b/src/modules/TypeThat/TypeThat.Core/TextFolder.cs
 new file mode 100644
-index 0000000..cae86b2
+index 0000000..285ba0b
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Core/TextFolder.cs
-@@ -0,0 +1,17 @@
+@@ -0,0 +1,22 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
++
++using System.Text.Json.Serialization;
 +
 +namespace TypeThat.Core
 +{
 +    public sealed record TextFolder(Guid Id, string Name)
 +    {
 +        public const int MaxNameLength = 80;
++
++        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++        public string? TitleColor { get; init; }
 +
 +        public static bool IsValidName(string? name) =>
 +            !string.IsNullOrWhiteSpace(name) &&
@@ -936,14 +951,15 @@ index 0000000..cae86b2
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Core/TextLibrary.cs b/src/modules/TypeThat/TypeThat.Core/TextLibrary.cs
 new file mode 100644
-index 0000000..1ef3ca8
+index 0000000..12b7d14
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Core/TextLibrary.cs
-@@ -0,0 +1,109 @@
+@@ -0,0 +1,176 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
 +
++using System.Buffers;
 +using System.Text.Json.Serialization;
 +
 +namespace TypeThat.Core
@@ -956,6 +972,8 @@ index 0000000..1ef3ca8
 +
 +        public const int CurrentVersion = 3;
 +
++        private static readonly SearchValues<char> TitleColorHexDigits = SearchValues.Create("0123456789ABCDEFabcdef");
++
 +        [JsonRequired]
 +        public int Version { get; init; } = CurrentVersion;
 +
@@ -963,6 +981,48 @@ index 0000000..1ef3ca8
 +        public SavedText[] Texts { get; init; } = [];
 +
 +        public TextFolder[] Folders { get; init; } = [];
++
++        public string SuggestFolderCopyName(string sourceName, string copySuffix)
++        {
++            ArgumentException.ThrowIfNullOrWhiteSpace(sourceName);
++            ArgumentException.ThrowIfNullOrWhiteSpace(copySuffix);
++            var names = Folders.Select(folder => folder.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
++            for (var copy = 1; ; copy++)
++            {
++                var suffix = copy == 1 ? $" {copySuffix}" : $" {copySuffix} {copy}";
++                ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(suffix.Length, TextFolder.MaxNameLength);
++                var length = Math.Min(sourceName.Length, TextFolder.MaxNameLength - suffix.Length);
++                if (length > 0 && length < sourceName.Length && char.IsHighSurrogate(sourceName[length - 1]))
++                {
++                    length--;
++                }
++
++                var candidate = (sourceName[..length].TrimEnd() + suffix).TrimStart();
++                if (!names.Contains(candidate))
++                {
++                    return candidate;
++                }
++            }
++        }
++
++        public (TextLibrary Library, TextFolder Folder) DuplicateFolder(Guid sourceId, string name)
++        {
++            var source = Folders.FirstOrDefault(folder => folder.Id == sourceId) ??
++                throw new ArgumentException("The source folder does not exist.", nameof(sourceId));
++            if (!TextFolder.IsValidName(name) ||
++                Folders.Any(folder => string.Equals(folder.Name, name, StringComparison.OrdinalIgnoreCase)))
++            {
++                throw new ArgumentException("The copy needs a valid, unique folder name.", nameof(name));
++            }
++
++            var duplicate = source with { Id = Guid.NewGuid(), Name = name };
++            return (this with
++            {
++                Folders = [.. Folders, duplicate],
++                Texts = [.. Texts, .. Texts.Where(text => text.FolderId == sourceId)
++                    .Select(text => text.DuplicateAsDraft(text.Name) with { FolderId = duplicate.Id })],
++            }, duplicate);
++        }
 +
 +        public TextLibrary RemoveFolder(Guid folderId)
 +        {
@@ -1010,6 +1070,8 @@ index 0000000..1ef3ca8
 +                    throw new InvalidDataException("The library contains an invalid folder.");
 +                }
 +
++                ValidateTitleColor(folder.TitleColor);
++
 +                if (!folderIdentifiers.Add(folder.Id) || !folderNames.Add(folder.Name))
 +                {
 +                    throw new InvalidDataException("Folder identifiers and names must be unique.");
@@ -1031,6 +1093,8 @@ index 0000000..1ef3ca8
 +                    throw new InvalidDataException("Version 1 libraries cannot record imported file names.");
 +                }
 +
++                ValidateTitleColor(text.TitleColor);
++
 +                if (text.FolderId is Guid folderId && !folderIdentifiers.Contains(folderId))
 +                {
 +                    throw new InvalidDataException("A saved text refers to a folder that does not exist.");
@@ -1045,6 +1109,24 @@ index 0000000..1ef3ca8
 +                {
 +                    throw new InvalidDataException("A shortcut cannot be assigned to more than one text.");
 +                }
++            }
++        }
++
++        private void ValidateTitleColor(string? color)
++        {
++            if (color is null)
++            {
++                return;
++            }
++
++            if (Version < CurrentVersion)
++            {
++                throw new InvalidDataException("Older libraries cannot contain title colors.");
++            }
++
++            if (color.Length != 7 || color[0] != '#' || color.AsSpan(1).ContainsAnyExcept(TitleColorHexDigits))
++            {
++                throw new InvalidDataException("A title color must be a six-digit hexadecimal RGB color (#RRGGBB).");
 +            }
 +        }
 +    }
@@ -1274,10 +1356,10 @@ index 0000000..7bfabac
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Core/TextLibraryMerge.cs b/src/modules/TypeThat/TypeThat.Core/TextLibraryMerge.cs
 new file mode 100644
-index 0000000..4309bfb
+index 0000000..d98eee8
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Core/TextLibraryMerge.cs
-@@ -0,0 +1,202 @@
+@@ -0,0 +1,214 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -1317,7 +1399,7 @@ index 0000000..4309bfb
 +            foreach (var source in incoming.Texts)
 +            {
 +                var existing = texts.GetValueOrDefault(source.Id);
-+                if (existing == source)
++                if (IsSameText(existing, source))
 +                {
 +                    continue;
 +                }
@@ -1386,6 +1468,11 @@ index 0000000..4309bfb
 +                fields.Write((source.FolderId ?? Guid.Empty).ToByteArray());
 +                fields.Write(source.Shortcut?.Modifiers ?? 0);
 +                fields.Write(source.Shortcut?.Key ?? 0);
++                if (source.TitleColor is not null)
++                {
++                    // Preserve the deterministic IDs of previously imported texts without a custom color.
++                    fields.Write(source.TitleColor.ToUpperInvariant());
++                }
 +            }
 +
 +            crypto.FlushFinalBlock();
@@ -1410,12 +1497,18 @@ index 0000000..4309bfb
 +                }
 +
 +                var expected = imported with { Id = id };
-+                if ((isCopy && found == expected) || found == expected with { Shortcut = null })
++                if ((isCopy && IsSameText(found, expected)) || IsSameText(found, expected with { Shortcut = null }))
 +                {
 +                    return true;
 +                }
 +            }
 +        }
++
++        private static bool IsSameText(SavedText? existing, SavedText expected) =>
++            existing == expected ||
++            (existing is not null &&
++             string.Equals(existing.TitleColor, expected.TitleColor, StringComparison.OrdinalIgnoreCase) &&
++             existing == expected with { TitleColor = existing.TitleColor });
 +
 +        private static TextFolder[] MergeFolders(TextLibrary destination, TextLibrary incoming, out List<FolderChange> changes)
 +        {
@@ -1428,9 +1521,10 @@ index 0000000..4309bfb
 +            {
 +                if (existing.TryGetValue(folder.Id, out var current))
 +                {
-+                    if (!string.Equals(folder.Name, current.Name, StringComparison.Ordinal))
++                    var colorDiffers = !string.Equals(folder.TitleColor, current.TitleColor, StringComparison.OrdinalIgnoreCase);
++                    if (colorDiffers || !string.Equals(folder.Name, current.Name, StringComparison.Ordinal))
 +                    {
-+                        changes.Add(new FolderChange(folder.Name, current.Name, KeptExisting: true));
++                        changes.Add(new FolderChange(folder.Name, current.Name, KeptExisting: true, KeptExistingColor: colorDiffers));
 +                    }
 +
 +                    continue;
@@ -1477,7 +1571,7 @@ index 0000000..4309bfb
 +
 +        public sealed record ClearedShortcut(string Name, TextShortcut Shortcut);
 +
-+        public sealed record FolderChange(string IncomingName, string DestinationName, bool KeptExisting);
++        public sealed record FolderChange(string IncomingName, string DestinationName, bool KeptExisting, bool KeptExistingColor = false);
 +    }
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Core/TextShortcut.cs b/src/modules/TypeThat/TypeThat.Core/TextShortcut.cs
@@ -2695,10 +2789,10 @@ index 0000000..88c2f09
 +}
 diff --git a/src/modules/TypeThat/TypeThat.UnitTests/LibraryStoreTests.cs b/src/modules/TypeThat/TypeThat.UnitTests/LibraryStoreTests.cs
 new file mode 100644
-index 0000000..226b726
+index 0000000..04a61f0
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UnitTests/LibraryStoreTests.cs
-@@ -0,0 +1,250 @@
+@@ -0,0 +1,307 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -2725,6 +2819,63 @@ index 0000000..226b726
 +        public void Cleanup()
 +        {
 +            Directory.Delete(_directory, recursive: true);
++        }
++
++        [TestMethod]
++        public async Task FolderCopyKeepsSavedContentsAndLeavesOriginalsAndTheirShortcutsAlone()
++        {
++            var original = new TextFolder(Guid.NewGuid(), "Demo") { TitleColor = "#318EED" };
++            var empty = new TextFolder(Guid.NewGuid(), "Empty");
++            var first = new SavedText(Guid.NewGuid(), "Intro", "Hello", 95, 750, false, new TextShortcut(3, 49), "prompt.txt")
++            {
++                FolderId = original.Id,
++                TitleColor = "#8000FF",
++            };
++            var second = new SavedText(Guid.NewGuid(), "Finish", "Goodbye") { FolderId = original.Id };
++            var unfiled = new SavedText(Guid.NewGuid(), "Loose", "Keep this");
++            var store = Store();
++            await store.SaveAsync(new TextLibrary { Folders = [original, empty], Texts = [first, second, unfiled] });
++            var library = await store.LoadAsync();
++
++            var (candidate, copy) = library.DuplicateFolder(original.Id, "Practice");
++            var (withEmptyCopy, emptyCopy) = candidate.DuplicateFolder(empty.Id, "Empty copy");
++            using var cancellation = new CancellationTokenSource();
++            cancellation.Cancel();
++            await Assert.ThrowsAsync<OperationCanceledException>(() => store.SaveAsync(withEmptyCopy, cancellation.Token));
++            var beforeCommit = await store.LoadAsync();
++            CollectionAssert.AreEqual(library.Folders, beforeCommit.Folders);
++            CollectionAssert.AreEqual(library.Texts, beforeCommit.Texts);
++
++            await store.SaveAsync(withEmptyCopy);
++            var restored = await store.LoadAsync();
++
++            Assert.AreNotEqual(original.Id, copy.Id);
++            Assert.AreEqual(original.TitleColor, copy.TitleColor);
++            Assert.AreNotEqual(empty.Id, emptyCopy.Id);
++            CollectionAssert.AreEqual(new[] { original, empty, copy, emptyCopy }, restored.Folders);
++            CollectionAssert.AreEqual(new[] { first, second, unfiled }, restored.Texts.Take(3).ToArray());
++            var copies = restored.Texts.Where(text => text.FolderId == copy.Id).ToArray();
++            Assert.AreEqual(2, copies.Length);
++            Assert.AreNotEqual(first.Id, copies[0].Id);
++            Assert.AreNotEqual(second.Id, copies[1].Id);
++            Assert.AreEqual(first with { Id = copies[0].Id, FolderId = copy.Id, Shortcut = null }, copies[0]);
++            Assert.AreEqual(second with { Id = copies[1].Id, FolderId = copy.Id }, copies[1]);
++            Assert.IsFalse(restored.Texts.Any(text => text.FolderId == emptyCopy.Id));
++        }
++
++        [TestMethod]
++        public void FolderCopySuggestsAnAvailableTitleAndRejectsAnInvalidOrTakenTitle()
++        {
++            var original = new TextFolder(Guid.NewGuid(), "Demo");
++            var copy = new TextFolder(Guid.NewGuid(), "DEMO (COPY)");
++            var longName = $"{new string('a', 72)}\U0001F44Babcdef";
++            var library = new TextLibrary { Folders = [original, copy, new TextFolder(Guid.NewGuid(), longName)] };
++
++            Assert.AreEqual("Demo (copy) 2", library.SuggestFolderCopyName(original.Name, "(copy)"));
++            Assert.AreEqual($"{new string('a', 72)} (copy)", library.SuggestFolderCopyName(longName, "(copy)"));
++            Assert.ThrowsExactly<ArgumentException>(() => library.DuplicateFolder(original.Id, " "));
++            Assert.ThrowsExactly<ArgumentException>(() => library.DuplicateFolder(original.Id, "demo"));
++            Assert.ThrowsExactly<ArgumentException>(() => library.DuplicateFolder(Guid.NewGuid(), "Practice"));
 +        }
 +
 +        [TestMethod]
@@ -3236,10 +3387,10 @@ index 0000000..22e34ca
 +}
 diff --git a/src/modules/TypeThat/TypeThat.UnitTests/TextLibraryTransferTests.cs b/src/modules/TypeThat/TypeThat.UnitTests/TextLibraryTransferTests.cs
 new file mode 100644
-index 0000000..a0d7460
+index 0000000..05b670f
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UnitTests/TextLibraryTransferTests.cs
-@@ -0,0 +1,182 @@
+@@ -0,0 +1,192 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -3269,14 +3420,14 @@ index 0000000..a0d7460
 +        [TestMethod]
 +        public async Task BundleTransfersSavedTextsAndEmptyFoldersBetweenLibraries()
 +        {
-+            var folder = new TextFolder(Guid.NewGuid(), "Demo");
++            var folder = new TextFolder(Guid.NewGuid(), "Demo") { TitleColor = "#318eed" };
 +            var emptyFolder = new TextFolder(Guid.NewGuid(), "Empty");
 +            var first = new SavedText(
 +                Guid.NewGuid(), "Hello", "Hi \U0001F44B\r\nWith tabs\ttoo!", 117, 2800, false, new TextShortcut(3, 0x31), "demo.txt")
 +            {
 +                FolderId = folder.Id,
 +            };
-+            var second = first with { Id = Guid.NewGuid(), Shortcut = null, FolderId = null, SourceFileName = null };
++            var second = first with { Id = Guid.NewGuid(), Shortcut = null, FolderId = null, SourceFileName = null, TitleColor = "#8000FF" };
 +            var original = new TextLibrary { Folders = [folder, emptyFolder], Texts = [first, second] };
 +            var source = new LibraryStore(Path.Combine(_directory, "source", "library.json"));
 +            var destination = new LibraryStore(Path.Combine(_directory, "destination", "library.json"));
@@ -3330,6 +3481,16 @@ index 0000000..a0d7460
 +                    {"Id":"{{{Guid.NewGuid()}}}","Name":"Title","Text":"Body","FolderId":"{{{Guid.NewGuid()}}}"}
 +                ]}}
 +                """));
++            await Assert.ThrowsAsync<InvalidDataException>(() => Read($$$"""
++                {"Format":"TypeThat.Library","Version":1,"Library":{"Version":3,"Texts":[],"Folders":[
++                    {"Id":"{{{Guid.NewGuid()}}}","Name":"Folder","TitleColor":"#11223300"}
++                ]}}
++                """));
++            await Assert.ThrowsAsync<InvalidDataException>(() => Read($$$"""
++                {"Format":"TypeThat.Library","Version":1,"Library":{"Version":3,"Texts":[
++                    {"Id":"{{{Guid.NewGuid()}}}","Name":"Title","Text":"Body","TitleColor":"#0000ＦＦ"}
++                ]}}
++                """));
 +        }
 +
 +        [TestMethod]
@@ -3349,15 +3510,15 @@ index 0000000..a0d7460
 +        [TestMethod]
 +        public void ConflictingTextIsKeptAsEditableCopyWithoutCoalescingOtherIdentities()
 +        {
-+            var original = new SavedText(Guid.NewGuid(), "Demo", "Existing", Shortcut: new TextShortcut(3, 0x31));
-+            var revised = original with { Text = "Incoming", WordsPerMinute = 300 };
++            var original = new SavedText(Guid.NewGuid(), "Demo", "Existing", Shortcut: new TextShortcut(3, 0x31)) { TitleColor = "#AA5522" };
++            var revised = original with { TitleColor = "#0064AF" };
 +            var sameContentWithAnotherIdentity = revised with { Id = Guid.NewGuid(), Shortcut = null };
 +            var destination = new TextLibrary { Texts = [original] };
 +            var incoming = new TextLibrary { Texts = [revised, sameContentWithAnotherIdentity] };
 +
 +            var result = Merge(destination, incoming);
 +            var copy = result.Library.Texts[1];
-+            var repeated = Merge(result.Library, incoming);
++            var repeated = Merge(result.Library, incoming with { Texts = [revised with { TitleColor = "#0064af" }, sameContentWithAnotherIdentity] });
 +
 +            Assert.AreEqual(original, result.Library.Texts[0]);
 +            Assert.AreNotEqual(original.Id, copy.Id);
@@ -3392,9 +3553,9 @@ index 0000000..a0d7460
 +        [TestMethod]
 +        public void FolderMergeKeepsDestinationNamesAndImportedMemberships()
 +        {
-+            var existing = new TextFolder(Guid.NewGuid(), "Demo");
-+            var reused = existing with { Name = "Different" };
-+            var colliding = new TextFolder(Guid.NewGuid(), "demo");
++            var existing = new TextFolder(Guid.NewGuid(), "Demo") { TitleColor = "#900555" };
++            var reused = existing with { Name = "Different", TitleColor = "#443322" };
++            var colliding = new TextFolder(Guid.NewGuid(), "demo") { TitleColor = "#4062AB" };
 +            var reserved = new TextFolder(Guid.NewGuid(), "Demo (2)");
 +            var first = new SavedText(Guid.NewGuid(), "First", "One") { FolderId = reused.Id };
 +            var second = new SavedText(Guid.NewGuid(), "Second", "Two") { FolderId = colliding.Id };
@@ -3406,7 +3567,7 @@ index 0000000..a0d7460
 +            CollectionAssert.AreEqual(new[] { existing, colliding with { Name = "demo (3)" }, reserved }, result.Library.Folders);
 +            CollectionAssert.AreEqual(new[] { first, second }, result.Library.Texts);
 +            CollectionAssert.AreEqual(
-+                new[] { new TextLibraryMerge.FolderChange("Different", "Demo", true), new TextLibraryMerge.FolderChange("demo", "demo (3)", false) },
++                new[] { new TextLibraryMerge.FolderChange("Different", "Demo", true, KeptExistingColor: true), new TextLibraryMerge.FolderChange("demo", "demo (3)", false) },
 +                result.FolderChanges.ToArray());
 +        }
 +
@@ -4940,10 +5101,10 @@ index 29fe1d0..08bf6ea 100644
          /// in the SettingsSerializationContext for Native AOT compatibility.
 diff --git a/src/settings-ui/Settings.UI.UnitTests/ViewModelTests/TypeThatLibraryEntryTests.cs b/src/settings-ui/Settings.UI.UnitTests/ViewModelTests/TypeThatLibraryEntryTests.cs
 new file mode 100644
-index 0000000..4dce42a
+index 0000000..87ce747
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI.UnitTests/ViewModelTests/TypeThatLibraryEntryTests.cs
-@@ -0,0 +1,75 @@
+@@ -0,0 +1,114 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -4959,6 +5120,8 @@ index 0000000..4dce42a
 +    [TestClass]
 +    public sealed class TypeThatLibraryEntryTests
 +    {
++        private static readonly string[] ExpectedRootNames = ["Archive", "Demos", "Notes"];
++
 +        [TestMethod]
 +        public void BrowsingRootShowsFoldersFirstThenStandaloneTexts()
 +        {
@@ -4969,7 +5132,7 @@ index 0000000..4dce42a
 +            var library = new TextLibrary { Folders = [demos, archive], Texts = [filed, standalone] };
 +
 +            var (root, rootEmpty) = TypeThatLibraryEntry.Browse(library, null, string.Empty);
-+            CollectionAssert.AreEqual(new[] { "Archive", "Demos", "Notes" }, root.Select(entry => entry.Name).ToArray());
++            CollectionAssert.AreEqual(ExpectedRootNames, root.Select(entry => entry.Name).ToArray());
 +            Assert.AreEqual("0", root[0].FolderCountLabel);
 +            Assert.AreEqual("1", root[1].FolderCountLabel);
 +            Assert.AreEqual(standalone, root[2].Text);
@@ -5016,6 +5179,43 @@ index 0000000..4dce42a
 +            Assert.AreEqual("FolderEmpty", TypeThatLibraryEntry.Browse(library, empty.Id, string.Empty).EmptyMessageKey);
 +            Assert.AreEqual("LibraryNoMatches", TypeThatLibraryEntry.Browse(library, empty.Id, "none").EmptyMessageKey);
 +            Assert.AreEqual(empty.Id, TypeThatLibraryEntry.Browse(library, empty.Id, "archive").Entries.Single().Folder.Id);
++        }
++
++        [TestMethod]
++        public void BrowsingAndSearchResolveTitleColorsAfterRecolorMoveDuplicateAndReset()
++        {
++            var source = new TextFolder(Guid.NewGuid(), "Source") { TitleColor = "#9A2424" };
++            var destination = new TextFolder(Guid.NewGuid(), "Destination") { TitleColor = "#274A96" };
++            var inherited = new SavedText(Guid.NewGuid(), "Opening", "Welcome") { FolderId = source.Id };
++            var custom = new SavedText(Guid.NewGuid(), "Closing", "Goodbye", Shortcut: new TextShortcut(3, 0x31)) { FolderId = source.Id, TitleColor = "#225830" };
++            var library = new TextLibrary { Folders = [source, destination], Texts = [inherited, custom] };
++
++            var root = TypeThatLibraryEntry.Browse(library, null, null).Entries;
++            Assert.AreEqual(source.TitleColor, root.Single(entry => entry.Folder?.Id == source.Id).TitleColor);
++            var titles = TypeThatLibraryEntry.Browse(library, source.Id, null).Entries;
++            Assert.AreEqual(source.TitleColor, titles[0].TitleColor);
++            Assert.AreEqual(custom.TitleColor, titles[1].TitleColor);
++
++            var recolored = source with { TitleColor = "#765235" };
++            library = library with { Folders = [recolored, destination] };
++            Assert.AreEqual(recolored.TitleColor, TypeThatLibraryEntry.Browse(library, destination.Id, "opening").Entries.Single().TitleColor);
++            Assert.AreEqual(custom.TitleColor, TypeThatLibraryEntry.Browse(library, destination.Id, "closing").Entries.Single().TitleColor);
++
++            var moved = inherited with { FolderId = destination.Id };
++            var inheritedCopy = inherited.DuplicateAsDraft("Opening copy") with { FolderId = destination.Id };
++            var customCopy = custom.DuplicateAsDraft("Closing copy") with { FolderId = destination.Id };
++            var reset = custom with { TitleColor = null };
++            library = library with { Texts = [moved, inheritedCopy, customCopy, reset] };
++            titles = TypeThatLibraryEntry.Browse(library, destination.Id, null).Entries;
++            Assert.AreEqual(destination.TitleColor, titles[0].TitleColor);
++            Assert.AreEqual(destination.TitleColor, titles[1].TitleColor);
++            Assert.IsNull(titles[1].Text.TitleColor);
++            Assert.AreEqual(customCopy.Id, titles[2].Text.Id);
++            Assert.AreNotEqual(custom.Id, titles[2].Text.Id);
++            Assert.AreEqual("Closing copy", titles[2].Text.Name);
++            Assert.AreEqual(custom.TitleColor, titles[2].TitleColor);
++            Assert.IsNull(titles[2].Text.Shortcut);
++            Assert.AreEqual(recolored.TitleColor, TypeThatLibraryEntry.Browse(library, source.Id, null).Entries.Single().TitleColor);
 +        }
 +    }
 +}
@@ -5956,7 +6156,7 @@ index 0000000..94341ba
 +}
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.LibraryTransfer.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.LibraryTransfer.cs
 new file mode 100644
-index 0000000..fc3dab0
+index 0000000..2240bb8
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.LibraryTransfer.cs
 @@ -0,0 +1,198 @@
@@ -6124,7 +6324,7 @@ index 0000000..fc3dab0
 +                message.AppendLine().AppendLine().Append(FormatTransferMessage("ImportFoldersAdjusted", result.FolderChanges.Count));
 +                foreach (var change in result.FolderChanges.Take(MaxDetails))
 +                {
-+                    var key = change.KeptExisting ? "ImportFolderKept" : "ImportFolderRenamed";
++                    var key = change.KeptExistingColor ? "ImportFolderColorKept" : change.KeptExisting ? "ImportFolderKept" : "ImportFolderRenamed";
 +                    message.AppendLine().Append(FormatTransferMessage(key, change.IncomingName, change.DestinationName));
 +                }
 +            }
@@ -6158,12 +6358,255 @@ index 0000000..fc3dab0
 +        private static extern bool GetSaveFileName([In, Out] OpenFileName fileName);
 +    }
 +}
+diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.TitleColors.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.TitleColors.cs
+new file mode 100644
+index 0000000..c27aee8
+--- /dev/null
++++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.TitleColors.cs
+@@ -0,0 +1,237 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++using System;
++using System.Globalization;
++using System.Linq;
++using System.Threading.Tasks;
++using Microsoft.PowerToys.Settings.UI.ViewModels;
++using Microsoft.UI;
++using Microsoft.UI.Xaml;
++using Microsoft.UI.Xaml.Automation;
++using Microsoft.UI.Xaml.Controls;
++using Microsoft.UI.Xaml.Media;
++using TypeThat.Core;
++using Windows.UI;
++
++namespace Microsoft.PowerToys.Settings.UI.Views
++{
++    public sealed partial class TypeThatPage
++    {
++        public static readonly DependencyProperty TitleColorProperty = DependencyProperty.RegisterAttached(
++            "TitleColor", typeof(string), typeof(TypeThatPage), new PropertyMetadata(null, UpdateTitleForeground));
++
++        public static readonly DependencyProperty TitleContrastBackgroundProperty = DependencyProperty.RegisterAttached(
++            "TitleContrastBackground", typeof(Color), typeof(TypeThatPage), new PropertyMetadata(default(Color), UpdateTitleForeground));
++
++        private MenuFlyout FolderRowMenu => (MenuFlyout)Resources["FolderRowMenu"];
++
++        public static string GetTitleColor(DependencyObject target) => (string)target.GetValue(TitleColorProperty);
++
++        public static void SetTitleColor(DependencyObject target, string value) => target.SetValue(TitleColorProperty, value);
++
++        public static Color GetTitleContrastBackground(DependencyObject target) => (Color)target.GetValue(TitleContrastBackgroundProperty);
++
++        public static void SetTitleContrastBackground(DependencyObject target, Color value) => target.SetValue(TitleContrastBackgroundProperty, value);
++
++        private static void UpdateTitleForeground(DependencyObject target, DependencyPropertyChangedEventArgs args)
++        {
++            if (target is not TextBlock title)
++            {
++                return;
++            }
++
++            var background = GetTitleContrastBackground(title);
++            if (background.A == 0 || GetTitleColor(title) is not string hex)
++            {
++                // High Contrast and uncolored titles inherit the native foreground for the current state.
++                title.ClearValue(TextBlock.ForegroundProperty);
++                return;
++            }
++
++            title.Foreground = new SolidColorBrush(EnsureTitleContrast(ParseTitleColor(hex), background));
++        }
++
++        private static Color ParseTitleColor(string hex)
++        {
++            var rgb = uint.Parse(hex.AsSpan(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
++            return Color.FromArgb(255, (byte)(rgb >> 16), (byte)((rgb >> 8) & 0xFF), (byte)(rgb & 0xFF));
++        }
++
++        private static Color EnsureTitleContrast(Color color, Color background)
++        {
++            // The theme samples bound the neutral Library card and its native hover, pressed, and selected fills.
++            var backgroundLuminance = Luminance(background);
++            var neutral = backgroundLuminance > 0.5 ? 0 : 255;
++            if (HasContrast(color))
++            {
++                return color;
++            }
++
++            var lower = 1;
++            var upper = 255;
++            while (lower < upper)
++            {
++                var middle = (lower + upper) / 2;
++                if (HasContrast(Blend(middle)))
++                {
++                    upper = middle;
++                }
++                else
++                {
++                    lower = middle + 1;
++                }
++            }
++
++            return Blend(lower);
++
++            Color Blend(int amount) => Color.FromArgb(255, Channel(color.R, amount), Channel(color.G, amount), Channel(color.B, amount));
++
++            byte Channel(byte value, int amount) => (byte)(((value * (255 - amount)) + (neutral * amount)) / 255);
++
++            bool HasContrast(Color value)
++            {
++                var foreground = Luminance(value);
++                return (Math.Max(foreground, backgroundLuminance) + 0.05) / (Math.Min(foreground, backgroundLuminance) + 0.05) >= 4.5;
++            }
++
++            static double Luminance(Color value) => (0.2126 * Linear(value.R)) + (0.7152 * Linear(value.G)) + (0.0722 * Linear(value.B));
++
++            static double Linear(byte value)
++            {
++                var channel = value / 255.0;
++                return channel <= 0.04045 ? channel / 12.92 : Math.Pow((channel + 0.055) / 1.055, 2.4);
++            }
++        }
++
++        private async void ChangeFolderColor_Click(object sender, RoutedEventArgs e)
++        {
++            var fromActions = ReferenceEquals(sender, ColorSelectedFolder);
++            var id = fromActions ? ActiveFolderId :
++                FolderRowMenu.Target is ListViewItem row && TextList.ItemFromContainer(row) is TypeThatLibraryEntry entry ? entry.Folder?.Id : null;
++            if (_library.Folders.FirstOrDefault(folder => folder.Id == id) is TextFolder folder)
++            {
++                await ChangeTitleColorAsync(folder.Id, folder.Name, folder.TitleColor, inheritedColor: null, isFolder: true, fromActions: fromActions);
++            }
++        }
++
++        private async void ChangeTextColor_Click(object sender, RoutedEventArgs e)
++        {
++            if (SavedTextRowMenu.Target is ListViewItem row &&
++                TextList.ItemFromContainer(row) is TypeThatLibraryEntry { Text: SavedText text })
++            {
++                var folderColor = _library.Folders.FirstOrDefault(folder => folder.Id == text.FolderId)?.TitleColor;
++                await ChangeTitleColorAsync(text.Id, text.Name, text.TitleColor, folderColor, isFolder: false, fromActions: false);
++            }
++        }
++
++        private async Task ChangeTitleColorAsync(Guid id, string name, string ownColor, string inheritedColor, bool isFolder, bool fromActions)
++        {
++            if (!_ready || _saving || _confirmingDiscard)
++            {
++                return;
++            }
++
++            SetEditingBusy(true);
++            try
++            {
++                var initialColor = ownColor ?? inheritedColor;
++                var picker = new ColorPicker
++                {
++                    Color = initialColor is null ? Colors.RoyalBlue : ParseTitleColor(initialColor),
++                    ColorSpectrumShape = ColorSpectrumShape.Ring,
++                    IsAlphaEnabled = false,
++                    IsColorChannelTextInputVisible = true,
++                    IsColorPreviewVisible = true,
++                    IsColorSliderVisible = true,
++                    IsHexInputVisible = true,
++                    IsMoreButtonVisible = false,
++                    Orientation = Orientation.Horizontal,
++                };
++                AutomationProperties.SetName(picker, GetString("TitleColorPickerName"));
++                AutomationProperties.SetAutomationId(picker, "TypeThatTitleColorPicker");
++
++                var descriptionKey = ownColor is not null ? "OwnTitleColor" :
++                    inheritedColor is not null ? "InheritedTitleColor" : "DefaultTitleColor";
++                var content = new StackPanel
++                {
++                    Spacing = 8,
++                    Children =
++                    {
++                        new TextBlock { Text = name, TextTrimming = TextTrimming.CharacterEllipsis },
++                        new TextBlock { Text = GetString(descriptionKey), TextWrapping = TextWrapping.Wrap },
++                        picker,
++                    },
++                };
++                var dialog = new ContentDialog
++                {
++                    XamlRoot = _window.Content.XamlRoot,
++                    Title = GetString(isFolder ? "EditFolderTitleColor" : "EditTextTitleColor"),
++                    Content = content,
++                    PrimaryButtonText = GetString("ApplyTitleColor"),
++                    SecondaryButtonText = ownColor is null ? string.Empty : GetString(inheritedColor is null ? "ResetTitleColor" : "InheritTitleColor"),
++                    CloseButtonText = GetString("Cancel"),
++                };
++                var result = await dialog.ShowAsync();
++                if (result == ContentDialogResult.None)
++                {
++                    return;
++                }
++
++                var selected = picker.Color;
++                var color = result == ContentDialogResult.Secondary ? null :
++                    FormattableString.Invariant($"#{selected.R:X2}{selected.G:X2}{selected.B:X2}");
++                if (string.Equals(color, ownColor, StringComparison.OrdinalIgnoreCase))
++                {
++                    return;
++                }
++
++                var library = isFolder
++                    ? _library with { Folders = _library.Folders.Select(folder => folder.Id == id ? folder with { TitleColor = color } : folder).ToArray() }
++                    : _library with { Texts = Texts.Select(text => text.Id == id ? text with { TitleColor = color } : text).ToArray() };
++                await _store.SaveAsync(library);
++                _library = library;
++                if (!isFolder && _baseline?.Id == id)
++                {
++                    _baseline = _baseline with { TitleColor = color };
++                }
++
++                RefreshLibraryEntries();
++                ViewModel.NotifyLibraryChanged();
++                Report(color is null ? "TitleColorReset" : "TitleColorUpdated");
++            }
++            catch (Exception exception) when (IsExpectedError(exception))
++            {
++                ShowError(exception);
++            }
++            finally
++            {
++                SetEditingBusy(false);
++                RestoreTitleColorFocus(id, isFolder, fromActions);
++            }
++        }
++
++        private void RestoreTitleColorFocus(Guid id, bool isFolder, bool fromActions)
++        {
++            if (fromActions)
++            {
++                LibraryActionsButton.Focus(FocusState.Programmatic);
++                return;
++            }
++
++            var entry = TextList.Items.OfType<TypeThatLibraryEntry>().FirstOrDefault(item => (isFolder ? item.Folder?.Id : item.Text?.Id) == id);
++            if (entry is not null)
++            {
++                TextList.ScrollIntoView(entry);
++                TextList.UpdateLayout();
++                if (TextList.ContainerFromItem(entry) is ListViewItem row && row.Focus(FocusState.Programmatic))
++                {
++                    return;
++                }
++            }
++
++            TextList.Focus(FocusState.Programmatic);
++        }
++    }
++}
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
 new file mode 100644
-index 0000000..b90ba7b
+index 0000000..cde162e
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
-@@ -0,0 +1,1135 @@
+@@ -0,0 +1,1177 @@
 +﻿<local:NavigablePage
 +    x:Class="Microsoft.PowerToys.Settings.UI.Views.TypeThatPage"
 +    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -6179,6 +6622,12 @@ index 0000000..b90ba7b
 +    Loaded="Page_Loaded"
 +    Unloaded="Page_Unloaded">
 +    <local:NavigablePage.Resources>
++        <MenuFlyout x:Key="FolderRowMenu">
++            <MenuFlyoutItem
++                x:Uid="TypeThatLibrary_ChangeFolderColor"
++                AutomationProperties.AutomationId="TypeThatFolderRowColor"
++                Click="ChangeFolderColor_Click" />
++        </MenuFlyout>
 +        <MenuFlyout x:Key="SavedTextRowMenu" Opening="SavedTextRowMenu_Opening">
 +            <MenuFlyoutItem
 +                x:Uid="TypeThatLibrary_DuplicateCommand"
@@ -6195,6 +6644,11 @@ index 0000000..b90ba7b
 +                x:Uid="TypeThatLibrary_DuplicateToFolder"
 +                AutomationProperties.AutomationId="TypeThatDuplicateToFolder"
 +                Icon="{ui:FontIcon Glyph=&#xE8B7;}" />
++            <MenuFlyoutSeparator />
++            <MenuFlyoutItem
++                x:Uid="TypeThatLibrary_ChangeTextColor"
++                AutomationProperties.AutomationId="TypeThatTextTitleColor"
++                Click="ChangeTextColor_Click" />
 +        </MenuFlyout>
 +        <!--  Copy of the WinUI 2.6.5 DefaultScrollBarStyle. Applied only to the Text to type and Typing preview fields so their vertical scroll bar always shows the regular full-width bar whenever the text overflows, including when idle, instead of the thin or hidden indicator. Touch input and the disabled state are unchanged.  -->
 +        <Style x:Key="TypeThatExpandedScrollBarStyle" TargetType="ScrollBar">
@@ -6876,6 +7330,21 @@ index 0000000..b90ba7b
 +                            BorderThickness="1"
 +                            CornerRadius="{ThemeResource ControlCornerRadius}"
 +                            RowSpacing="8">
++                            <Grid.Resources>
++                                <ResourceDictionary>
++                                    <ResourceDictionary.ThemeDictionaries>
++                                        <ResourceDictionary x:Key="Default">
++                                            <Color x:Key="TypeThatTitleContrastBackground">#FF505050</Color>
++                                        </ResourceDictionary>
++                                        <ResourceDictionary x:Key="Light">
++                                            <Color x:Key="TypeThatTitleContrastBackground">#FFD0D0D0</Color>
++                                        </ResourceDictionary>
++                                        <ResourceDictionary x:Key="HighContrast">
++                                            <Color x:Key="TypeThatTitleContrastBackground">#00000000</Color>
++                                        </ResourceDictionary>
++                                    </ResourceDictionary.ThemeDictionaries>
++                                </ResourceDictionary>
++                            </Grid.Resources>
 +                            <Grid.RowDefinitions>
 +                                <RowDefinition Height="Auto" />
 +                                <RowDefinition Height="Auto" />
@@ -6929,10 +7398,23 @@ index 0000000..b90ba7b
 +                                                Icon="{ui:FontIcon Glyph=&#xE898;}" />
 +                                            <MenuFlyoutSeparator x:Name="SelectedFolderSeparator" Visibility="Collapsed" />
 +                                            <MenuFlyoutItem
++                                                x:Name="DuplicateSelectedFolder"
++                                                x:Uid="TypeThatLibrary_DuplicateFolderCommand"
++                                                AutomationProperties.AutomationId="TypeThatDuplicateFolder"
++                                                Click="DuplicateFolder_Click"
++                                                Icon="{ui:FontIcon Glyph=&#xE8C8;}"
++                                                Visibility="Collapsed" />
++                                            <MenuFlyoutItem
 +                                                x:Name="RenameSelectedFolder"
 +                                                x:Uid="TypeThatLibrary_RenameFolderCommand"
 +                                                AutomationProperties.AutomationId="TypeThatRenameFolder"
 +                                                Click="RenameFolder_Click"
++                                                Visibility="Collapsed" />
++                                            <MenuFlyoutItem
++                                                x:Name="ColorSelectedFolder"
++                                                x:Uid="TypeThatLibrary_ChangeActiveFolderColor"
++                                                AutomationProperties.AutomationId="TypeThatActiveFolderColor"
++                                                Click="ChangeFolderColor_Click"
 +                                                Visibility="Collapsed" />
 +                                            <MenuFlyoutItem
 +                                                x:Name="DeleteSelectedFolder"
@@ -6974,6 +7456,7 @@ index 0000000..b90ba7b
 +                                        x:Name="LibraryLocation"
 +                                        Grid.Column="1"
 +                                        VerticalAlignment="Center"
++                                        views:TypeThatPage.TitleContrastBackground="{ThemeResource TypeThatTitleContrastBackground}"
 +                                        Style="{ThemeResource BodyStrongTextBlockStyle}"
 +                                        TextTrimming="CharacterEllipsis" />
 +                                </Grid>
@@ -7020,6 +7503,8 @@ index 0000000..b90ba7b
 +                                            <StackPanel Grid.Column="1" Spacing="2">
 +                                                <TextBlock
 +                                                    x:Name="NameText"
++                                                    views:TypeThatPage.TitleColor="{x:Bind TitleColor}"
++                                                    views:TypeThatPage.TitleContrastBackground="{ThemeResource TypeThatTitleContrastBackground}"
 +                                                    Text="{x:Bind Name}"
 +                                                    TextTrimming="CharacterEllipsis">
 +                                                    <ToolTipService.ToolTip>
@@ -7302,10 +7787,10 @@ index 0000000..b90ba7b
 \ No newline at end of file
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
 new file mode 100644
-index 0000000..a39899e
+index 0000000..5245525
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
-@@ -0,0 +1,1036 @@
+@@ -0,0 +1,1071 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -7575,6 +8060,7 @@ index 0000000..a39899e
 +            if (folder is not null)
 +            {
 +                LibraryLocation.Text = folder.Name;
++                SetTitleColor(LibraryLocation, folder.TitleColor);
 +                var backName = string.Format(CultureInfo.CurrentCulture, GetString("BackToLibrary"), folder.Name);
 +                AutomationProperties.SetName(LibraryBack, backName);
 +                ToolTipService.SetToolTip(LibraryBack, backName);
@@ -7678,7 +8164,9 @@ index 0000000..a39899e
 +        {
 +            var visibility = ActiveFolderId.HasValue ? Visibility.Visible : Visibility.Collapsed;
 +            SelectedFolderSeparator.Visibility = visibility;
++            DuplicateSelectedFolder.Visibility = visibility;
 +            RenameSelectedFolder.Visibility = visibility;
++            ColorSelectedFolder.Visibility = visibility;
 +            DeleteSelectedFolder.Visibility = visibility;
 +        }
 +
@@ -7742,10 +8230,16 @@ index 0000000..a39899e
 +                var helpText = entry.IsFolder
 +                    ? string.Format(CultureInfo.CurrentCulture, GetString("FolderEntryDetails"), entry.FolderCountLabel)
 +                    : WithParentFolder(SourceDescription(entry.Text.SourceFileName), entry.ParentFolder);
++                if (entry.TitleColor is string color)
++                {
++                    var key = entry.Folder?.TitleColor is not null || entry.Text?.TitleColor is not null ? "OwnTitleColorDetails" : "InheritedTitleColorDetails";
++                    helpText = string.Format(CultureInfo.CurrentCulture, GetString(key), helpText, color);
++                }
++
 +                AutomationProperties.SetName(container, entry.Name);
 +                AutomationProperties.SetHelpText(container, helpText);
 +                container.IsTabStop = true;
-+                container.ContextFlyout = entry.IsFolder ? null : SavedTextRowMenu;
++                container.ContextFlyout = entry.IsFolder ? FolderRowMenu : SavedTextRowMenu;
 +            }
 +        }
 +
@@ -7801,6 +8295,7 @@ index 0000000..a39899e
 +                _sourceFileName)
 +            {
 +                FolderId = SelectedFolderId(EditorFolder),
++                TitleColor = _baseline?.TitleColor,
 +            };
 +            text.Validate();
 +            return text;
@@ -7874,7 +8369,15 @@ index 0000000..a39899e
 +            }
 +        }
 +
-+        private async Task EditFolderAsync(TextFolder folder)
++        private async void DuplicateFolder_Click(object sender, RoutedEventArgs e)
++        {
++            if (ActiveFolderId is Guid id && _library.Folders.FirstOrDefault(item => item.Id == id) is TextFolder folder)
++            {
++                await EditFolderAsync(folder, duplicate: true);
++            }
++        }
++
++        private async Task EditFolderAsync(TextFolder folder, bool duplicate = false)
 +        {
 +            if (_saving || _confirmingDiscard)
 +            {
@@ -7884,7 +8387,11 @@ index 0000000..a39899e
 +            SetEditingBusy(true);
 +            try
 +            {
-+                var nameBox = new TextBox { Header = GetString("FolderName"), Text = folder?.Name ?? string.Empty };
++                var nameBox = new TextBox
++                {
++                    Header = GetString("FolderName"),
++                    Text = duplicate ? _library.SuggestFolderCopyName(folder.Name, GetString("CopySuffix")) : folder?.Name ?? string.Empty,
++                };
 +                var message = new TextBlock { TextWrapping = TextWrapping.Wrap };
 +                var content = new StackPanel { Spacing = 8 };
 +                content.Children.Add(nameBox);
@@ -7892,9 +8399,9 @@ index 0000000..a39899e
 +                var dialog = new ContentDialog
 +                {
 +                    XamlRoot = XamlRoot,
-+                    Title = GetString(folder is null ? "NewFolderTitle" : "RenameFolderTitle"),
++                    Title = GetString(duplicate ? "DuplicateFolderTitle" : folder is null ? "NewFolderTitle" : "RenameFolderTitle"),
 +                    Content = content,
-+                    PrimaryButtonText = GetString(folder is null ? "CreateFolderLabel" : "RenameFolderLabel"),
++                    PrimaryButtonText = GetString(duplicate ? "DuplicateFolderLabel" : folder is null ? "CreateFolderLabel" : "RenameFolderLabel"),
 +                    CloseButtonText = GetString("Cancel"),
 +                    DefaultButton = ContentDialogButton.Primary,
 +                };
@@ -7905,24 +8412,37 @@ index 0000000..a39899e
 +                    return;
 +                }
 +
-+                var edited = new TextFolder(folder?.Id ?? Guid.NewGuid(), nameBox.Text.Trim());
-+                var folders = folder is null
-+                    ? _library.Folders.Append(edited).ToArray()
-+                    : _library.Folders.Select(item => item.Id == edited.Id ? edited : item).ToArray();
-+                var library = _library with { Folders = folders };
++                var name = nameBox.Text.Trim();
++                TextLibrary library;
++                TextFolder edited;
++                if (duplicate)
++                {
++                    (library, edited) = _library.DuplicateFolder(folder.Id, name);
++                }
++                else
++                {
++                    edited = folder is null ? new TextFolder(Guid.NewGuid(), name) : folder with { Name = name };
++                    library = _library with
++                    {
++                        Folders = folder is null
++                            ? [.. _library.Folders, edited]
++                            : _library.Folders.Select(item => item.Id == edited.Id ? edited : item).ToArray(),
++                    };
++                }
++
 +                await _store.SaveAsync(library);
 +                _library = library;
 +                RefreshFolderOptions(SelectedFolderId(EditorFolder));
 +                BrowseFolder(edited.Id);
 +                ViewModel.NotifyLibraryChanged();
-+                Report(folder is null ? "FolderCreated" : "FolderRenamed");
++                Report(duplicate ? "FolderDuplicated" : folder is null ? "FolderCreated" : "FolderRenamed");
 +
 +                void UpdateValidation()
 +                {
 +                    var name = nameBox.Text.Trim();
 +                    var error = !TextFolder.IsValidName(name)
 +                        ? string.Format(CultureInfo.CurrentCulture, GetString("InvalidFolderName"), TextFolder.MaxNameLength)
-+                        : _library.Folders.Any(item => item.Id != folder?.Id && string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase))
++                        : _library.Folders.Any(item => (duplicate || item.Id != folder?.Id) && string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase))
 +                            ? GetString("FolderNameInUse")
 +                            : string.Empty;
 +                    message.Text = error;
@@ -8343,10 +8863,10 @@ index 0000000..a39899e
 +    }
 +}
 diff --git a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
-index c7c62a3..59c3d6f 100644
+index c7c62a3..afea69a 100644
 --- a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
 +++ b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
-@@ -6989,4 +6989,140 @@ Text uses the current drawing color.</value>
+@@ -6989,4 +6989,161 @@ Text uses the current drawing color.</value>
    <data name="MouseWithoutBorders_PairingUpdateFailed.Message" xml:space="preserve">
      <value>Pairing could not be loaded or updated. Try again.</value>
    </data>
@@ -8437,9 +8957,26 @@ index c7c62a3..59c3d6f 100644
 +  <data name="TypeThatLibrary_ImportedCopyName" xml:space="preserve"><value>{0} (imported copy)</value><comment>{0} is the original saved text name.</comment></data>
 +  <data name="TypeThatLibrary_ImportShortcutsCleared" xml:space="preserve"><value>Unavailable shortcuts left unassigned: {0} (showing up to 10).</value><comment>{0} is the number of shortcuts left unassigned.</comment></data>
 +  <data name="TypeThatLibrary_ImportShortcutDetail" xml:space="preserve"><value>“{0}”: {1}</value><comment>{0} is a saved text name and {1} is a keyboard shortcut.</comment></data>
-+  <data name="TypeThatLibrary_ImportFoldersAdjusted" xml:space="preserve"><value>Folder name conflicts: {0} (showing up to 10).</value><comment>{0} is the number of folder name conflicts.</comment></data>
++  <data name="TypeThatLibrary_ImportFoldersAdjusted" xml:space="preserve"><value>Folder adjustments: {0} (showing up to 10).</value><comment>{0} is the number of folder name or title color conflicts.</comment></data>
 +  <data name="TypeThatLibrary_ImportFolderKept" xml:space="preserve"><value>Incoming “{0}” uses existing folder “{1}”.</value><comment>{0} and {1} are folder names.</comment></data>
++  <data name="TypeThatLibrary_ImportFolderColorKept" xml:space="preserve"><value>Incoming “{0}” uses existing folder “{1}” and keeps its title color.</value><comment>{0} is the incoming folder name and {1} is the existing folder name.</comment></data>
 +  <data name="TypeThatLibrary_ImportFolderRenamed" xml:space="preserve"><value>Imported “{0}” as “{1}”.</value><comment>{0} and {1} are folder names.</comment></data>
++  <data name="TypeThatLibrary_ChangeFolderColor.Text" xml:space="preserve"><value>Change folder color…</value></data>
++  <data name="TypeThatLibrary_ChangeActiveFolderColor.Text" xml:space="preserve"><value>Change folder color…</value></data>
++  <data name="TypeThatLibrary_ChangeTextColor.Text" xml:space="preserve"><value>Change title color…</value></data>
++  <data name="TypeThatLibrary_EditFolderTitleColor" xml:space="preserve"><value>Folder color</value></data>
++  <data name="TypeThatLibrary_EditTextTitleColor" xml:space="preserve"><value>Text title color</value></data>
++  <data name="TypeThatLibrary_TitleColorPickerName" xml:space="preserve"><value>Title color picker</value></data>
++  <data name="TypeThatLibrary_OwnTitleColor" xml:space="preserve"><value>Currently uses a custom title color.</value></data>
++  <data name="TypeThatLibrary_InheritedTitleColor" xml:space="preserve"><value>Currently uses the folder color.</value></data>
++  <data name="TypeThatLibrary_DefaultTitleColor" xml:space="preserve"><value>Currently uses the default title color.</value></data>
++  <data name="TypeThatLibrary_ApplyTitleColor" xml:space="preserve"><value>Apply</value></data>
++  <data name="TypeThatLibrary_InheritTitleColor" xml:space="preserve"><value>Use folder color</value></data>
++  <data name="TypeThatLibrary_ResetTitleColor" xml:space="preserve"><value>Use default color</value></data>
++  <data name="TypeThatLibrary_TitleColorReset" xml:space="preserve"><value>Custom title color removed.</value></data>
++  <data name="TypeThatLibrary_TitleColorUpdated" xml:space="preserve"><value>Title color updated.</value></data>
++  <data name="TypeThatLibrary_OwnTitleColorDetails" xml:space="preserve"><value>{0}. Custom title color: {1}.</value><comment>{0} is the Library entry description and {1} is a hexadecimal color value.</comment></data>
++  <data name="TypeThatLibrary_InheritedTitleColorDetails" xml:space="preserve"><value>{0}. Folder title color: {1}.</value><comment>{0} is the Library entry description and {1} is a hexadecimal color value.</comment></data>
 +  <data name="TypeThatLibrary_ImportRefreshFailed" xml:space="preserve"><value>The library was saved, but PowerToys could not refresh its shortcuts. Restart PowerToys to reload them.</value></data>
 +  <data name="TypeThatLibrary_ImportPostSaveFailed" xml:space="preserve"><value>The library was saved, but TypeThat could not finish refreshing it. {0}</value><comment>{0} is the error message.</comment></data>
 +  <data name="TypeThatLibrary_ActionsMenu.Content" xml:space="preserve"><value>Actions</value></data>
@@ -8454,6 +8991,10 @@ index c7c62a3..59c3d6f 100644
 +  <data name="TypeThatLibrary_NamedFolder" xml:space="preserve"><value>Folder: {0}</value><comment>{0} is the user's folder name.</comment></data>
 +  <data name="TypeThatLibrary_FolderName" xml:space="preserve"><value>Folder name</value></data>
 +  <data name="TypeThatLibrary_NewFolderTitle" xml:space="preserve"><value>New folder</value></data>
++  <data name="TypeThatLibrary_DuplicateFolderCommand.Text" xml:space="preserve"><value>Duplicate folder…</value></data>
++  <data name="TypeThatLibrary_DuplicateFolderTitle" xml:space="preserve"><value>Duplicate folder</value></data>
++  <data name="TypeThatLibrary_DuplicateFolderLabel" xml:space="preserve"><value>Duplicate</value></data>
++  <data name="TypeThatLibrary_FolderDuplicated" xml:space="preserve"><value>Folder duplicated. The original texts and their shortcuts were not changed.</value></data>
 +  <data name="TypeThatLibrary_RenameFolderTitle" xml:space="preserve"><value>Rename folder</value></data>
 +  <data name="TypeThatLibrary_CreateFolderLabel" xml:space="preserve"><value>Create</value></data>
 +  <data name="TypeThatLibrary_RenameFolderLabel" xml:space="preserve"><value>Rename</value></data>
@@ -8489,10 +9030,10 @@ index c7c62a3..59c3d6f 100644
  </root>
 diff --git a/src/settings-ui/Settings.UI/ViewModels/TypeThatLibraryEntry.cs b/src/settings-ui/Settings.UI/ViewModels/TypeThatLibraryEntry.cs
 new file mode 100644
-index 0000000..6b6f4fa
+index 0000000..61b46bb
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/ViewModels/TypeThatLibraryEntry.cs
-@@ -0,0 +1,63 @@
+@@ -0,0 +1,67 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -8506,11 +9047,12 @@ index 0000000..6b6f4fa
 +{
 +    public sealed class TypeThatLibraryEntry
 +    {
-+        private TypeThatLibraryEntry(TextFolder folder, SavedText text, TextFolder parentFolder, int folderCount)
++        private TypeThatLibraryEntry(TextFolder folder, SavedText text, TextFolder parentFolder, int folderCount, bool showParent = true)
 +        {
 +            Folder = folder;
 +            Text = text;
-+            ParentFolder = parentFolder;
++            ParentFolder = showParent ? parentFolder : null;
++            TitleColor = folder?.TitleColor ?? text?.TitleColor ?? parentFolder?.TitleColor;
 +            FolderCountLabel = folder is null ? string.Empty : folderCount.ToString("N0", CultureInfo.CurrentCulture);
 +        }
 +
@@ -8521,6 +9063,8 @@ index 0000000..6b6f4fa
 +        public TextFolder ParentFolder { get; }
 +
 +        public string Name => Folder?.Name ?? Text.Name;
++
++        public string TitleColor { get; }
 +
 +        public bool IsFolder => Folder is not null;
 +
@@ -8536,7 +9080,8 @@ index 0000000..6b6f4fa
 +
 +            if (!search && folderId.HasValue)
 +            {
-+                var folderEntries = entries.Select(text => new TypeThatLibraryEntry(null, text, null, 0)).ToArray();
++                var parent = library.Folders.FirstOrDefault(folder => folder.Id == folderId);
++                var folderEntries = entries.Select(text => new TypeThatLibraryEntry(null, text, parent, 0, showParent: false)).ToArray();
 +                return (folderEntries, folderEntries.Length == 0 ? "FolderEmpty" : null);
 +            }
 +
