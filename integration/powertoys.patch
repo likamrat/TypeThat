@@ -1,5 +1,5 @@
 diff --git a/PowerToys.slnx b/PowerToys.slnx
-index 89bcda5676545fb1432d1fdcc78c50be54e4fccb..e71295d9e162dc732d7923bef80493c4f3be1472 100644
+index 89bcda5..e71295d 100644
 --- a/PowerToys.slnx
 +++ b/PowerToys.slnx
 @@ -753,6 +753,29 @@
@@ -33,7 +33,7 @@ index 89bcda5676545fb1432d1fdcc78c50be54e4fccb..e71295d9e162dc732d7923bef80493c4
      <File Path="src/modules/interface/powertoy_module_interface.h" />
    </Folder>
 diff --git a/doc/devdocs/modules/readme.md b/doc/devdocs/modules/readme.md
-index 123293e44629549dd28cdd56349816f0467fceb4..e38d3b9edd7ee038f807c6d040133d6782e2380d 100644
+index 123293e..e38d3b9 100644
 --- a/doc/devdocs/modules/readme.md
 +++ b/doc/devdocs/modules/readme.md
 @@ -32,6 +32,7 @@ This section contains documentation for individual PowerToys modules, including
@@ -46,10 +46,10 @@ index 123293e44629549dd28cdd56349816f0467fceb4..e38d3b9edd7ee038f807c6d040133d67
  | [ZoomIt](zoomit.md) | Screen zoom and annotation tool |
 diff --git a/doc/devdocs/modules/typethat.md b/doc/devdocs/modules/typethat.md
 new file mode 100644
-index 0000000000000000000000000000000000000000..0be3829c1e8c86b20d9a53a29db124f4cc3b02af
+index 0000000..da3ca8b
 --- /dev/null
 +++ b/doc/devdocs/modules/typethat.md
-@@ -0,0 +1,138 @@
+@@ -0,0 +1,154 @@
 +# TypeThat
 +
 +TypeThat types saved text into the active app at a set pace. You keep a library of texts in PowerToys Settings, click into a field in another app, and press a shortcut. TypeThat then types the text one character at a time until it finishes or you stop it.
@@ -99,16 +99,32 @@ index 0000000000000000000000000000000000000000..0be3829c1e8c86b20d9a53a29db124f4
 +
 +Unsaved edits affect only **Preview typing**. Settings asks before it discards unsaved edits when you switch texts, start a new one or close the window. Drafts are not recovered after a crash or shutdown.
 +
++### Duplicating a saved text
++
++In the library, right-click a saved text (or focus its row and press <kbd>Shift</kbd>+<kbd>F10</kbd>) and select **Duplicate**. The saved content and typing options open in a new draft. The original keeps its keyboard shortcut; the draft starts without one. Change the name or text as needed, then select **Save text** to add the copy to the library.
++
++### Organize saved texts in folders
++
++Select **New** > **New folder** to create a folder. To move a text, open it, choose a **Folder** or **Unfiled**, and select **Save text**. New and imported drafts start in the selected folder when you are browsing one. A duplicate keeps its source text's folder.
++
++The Library starts in **All texts**, including existing texts that have no folder. Select **Unfiled** or a named folder to narrow the list and search within it. Use **Folder options** to rename or delete the selected folder. Deleting a folder moves its texts to **Unfiled** and keeps their contents, typing options and shortcuts. The quick picker still searches all saved texts and types one at a time.
++
 +### Importing a file
 +
 +**From file…** reads a file of up to 1 MB (1,048,576 bytes). The file must be UTF-8 unless it starts with a UTF-8, UTF-16 or UTF-32 byte order mark. The text opens as an unsaved draft. Select **Save text** to keep it. TypeThat stores a copy, so later changes to the file are not picked up. It keeps only the file name, not the folder path, to show where the text came from. An icon in the list marks texts as typed or imported, and edits and duplicates keep that marker.
++
++### Move your library to another PC
++
++In **Saved texts**, open **More library actions** and select **Export library…**. Save a new `.typethat` file, move it to the other PC and select **Import library…** there. The file is unencrypted and anyone with access can read your saved texts. It includes typing settings and folders, including empty folders, but not unsaved edits or the PC's picker shortcut.
++
++Import adds to the destination library without replacing existing texts. A differing version of an existing text is added as an **imported copy**. Unavailable shortcuts are left unassigned, and folder name conflicts are reported. This is separate from **New** > **From file…**, which opens a single text file as a draft.
 +
 +### Known limitations
 +
 +- Stopping is best effort. TypeThat checks the window, the focused field and your input between characters, but it cannot recall a character Windows has already accepted, so one queued character can still reach a newly focused field.
 +- What a typed key does is up to the destination app. Code editors may add indentation or closing brackets, and some fields treat <kbd>Enter</kbd> as submit.
 +- The library is a plain JSON file. Don't store passwords or secrets in it.
-+- Once a text is saved, the library uses format version 2, which earlier development builds of TypeThat cannot read.
++- After you save a text or folder change, the library uses format version 3, which earlier development builds of TypeThat cannot read.
 +
 +## Architecture
 +
@@ -140,7 +156,7 @@ index 0000000000000000000000000000000000000000..0be3829c1e8c86b20d9a53a29db124f4
 +### Settings and data
 +
 +- `%LOCALAPPDATA%\Microsoft\PowerToys\TypeThat\settings.json` holds only `activation_shortcut`.
-+- Saved texts live in `library.json` (`Version` 2, `Texts[]`) under `WinUI3Apps\TypeThat.LocalData\` next to the binaries, with `errors.log` for unhandled app exceptions. A version 1 library is validated and migrated when read, and written as version 2 on the next save. This is a development location; see [Upstream contribution requirements](#upstream-contribution-requirements). The app accepts `--data-directory <path>` to use another folder.
++- Saved texts live in `library.json` under `WinUI3Apps\TypeThat.LocalData\` next to the binaries, with `errors.log` for unhandled app exceptions. Version 3 stores `Texts[]` and `Folders[]`. Texts refer to folders by stable ID; no ID means Unfiled. Versions 1 and 2 load without changing the file and are written as version 3 on the next save. Older builds cannot read files saved as version 3. This is a development location; see [Upstream contribution requirements](#upstream-contribution-requirements). The app accepts `--data-directory <path>` to use another folder.
 +
 +## Build and test
 +
@@ -189,7 +205,7 @@ index 0000000000000000000000000000000000000000..0be3829c1e8c86b20d9a53a29db124f4
 +- Telemetry and Desired State Configuration (DSC): neither exists. Adding telemetry events also requires entries in [`DATA_AND_PRIVACY.md`](https://github.com/microsoft/PowerToys/blob/main/DATA_AND_PRIVACY.md).
 +- Microsoft Learn documentation, written by the PowerToys team at merge time.
 diff --git a/src/common/ManagedCommon/ModuleType.cs b/src/common/ManagedCommon/ModuleType.cs
-index e869659d45f96a751e160f11ef2cfce0c5a7ec20..ad13c621aef9fc6e53c4037d5a3f7549c8196f58 100644
+index e869659..ad13c62 100644
 --- a/src/common/ManagedCommon/ModuleType.cs
 +++ b/src/common/ManagedCommon/ModuleType.cs
 @@ -42,5 +42,6 @@ namespace ManagedCommon
@@ -279,7 +295,7 @@ HcmV?d00001
 
 diff --git a/src/modules/TypeThat/Assets/TypeThat.svg b/src/modules/TypeThat/Assets/TypeThat.svg
 new file mode 100644
-index 0000000000000000000000000000000000000000..3c068d11ed9e2b1468f927fd59000b51ba16fc52
+index 0000000..3c068d1
 --- /dev/null
 +++ b/src/modules/TypeThat/Assets/TypeThat.svg
 @@ -0,0 +1,5 @@
@@ -290,10 +306,10 @@ index 0000000000000000000000000000000000000000..3c068d11ed9e2b1468f927fd59000b51
 +</svg>
 diff --git a/src/modules/TypeThat/Docs/guide.html b/src/modules/TypeThat/Docs/guide.html
 new file mode 100644
-index 0000000000000000000000000000000000000000..a06e3f28c5c076352c1d34319cfe639e1eaa72d9
+index 0000000..944c265
 --- /dev/null
 +++ b/src/modules/TypeThat/Docs/guide.html
-@@ -0,0 +1,74 @@
+@@ -0,0 +1,85 @@
 +<!DOCTYPE html>
 +<!-- Copyright (c) Microsoft Corporation. The Microsoft Corporation licenses this file to you under the MIT license. -->
 +<!-- User-facing copy of "Using TypeThat" in doc/devdocs/modules/typethat.md. Keep both in sync. -->
@@ -357,20 +373,31 @@ index 0000000000000000000000000000000000000000..a06e3f28c5c076352c1d34319cfe639e
 +<p>Speed counts five characters per word. At 1,000 words per minute with natural pauses off, TypeThat waits 12 milliseconds between characters.</p>
 +<p>Unsaved edits affect only <b>Preview typing</b>. Settings asks before it discards unsaved edits. Drafts are not recovered after a crash or shutdown.</p>
 +
++<h2>Duplicating a saved text</h2>
++<p>In the library, right-click a saved text (or focus its row and press <kbd>Shift</kbd>+<kbd>F10</kbd>) and select <b>Duplicate</b>. The saved content and typing options open in a new draft. The original keeps its keyboard shortcut; the draft starts without one. Change the name or text as needed, then select <b>Save text</b> to add the copy to the library.</p>
++
++<h2>Organize saved texts in folders</h2>
++<p>Select <b>New</b> &gt; <b>New folder</b> to create a folder. To move a text, open it, choose a <b>Folder</b> or <b>Unfiled</b>, and select <b>Save text</b>. New and imported drafts start in the selected folder when you are browsing one. A duplicate keeps its source text's folder.</p>
++<p>The Library starts in <b>All texts</b>, including existing texts that have no folder. Select <b>Unfiled</b> or a named folder to narrow the list and search within it. Use <b>Folder options</b> to rename or delete the selected folder. Deleting a folder moves its texts to <b>Unfiled</b> and keeps their contents, typing options and shortcuts. The quick picker still searches all saved texts and types one at a time.</p>
++
 +<h2>Importing a file</h2>
 +<p><b>From file…</b> reads a file of up to 1 MB. The file must be UTF-8 unless it starts with a UTF-8, UTF-16 or UTF-32 byte order mark. The text opens as an unsaved draft. Select <b>Save text</b> to keep it. TypeThat stores a copy, so later changes to the file are not picked up. It keeps only the file name, not the folder path. An icon in the list shows which texts were imported.</p>
++
++<h2>Move your library to another PC</h2>
++<p>In <b>Saved texts</b>, open <b>More library actions</b> and select <b>Export library…</b>. Save a new <code>.typethat</code> file, move it to the other PC and select <b>Import library…</b> there. The file is unencrypted and anyone with access can read your saved texts. It includes typing settings and folders, including empty folders, but not unsaved edits or the PC's picker shortcut.</p>
++<p>Import adds to the destination library without replacing existing texts. A differing version of an existing text is added as an <b>imported copy</b>. Unavailable shortcuts are left unassigned, and folder name conflicts are reported. This is separate from <b>New &gt; From file…</b>, which opens a single text file as a draft.</p>
 +
 +<h2>Limitations</h2>
 +<ul>
 +  <li>Stopping is best effort. TypeThat cannot recall a character Windows has already accepted, so one queued character can still reach a newly focused field.</li>
 +  <li>Saved texts are stored as plain JSON. Don't store passwords or secrets in TypeThat.</li>
-+  <li>After you save, earlier development builds of TypeThat can't read the library.</li>
++  <li>After you save a text or folder change, the library uses format version 3, which earlier development builds of TypeThat can't read.</li>
 +</ul>
 +</body>
 +</html>
 diff --git a/src/modules/TypeThat/Scripts/Start-TypeThatLocal.ps1 b/src/modules/TypeThat/Scripts/Start-TypeThatLocal.ps1
 new file mode 100644
-index 0000000000000000000000000000000000000000..8c49ebb69d01a10b416d6e74ae44736bd6e6e698
+index 0000000..8c49ebb
 --- /dev/null
 +++ b/src/modules/TypeThat/Scripts/Start-TypeThatLocal.ps1
 @@ -0,0 +1,39 @@
@@ -415,7 +442,7 @@ index 0000000000000000000000000000000000000000..8c49ebb69d01a10b416d6e74ae44736b
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Core/DestinationInputPolicy.cs b/src/modules/TypeThat/TypeThat.Core/DestinationInputPolicy.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..9985a433a3ee3b7b4b4b0eb3033528de44f0bb29
+index 0000000..9985a43
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Core/DestinationInputPolicy.cs
 @@ -0,0 +1,83 @@
@@ -504,7 +531,7 @@ index 0000000000000000000000000000000000000000..9985a433a3ee3b7b4b4b0eb3033528de
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Core/IPlaybackOutput.cs b/src/modules/TypeThat/TypeThat.Core/IPlaybackOutput.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..e96ecf3dd0a1036fecb6976f49b34e38aa64da07
+index 0000000..e96ecf3
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Core/IPlaybackOutput.cs
 @@ -0,0 +1,14 @@
@@ -524,7 +551,7 @@ index 0000000000000000000000000000000000000000..e96ecf3dd0a1036fecb6976f49b34e38
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Core/LibraryStore.cs b/src/modules/TypeThat/TypeThat.Core/LibraryStore.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..4955baa3121028cec51910edb9b9eefde571056f
+index 0000000..a54dcaa
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Core/LibraryStore.cs
 @@ -0,0 +1,67 @@
@@ -570,7 +597,7 @@ index 0000000000000000000000000000000000000000..4955baa3121028cec51910edb9b9eefd
 +        {
 +            ArgumentNullException.ThrowIfNull(library);
 +            library.Validate();
-+            var snapshot = library with { Texts = library.Texts.ToArray() };
++            var snapshot = library with { Texts = library.Texts.ToArray(), Folders = library.Folders.ToArray() };
 +            snapshot.Validate();
 +            var directory = Path.GetDirectoryName(_path)!;
 +            Directory.CreateDirectory(directory);
@@ -597,7 +624,7 @@ index 0000000000000000000000000000000000000000..4955baa3121028cec51910edb9b9eefd
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Core/PlaybackEngine.cs b/src/modules/TypeThat/TypeThat.Core/PlaybackEngine.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..b20b7e84ede1db1f8165797acc2a402de8fdb496
+index 0000000..b20b7e8
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Core/PlaybackEngine.cs
 @@ -0,0 +1,79 @@
@@ -682,10 +709,10 @@ index 0000000000000000000000000000000000000000..b20b7e84ede1db1f8165797acc2a402d
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Core/SavedText.cs b/src/modules/TypeThat/TypeThat.Core/SavedText.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..d7dd993569ab03c26bfe28c47e1a741631ec0576
+index 0000000..aed5193
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Core/SavedText.cs
-@@ -0,0 +1,74 @@
+@@ -0,0 +1,80 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -711,6 +738,12 @@ index 0000000000000000000000000000000000000000..d7dd993569ab03c26bfe28c47e1a7416
 +        public const int MaxWordsPerMinute = 1000;
 +
 +        public const int MaxSourceFileNameLength = 255;
++
++        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
++        public Guid? FolderId { get; init; }
++
++        public SavedText DuplicateAsDraft(string name) =>
++            this with { Id = Guid.NewGuid(), Name = name, Shortcut = null };
 +
 +        public void Validate()
 +        {
@@ -762,7 +795,7 @@ index 0000000000000000000000000000000000000000..d7dd993569ab03c26bfe28c47e1a7416
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Core/TextDestinationKind.cs b/src/modules/TypeThat/TypeThat.Core/TextDestinationKind.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..7e65edbd2dfdc08cd4524ec06f09b8b0108152a2
+index 0000000..7e65edb
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Core/TextDestinationKind.cs
 @@ -0,0 +1,14 @@
@@ -782,7 +815,7 @@ index 0000000000000000000000000000000000000000..7e65edbd2dfdc08cd4524ec06f09b8b0
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Core/TextFileImport.cs b/src/modules/TypeThat/TypeThat.Core/TextFileImport.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..35f0fff727093de2f51a7c32fe6a93fcfb545612
+index 0000000..35f0fff
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Core/TextFileImport.cs
 @@ -0,0 +1,86 @@
@@ -872,12 +905,35 @@ index 0000000000000000000000000000000000000000..35f0fff727093de2f51a7c32fe6a93fc
 +        };
 +    }
 +}
+diff --git a/src/modules/TypeThat/TypeThat.Core/TextFolder.cs b/src/modules/TypeThat/TypeThat.Core/TextFolder.cs
+new file mode 100644
+index 0000000..cae86b2
+--- /dev/null
++++ b/src/modules/TypeThat/TypeThat.Core/TextFolder.cs
+@@ -0,0 +1,17 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++namespace TypeThat.Core
++{
++    public sealed record TextFolder(Guid Id, string Name)
++    {
++        public const int MaxNameLength = 80;
++
++        public static bool IsValidName(string? name) =>
++            !string.IsNullOrWhiteSpace(name) &&
++            name.Length <= MaxNameLength &&
++            name == name.Trim() &&
++            !name.Any(char.IsControl);
++    }
++}
 diff --git a/src/modules/TypeThat/TypeThat.Core/TextLibrary.cs b/src/modules/TypeThat/TypeThat.Core/TextLibrary.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..805a62b694b46abf5df8c91331e1b02777554b70
+index 0000000..1ef3ca8
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Core/TextLibrary.cs
-@@ -0,0 +1,61 @@
+@@ -0,0 +1,109 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -890,8 +946,9 @@ index 0000000000000000000000000000000000000000..805a62b694b46abf5df8c91331e1b027
 +    {
 +        public const int LegacyVersion = 1;
 +
-+        // Version 2 adds the optional SourceFileName for texts imported from a file.
-+        public const int CurrentVersion = 2;
++        public const int ImportedFileNameVersion = 2;
++
++        public const int CurrentVersion = 3;
 +
 +        [JsonRequired]
 +        public int Version { get; init; } = CurrentVersion;
@@ -899,9 +956,26 @@ index 0000000000000000000000000000000000000000..805a62b694b46abf5df8c91331e1b027
 +        [JsonRequired]
 +        public SavedText[] Texts { get; init; } = [];
 +
++        public TextFolder[] Folders { get; init; } = [];
++
++        public TextLibrary RemoveFolder(Guid folderId)
++        {
++            var folders = Folders.Where(folder => folder.Id != folderId).ToArray();
++            if (folders.Length == Folders.Length)
++            {
++                throw new ArgumentException("The folder does not exist.", nameof(folderId));
++            }
++
++            return this with
++            {
++                Folders = folders,
++                Texts = Texts.Select(text => text.FolderId == folderId ? text with { FolderId = null } : text).ToArray(),
++            };
++        }
++
 +        public void Validate()
 +        {
-+            if (Version is not (LegacyVersion or CurrentVersion))
++            if (Version is not (LegacyVersion or ImportedFileNameVersion or CurrentVersion))
 +            {
 +                throw new InvalidDataException("This text library version is not supported.");
 +            }
@@ -909,6 +983,31 @@ index 0000000000000000000000000000000000000000..805a62b694b46abf5df8c91331e1b027
 +            if (Texts is null)
 +            {
 +                throw new InvalidDataException("The saved text list is missing.");
++            }
++
++            if (Folders is null)
++            {
++                throw new InvalidDataException("The saved text folder list is missing.");
++            }
++
++            if (Version < CurrentVersion && Folders.Length > 0)
++            {
++                throw new InvalidDataException("Older libraries cannot contain folders.");
++            }
++
++            var folderIdentifiers = new HashSet<Guid>();
++            var folderNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
++            foreach (var folder in Folders)
++            {
++                if (folder is null || folder.Id == Guid.Empty || !TextFolder.IsValidName(folder.Name))
++                {
++                    throw new InvalidDataException("The library contains an invalid folder.");
++                }
++
++                if (!folderIdentifiers.Add(folder.Id) || !folderNames.Add(folder.Name))
++                {
++                    throw new InvalidDataException("Folder identifiers and names must be unique.");
++                }
 +            }
 +
 +            var identifiers = new HashSet<Guid>();
@@ -926,6 +1025,11 @@ index 0000000000000000000000000000000000000000..805a62b694b46abf5df8c91331e1b027
 +                    throw new InvalidDataException("Version 1 libraries cannot record imported file names.");
 +                }
 +
++                if (text.FolderId is Guid folderId && !folderIdentifiers.Contains(folderId))
++                {
++                    throw new InvalidDataException("A saved text refers to a folder that does not exist.");
++                }
++
 +                if (!identifiers.Add(text.Id))
 +                {
 +                    throw new InvalidDataException("Saved text identifiers must be unique.");
@@ -939,12 +1043,175 @@ index 0000000000000000000000000000000000000000..805a62b694b46abf5df8c91331e1b027
 +        }
 +    }
 +}
+diff --git a/src/modules/TypeThat/TypeThat.Core/TextLibraryBundle.cs b/src/modules/TypeThat/TypeThat.Core/TextLibraryBundle.cs
+new file mode 100644
+index 0000000..4c57bc7
+--- /dev/null
++++ b/src/modules/TypeThat/TypeThat.Core/TextLibraryBundle.cs
+@@ -0,0 +1,157 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++using System.Text.Json;
++using System.Text.Json.Serialization;
++
++namespace TypeThat.Core
++{
++    public static class TextLibraryBundle
++    {
++        public const string FileExtension = ".typethat";
++        public const int MaxFileBytes = 64 * 1024 * 1024;
++        public const int MaxTextCount = 10_000;
++        public const int MaxFolderCount = 10_000;
++
++        private const string Format = "TypeThat.Library";
++        private const int Version = 1;
++        private static readonly JsonSerializerOptions Options = new(TextLibraryJson.Options)
++        {
++            AllowDuplicateProperties = false,
++            RespectRequiredConstructorParameters = true,
++        };
++
++        public static async Task<TextLibrary> ReadAsync(Stream stream, CancellationToken cancellationToken = default)
++        {
++            ArgumentNullException.ThrowIfNull(stream);
++            using var bounded = new BoundedStream(stream);
++            var bundle = await JsonSerializer.DeserializeAsync<Bundle>(bounded, Options, cancellationToken).ConfigureAwait(false);
++            if (bundle is null || bundle.Format != Format)
++            {
++                throw new InvalidDataException("This file is not a TypeThat library export.");
++            }
++
++            if (bundle.Version != Version)
++            {
++                throw new InvalidDataException("This TypeThat library export version is not supported.");
++            }
++
++            var library = TextLibraryJson.Validate(bundle.Library);
++            CheckTransferLimits(library);
++            return library;
++        }
++
++        public static async Task ExportAsync(string path, TextLibrary library, CancellationToken cancellationToken = default)
++        {
++            ArgumentException.ThrowIfNullOrWhiteSpace(path);
++            ArgumentNullException.ThrowIfNull(library);
++            path = Path.GetFullPath(path);
++            if (!string.Equals(Path.GetExtension(path), FileExtension, StringComparison.OrdinalIgnoreCase) ||
++                Path.GetFileName(path).IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
++            {
++                throw new ArgumentException("Choose a filename with the .typethat extension.", nameof(path));
++            }
++
++            library = TextLibraryJson.Validate(library);
++            CheckTransferLimits(library);
++            cancellationToken.ThrowIfCancellationRequested();
++
++            var temporaryPath = Path.Combine(Path.GetDirectoryName(path)!, $".typethat-export-{Guid.NewGuid():N}.tmp");
++            var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, useAsync: true);
++            try
++            {
++                await using (stream.ConfigureAwait(false))
++                {
++                    using var bounded = new BoundedStream(stream);
++                    await JsonSerializer.SerializeAsync(bounded, new Bundle(Format, Version, library), Options, cancellationToken).ConfigureAwait(false);
++                    stream.Flush(flushToDisk: true);
++                }
++
++                cancellationToken.ThrowIfCancellationRequested();
++                File.Move(temporaryPath, path);
++            }
++            finally
++            {
++                File.Delete(temporaryPath);
++            }
++        }
++
++        private static void CheckTransferLimits(TextLibrary library)
++        {
++            if (library.Texts.Length > MaxTextCount)
++            {
++                throw new InvalidDataException("A TypeThat library export can contain at most 10,000 saved texts.");
++            }
++
++            if (library.Folders.Length > MaxFolderCount)
++            {
++                throw new InvalidDataException("A TypeThat library export can contain at most 10,000 folders.");
++            }
++
++            // Reject strings that cannot fit even before the encoder allocates space for UTF-8 and escapes.
++            if (library.Texts.Sum(text => (long)text.Name.Length + text.Text.Length) > MaxFileBytes)
++            {
++                throw FileTooLarge();
++            }
++        }
++
++        private static InvalidDataException FileTooLarge() => new("A TypeThat library export cannot be larger than 64 MB.");
++
++        private sealed record Bundle(string Format, int Version, TextLibrary Library);
++
++        private sealed class BoundedStream(Stream stream) : Stream
++        {
++            private int _remaining = MaxFileBytes;
++
++            public override bool CanRead => stream.CanRead;
++
++            public override bool CanSeek => false;
++
++            public override bool CanWrite => stream.CanWrite;
++
++            public override long Length => throw new NotSupportedException();
++
++            public override long Position
++            {
++                get => throw new NotSupportedException();
++                set => throw new NotSupportedException();
++            }
++
++            public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
++            {
++                int read = await stream.ReadAsync(buffer[..Math.Min(buffer.Length, _remaining + 1)], cancellationToken).ConfigureAwait(false);
++                Consume(read);
++                return read;
++            }
++
++            public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
++            {
++                Consume(buffer.Length);
++                return stream.WriteAsync(buffer, cancellationToken);
++            }
++
++            public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
++
++            public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
++
++            public override void Flush() => stream.Flush();
++
++            public override Task FlushAsync(CancellationToken cancellationToken) => stream.FlushAsync(cancellationToken);
++
++            public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
++
++            public override void SetLength(long value) => throw new NotSupportedException();
++
++            private void Consume(int count)
++            {
++                if (count > _remaining)
++                {
++                    throw FileTooLarge();
++                }
++
++                _remaining -= count;
++            }
++        }
++    }
++}
 diff --git a/src/modules/TypeThat/TypeThat.Core/TextLibraryJson.cs b/src/modules/TypeThat/TypeThat.Core/TextLibraryJson.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..af4931ae78f3b0f1e386c0d231ccf57fe0d7b031
+index 0000000..7bfabac
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Core/TextLibraryJson.cs
-@@ -0,0 +1,55 @@
+@@ -0,0 +1,54 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -956,7 +1223,7 @@ index 0000000000000000000000000000000000000000..af4931ae78f3b0f1e386c0d231ccf57f
 +{
 +    public static class TextLibraryJson
 +    {
-+        private static readonly JsonSerializerOptions Options = new()
++        internal static JsonSerializerOptions Options { get; } = new()
 +        {
 +            WriteIndented = true,
 +            MaxDepth = 16,
@@ -987,8 +1254,7 @@ index 0000000000000000000000000000000000000000..af4931ae78f3b0f1e386c0d231ccf57f
 +            return JsonSerializer.SerializeAsync(stream, library, Options, cancellationToken);
 +        }
 +
-+        // Validated version 1 libraries load as version 2 with every text unchanged; the next save writes version 2.
-+        private static TextLibrary Validate(TextLibrary? library)
++        internal static TextLibrary Validate(TextLibrary? library)
 +        {
 +            if (library is null)
 +            {
@@ -1000,9 +1266,217 @@ index 0000000000000000000000000000000000000000..af4931ae78f3b0f1e386c0d231ccf57f
 +        }
 +    }
 +}
+diff --git a/src/modules/TypeThat/TypeThat.Core/TextLibraryMerge.cs b/src/modules/TypeThat/TypeThat.Core/TextLibraryMerge.cs
+new file mode 100644
+index 0000000..4309bfb
+--- /dev/null
++++ b/src/modules/TypeThat/TypeThat.Core/TextLibraryMerge.cs
+@@ -0,0 +1,202 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++using System.Buffers.Binary;
++using System.Globalization;
++using System.Security.Cryptography;
++using System.Text;
++
++namespace TypeThat.Core
++{
++    public static class TextLibraryMerge
++    {
++        public static Result Merge(
++            TextLibrary destination,
++            TextLibrary incoming,
++            TextShortcut? pickerShortcut,
++            Func<TextShortcut, bool> isShortcutAvailable,
++            Func<string, string> importedCopyName)
++        {
++            ArgumentNullException.ThrowIfNull(isShortcutAvailable);
++            ArgumentNullException.ThrowIfNull(importedCopyName);
++            destination = TextLibraryJson.Validate(destination);
++            incoming = TextLibraryJson.Validate(incoming);
++
++            var texts = destination.Texts.ToDictionary(text => text.Id);
++            var originalIds = incoming.Texts.Select(text => text.Id).ToHashSet();
++            var shortcuts = destination.Texts.Where(text => text.Shortcut is not null).Select(text => text.Shortcut!).ToHashSet();
++            if (pickerShortcut is not null)
++            {
++                shortcuts.Add(pickerShortcut);
++            }
++
++            var added = new List<SavedText>();
++            var cleared = new List<ClearedShortcut>();
++            int copies = 0;
++            foreach (var source in incoming.Texts)
++            {
++                var existing = texts.GetValueOrDefault(source.Id);
++                if (existing == source)
++                {
++                    continue;
++                }
++
++                bool isCopy = existing is not null;
++                var imported = isCopy ? source with { Name = importedCopyName(source.Name) } : source;
++                var derivedId = source.Id;
++                if (isCopy || source.Shortcut is not null)
++                {
++                    // Look up a previous import before checking availability: its own shortcut may now be registered.
++                    if (TryFindPreviousImport(source, imported, isCopy, texts, originalIds, out derivedId))
++                    {
++                        continue;
++                    }
++                }
++
++                if (source.Shortcut is TextShortcut shortcut &&
++                    (shortcuts.Contains(shortcut) || !isShortcutAvailable(shortcut)))
++                {
++                    cleared.Add(new ClearedShortcut(imported.Name, shortcut));
++                    imported = imported with { Id = derivedId, Shortcut = null };
++                }
++                else if (source.Shortcut is not null)
++                {
++                    shortcuts.Add(source.Shortcut);
++                }
++
++                if (isCopy)
++                {
++                    imported = imported with { Id = derivedId };
++                    copies++;
++                }
++
++                texts.Add(imported.Id, imported);
++                added.Add(imported);
++            }
++
++            var folders = MergeFolders(destination, incoming, out var folderChanges);
++            var merged = destination with { Texts = [.. destination.Texts, .. added], Folders = folders };
++            merged.Validate();
++            return new Result(merged, added.Count, copies, incoming.Texts.Length - added.Count, cleared, folders.Length - destination.Folders.Length, folderChanges);
++        }
++
++        private static bool TryFindPreviousImport(
++            SavedText source,
++            SavedText imported,
++            bool isCopy,
++            Dictionary<Guid, SavedText> destination,
++            HashSet<Guid> originalIds,
++            out Guid id)
++        {
++            // Namespace and all original fields take part, not just text content or title.
++            using var sha = SHA256.Create();
++            using var crypto = new CryptoStream(Stream.Null, sha, CryptoStreamMode.Write);
++            using (var fields = new BinaryWriter(crypto, Encoding.UTF8, leaveOpen: true))
++            {
++                fields.Write("TypeThat.Library.Import.v1");
++                fields.Write(isCopy);
++                fields.Write(source.Id.ToByteArray());
++                fields.Write(source.Name);
++                fields.Write(source.Text);
++                fields.Write(source.WordsPerMinute);
++                fields.Write(source.StartDelayMilliseconds);
++                fields.Write(source.NaturalPauses);
++                fields.Write(source.SourceFileName ?? string.Empty);
++                fields.Write((source.FolderId ?? Guid.Empty).ToByteArray());
++                fields.Write(source.Shortcut?.Modifiers ?? 0);
++                fields.Write(source.Shortcut?.Key ?? 0);
++            }
++
++            crypto.FlushFinalBlock();
++            Span<byte> candidate = stackalloc byte[32 + sizeof(int)];
++            sha.Hash!.CopyTo(candidate);
++            Span<byte> digest = stackalloc byte[32];
++            for (int attempt = 0; ; attempt++)
++            {
++                BinaryPrimitives.WriteInt32LittleEndian(candidate[32..], attempt);
++                SHA256.HashData(candidate, digest);
++                digest[7] = (byte)((digest[7] & 0x0F) | 0x80);
++                digest[8] = (byte)((digest[8] & 0x3F) | 0x80);
++                id = new Guid(digest[..16]);
++                if (originalIds.Contains(id))
++                {
++                    continue;
++                }
++
++                if (!destination.TryGetValue(id, out var found))
++                {
++                    return false;
++                }
++
++                var expected = imported with { Id = id };
++                if ((isCopy && found == expected) || found == expected with { Shortcut = null })
++                {
++                    return true;
++                }
++            }
++        }
++
++        private static TextFolder[] MergeFolders(TextLibrary destination, TextLibrary incoming, out List<FolderChange> changes)
++        {
++            var added = new List<TextFolder>();
++            changes = [];
++            var existing = destination.Folders.ToDictionary(folder => folder.Id);
++            var usedNames = destination.Folders.Select(folder => folder.Name.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
++            var reservedNames = incoming.Folders.Select(folder => folder.Name.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
++            foreach (var folder in incoming.Folders)
++            {
++                if (existing.TryGetValue(folder.Id, out var current))
++                {
++                    if (!string.Equals(folder.Name, current.Name, StringComparison.Ordinal))
++                    {
++                        changes.Add(new FolderChange(folder.Name, current.Name, KeptExisting: true));
++                    }
++
++                    continue;
++                }
++
++                var name = folder.Name.Trim();
++                if (!usedNames.Add(name))
++                {
++                    for (int index = 2; ; index++)
++                    {
++                        var suffix = $" ({index.ToString(CultureInfo.InvariantCulture)})";
++                        int length = Math.Min(name.Length, TextFolder.MaxNameLength - suffix.Length);
++                        if (length < name.Length && char.IsHighSurrogate(name[length - 1]))
++                        {
++                            length--;
++                        }
++
++                        var adjusted = name[..length].TrimEnd() + suffix;
++                        if (!reservedNames.Contains(adjusted) && usedNames.Add(adjusted))
++                        {
++                            added.Add(folder with { Name = adjusted });
++                            changes.Add(new FolderChange(folder.Name, adjusted, KeptExisting: false));
++                            break;
++                        }
++                    }
++                }
++                else
++                {
++                    added.Add(folder);
++                }
++            }
++
++            return [.. destination.Folders, .. added];
++        }
++
++        public sealed record Result(
++            TextLibrary Library,
++            int AddedTexts,
++            int ConflictCopies,
++            int AlreadyPresent,
++            IReadOnlyList<ClearedShortcut> ClearedShortcuts,
++            int AddedFolders,
++            IReadOnlyList<FolderChange> FolderChanges);
++
++        public sealed record ClearedShortcut(string Name, TextShortcut Shortcut);
++
++        public sealed record FolderChange(string IncomingName, string DestinationName, bool KeptExisting);
++    }
++}
 diff --git a/src/modules/TypeThat/TypeThat.Core/TextShortcut.cs b/src/modules/TypeThat/TypeThat.Core/TextShortcut.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..e08a350c6fb1af9a818ddb1e7813290c9c1f0c8a
+index 0000000..e08a350
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Core/TextShortcut.cs
 @@ -0,0 +1,49 @@
@@ -1057,7 +1531,7 @@ index 0000000000000000000000000000000000000000..e08a350c6fb1af9a818ddb1e7813290c
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Core/TypeThat.Core.csproj b/src/modules/TypeThat/TypeThat.Core/TypeThat.Core.csproj
 new file mode 100644
-index 0000000000000000000000000000000000000000..92e0e31be89eefe052234ee51cfa7e6db80624f0
+index 0000000..92e0e31
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Core/TypeThat.Core.csproj
 @@ -0,0 +1,8 @@
@@ -1071,7 +1545,7 @@ index 0000000000000000000000000000000000000000..92e0e31be89eefe052234ee51cfa7e6d
 +</Project>
 diff --git a/src/modules/TypeThat/TypeThat.Core/TypeThatEvents.cs b/src/modules/TypeThat/TypeThat.Core/TypeThatEvents.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..f610d124c3f2ba902bb1297bdbb391041777c287
+index 0000000..f610d12
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Core/TypeThatEvents.cs
 @@ -0,0 +1,14 @@
@@ -1091,10 +1565,10 @@ index 0000000000000000000000000000000000000000..f610d124c3f2ba902bb1297bdbb39104
 +}
 diff --git a/src/modules/TypeThat/TypeThat.FuzzTests/FuzzSmokeTests.cs b/src/modules/TypeThat/TypeThat.FuzzTests/FuzzSmokeTests.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..7c01a3336553369d8b343d1c132b3e323c5fc3d5
+index 0000000..3ff1f72
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.FuzzTests/FuzzSmokeTests.cs
-@@ -0,0 +1,48 @@
+@@ -0,0 +1,50 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -1111,13 +1585,15 @@ index 0000000000000000000000000000000000000000..7c01a3336553369d8b343d1c132b3e32
 +        [TestMethod]
 +        public void LibraryAndTextFileFuzzTargetsHandleSeededMutations()
 +        {
++            var folder = new TextFolder(Guid.NewGuid(), "Demos");
 +            var seeds = new[]
 +            {
 +                "{}"u8.ToArray(),
 +                "{\"Version\":1,\"Texts\":[]}"u8.ToArray(),
 +                JsonSerializer.SerializeToUtf8Bytes(new TextLibrary
 +                {
-+                    Texts = [new SavedText(Guid.NewGuid(), "Demo", "Hello \U0001F469\u200D\U0001F4BB\ne\u0301", Shortcut: new TextShortcut(3, 0x31))],
++                    Folders = [folder],
++                    Texts = [new SavedText(Guid.NewGuid(), "Demo", "Hello \U0001F469\u200D\U0001F4BB\ne\u0301", Shortcut: new TextShortcut(3, 0x31)) { FolderId = folder.Id }],
 +                }),
 +            };
 +            foreach (var seed in seeds)
@@ -1145,7 +1621,7 @@ index 0000000000000000000000000000000000000000..7c01a3336553369d8b343d1c132b3e32
 +}
 diff --git a/src/modules/TypeThat/TypeThat.FuzzTests/FuzzTargets.cs b/src/modules/TypeThat/TypeThat.FuzzTests/FuzzTargets.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..c11bf872d4a1c03365223a0345bfb4ef09be96d5
+index 0000000..dffe49d
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.FuzzTests/FuzzTargets.cs
 @@ -0,0 +1,50 @@
@@ -1173,7 +1649,7 @@ index 0000000000000000000000000000000000000000..c11bf872d4a1c03365223a0345bfb4ef
 +            }
 +
 +            var restored = TextLibraryJson.Deserialize(JsonSerializer.SerializeToUtf8Bytes(library));
-+            if (!library.Texts.SequenceEqual(restored.Texts))
++            if (!library.Texts.SequenceEqual(restored.Texts) || !library.Folders.SequenceEqual(restored.Folders))
 +            {
 +                throw new InvalidOperationException("Accepted library input did not round-trip.");
 +            }
@@ -1199,9 +1675,67 @@ index 0000000000000000000000000000000000000000..c11bf872d4a1c03365223a0345bfb4ef
 +        }
 +    }
 +}
+diff --git a/src/modules/TypeThat/TypeThat.FuzzTests/LibraryTransferFuzzTests.cs b/src/modules/TypeThat/TypeThat.FuzzTests/LibraryTransferFuzzTests.cs
+new file mode 100644
+index 0000000..7cc14d5
+--- /dev/null
++++ b/src/modules/TypeThat/TypeThat.FuzzTests/LibraryTransferFuzzTests.cs
+@@ -0,0 +1,52 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++using System.Text.Json;
++using Microsoft.VisualStudio.TestTools.UnitTesting;
++using TypeThat.Core;
++
++namespace TypeThat.FuzzTests
++{
++    [TestClass]
++    public sealed class LibraryTransferFuzzTests
++    {
++        [TestMethod]
++        public async Task MutatedBundlesThatImportCanBeImportedAgainWithoutChangingTheDestination()
++        {
++            var folder = new TextFolder(new Guid("41b045cf-a590-4b0d-a890-ce11256a1536"), "Demo");
++            var text = new SavedText(new Guid("06847d23-80dc-4605-a7ae-d692f78ac181"), "Test", "Hi \U0001F44B", Shortcut: new TextShortcut(3, 0x31))
++            {
++                FolderId = folder.Id,
++            };
++            var source = new TextLibrary { Folders = [folder], Texts = [text] };
++            var destination = source with { Texts = [text with { Text = "Existing", Shortcut = null }] };
++            var seed = JsonSerializer.SerializeToUtf8Bytes(new { Format = "TypeThat.Library", Version = 1, Library = source });
++            var random = new Random(9516);
++            for (int iteration = 0; iteration < 1000; iteration++)
++            {
++                var input = seed.ToArray();
++                for (int change = 0; change < iteration % 5; change++)
++                {
++                    input[random.Next(input.Length)] = (byte)random.Next(256);
++                }
++
++                TextLibrary bundle;
++                try
++                {
++                    using var stream = new MemoryStream(input, writable: false);
++                    bundle = await TextLibraryBundle.ReadAsync(stream);
++                }
++                catch (Exception exception) when (exception is JsonException or InvalidDataException or ArgumentException)
++                {
++                    continue;
++                }
++
++                var first = TextLibraryMerge.Merge(destination, bundle, null, _ => false, name => $"{name} (imported copy)");
++                var second = TextLibraryMerge.Merge(first.Library, bundle, null, _ => false, name => $"{name} (imported copy)");
++                CollectionAssert.AreEqual(first.Library.Texts, second.Library.Texts);
++                CollectionAssert.AreEqual(first.Library.Folders, second.Library.Folders);
++            }
++        }
++    }
++}
 diff --git a/src/modules/TypeThat/TypeThat.FuzzTests/TypeThat.FuzzTests.csproj b/src/modules/TypeThat/TypeThat.FuzzTests/TypeThat.FuzzTests.csproj
 new file mode 100644
-index 0000000000000000000000000000000000000000..de70985e9fe71dc6a4220faf0593da93dc9f52b7
+index 0000000..de70985
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.FuzzTests/TypeThat.FuzzTests.csproj
 @@ -0,0 +1,16 @@
@@ -1223,7 +1757,7 @@ index 0000000000000000000000000000000000000000..de70985e9fe71dc6a4220faf0593da93
 +</Project>
 diff --git a/src/modules/TypeThat/TypeThat.UI/App.xaml b/src/modules/TypeThat/TypeThat.UI/App.xaml
 new file mode 100644
-index 0000000000000000000000000000000000000000..1b3d8ec99c6286dc0198492660b469732d319cbd
+index 0000000..1b3d8ec
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UI/App.xaml
 @@ -0,0 +1,12 @@
@@ -1241,7 +1775,7 @@ index 0000000000000000000000000000000000000000..1b3d8ec99c6286dc0198492660b46973
 +</Application>
 diff --git a/src/modules/TypeThat/TypeThat.UI/App.xaml.cs b/src/modules/TypeThat/TypeThat.UI/App.xaml.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..c0f9a99d7c110d8c8eb8844a8b9bc59ec4c814f6
+index 0000000..c0f9a99
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UI/App.xaml.cs
 @@ -0,0 +1,114 @@
@@ -1361,7 +1895,7 @@ index 0000000000000000000000000000000000000000..c0f9a99d7c110d8c8eb8844a8b9bc59e
 +}
 diff --git a/src/modules/TypeThat/TypeThat.UI/MainWindow.xaml b/src/modules/TypeThat/TypeThat.UI/MainWindow.xaml
 new file mode 100644
-index 0000000000000000000000000000000000000000..6f0f725fb399e4aad8b9060cb70c7bccd018b923
+index 0000000..6f0f725
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UI/MainWindow.xaml
 @@ -0,0 +1,99 @@
@@ -1466,7 +2000,7 @@ index 0000000000000000000000000000000000000000..6f0f725fb399e4aad8b9060cb70c7bcc
 +</winuiex:WindowEx>
 diff --git a/src/modules/TypeThat/TypeThat.UI/MainWindow.xaml.cs b/src/modules/TypeThat/TypeThat.UI/MainWindow.xaml.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..d50cb12c7d1f7f8cbd7f2d6de5106a8c9285d00b
+index 0000000..d50cb12
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UI/MainWindow.xaml.cs
 @@ -0,0 +1,384 @@
@@ -1856,7 +2390,7 @@ index 0000000000000000000000000000000000000000..d50cb12c7d1f7f8cbd7f2d6de5106a8c
 +}
 diff --git a/src/modules/TypeThat/TypeThat.UI/Strings/en-us/Resources.resw b/src/modules/TypeThat/TypeThat.UI/Strings/en-us/Resources.resw
 new file mode 100644
-index 0000000000000000000000000000000000000000..41c57a260fdca0374348a98c68637e06f29f11f1
+index 0000000..41c57a2
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UI/Strings/en-us/Resources.resw
 @@ -0,0 +1,20 @@
@@ -1882,7 +2416,7 @@ index 0000000000000000000000000000000000000000..41c57a260fdca0374348a98c68637e06
 +</root>
 diff --git a/src/modules/TypeThat/TypeThat.UI/TypeThat.UI.csproj b/src/modules/TypeThat/TypeThat.UI/TypeThat.UI.csproj
 new file mode 100644
-index 0000000000000000000000000000000000000000..a7d4387f4a2fb3b03356f0e8077bac08fb33dbe0
+index 0000000..a7d4387
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UI/TypeThat.UI.csproj
 @@ -0,0 +1,32 @@
@@ -1920,7 +2454,7 @@ index 0000000000000000000000000000000000000000..a7d4387f4a2fb3b03356f0e8077bac08
 +</Project>
 diff --git a/src/modules/TypeThat/TypeThat.UI/app.manifest b/src/modules/TypeThat/TypeThat.UI/app.manifest
 new file mode 100644
-index 0000000000000000000000000000000000000000..de4d5dba5636080565f4f9949e698d38f7a9c7bf
+index 0000000..de4d5db
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UI/app.manifest
 @@ -0,0 +1,21 @@
@@ -1947,7 +2481,7 @@ index 0000000000000000000000000000000000000000..de4d5dba5636080565f4f9949e698d38
 +</assembly>
 diff --git a/src/modules/TypeThat/TypeThat.UnitTests/DestinationInputPolicyTests.cs b/src/modules/TypeThat/TypeThat.UnitTests/DestinationInputPolicyTests.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..12970770fe4ecec7602e38c12f9ccb9d3c3ca51f
+index 0000000..1297077
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UnitTests/DestinationInputPolicyTests.cs
 @@ -0,0 +1,111 @@
@@ -2064,7 +2598,7 @@ index 0000000000000000000000000000000000000000..12970770fe4ecec7602e38c12f9ccb9d
 +}
 diff --git a/src/modules/TypeThat/TypeThat.UnitTests/KeyboardInputEncoderTests.cs b/src/modules/TypeThat/TypeThat.UnitTests/KeyboardInputEncoderTests.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..88c2f092d4501cdaf8942b7429f4b5a612c9c743
+index 0000000..88c2f09
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UnitTests/KeyboardInputEncoderTests.cs
 @@ -0,0 +1,85 @@
@@ -2155,10 +2689,10 @@ index 0000000000000000000000000000000000000000..88c2f092d4501cdaf8942b7429f4b5a6
 +}
 diff --git a/src/modules/TypeThat/TypeThat.UnitTests/LibraryStoreTests.cs b/src/modules/TypeThat/TypeThat.UnitTests/LibraryStoreTests.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..07e05a2ec4b6e411abb73290346dbd544960aaab
+index 0000000..226b726
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UnitTests/LibraryStoreTests.cs
-@@ -0,0 +1,171 @@
+@@ -0,0 +1,250 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -2243,6 +2777,29 @@ index 0000000000000000000000000000000000000000..07e05a2ec4b6e411abb73290346dbd54
 +        }
 +
 +        [TestMethod]
++        public async Task DuplicateDraftKeepsTypingOptionsWithoutTakingTheOriginalShortcut()
++        {
++            var store = Store();
++            var folder = new TextFolder(Guid.NewGuid(), "Demo");
++            var original = new SavedText(Guid.NewGuid(), "Original", "Hello \U0001F44B\r\nAgain", 180, 1250, false, new TextShortcut(3, 0x31), "notes.txt") { FolderId = folder.Id };
++            await store.SaveAsync(new TextLibrary { Texts = [original], Folders = [folder] });
++            var library = await store.LoadAsync();
++
++            var draft = library.Texts.Single().DuplicateAsDraft("Original (copy)");
++
++            Assert.AreNotEqual(original.Id, draft.Id);
++            Assert.AreEqual(original with { Id = draft.Id, Name = "Original (copy)", Shortcut = null }, draft);
++            Assert.AreEqual(original, (await store.LoadAsync()).Texts.Single());
++
++            var editedDraft = draft with { Name = "New name", Text = "New content" };
++            await store.SaveAsync(library with { Texts = [.. library.Texts, editedDraft] });
++
++            var saved = await store.LoadAsync();
++            CollectionAssert.AreEqual(new[] { original, editedDraft }, saved.Texts);
++            Assert.AreEqual(folder, saved.Folders.Single());
++        }
++
++        [TestMethod]
 +        public async Task CancellationCannotOverwriteTheExistingLibrary()
 +        {
 +            var store = Store();
@@ -2260,7 +2817,7 @@ index 0000000000000000000000000000000000000000..07e05a2ec4b6e411abb73290346dbd54
 +        [TestMethod]
 +        public async Task UnsupportedVersionIsReported()
 +        {
-+            await File.WriteAllTextAsync(Path.Combine(_directory, "library.json"), "{\"Version\":3,\"Texts\":[]}");
++            await File.WriteAllTextAsync(Path.Combine(_directory, "library.json"), "{\"Version\":4,\"Texts\":[]}");
 +
 +            await Assert.ThrowsAsync<InvalidDataException>(() => Store().LoadAsync());
 +        }
@@ -2276,21 +2833,28 @@ index 0000000000000000000000000000000000000000..07e05a2ec4b6e411abb73290346dbd54
 +        }
 +
 +        [TestMethod]
-+        public async Task VersionOneLibraryLoadsUnchangedAndIsSavedAsVersionTwo()
++        [DataRow(1, null)]
++        [DataRow(2, "notes.txt")]
++        public async Task LegacyLibraryLoadsUnfiledWithoutWritingUntilSave(int version, string? sourceFileName)
 +        {
 +            var id = Guid.NewGuid();
 +            var path = Path.Combine(_directory, "library.json");
-+            await File.WriteAllTextAsync(path, $$$"""{"Version":1,"Texts":[{"Id":"{{{id}}}","Name":"Kept","Text":"Hello","WordsPerMinute":90,"StartDelayMilliseconds":500,"NaturalPauses":false,"Shortcut":{"Modifiers":3,"Key":49}}]}""");
++            var source = sourceFileName is null ? string.Empty : $",\"SourceFileName\":\"{sourceFileName}\"";
++            var original = $$$"""{"Version":{{{version}}},"Texts":[{"Id":"{{{id}}}","Name":"Kept","Text":"Hello","WordsPerMinute":90,"StartDelayMilliseconds":500,"NaturalPauses":false,"Shortcut":{"Modifiers":3,"Key":49}{{{source}}}}]}""";
++            await File.WriteAllTextAsync(path, original);
 +            var store = Store();
 +
 +            var library = await store.LoadAsync();
++            Assert.AreEqual(original, await File.ReadAllTextAsync(path));
 +            await store.SaveAsync(library);
 +            var saved = await File.ReadAllTextAsync(path);
 +
-+            Assert.AreEqual(TextLibrary.CurrentVersion, library.Version);
-+            Assert.AreEqual(new SavedText(id, "Kept", "Hello", 90, 500, false, new TextShortcut(3, 49)), library.Texts.Single());
-+            Assert.AreEqual(TextLibrary.CurrentVersion, JsonElement.Parse(saved).GetProperty("Version").GetInt32());
-+            Assert.IsFalse(saved.Contains("SourceFileName", StringComparison.Ordinal));
++            Assert.AreEqual(new SavedText(id, "Kept", "Hello", 90, 500, false, new TextShortcut(3, 49), sourceFileName), library.Texts.Single());
++            var persisted = JsonElement.Parse(saved);
++            Assert.AreEqual(3, persisted.GetProperty("Version").GetInt32());
++            Assert.AreEqual(0, persisted.GetProperty("Folders").GetArrayLength());
++            Assert.IsFalse(persisted.GetProperty("Texts")[0].TryGetProperty("FolderId", out _));
++            Assert.AreEqual(sourceFileName is not null, saved.Contains("SourceFileName", StringComparison.Ordinal));
 +        }
 +
 +        [TestMethod]
@@ -2299,6 +2863,55 @@ index 0000000000000000000000000000000000000000..07e05a2ec4b6e411abb73290346dbd54
 +            await File.WriteAllTextAsync(Path.Combine(_directory, "library.json"), $$$"""{"Version":1,"Texts":[{"Id":"{{{Guid.NewGuid()}}}","Name":"A","Text":"B","SourceFileName":"a.txt"}]}""");
 +
 +            await Assert.ThrowsAsync<InvalidDataException>(() => Store().LoadAsync());
++        }
++
++        [TestMethod]
++        public async Task DeletingFolderMovesItsTextsToUnfiledWithoutChangingOtherData()
++        {
++            var demo = new TextFolder(Guid.NewGuid(), "Demo");
++            var tutorials = new TextFolder(Guid.NewGuid(), "Tutorials");
++            var empty = new TextFolder(Guid.NewGuid(), "Empty");
++            var prompt = new SavedText(Guid.NewGuid(), "Opening", "Hello", 95, 750, false, new TextShortcut(3, 49), "prompt.txt") { FolderId = demo.Id };
++            var other = new SavedText(Guid.NewGuid(), "Opening", "Other") { FolderId = tutorials.Id };
++            var unfiled = new SavedText(Guid.NewGuid(), "Loose", "Keep this");
++            var store = Store();
++
++            await store.SaveAsync(new TextLibrary { Folders = [demo, tutorials, empty], Texts = [prompt, other, unfiled] });
++            var restored = await store.LoadAsync();
++            CollectionAssert.AreEqual(new[] { demo, tutorials, empty }, restored.Folders);
++            CollectionAssert.AreEqual(new[] { prompt, other, unfiled }, restored.Texts);
++
++            await store.SaveAsync(restored.RemoveFolder(demo.Id));
++            restored = await store.LoadAsync();
++
++            CollectionAssert.AreEqual(new[] { tutorials, empty }, restored.Folders);
++            CollectionAssert.AreEqual(new[] { prompt with { FolderId = null }, other, unfiled }, restored.Texts);
++        }
++
++        [TestMethod]
++        public async Task InvalidFolderChangesCannotOverwriteTheExistingLibrary()
++        {
++            var folder = new TextFolder(Guid.NewGuid(), "Demo");
++            var text = new SavedText(Guid.NewGuid(), "Opening", "Hello") { FolderId = folder.Id };
++            var library = new TextLibrary { Folders = [folder], Texts = [text] };
++            var store = Store();
++            await store.SaveAsync(library);
++
++            var invalid = new[]
++            {
++                library with { Folders = [] },
++                library with { Folders = [folder, folder with { Id = Guid.NewGuid(), Name = "DEMO" }] },
++                library with { Folders = [folder, folder with { Name = "Other" }] },
++                library with { Folders = [folder with { Name = " " }] },
++            };
++            foreach (var candidate in invalid)
++            {
++                await Assert.ThrowsAsync<InvalidDataException>(() => store.SaveAsync(candidate));
++            }
++
++            var restored = await store.LoadAsync();
++            Assert.AreEqual(folder, restored.Folders.Single());
++            Assert.AreEqual(text, restored.Texts.Single());
 +        }
 +
 +        [TestMethod]
@@ -2332,7 +2945,7 @@ index 0000000000000000000000000000000000000000..07e05a2ec4b6e411abb73290346dbd54
 +}
 diff --git a/src/modules/TypeThat/TypeThat.UnitTests/PlaybackTests.cs b/src/modules/TypeThat/TypeThat.UnitTests/PlaybackTests.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..e248786772a7e32b34c20685fddb791a5f4d699d
+index 0000000..e248786
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UnitTests/PlaybackTests.cs
 @@ -0,0 +1,200 @@
@@ -2538,7 +3151,7 @@ index 0000000000000000000000000000000000000000..e248786772a7e32b34c20685fddb791a
 +}
 diff --git a/src/modules/TypeThat/TypeThat.UnitTests/TextFileImportTests.cs b/src/modules/TypeThat/TypeThat.UnitTests/TextFileImportTests.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..22e34ca63280cd23c872e43ef91ba8f9c8c06f85
+index 0000000..22e34ca
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UnitTests/TextFileImportTests.cs
 @@ -0,0 +1,73 @@
@@ -2615,9 +3228,197 @@ index 0000000000000000000000000000000000000000..22e34ca63280cd23c872e43ef91ba8f9
 +        }
 +    }
 +}
+diff --git a/src/modules/TypeThat/TypeThat.UnitTests/TextLibraryTransferTests.cs b/src/modules/TypeThat/TypeThat.UnitTests/TextLibraryTransferTests.cs
+new file mode 100644
+index 0000000..a0d7460
+--- /dev/null
++++ b/src/modules/TypeThat/TypeThat.UnitTests/TextLibraryTransferTests.cs
+@@ -0,0 +1,182 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++using System.Text;
++using System.Text.Json;
++using Microsoft.VisualStudio.TestTools.UnitTesting;
++using TypeThat.Core;
++
++namespace TypeThat.UnitTests
++{
++    [TestClass]
++    public sealed class TextLibraryTransferTests
++    {
++        private string _directory = string.Empty;
++
++        [TestInitialize]
++        public void Initialize()
++        {
++            _directory = Path.Combine(Path.GetTempPath(), "TypeThat.Tests", Guid.NewGuid().ToString("N"));
++            Directory.CreateDirectory(_directory);
++        }
++
++        [TestCleanup]
++        public void Cleanup() => Directory.Delete(_directory, recursive: true);
++
++        [TestMethod]
++        public async Task BundleTransfersSavedTextsAndEmptyFoldersBetweenLibraries()
++        {
++            var folder = new TextFolder(Guid.NewGuid(), "Demo");
++            var emptyFolder = new TextFolder(Guid.NewGuid(), "Empty");
++            var first = new SavedText(
++                Guid.NewGuid(), "Hello", "Hi \U0001F44B\r\nWith tabs\ttoo!", 117, 2800, false, new TextShortcut(3, 0x31), "demo.txt")
++            {
++                FolderId = folder.Id,
++            };
++            var second = first with { Id = Guid.NewGuid(), Shortcut = null, FolderId = null, SourceFileName = null };
++            var original = new TextLibrary { Folders = [folder, emptyFolder], Texts = [first, second] };
++            var source = new LibraryStore(Path.Combine(_directory, "source", "library.json"));
++            var destination = new LibraryStore(Path.Combine(_directory, "destination", "library.json"));
++            var bundlePath = Path.Combine(_directory, "demo.typethat");
++
++            await source.SaveAsync(original);
++            await TextLibraryBundle.ExportAsync(bundlePath, await source.LoadAsync());
++            await using var bundle = File.OpenRead(bundlePath);
++            var result = Merge(await destination.LoadAsync(), await TextLibraryBundle.ReadAsync(bundle));
++            await destination.SaveAsync(result.Library);
++            var restored = await destination.LoadAsync();
++
++            CollectionAssert.AreEqual(original.Texts, restored.Texts);
++            CollectionAssert.AreEqual(original.Folders, restored.Folders);
++            Assert.AreEqual(2, result.AddedTexts);
++            Assert.AreEqual(2, result.AddedFolders);
++            Assert.IsEmpty(result.ClearedShortcuts);
++        }
++
++        [TestMethod]
++        public async Task FailedExportDoesNotReplaceAnyExistingFile()
++        {
++            var existing = Path.Combine(_directory, "existing.typethat");
++            var other = Path.Combine(_directory, "library.json");
++            await File.WriteAllTextAsync(existing, "keep bundle");
++            await File.WriteAllTextAsync(other, "keep source");
++
++            await Assert.ThrowsAsync<IOException>(() => TextLibraryBundle.ExportAsync(existing, new TextLibrary()));
++            await Assert.ThrowsAsync<ArgumentException>(() => TextLibraryBundle.ExportAsync(other, new TextLibrary()));
++
++            Assert.AreEqual("keep bundle", await File.ReadAllTextAsync(existing));
++            Assert.AreEqual("keep source", await File.ReadAllTextAsync(other));
++            Assert.IsEmpty(Directory.GetFiles(_directory, "*.tmp"));
++        }
++
++        [TestMethod]
++        public async Task BundleRejectsIncompleteAmbiguousAndUnsupportedInput()
++        {
++            await Assert.ThrowsAsync<JsonException>(() => Read("""{"Version":2,"Texts":[]}"""));
++            await Assert.ThrowsAsync<JsonException>(() => Read("""
++                {"Format":"TypeThat.Library","Version":1,"Library":{"Version":2,"Texts":[],"Texts":[]}}
++                """));
++            await Assert.ThrowsAsync<InvalidDataException>(() => Read("""
++                {"Format":"TypeThat.Library","Version":2,"Library":{"Version":2,"Texts":[]}}
++                """));
++            await Assert.ThrowsAsync<InvalidDataException>(() => Read("""
++                {"Format":"TypeThat.Library","Version":1,"Library":{"Version":999,"Texts":[],"Folders":[]}}
++                """));
++            await Assert.ThrowsAsync<InvalidDataException>(() => Read($$$"""
++                {"Format":"TypeThat.Library","Version":1,"Library":{"Version":3,"Folders":[],"Texts":[
++                    {"Id":"{{{Guid.NewGuid()}}}","Name":"Title","Text":"Body","FolderId":"{{{Guid.NewGuid()}}}"}
++                ]}}
++                """));
++        }
++
++        [TestMethod]
++        public async Task TransferLimitIncludesEncodedBytesAndTrailingWhitespace()
++        {
++            const string emptyBundle = """{"Format":"TypeThat.Library","Version":1,"Library":{"Version":2,"Texts":[]}}""";
++            var buffer = new byte[TextLibraryBundle.MaxFileBytes + 1];
++            Array.Fill(buffer, (byte)' ');
++            Encoding.UTF8.GetBytes(emptyBundle, buffer);
++
++            using var atLimit = new MemoryStream(buffer, 0, buffer.Length - 1, writable: false);
++            Assert.IsEmpty((await TextLibraryBundle.ReadAsync(atLimit)).Texts);
++            using var aboveLimit = new MemoryStream(buffer, writable: false);
++            await Assert.ThrowsAsync<InvalidDataException>(() => TextLibraryBundle.ReadAsync(aboveLimit));
++        }
++
++        [TestMethod]
++        public void ConflictingTextIsKeptAsEditableCopyWithoutCoalescingOtherIdentities()
++        {
++            var original = new SavedText(Guid.NewGuid(), "Demo", "Existing", Shortcut: new TextShortcut(3, 0x31));
++            var revised = original with { Text = "Incoming", WordsPerMinute = 300 };
++            var sameContentWithAnotherIdentity = revised with { Id = Guid.NewGuid(), Shortcut = null };
++            var destination = new TextLibrary { Texts = [original] };
++            var incoming = new TextLibrary { Texts = [revised, sameContentWithAnotherIdentity] };
++
++            var result = Merge(destination, incoming);
++            var copy = result.Library.Texts[1];
++            var repeated = Merge(result.Library, incoming);
++
++            Assert.AreEqual(original, result.Library.Texts[0]);
++            Assert.AreNotEqual(original.Id, copy.Id);
++            Assert.AreEqual(revised with { Id = copy.Id, Name = "Demo (imported copy)", Shortcut = null }, copy);
++            Assert.AreEqual(sameContentWithAnotherIdentity, result.Library.Texts[2]);
++            Assert.AreEqual(1, result.ConflictCopies);
++            Assert.AreEqual(original.Shortcut, result.ClearedShortcuts.Single().Shortcut);
++            Assert.AreEqual(0, repeated.AddedTexts);
++            CollectionAssert.AreEqual(result.Library.Texts, repeated.Library.Texts);
++        }
++
++        [TestMethod]
++        public void UnavailableShortcutDoesNotHijackPickerAndReimportDoesNotMakeAnotherCopy()
++        {
++            var picker = new TextShortcut(3, 0x50);
++            var busy = new TextShortcut(3, 0x51);
++            var first = new SavedText(Guid.NewGuid(), "Picker conflict", "First", Shortcut: picker);
++            var second = new SavedText(Guid.NewGuid(), "Windows conflict", "Second", Shortcut: busy);
++            var incoming = new TextLibrary { Texts = [first, second] };
++
++            var result = TextLibraryMerge.Merge(new TextLibrary(), incoming, picker, _ => false, CopyName);
++            var repeated = Merge(result.Library, incoming);
++
++            CollectionAssert.AreEqual(new[] { picker, busy }, result.ClearedShortcuts.Select(conflict => conflict.Shortcut).ToArray());
++            Assert.IsTrue(result.Library.Texts.All(text => text.Shortcut is null));
++            Assert.AreNotEqual(first.Id, result.Library.Texts[0].Id);
++            Assert.AreNotEqual(second.Id, result.Library.Texts[1].Id);
++            Assert.AreEqual(0, repeated.AddedTexts);
++            CollectionAssert.AreEqual(result.Library.Texts, repeated.Library.Texts);
++        }
++
++        [TestMethod]
++        public void FolderMergeKeepsDestinationNamesAndImportedMemberships()
++        {
++            var existing = new TextFolder(Guid.NewGuid(), "Demo");
++            var reused = existing with { Name = "Different" };
++            var colliding = new TextFolder(Guid.NewGuid(), "demo");
++            var reserved = new TextFolder(Guid.NewGuid(), "Demo (2)");
++            var first = new SavedText(Guid.NewGuid(), "First", "One") { FolderId = reused.Id };
++            var second = new SavedText(Guid.NewGuid(), "Second", "Two") { FolderId = colliding.Id };
++            var destination = new TextLibrary { Folders = [existing] };
++            var incoming = new TextLibrary { Folders = [reused, colliding, reserved], Texts = [first, second] };
++
++            var result = Merge(destination, incoming);
++
++            CollectionAssert.AreEqual(new[] { existing, colliding with { Name = "demo (3)" }, reserved }, result.Library.Folders);
++            CollectionAssert.AreEqual(new[] { first, second }, result.Library.Texts);
++            CollectionAssert.AreEqual(
++                new[] { new TextLibraryMerge.FolderChange("Different", "Demo", true), new TextLibraryMerge.FolderChange("demo", "demo (3)", false) },
++                result.FolderChanges.ToArray());
++        }
++
++        private static async Task<TextLibrary> Read(string json)
++        {
++            using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json));
++            return await TextLibraryBundle.ReadAsync(stream);
++        }
++
++        private static TextLibraryMerge.Result Merge(TextLibrary destination, TextLibrary incoming) =>
++            TextLibraryMerge.Merge(destination, incoming, null, _ => true, CopyName);
++
++        private static string CopyName(string name) => $"{name} (imported copy)";
++    }
++}
 diff --git a/src/modules/TypeThat/TypeThat.UnitTests/TextShortcutTests.cs b/src/modules/TypeThat/TypeThat.UnitTests/TextShortcutTests.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..f2a7f2d8f322e6cebae25382f821b9a212314cf0
+index 0000000..f2a7f2d
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UnitTests/TextShortcutTests.cs
 @@ -0,0 +1,49 @@
@@ -2672,7 +3473,7 @@ index 0000000000000000000000000000000000000000..f2a7f2d8f322e6cebae25382f821b9a2
 +}
 diff --git a/src/modules/TypeThat/TypeThat.UnitTests/TypeThat.UnitTests.csproj b/src/modules/TypeThat/TypeThat.UnitTests/TypeThat.UnitTests.csproj
 new file mode 100644
-index 0000000000000000000000000000000000000000..2568b7f24d4099fb137fffb7b52d4046e0861d96
+index 0000000..2568b7f
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UnitTests/TypeThat.UnitTests.csproj
 @@ -0,0 +1,16 @@
@@ -2694,7 +3495,7 @@ index 0000000000000000000000000000000000000000..2568b7f24d4099fb137fffb7b52d4046
 +</Project>
 diff --git a/src/modules/TypeThat/TypeThat.Windows/InputInterruptionMonitor.cs b/src/modules/TypeThat/TypeThat.Windows/InputInterruptionMonitor.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..6f3d7e2f989314f479c9f400e49aa53ec56c4bcb
+index 0000000..6f3d7e2
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Windows/InputInterruptionMonitor.cs
 @@ -0,0 +1,82 @@
@@ -2782,7 +3583,7 @@ index 0000000000000000000000000000000000000000..6f3d7e2f989314f479c9f400e49aa53e
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Windows/KeyboardInputEncoder.cs b/src/modules/TypeThat/TypeThat.Windows/KeyboardInputEncoder.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..9432ae8d66cdeb1b855291830019ca310da3273f
+index 0000000..9432ae8
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Windows/KeyboardInputEncoder.cs
 @@ -0,0 +1,79 @@
@@ -2867,7 +3668,7 @@ index 0000000000000000000000000000000000000000..9432ae8d66cdeb1b855291830019ca31
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Windows/NativeAccessibility.cs b/src/modules/TypeThat/TypeThat.Windows/NativeAccessibility.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..feaee5de835a4d6c99cfdf8bc8661e14af0bc093
+index 0000000..feaee5d
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Windows/NativeAccessibility.cs
 @@ -0,0 +1,44 @@
@@ -2917,7 +3718,7 @@ index 0000000000000000000000000000000000000000..feaee5de835a4d6c99cfdf8bc8661e14
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Windows/NativeMethods.cs b/src/modules/TypeThat/TypeThat.Windows/NativeMethods.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..6efde47d9d3fdff299b9790dd412f6b94e3b3f86
+index 0000000..6efde47
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Windows/NativeMethods.cs
 @@ -0,0 +1,101 @@
@@ -3024,7 +3825,7 @@ index 0000000000000000000000000000000000000000..6efde47d9d3fdff299b9790dd412f6b9
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Windows/NativeMethods.txt b/src/modules/TypeThat/TypeThat.Windows/NativeMethods.txt
 new file mode 100644
-index 0000000000000000000000000000000000000000..34505463beff2543a43afcb8a9f42b00f694a7b5
+index 0000000..3450546
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Windows/NativeMethods.txt
 @@ -0,0 +1,4 @@
@@ -3034,10 +3835,10 @@ index 0000000000000000000000000000000000000000..34505463beff2543a43afcb8a9f42b00
 +UIA_PROPERTY_ID
 diff --git a/src/modules/TypeThat/TypeThat.Windows/TextShortcutRegistry.cs b/src/modules/TypeThat/TypeThat.Windows/TextShortcutRegistry.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..a54f10d9255c051d3fa38aaac24e70e6d866cf78
+index 0000000..1ed7dad
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Windows/TextShortcutRegistry.cs
-@@ -0,0 +1,81 @@
+@@ -0,0 +1,100 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -3056,6 +3857,22 @@ index 0000000000000000000000000000000000000000..a54f10d9255c051d3fa38aaac24e70e6
 +
 +        public SavedText? Find(int id) => _texts.GetValueOrDefault(id);
 +
++        public bool IsAvailable(TextShortcut shortcut)
++        {
++            ArgumentNullException.ThrowIfNull(shortcut);
++            shortcut.Validate();
++            var id = _nextId++;
++            if (!TryRegister(shortcut, id))
++            {
++                const int HotkeyAlreadyRegistered = 1409;
++                var error = Marshal.GetLastPInvokeError();
++                return error == HotkeyAlreadyRegistered ? false : throw new Win32Exception(error);
++            }
++
++            Release(id);
++            return true;
++        }
++
 +        public void Apply(TextLibrary library)
 +        {
 +            ArgumentNullException.ThrowIfNull(library);
@@ -3067,7 +3884,7 @@ index 0000000000000000000000000000000000000000..a54f10d9255c051d3fa38aaac24e70e6
 +                foreach (var shortcut in desired.Keys.Where(shortcut => !_registrations.ContainsKey(shortcut)))
 +                {
 +                    var id = _nextId++;
-+                    if (!NativeMethods.RegisterHotKey(window, id, shortcut.Modifiers | 0x4000, shortcut.Key))
++                    if (!TryRegister(shortcut, id))
 +                    {
 +                        throw new Win32Exception(Marshal.GetLastPInvokeError(), $"The shortcut {shortcut} is already in use.");
 +                    }
@@ -3110,6 +3927,9 @@ index 0000000000000000000000000000000000000000..a54f10d9255c051d3fa38aaac24e70e6
 +            _texts.Clear();
 +        }
 +
++        private bool TryRegister(TextShortcut shortcut, int id) =>
++            NativeMethods.RegisterHotKey(window, id, shortcut.Modifiers | 0x4000, shortcut.Key);
++
 +        private void Release(int id)
 +        {
 +            if (NativeMethods.IsWindow(window) && !NativeMethods.UnregisterHotKey(window, id))
@@ -3121,7 +3941,7 @@ index 0000000000000000000000000000000000000000..a54f10d9255c051d3fa38aaac24e70e6
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Windows/TypeThat.Windows.csproj b/src/modules/TypeThat/TypeThat.Windows/TypeThat.Windows.csproj
 new file mode 100644
-index 0000000000000000000000000000000000000000..bf3a6e8a52d87b464d590b85d7691fdfd449ee42
+index 0000000..bf3a6e8
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Windows/TypeThat.Windows.csproj
 @@ -0,0 +1,16 @@
@@ -3143,7 +3963,7 @@ index 0000000000000000000000000000000000000000..bf3a6e8a52d87b464d590b85d7691fdf
 +</Project>
 diff --git a/src/modules/TypeThat/TypeThat.Windows/WindowsPlaybackTarget.cs b/src/modules/TypeThat/TypeThat.Windows/WindowsPlaybackTarget.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..0c878f56c0b652373a398bdcbb983c4fd4fb2460
+index 0000000..0c878f5
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Windows/WindowsPlaybackTarget.cs
 @@ -0,0 +1,338 @@
@@ -3487,7 +4307,7 @@ index 0000000000000000000000000000000000000000..0c878f56c0b652373a398bdcbb983c4f
 +}
 diff --git a/src/modules/TypeThat/TypeThatModuleInterface/TypeThatModuleInterface.vcxproj b/src/modules/TypeThat/TypeThatModuleInterface/TypeThatModuleInterface.vcxproj
 new file mode 100644
-index 0000000000000000000000000000000000000000..3bab2aade5c07dfe8a9489d07e149c96dc8d8a29
+index 0000000..3bab2aa
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThatModuleInterface/TypeThatModuleInterface.vcxproj
 @@ -0,0 +1,45 @@
@@ -3538,7 +4358,7 @@ index 0000000000000000000000000000000000000000..3bab2aade5c07dfe8a9489d07e149c96
 +</Project>
 diff --git a/src/modules/TypeThat/TypeThatModuleInterface/dllmain.cpp b/src/modules/TypeThat/TypeThatModuleInterface/dllmain.cpp
 new file mode 100644
-index 0000000000000000000000000000000000000000..09e959de372f913c61423181f4da86a2568b6a8d
+index 0000000..09e959d
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThatModuleInterface/dllmain.cpp
 @@ -0,0 +1,314 @@
@@ -3858,7 +4678,7 @@ index 0000000000000000000000000000000000000000..09e959de372f913c61423181f4da86a2
 +}
 diff --git a/src/modules/TypeThat/TypeThatModuleInterface/packages.config b/src/modules/TypeThat/TypeThatModuleInterface/packages.config
 new file mode 100644
-index 0000000000000000000000000000000000000000..6e6df9922b5ee76b04c3807f6b14eddf047cade7
+index 0000000..6e6df99
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThatModuleInterface/packages.config
 @@ -0,0 +1,5 @@
@@ -3868,7 +4688,7 @@ index 0000000000000000000000000000000000000000..6e6df9922b5ee76b04c3807f6b14eddf
 +  <package id="Microsoft.Windows.ImplementationLibrary" version="1.0.260126.7" targetFramework="native" />
 +</packages>
 diff --git a/src/runner/main.cpp b/src/runner/main.cpp
-index eee508ec3d84748c5a22de1960c5795f3ee8e92e..c3e56d13c992132a61a8e907d9e6e7e0af80012d 100644
+index eee508e..c3e56d1 100644
 --- a/src/runner/main.cpp
 +++ b/src/runner/main.cpp
 @@ -340,6 +340,7 @@ int runner(bool isProcessElevated, bool openSettings, std::string settingsWindow
@@ -3880,7 +4700,7 @@ index eee508ec3d84748c5a22de1960c5795f3ee8e92e..c3e56d13c992132a61a8e907d9e6e7e0
  
          for (auto moduleSubdir : knownModules)
 diff --git a/src/runner/settings_window.cpp b/src/runner/settings_window.cpp
-index 8dda65e67448a7979069762cad31c70b1e777ccf..a24dcfd549b3a95197199e9bf63764cde323746d 100644
+index 8dda65e..a24dcfd 100644
 --- a/src/runner/settings_window.cpp
 +++ b/src/runner/settings_window.cpp
 @@ -858,6 +858,8 @@ std::string ESettingsWindowNames_to_string(ESettingsWindowNames value)
@@ -3904,7 +4724,7 @@ index 8dda65e67448a7979069762cad31c70b1e777ccf..a24dcfd549b3a95197199e9bf63764cd
      {
          Logger::error(L"Can't convert string value={} to ESettingsWindowNames", winrt::to_hstring(value));
 diff --git a/src/runner/settings_window.h b/src/runner/settings_window.h
-index fa51653086f2176e217a874c86a7702c541a92ae..43ded1626f8b8859beffde324fbb405958834e0f 100644
+index fa51653..43ded16 100644
 --- a/src/runner/settings_window.h
 +++ b/src/runner/settings_window.h
 @@ -39,6 +39,7 @@ enum class ESettingsWindowNames
@@ -3916,7 +4736,7 @@ index fa51653086f2176e217a874c86a7702c541a92ae..43ded1626f8b8859beffde324fbb4059
  
  std::string ESettingsWindowNames_to_string(ESettingsWindowNames value);
 diff --git a/src/settings-ui/Settings.UI.Controls/QuickAccess/QuickAccessLauncher.cs b/src/settings-ui/Settings.UI.Controls/QuickAccess/QuickAccessLauncher.cs
-index 7021c641b0237d473230772af146bf64518fe9e2..f3b1d08af7d18b9852aa2ae04a14a4710ad87a9b 100644
+index 7021c64..f3b1d08 100644
 --- a/src/settings-ui/Settings.UI.Controls/QuickAccess/QuickAccessLauncher.cs
 +++ b/src/settings-ui/Settings.UI.Controls/QuickAccess/QuickAccessLauncher.cs
 @@ -22,6 +22,13 @@ namespace Microsoft.PowerToys.Settings.UI.Controls
@@ -3934,7 +4754,7 @@ index 7021c641b0237d473230772af146bf64518fe9e2..f3b1d08af7d18b9852aa2ae04a14a471
                      using (var eventHandle = new EventWaitHandle(false, EventResetMode.AutoReset, Constants.ShowColorPickerSharedEvent()))
                      {
 diff --git a/src/settings-ui/Settings.UI.Controls/QuickAccess/QuickAccessViewModel.cs b/src/settings-ui/Settings.UI.Controls/QuickAccess/QuickAccessViewModel.cs
-index de0097359476341af4aacf15e8ff43e30a38492a..cc2617a78de5339704410101e0408fca8679d3e0 100644
+index de00973..cc2617a 100644
 --- a/src/settings-ui/Settings.UI.Controls/QuickAccess/QuickAccessViewModel.cs
 +++ b/src/settings-ui/Settings.UI.Controls/QuickAccess/QuickAccessViewModel.cs
 @@ -104,6 +104,7 @@ namespace Microsoft.PowerToys.Settings.UI.Controls
@@ -3946,7 +4766,7 @@ index de0097359476341af4aacf15e8ff43e30a38492a..cc2617a78de5339704410101e0408fca
  
          private void AddFlyoutMenuItem(ModuleType moduleType)
 diff --git a/src/settings-ui/Settings.UI.Library/EnabledModules.cs b/src/settings-ui/Settings.UI.Library/EnabledModules.cs
-index 9ceee4146b7abcc7c7f911dbb7b6e84ffbdfb4d6..5de8e9115ea549c4771762a14e0a627529bd79de 100644
+index 9ceee41..5de8e91 100644
 --- a/src/settings-ui/Settings.UI.Library/EnabledModules.cs
 +++ b/src/settings-ui/Settings.UI.Library/EnabledModules.cs
 @@ -14,6 +14,22 @@ namespace Microsoft.PowerToys.Settings.UI.Library
@@ -3973,7 +4793,7 @@ index 9ceee4146b7abcc7c7f911dbb7b6e84ffbdfb4d6..5de8e9115ea549c4771762a14e0a6275
  
          // Default values for enabled modules should match their expected "enabled by default" values.
 diff --git a/src/settings-ui/Settings.UI.Library/Helpers/ModuleHelper.cs b/src/settings-ui/Settings.UI.Library/Helpers/ModuleHelper.cs
-index f499e638f3d4d0711c5c39c830df05f3514372e1..1040242cf1643f2094a23cd30f7b49eb98494951 100644
+index f499e63..1040242 100644
 --- a/src/settings-ui/Settings.UI.Library/Helpers/ModuleHelper.cs
 +++ b/src/settings-ui/Settings.UI.Library/Helpers/ModuleHelper.cs
 @@ -41,6 +41,7 @@ namespace Microsoft.PowerToys.Settings.UI.Library.Helpers
@@ -4001,7 +4821,7 @@ index f499e638f3d4d0711c5c39c830df05f3514372e1..1040242cf1643f2094a23cd30f7b49eb
              }
          }
 diff --git a/src/settings-ui/Settings.UI.Library/SettingsSerializationContext.cs b/src/settings-ui/Settings.UI.Library/SettingsSerializationContext.cs
-index 66b2049330ee880a448eb09643e1c5807d17a310..9eb05f26dff8ea89107f5e7a96950d2ae28304f9 100644
+index 66b2049..9eb05f2 100644
 --- a/src/settings-ui/Settings.UI.Library/SettingsSerializationContext.cs
 +++ b/src/settings-ui/Settings.UI.Library/SettingsSerializationContext.cs
 @@ -80,6 +80,7 @@ namespace Microsoft.PowerToys.Settings.UI.Library
@@ -4022,7 +4842,7 @@ index 66b2049330ee880a448eb09643e1c5807d17a310..9eb05f26dff8ea89107f5e7a96950d2a
      [JsonSerializable(typeof(BoolProperty))]
 diff --git a/src/settings-ui/Settings.UI.Library/TypeThatProperties.cs b/src/settings-ui/Settings.UI.Library/TypeThatProperties.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..2bd75b4fc08e98862986c0bae41a23fb2e351d13
+index 0000000..2bd75b4
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI.Library/TypeThatProperties.cs
 @@ -0,0 +1,14 @@
@@ -4042,7 +4862,7 @@ index 0000000000000000000000000000000000000000..2bd75b4fc08e98862986c0bae41a23fb
 +}
 diff --git a/src/settings-ui/Settings.UI.Library/TypeThatSettings.cs b/src/settings-ui/Settings.UI.Library/TypeThatSettings.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..03d8c7becc08969461ab80738587b82d9071d460
+index 0000000..03d8c7b
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI.Library/TypeThatSettings.cs
 @@ -0,0 +1,39 @@
@@ -4086,7 +4906,7 @@ index 0000000000000000000000000000000000000000..03d8c7becc08969461ab80738587b82d
 +    }
 +}
 diff --git a/src/settings-ui/Settings.UI.UnitTests/ModelsTests/BasePTModuleSettingsSerializationTests.cs b/src/settings-ui/Settings.UI.UnitTests/ModelsTests/BasePTModuleSettingsSerializationTests.cs
-index 29fe1d0508290dcdfab8ade745b5c301d0bbd866..08bf6ea50e162a4697e5b711a38f59978f691895 100644
+index 29fe1d0..08bf6ea 100644
 --- a/src/settings-ui/Settings.UI.UnitTests/ModelsTests/BasePTModuleSettingsSerializationTests.cs
 +++ b/src/settings-ui/Settings.UI.UnitTests/ModelsTests/BasePTModuleSettingsSerializationTests.cs
 @@ -15,6 +15,22 @@ namespace CommonLibTest
@@ -4114,7 +4934,7 @@ index 29fe1d0508290dcdfab8ade745b5c301d0bbd866..08bf6ea50e162a4697e5b711a38f5997
          /// in the SettingsSerializationContext for Native AOT compatibility.
 diff --git a/src/settings-ui/Settings.UI.UnitTests/ViewModelTests/TypeThatViewModelTests.cs b/src/settings-ui/Settings.UI.UnitTests/ViewModelTests/TypeThatViewModelTests.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..c3f25582221a3e52be78cfb3c645cec53dc83ef7
+index 0000000..c3f2558
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI.UnitTests/ViewModelTests/TypeThatViewModelTests.cs
 @@ -0,0 +1,97 @@
@@ -4532,7 +5352,7 @@ literal 0
 HcmV?d00001
 
 diff --git a/src/settings-ui/Settings.UI/Helpers/ModuleGpoHelper.cs b/src/settings-ui/Settings.UI/Helpers/ModuleGpoHelper.cs
-index 136d8b32cfb71981915e70e8da02c407bf5f5348..74fa947b7135d4142e4ff90ed995cdf88de9b65b 100644
+index 136d8b3..74fa947 100644
 --- a/src/settings-ui/Settings.UI/Helpers/ModuleGpoHelper.cs
 +++ b/src/settings-ui/Settings.UI/Helpers/ModuleGpoHelper.cs
 @@ -94,6 +94,7 @@ namespace Microsoft.PowerToys.Settings.UI.Helpers
@@ -4544,7 +5364,7 @@ index 136d8b32cfb71981915e70e8da02c407bf5f5348..74fa947b7135d4142e4ff90ed995cdf8
                  _ => typeof(DashboardPage), // never called, all values listed above
              };
 diff --git a/src/settings-ui/Settings.UI/PowerToys.Settings.csproj b/src/settings-ui/Settings.UI/PowerToys.Settings.csproj
-index 3332fe47ebf30642da74116e7c55562f8566fe7e..b9f98c147bfc09caf90a41277f2eafdf63dc5866 100644
+index 3332fe4..b9f98c1 100644
 --- a/src/settings-ui/Settings.UI/PowerToys.Settings.csproj
 +++ b/src/settings-ui/Settings.UI/PowerToys.Settings.csproj
 @@ -118,6 +118,7 @@
@@ -4573,7 +5393,7 @@ index 3332fe47ebf30642da74116e7c55562f8566fe7e..b9f98c147bfc09caf90a41277f2eafdf
  	<!-- XamlIndexBuilder now outputs directly to Assets\Settings -->
  	<PropertyGroup>
 diff --git a/src/settings-ui/Settings.UI/SerializationContext/SourceGenerationContextContext.cs b/src/settings-ui/Settings.UI/SerializationContext/SourceGenerationContextContext.cs
-index 74f2f7abc036c1272582ec0b394aa85a86bc4ce4..962f1cb8eb698951435207f3756a987d990b54b7 100644
+index 74f2f7a..962f1cb 100644
 --- a/src/settings-ui/Settings.UI/SerializationContext/SourceGenerationContextContext.cs
 +++ b/src/settings-ui/Settings.UI/SerializationContext/SourceGenerationContextContext.cs
 @@ -46,6 +46,7 @@ namespace Microsoft.PowerToys.Settings.UI.SerializationContext;
@@ -4585,7 +5405,7 @@ index 74f2f7abc036c1272582ec0b394aa85a86bc4ce4..962f1cb8eb698951435207f3756a987d
  [JsonSerializable(typeof(PasteAIProviderDefinition))]
  [JsonSerializable(typeof(System.Collections.ObjectModel.ObservableCollection<PasteAIProviderDefinition>))]
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/App.xaml.cs b/src/settings-ui/Settings.UI/SettingsXAML/App.xaml.cs
-index 6751566ce35ab80e3573d88615596ae0e4a45b8e..ac7deedd3a94c4a98de752d6f5042e636e08f921 100644
+index 6751566..ac7deed 100644
 --- a/src/settings-ui/Settings.UI/SettingsXAML/App.xaml.cs
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/App.xaml.cs
 @@ -478,6 +478,7 @@ namespace Microsoft.PowerToys.Settings.UI
@@ -4597,7 +5417,7 @@ index 6751566ce35ab80e3573d88615596ae0e4a45b8e..ac7deedd3a94c4a98de752d6f5042e63
                  default:
                      // Fallback to Dashboard
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Controls/SettingsPageControl/PageLink.cs b/src/settings-ui/Settings.UI/SettingsXAML/Controls/SettingsPageControl/PageLink.cs
-index a1cc6b078ce44d18ae2b6af2ee87a970aa922579..3cc01df1b85f74c2518240bdd99e724cb4bfd5dd 100644
+index a1cc6b0..3cc01df 100644
 --- a/src/settings-ui/Settings.UI/SettingsXAML/Controls/SettingsPageControl/PageLink.cs
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Controls/SettingsPageControl/PageLink.cs
 @@ -3,13 +3,30 @@
@@ -4633,7 +5453,7 @@ index a1cc6b078ce44d18ae2b6af2ee87a970aa922579..3cc01df1b85f74c2518240bdd99e724c
      }
  }
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Controls/SettingsPageControl/SettingsPageControl.xaml b/src/settings-ui/Settings.UI/SettingsXAML/Controls/SettingsPageControl/SettingsPageControl.xaml
-index 7b8a99437b7f18dda6363a36167478e3153ee9ec..4036fa89d2e5347a77c9698277b6ea36ecaed742 100644
+index 7b8a994..4036fa8 100644
 --- a/src/settings-ui/Settings.UI/SettingsXAML/Controls/SettingsPageControl/SettingsPageControl.xaml
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Controls/SettingsPageControl/SettingsPageControl.xaml
 @@ -72,7 +72,10 @@
@@ -4661,7 +5481,7 @@ index 7b8a99437b7f18dda6363a36167478e3153ee9ec..4036fa89d2e5347a77c9698277b6ea36
                                  </HyperlinkButton>
                              </DataTemplate>
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Controls/ShortcutControl/ShortcutControl.xaml.cs b/src/settings-ui/Settings.UI/SettingsXAML/Controls/ShortcutControl/ShortcutControl.xaml.cs
-index 824b49c871a43c88d936b57c19d72a0b2ecf956d..7d77129a7ed338937be0c1b3fc7c7b0581b325b4 100644
+index 824b49c..7d77129 100644
 --- a/src/settings-ui/Settings.UI/SettingsXAML/Controls/ShortcutControl/ShortcutControl.xaml.cs
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Controls/ShortcutControl/ShortcutControl.xaml.cs
 @@ -6,7 +6,6 @@ using System;
@@ -4716,7 +5536,7 @@ index 824b49c871a43c88d936b57c19d72a0b2ecf956d..7d77129a7ed338937be0c1b3fc7c7b05
              hook?.Dispose();
  
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Controls/ShortcutControl/ShortcutDialogContentControl.xaml b/src/settings-ui/Settings.UI/SettingsXAML/Controls/ShortcutControl/ShortcutDialogContentControl.xaml
-index 384b4b63f400f0032ff513e7617e7ac991ee9129..29e49b229b555f3b2ce9860edb0c44c9cf7ccf29 100644
+index 384b4b6..29e49b2 100644
 --- a/src/settings-ui/Settings.UI/SettingsXAML/Controls/ShortcutControl/ShortcutDialogContentControl.xaml
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Controls/ShortcutControl/ShortcutDialogContentControl.xaml
 @@ -208,7 +208,10 @@
@@ -4747,7 +5567,7 @@ index 384b4b63f400f0032ff513e7617e7ac991ee9129..29e49b229b555f3b2ce9860edb0c44c9
          </Grid>
          <StackPanel
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Controls/ShortcutControl/ShortcutDialogContentControl.xaml.cs b/src/settings-ui/Settings.UI/SettingsXAML/Controls/ShortcutControl/ShortcutDialogContentControl.xaml.cs
-index b4d03d3046453262aa2bccb0c2648fc0a491c914..129e3a39fb376664864379242c4c077230a5c7e6 100644
+index b4d03d3..129e3a3 100644
 --- a/src/settings-ui/Settings.UI/SettingsXAML/Controls/ShortcutControl/ShortcutDialogContentControl.xaml.cs
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Controls/ShortcutControl/ShortcutDialogContentControl.xaml.cs
 @@ -64,6 +64,16 @@ namespace Microsoft.PowerToys.Settings.UI.Controls
@@ -4768,7 +5588,7 @@ index b4d03d3046453262aa2bccb0c2648fc0a491c914..129e3a39fb376664864379242c4c0772
          public List<object> Keys
          {
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/ShellPage.xaml b/src/settings-ui/Settings.UI/SettingsXAML/Views/ShellPage.xaml
-index 6d59687de95995ba91f9b6dfdf7394ae210a249d..42e6884d938d5ba5046d5873a97cc070498a3ec1 100644
+index 6d59687..42e6884 100644
 --- a/src/settings-ui/Settings.UI/SettingsXAML/Views/ShellPage.xaml
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/ShellPage.xaml
 @@ -344,6 +344,18 @@
@@ -4790,12 +5610,217 @@ index 6d59687de95995ba91f9b6dfdf7394ae210a249d..42e6884d938d5ba5046d5873a97cc070
                      </NavigationViewItem.MenuItems>
                  </NavigationViewItem>
  
+diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.LibraryTransfer.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.LibraryTransfer.cs
+new file mode 100644
+index 0000000..fc632b8
+--- /dev/null
++++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.LibraryTransfer.cs
+@@ -0,0 +1,199 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++using System;
++using System.Globalization;
++using System.IO;
++using System.Linq;
++using System.Runtime.InteropServices;
++using System.Text;
++using System.Threading.Tasks;
++using Microsoft.PowerToys.Settings.UI.Helpers;
++using Microsoft.UI.Xaml;
++using Microsoft.UI.Xaml.Controls;
++using TypeThat.Core;
++using TypeThat.Windows;
++using WinUIEx;
++
++namespace Microsoft.PowerToys.Settings.UI.Views
++{
++    public sealed partial class TypeThatPage
++    {
++        private string LibraryFileFilter => $"{GetString("LibraryFileFilter")} (*{TextLibraryBundle.FileExtension})\0*{TextLibraryBundle.FileExtension}\0\0";
++
++        private async void ExportLibrary_Click(object sender, RoutedEventArgs e)
++        {
++            if (_saving || _confirmingDiscard)
++            {
++                return;
++            }
++
++            SetEditingBusy(true);
++            try
++            {
++                var disclosure = new ContentDialog
++                {
++                    XamlRoot = _window.Content.XamlRoot,
++                    Title = GetString("ExportLibraryTitle"),
++                    Content = GetString("ExportLibraryDisclosure"),
++                    PrimaryButtonText = GetString("ExportLibraryContinue"),
++                    CloseButtonText = GetString("Cancel"),
++                    DefaultButton = ContentDialogButton.Close,
++                };
++                if (await disclosure.ShowAsync() != ContentDialogResult.Primary)
++                {
++                    return;
++                }
++
++                var path = PickLocalFile(LibraryFileFilter, GetString("ExportLibraryTitle"), export: true);
++                if (path is not null)
++                {
++                    await TextLibraryBundle.ExportAsync(path, await _store.LoadAsync());
++                    Report("LibraryExported");
++                }
++            }
++            catch (Exception exception) when (IsExpectedError(exception))
++            {
++                ShowError(exception);
++            }
++            finally
++            {
++                SetEditingBusy(false);
++            }
++        }
++
++        private async void ImportLibrary_Click(object sender, RoutedEventArgs e)
++        {
++            if (_saving || _confirmingDiscard)
++            {
++                return;
++            }
++
++            var committed = false;
++            SetEditingBusy(true);
++            try
++            {
++                var path = PickLocalFile(LibraryFileFilter, GetString("ImportLibraryTitle"));
++                if (path is null)
++                {
++                    return;
++                }
++
++                TextLibrary incoming;
++                await using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, useAsync: true))
++                {
++                    incoming = await TextLibraryBundle.ReadAsync(stream);
++                }
++
++                var destination = await _store.LoadAsync();
++                var active = ViewModel.ActivationShortcut;
++                var picker = active is null || active.Code == 0 ? null : new TextShortcut(
++                    (active.Alt ? 1u : 0u) | (active.Ctrl ? 2u : 0u) | (active.Shift ? 4u : 0u) | (active.Win ? 8u : 0u),
++                    checked((uint)active.Code));
++                TextLibraryMerge.Result result;
++                using (var probe = new TextShortcutRegistry(_window.GetWindowHandle()))
++                {
++                    result = TextLibraryMerge.Merge(destination, incoming, picker, probe.IsAvailable, name => FormatTransferMessage("ImportedCopyName", name));
++                }
++
++                var refreshFailed = false;
++                if (result.AddedTexts != 0 || result.AddedFolders != 0)
++                {
++                    await _store.SaveAsync(result.Library);
++                    committed = true;
++                    var scopeFolderId = SelectedFolderId(FolderScope);
++                    var showAll = FolderScope.SelectedIndex == 0;
++                    var editorFolderId = SelectedFolderId(EditorFolder);
++                    _library = result.Library;
++                    RefreshFolderOptions(scopeFolderId, showAll, editorFolderId);
++                    try
++                    {
++                        ViewModel.NotifyLibraryChanged();
++                    }
++                    catch (InvalidOperationException)
++                    {
++                        refreshFailed = true;
++                        Report("ImportRefreshFailed", InfoBarSeverity.Warning);
++                    }
++                }
++
++                await ShowLibraryImportResultAsync(result, refreshFailed);
++            }
++            catch (Exception exception) when (IsExpectedError(exception))
++            {
++                if (committed)
++                {
++                    StatusBar.Severity = InfoBarSeverity.Warning;
++                    StatusBar.Message = FormatTransferMessage("ImportPostSaveFailed", exception.Message);
++                    StatusBar.IsOpen = true;
++                }
++                else
++                {
++                    ShowError(exception);
++                }
++            }
++            finally
++            {
++                SetEditingBusy(false);
++            }
++        }
++
++        private async Task ShowLibraryImportResultAsync(TextLibraryMerge.Result result, bool refreshFailed)
++        {
++            const int MaxDetails = 10;
++            var message = new StringBuilder(FormatTransferMessage(
++                "ImportLibrarySummary", result.AddedTexts, result.AddedFolders, result.AlreadyPresent, result.ConflictCopies));
++            if (refreshFailed)
++            {
++                message.AppendLine().AppendLine().Append(GetString("ImportRefreshFailed"));
++            }
++
++            if (result.ClearedShortcuts.Count != 0)
++            {
++                message.AppendLine().AppendLine().Append(FormatTransferMessage("ImportShortcutsCleared", result.ClearedShortcuts.Count));
++                foreach (var conflict in result.ClearedShortcuts.Take(MaxDetails))
++                {
++                    message.AppendLine().Append(FormatTransferMessage("ImportShortcutDetail", TransferDisplayName(conflict.Name), conflict.Shortcut));
++                }
++            }
++
++            if (result.FolderChanges.Count != 0)
++            {
++                message.AppendLine().AppendLine().Append(FormatTransferMessage("ImportFoldersAdjusted", result.FolderChanges.Count));
++                foreach (var change in result.FolderChanges.Take(MaxDetails))
++                {
++                    var key = change.KeptExisting ? "ImportFolderKept" : "ImportFolderRenamed";
++                    message.AppendLine().Append(FormatTransferMessage(key, change.IncomingName, change.DestinationName));
++                }
++            }
++
++            await new ContentDialog
++            {
++                XamlRoot = _window.Content.XamlRoot,
++                Title = GetString("ImportLibraryResultTitle"),
++                Content = new ScrollViewer
++                {
++                    MaxHeight = 300,
++                    Content = new TextBlock { Text = message.ToString(), TextWrapping = TextWrapping.Wrap },
++                },
++                CloseButtonText = GetString("Close"),
++                DefaultButton = ContentDialogButton.Close,
++            }.ShowAsync();
++        }
++
++        private string FormatTransferMessage(string key, params object[] arguments) =>
++            string.Format(CultureInfo.CurrentCulture, GetString(key), arguments);
++
++        private static string TransferDisplayName(string name)
++        {
++            const int MaxLength = 100;
++            return name.Length <= MaxLength ? name : name[..(char.IsHighSurrogate(name[MaxLength - 1]) ? MaxLength - 1 : MaxLength)] + "\u2026";
++        }
++
++        [DllImport("comdlg32.dll", EntryPoint = "GetSaveFileNameW", ExactSpelling = true, CharSet = CharSet.Unicode)]
++        [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
++        [return: MarshalAs(UnmanagedType.Bool)]
++        private static extern bool GetSaveFileName([In, Out] OpenFileName fileName);
++    }
++}
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
 new file mode 100644
-index 0000000000000000000000000000000000000000..8c1de9ab2fb946117a0363b55d7e65d627f9a903
+index 0000000..80b53da
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
-@@ -0,0 +1,1014 @@
+@@ -0,0 +1,1094 @@
 +﻿<local:NavigablePage
 +    x:Class="Microsoft.PowerToys.Settings.UI.Views.TypeThatPage"
 +    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -4810,6 +5835,13 @@ index 0000000000000000000000000000000000000000..8c1de9ab2fb946117a0363b55d7e65d6
 +    Loaded="Page_Loaded"
 +    Unloaded="Page_Unloaded">
 +    <local:NavigablePage.Resources>
++        <MenuFlyout x:Key="SavedTextRowMenu">
++            <MenuFlyoutItem
++                x:Uid="TypeThatLibrary_DuplicateCommand"
++                AutomationProperties.AutomationId="TypeThatDuplicateSavedText"
++                Click="DuplicateSavedText_Click"
++                Icon="{ui:FontIcon Glyph=&#xE8C8;}" />
++        </MenuFlyout>
 +        <!--  Copy of the WinUI 2.6.5 DefaultScrollBarStyle. Applied only to the Text to type and Typing preview fields so their vertical scroll bar always shows the regular full-width bar whenever the text overflows, including when idle, instead of the thin or hidden indicator. Touch input and the disabled state are unchanged.  -->
 +        <Style x:Key="TypeThatExpandedScrollBarStyle" TargetType="ScrollBar">
 +            <Setter Property="MinWidth" Value="{StaticResource ScrollBarSize}" />
@@ -5491,27 +6523,57 @@ index 0000000000000000000000000000000000000000..8c1de9ab2fb946117a0363b55d7e65d6
 +                                <RowDefinition Height="*" />
 +                            </Grid.RowDefinitions>
 +                            <toolkit:SettingsCard x:Uid="TypeThatLibrary_LibraryCard" HeaderIcon="{ui:FontIcon Glyph=&#xE8F1;}">
-+                                <DropDownButton
-+                                    x:Name="NewMenuButton"
-+                                    x:Uid="TypeThatLibrary_NewMenu"
-+                                    IsEnabled="False">
-+                                    <DropDownButton.Flyout>
-+                                        <MenuFlyout Placement="BottomEdgeAlignedRight">
-+                                            <MenuFlyoutItem
-+                                                x:Uid="TypeThatLibrary_New"
-+                                                AutomationProperties.AutomationId="TypeThatNewText"
-+                                                Click="NewText_Click"
-+                                                Icon="{ui:FontIcon Glyph=&#xE710;}"
-+                                                IsEnabled="{x:Bind ViewModel.IsEnabled, Mode=OneWay}" />
-+                                            <MenuFlyoutItem
-+                                                x:Uid="TypeThatLibrary_Import"
-+                                                AutomationProperties.AutomationId="TypeThatImportFile"
-+                                                Click="ImportFile_Click"
-+                                                Icon="{ui:FontIcon Glyph=&#xE8E5;}"
-+                                                IsEnabled="{x:Bind ViewModel.IsEnabled, Mode=OneWay}" />
-+                                        </MenuFlyout>
-+                                    </DropDownButton.Flyout>
-+                                </DropDownButton>
++                                <StackPanel Orientation="Horizontal" Spacing="8">
++                                    <DropDownButton
++                                        x:Name="NewMenuButton"
++                                        x:Uid="TypeThatLibrary_NewMenu"
++                                        IsEnabled="False">
++                                        <DropDownButton.Flyout>
++                                            <MenuFlyout Placement="BottomEdgeAlignedRight">
++                                                <MenuFlyoutItem
++                                                    x:Uid="TypeThatLibrary_New"
++                                                    AutomationProperties.AutomationId="TypeThatNewText"
++                                                    Click="NewText_Click"
++                                                    Icon="{ui:FontIcon Glyph=&#xE710;}"
++                                                    IsEnabled="{x:Bind ViewModel.IsEnabled, Mode=OneWay}" />
++                                                <MenuFlyoutItem
++                                                    x:Uid="TypeThatLibrary_Import"
++                                                    AutomationProperties.AutomationId="TypeThatImportFile"
++                                                    Click="ImportFile_Click"
++                                                    Icon="{ui:FontIcon Glyph=&#xE8E5;}"
++                                                    IsEnabled="{x:Bind ViewModel.IsEnabled, Mode=OneWay}" />
++                                                <MenuFlyoutSeparator />
++                                                <MenuFlyoutItem
++                                                    x:Uid="TypeThatLibrary_NewFolderCommand"
++                                                    AutomationProperties.AutomationId="TypeThatNewFolder"
++                                                    Click="NewFolder_Click"
++                                                    Icon="{ui:FontIcon Glyph=&#xE8F4;}"
++                                                    IsEnabled="{x:Bind ViewModel.IsEnabled, Mode=OneWay}" />
++                                            </MenuFlyout>
++                                        </DropDownButton.Flyout>
++                                    </DropDownButton>
++                                    <Button
++                                        x:Name="LibraryTransferButton"
++                                        x:Uid="TypeThatLibrary_MoreActions"
++                                        AutomationProperties.AutomationId="TypeThatLibraryTransfer"
++                                        IsEnabled="False">
++                                        <Button.Flyout>
++                                            <MenuFlyout Placement="BottomEdgeAlignedRight">
++                                                <MenuFlyoutItem
++                                                    x:Uid="TypeThatLibrary_ExportLibrary"
++                                                    AutomationProperties.AutomationId="TypeThatExportLibrary"
++                                                    Click="ExportLibrary_Click"
++                                                    Icon="{ui:FontIcon Glyph=&#xE898;}" />
++                                                <MenuFlyoutItem
++                                                    x:Uid="TypeThatLibrary_ImportLibrary"
++                                                    AutomationProperties.AutomationId="TypeThatImportLibrary"
++                                                    Click="ImportLibrary_Click"
++                                                    Icon="{ui:FontIcon Glyph=&#xE8E5;}" />
++                                            </MenuFlyout>
++                                        </Button.Flyout>
++                                        <FontIcon Glyph="&#xE712;" />
++                                    </Button>
++                                </StackPanel>
 +                            </toolkit:SettingsCard>
 +                            <Grid
 +                                Grid.Row="1"
@@ -5523,16 +6585,53 @@ index 0000000000000000000000000000000000000000..8c1de9ab2fb946117a0363b55d7e65d6
 +                                RowSpacing="8">
 +                                <Grid.RowDefinitions>
 +                                    <RowDefinition Height="Auto" />
++                                    <RowDefinition Height="Auto" />
 +                                    <RowDefinition Height="*" />
 +                                </Grid.RowDefinitions>
++                                <Grid ColumnSpacing="4">
++                                    <Grid.ColumnDefinitions>
++                                        <ColumnDefinition Width="*" />
++                                        <ColumnDefinition Width="Auto" />
++                                    </Grid.ColumnDefinitions>
++                                    <ComboBox
++                                        x:Name="FolderScope"
++                                        x:Uid="TypeThatLibrary_FolderScope"
++                                        HorizontalAlignment="Stretch"
++                                        AutomationProperties.AutomationId="TypeThatFolderScope"
++                                        IsEnabled="False"
++                                        SelectionChanged="FolderScope_SelectionChanged" />
++                                    <Button
++                                        x:Name="FolderActionsButton"
++                                        x:Uid="TypeThatLibrary_FolderActions"
++                                        Grid.Column="1"
++                                        Width="40"
++                                        Content="&#xE712;"
++                                        FontFamily="{ThemeResource SymbolThemeFontFamily}"
++                                        IsEnabled="False"
++                                        Style="{StaticResource SubtleButtonStyle}">
++                                        <Button.Flyout>
++                                            <MenuFlyout>
++                                                <MenuFlyoutItem
++                                                    x:Uid="TypeThatLibrary_RenameFolderCommand"
++                                                    AutomationProperties.AutomationId="TypeThatRenameFolder"
++                                                    Click="RenameFolder_Click" />
++                                                <MenuFlyoutItem
++                                                    x:Uid="TypeThatLibrary_DeleteFolderCommand"
++                                                    AutomationProperties.AutomationId="TypeThatDeleteFolder"
++                                                    Click="DeleteFolder_Click" />
++                                            </MenuFlyout>
++                                        </Button.Flyout>
++                                    </Button>
++                                </Grid>
 +                                <TextBox
 +                                    x:Name="LibrarySearch"
 +                                    x:Uid="TypeThatLibrary_Search"
++                                    Grid.Row="1"
 +                                    AutomationProperties.AutomationId="TypeThatLibrarySearch"
 +                                    TextChanged="LibrarySearch_TextChanged" />
 +                                <ListView
 +                                    x:Name="TextList"
-+                                    Grid.Row="1"
++                                    Grid.Row="2"
 +                                    Margin="-12,0"
 +                                    AutomationProperties.AutomationId="TypeThatTextList"
 +                                    ContainerContentChanging="TextList_ContainerContentChanging"
@@ -5645,6 +6744,12 @@ index 0000000000000000000000000000000000000000..8c1de9ab2fb946117a0363b55d7e65d6
 +                                        x:Uid="TypeThatLibrary_Name"
 +                                        MinWidth="{StaticResource SettingActionControlMinWidth}"
 +                                        AutomationProperties.AutomationId="TypeThatName" />
++                                </toolkit:SettingsCard>
++                                <toolkit:SettingsCard x:Uid="TypeThatLibrary_FolderCard" HeaderIcon="{ui:FontIcon Glyph=&#xE8B7;}">
++                                    <ComboBox
++                                        x:Name="EditorFolder"
++                                        x:Uid="TypeThatLibrary_EditorFolder"
++                                        AutomationProperties.AutomationId="TypeThatEditorFolder" />
 +                                </toolkit:SettingsCard>
 +
 +                                <toolkit:SettingsCard
@@ -5813,10 +6918,10 @@ index 0000000000000000000000000000000000000000..8c1de9ab2fb946117a0363b55d7e65d6
 \ No newline at end of file
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..7865b0cde5ca1b4f9f9f9d9f92ada7c03825ab9a
+index 0000000..5001654
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
-@@ -0,0 +1,700 @@
+@@ -0,0 +1,951 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -5856,8 +6961,9 @@ index 0000000000000000000000000000000000000000..7865b0cde5ca1b4f9f9f9d9f92ada7c0
 +
 +        private readonly LibraryStore _store = new(Path.Combine(AppContext.BaseDirectory, "TypeThat.LocalData", "library.json"));
 +        private readonly PlaybackEngine _engine = new();
-+        private SavedText[] _texts = [];
++        private TextLibrary _library = new();
 +        private SavedText _baseline;
++        private string _loadedContent;
 +        private Guid? _editingId;
 +        private string _sourceFileName;
 +        private CancellationTokenSource _preview;
@@ -5869,6 +6975,8 @@ index 0000000000000000000000000000000000000000..7865b0cde5ca1b4f9f9f9d9f92ada7c0
 +        private bool _confirmingDiscard;
 +        private bool _allowClose;
 +        private MainWindow _window;
++
++        private SavedText[] Texts => _library.Texts;
 +
 +        public TypeThatPage()
 +        {
@@ -6021,10 +7129,10 @@ index 0000000000000000000000000000000000000000..7865b0cde5ca1b4f9f9f9d9f92ada7c0
 +
 +            try
 +            {
-+                _texts = (await _store.LoadAsync()).Texts;
++                _library = await _store.LoadAsync();
 +                _ready = true;
-+                RefreshTexts();
-+                if (_texts.Length > 0)
++                RefreshFolderOptions(null, showAll: true, editorFolderId: null);
++                if (Texts.Length > 0)
 +                {
 +                    TextList.SelectedIndex = 0;
 +                }
@@ -6068,12 +7176,18 @@ index 0000000000000000000000000000000000000000..7865b0cde5ca1b4f9f9f9d9f92ada7c0
 +
 +        private void RefreshTexts()
 +        {
++            var showAll = FolderScope.SelectedIndex == 0;
++            var folderId = SelectedFolderId(FolderScope);
++            var query = LibrarySearch.Text;
++            var visibleTexts = Texts.Where(text =>
++                (showAll || text.FolderId == folderId) &&
++                (text.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase) ||
++                text.Text.Contains(query, StringComparison.CurrentCultureIgnoreCase))).ToArray();
 +            _refreshing = true;
 +            try
 +            {
-+                TextList.ItemsSource = _texts.Where(text =>
-+                    text.Name.Contains(LibrarySearch.Text, StringComparison.CurrentCultureIgnoreCase) ||
-+                    text.Text.Contains(LibrarySearch.Text, StringComparison.CurrentCultureIgnoreCase)).ToArray();
++                TextList.ItemsSource = visibleTexts;
++                TextList.SelectedItem = visibleTexts.FirstOrDefault(text => text.Id == _editingId);
 +            }
 +            finally
 +            {
@@ -6081,14 +7195,93 @@ index 0000000000000000000000000000000000000000..7865b0cde5ca1b4f9f9f9d9f92ada7c0
 +            }
 +        }
 +
++        private SavedText FindVisibleText(Guid? id) =>
++            TextList.Items.OfType<SavedText>().FirstOrDefault(text => text.Id == id);
++
++        private void SetListSelection(SavedText text)
++        {
++            _refreshing = true;
++            try
++            {
++                TextList.SelectedItem = text;
++            }
++            finally
++            {
++                _refreshing = false;
++            }
++        }
++
++        private static Guid? SelectedFolderId(ComboBox selector) =>
++            (selector.SelectedItem as ComboBoxItem)?.Tag is Guid folderId ? folderId : null;
++
++        private static void SelectFolder(ComboBox selector, Guid? folderId, int defaultIndex)
++        {
++            if (folderId is Guid id &&
++                selector.Items.OfType<ComboBoxItem>().FirstOrDefault(item => item.Tag is Guid itemId && itemId == id) is ComboBoxItem folder)
++            {
++                selector.SelectedItem = folder;
++            }
++            else
++            {
++                selector.SelectedIndex = defaultIndex;
++            }
++        }
++
++        private void RefreshFolderOptions(Guid? scopeFolderId, bool showAll, Guid? editorFolderId)
++        {
++            var folders = _library.Folders.OrderBy(folder => folder.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
++            var unfiled = GetString("Unfiled");
++            var folderFormat = GetString("NamedFolder");
++            _refreshing = true;
++            try
++            {
++                FolderScope.ItemsSource = new[]
++                {
++                    new ComboBoxItem { Content = GetString("AllTexts") },
++                    new ComboBoxItem { Content = unfiled },
++                }.Concat(folders.Select(FolderOption)).ToArray();
++                SelectFolder(FolderScope, scopeFolderId, defaultIndex: showAll ? 0 : 1);
++                EditorFolder.ItemsSource = new[] { new ComboBoxItem { Content = unfiled } }.Concat(folders.Select(FolderOption)).ToArray();
++                SelectFolder(EditorFolder, editorFolderId, defaultIndex: 0);
++            }
++            finally
++            {
++                _refreshing = false;
++            }
++
++            RefreshTexts();
++            UpdateFolderActions();
++
++            ComboBoxItem FolderOption(TextFolder folder) => new()
++            {
++                Content = string.Format(CultureInfo.CurrentCulture, folderFormat, folder.Name),
++                Tag = folder.Id,
++            };
++        }
++
++        private void FolderScope_SelectionChanged(object sender, SelectionChangedEventArgs e)
++        {
++            if (_ready && !_saving && !_refreshing)
++            {
++                RefreshTexts();
++                UpdateFolderActions();
++            }
++        }
++
++        private void UpdateFolderActions() =>
++            FolderActionsButton.IsEnabled = _ready && !_saving && SelectedFolderId(FolderScope).HasValue;
++
 +        private void SelectText(SavedText text)
 +        {
 +            StopPreview();
 +            _editingId = text.Id;
 +            _sourceFileName = text.SourceFileName;
 +            _baseline = text;
++            SelectFolder(EditorFolder, text.FolderId, defaultIndex: 0);
 +            NameBox.Text = text.Name;
 +            ContentBox.Text = text.Text;
++            // WinUI normalizes line endings on assignment; keep that separate from the saved text.
++            _loadedContent = ContentBox.Text;
 +            SpeedSlider.Value = text.WordsPerMinute;
 +            NaturalPausesToggle.IsOn = text.NaturalPauses;
 +            DelayBox.Value = text.StartDelayMilliseconds / 1000.0;
@@ -6114,12 +7307,15 @@ index 0000000000000000000000000000000000000000..7865b0cde5ca1b4f9f9f9d9f92ada7c0
 +            ? ResourceLoaderInstance.ResourceLoader.GetString("TypeThatLibrary_SourceManual")
 +            : string.Format(CultureInfo.CurrentCulture, ResourceLoaderInstance.ResourceLoader.GetString("TypeThatLibrary_SourceImported"), sourceFileName);
 +
++        private MenuFlyout SavedTextRowMenu => (MenuFlyout)Resources["SavedTextRowMenu"];
++
 +        private void TextList_ContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
 +        {
 +            if (!args.InRecycleQueue && args.Item is SavedText text)
 +            {
 +                AutomationProperties.SetName(args.ItemContainer, text.Name);
 +                AutomationProperties.SetHelpText(args.ItemContainer, SourceDescription(text.SourceFileName));
++                args.ItemContainer.ContextFlyout = SavedTextRowMenu;
 +            }
 +        }
 +
@@ -6143,32 +7339,35 @@ index 0000000000000000000000000000000000000000..7865b0cde5ca1b4f9f9f9d9f92ada7c0
 +                throw new ArgumentOutOfRangeException(nameof(DelayBox), GetString("InvalidDelay"));
 +            }
 +
++            var content = ContentBox.Text;
 +            var text = new SavedText(
 +                _editingId ?? Guid.NewGuid(),
 +                NameBox.Text.Trim(),
-+                ContentBox.Text,
++                _baseline is SavedText baseline && content == _loadedContent ? baseline.Text : content,
 +                (int)SpeedSlider.Value,
-+                checked((int)(DelayBox.Value * 1000)),
++                checked((int)Math.Round(DelayBox.Value * 1000, MidpointRounding.AwayFromZero)),
 +                NaturalPausesToggle.IsOn,
 +                ReadShortcut(),
-+                _sourceFileName);
++                _sourceFileName)
++            {
++                FolderId = SelectedFolderId(EditorFolder),
++            };
 +            text.Validate();
 +            return text;
 +        }
 +
 +        private void BeginNewText()
 +        {
-+            _refreshing = true;
-+            TextList.SelectedItem = null;
-+            _refreshing = false;
-+            SelectText(new SavedText(Guid.NewGuid(), GetString("NewTextName"), string.Empty));
++            SetListSelection(null);
++            SelectText(new SavedText(Guid.NewGuid(), GetString("NewTextName"), string.Empty) { FolderId = SelectedFolderId(FolderScope) });
 +        }
 +
 +        private bool HasUnsavedChanges() => _baseline is SavedText baseline &&
-+            (NameBox.Text != baseline.Name || ContentBox.Text != baseline.Text ||
++            (NameBox.Text != baseline.Name || ContentBox.Text != _loadedContent ||
 +            SpeedSlider.Value != baseline.WordsPerMinute || NaturalPausesToggle.IsOn != baseline.NaturalPauses ||
 +            DelayBox.Value != baseline.StartDelayMilliseconds / 1000.0 || ReadShortcut() != baseline.Shortcut ||
-+            (!_texts.Any(text => text.Id == baseline.Id) && ContentBox.Text.Length > 0));
++            SelectedFolderId(EditorFolder) != baseline.FolderId ||
++            (!Texts.Any(text => text.Id == baseline.Id) && ContentBox.Text.Length > 0));
 +
 +        private async Task<bool> ConfirmDiscardAsync()
 +        {
@@ -6215,6 +7414,130 @@ index 0000000000000000000000000000000000000000..7865b0cde5ca1b4f9f9f9d9f92ada7c0
 +            }
 +        }
 +
++        private async void NewFolder_Click(object sender, RoutedEventArgs e) => await EditFolderAsync(null);
++
++        private async void RenameFolder_Click(object sender, RoutedEventArgs e)
++        {
++            if (SelectedFolderId(FolderScope) is Guid id && _library.Folders.FirstOrDefault(item => item.Id == id) is TextFolder folder)
++            {
++                await EditFolderAsync(folder);
++            }
++        }
++
++        private async Task EditFolderAsync(TextFolder folder)
++        {
++            if (_saving || _confirmingDiscard)
++            {
++                return;
++            }
++
++            SetEditingBusy(true);
++            try
++            {
++                var nameBox = new TextBox { Header = GetString("FolderName"), Text = folder?.Name ?? string.Empty };
++                var message = new TextBlock { TextWrapping = TextWrapping.Wrap };
++                var content = new StackPanel { Spacing = 8 };
++                content.Children.Add(nameBox);
++                content.Children.Add(message);
++                var dialog = new ContentDialog
++                {
++                    XamlRoot = XamlRoot,
++                    Title = GetString(folder is null ? "NewFolderTitle" : "RenameFolderTitle"),
++                    Content = content,
++                    PrimaryButtonText = GetString(folder is null ? "CreateFolderLabel" : "RenameFolderLabel"),
++                    CloseButtonText = GetString("Cancel"),
++                    DefaultButton = ContentDialogButton.Primary,
++                };
++                nameBox.TextChanged += (_, _) => UpdateValidation();
++                UpdateValidation();
++                if (await dialog.ShowAsync() != ContentDialogResult.Primary)
++                {
++                    return;
++                }
++
++                var edited = new TextFolder(folder?.Id ?? Guid.NewGuid(), nameBox.Text.Trim());
++                var folders = folder is null
++                    ? _library.Folders.Append(edited).ToArray()
++                    : _library.Folders.Select(item => item.Id == edited.Id ? edited : item).ToArray();
++                var library = _library with { Folders = folders };
++                await _store.SaveAsync(library);
++                _library = library;
++                RefreshFolderOptions(edited.Id, showAll: false, editorFolderId: SelectedFolderId(EditorFolder));
++                ViewModel.NotifyLibraryChanged();
++                Report(folder is null ? "FolderCreated" : "FolderRenamed");
++
++                void UpdateValidation()
++                {
++                    var name = nameBox.Text.Trim();
++                    var error = !TextFolder.IsValidName(name)
++                        ? string.Format(CultureInfo.CurrentCulture, GetString("InvalidFolderName"), TextFolder.MaxNameLength)
++                        : _library.Folders.Any(item => item.Id != folder?.Id && string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase))
++                            ? GetString("FolderNameInUse")
++                            : string.Empty;
++                    message.Text = error;
++                    message.Visibility = error.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
++                    dialog.IsPrimaryButtonEnabled = error.Length == 0;
++                }
++            }
++            catch (Exception exception) when (IsExpectedError(exception))
++            {
++                ShowError(exception);
++            }
++            finally
++            {
++                SetEditingBusy(false);
++            }
++        }
++
++        private async void DeleteFolder_Click(object sender, RoutedEventArgs e)
++        {
++            if (_saving || _confirmingDiscard ||
++                SelectedFolderId(FolderScope) is not Guid id ||
++                _library.Folders.FirstOrDefault(item => item.Id == id) is not TextFolder folder)
++            {
++                return;
++            }
++
++            SetEditingBusy(true);
++            try
++            {
++                var dialog = new ContentDialog
++                {
++                    XamlRoot = XamlRoot,
++                    Title = GetString("DeleteFolderTitle"),
++                    Content = string.Format(CultureInfo.CurrentCulture, GetString("DeleteFolderMessage"), folder.Name),
++                    PrimaryButtonText = GetString("DeleteLabel"),
++                    CloseButtonText = GetString("Cancel"),
++                    DefaultButton = ContentDialogButton.Close,
++                };
++                if (await dialog.ShowAsync() != ContentDialogResult.Primary)
++                {
++                    return;
++                }
++
++                var editorFolderId = SelectedFolderId(EditorFolder);
++                var library = _library.RemoveFolder(id);
++                await _store.SaveAsync(library);
++                _library = library;
++                if (_baseline?.FolderId == id)
++                {
++                    _baseline = _baseline with { FolderId = null };
++                }
++
++                RefreshFolderOptions(null, showAll: false, editorFolderId: editorFolderId == id ? null : editorFolderId);
++                ViewModel.NotifyLibraryChanged();
++                Report("FolderDeleted");
++            }
++            catch (Exception exception) when (IsExpectedError(exception))
++            {
++                ShowError(exception);
++            }
++            finally
++            {
++                SetEditingBusy(false);
++            }
++        }
++
 +        private async void ImportFile_Click(object sender, RoutedEventArgs e)
 +        {
 +            if (!await ConfirmDiscardAsync())
@@ -6225,7 +7548,7 @@ index 0000000000000000000000000000000000000000..7865b0cde5ca1b4f9f9f9d9f92ada7c0
 +            string path;
 +            try
 +            {
-+                path = PickTextFile(
++                path = PickLocalFile(
 +                    $"{GetString("ImportFilterText")} (*.txt;*.md)\0*.txt;*.md\0{GetString("ImportFilterAll")}\0*.*\0\0",
 +                    GetString("ImportTitle"));
 +            }
@@ -6249,10 +7572,8 @@ index 0000000000000000000000000000000000000000..7865b0cde5ca1b4f9f9f9d9f92ada7c0
 +                    draft = await TextFileImport.ReadAsync(stream, path);
 +                }
 +
-+                _refreshing = true;
-+                TextList.SelectedItem = null;
-+                _refreshing = false;
-+                SelectText(draft);
++                SetListSelection(null);
++                SelectText(draft with { FolderId = SelectedFolderId(FolderScope) });
 +                Report("Imported");
 +            }
 +            catch (Exception exception) when (IsExpectedError(exception))
@@ -6265,21 +7586,30 @@ index 0000000000000000000000000000000000000000..7865b0cde5ca1b4f9f9f9d9f92ada7c0
 +            }
 +        }
 +
-+        private string PickTextFile(string filter, string title)
++        private string PickLocalFile(string filter, string title, bool export = false)
 +        {
 +            const int FileMustExist = 0x1000;
 +            const int PathMustExist = 0x800;
 +            var openFileName = new OpenFileName();
 +            openFileName.StructSize = Marshal.SizeOf(openFileName);
 +            openFileName.Filter = filter;
-+            openFileName.File = new string('\0', 4096);
++            openFileName.File = (export ? "TypeThat-library" : string.Empty).PadRight(4096, '\0');
 +            openFileName.MaxFile = openFileName.File.Length;
 +            openFileName.FileTitle = new string('\0', 4096);
 +            openFileName.MaxFileTitle = openFileName.FileTitle.Length;
 +            openFileName.Title = title;
-+            openFileName.Flags = (int)OpenFileNameFlags.OFN_NOCHANGEDIR | FileMustExist | PathMustExist;
++            openFileName.Flags = (int)OpenFileNameFlags.OFN_NOCHANGEDIR | PathMustExist;
++            if (export)
++            {
++                openFileName.DefExt = TextLibraryBundle.FileExtension[1..];
++            }
++            else
++            {
++                openFileName.Flags |= FileMustExist;
++            }
++
 +            openFileName.Hwnd = WinRT.Interop.WindowNative.GetWindowHandle(App.GetSettingsWindow());
-+            if (NativeMethods.GetOpenFileName(openFileName))
++            if (export ? GetSaveFileName(openFileName) : NativeMethods.GetOpenFileName(openFileName))
 +            {
 +                return openFileName.File;
 +            }
@@ -6295,15 +7625,37 @@ index 0000000000000000000000000000000000000000..7865b0cde5ca1b4f9f9f9d9f92ada7c0
 +            try
 +            {
 +                var text = ReadEditor();
-+                _refreshing = true;
-+                TextList.SelectedItem = null;
-+                _refreshing = false;
-+                SelectText(text with { Id = Guid.NewGuid(), Name = $"{text.Name} {GetString("CopySuffix")}", Shortcut = null });
++                var source = Texts.FirstOrDefault(item => item.Id == text.Id);
++                OpenDuplicateDraft(source is null ? text : text with { FolderId = source.FolderId });
 +            }
 +            catch (Exception exception) when (IsExpectedError(exception))
 +            {
 +                ShowError(exception);
 +            }
++        }
++
++        private async void DuplicateSavedText_Click(object sender, RoutedEventArgs e)
++        {
++            try
++            {
++                if (SavedTextRowMenu.Target is ListViewItem row &&
++                    TextList.ItemFromContainer(row) is SavedText text &&
++                    await ConfirmDiscardAsync())
++                {
++                    OpenDuplicateDraft(text);
++                    NameBox.Focus(FocusState.Programmatic);
++                }
++            }
++            catch (Exception exception) when (IsExpectedError(exception))
++            {
++                ShowError(exception);
++            }
++        }
++
++        private void OpenDuplicateDraft(SavedText text)
++        {
++            SetListSelection(null);
++            SelectText(text.DuplicateAsDraft($"{text.Name} {GetString("CopySuffix")}"));
 +        }
 +
 +        private async void Save_Click(object sender, RoutedEventArgs e)
@@ -6317,23 +7669,22 @@ index 0000000000000000000000000000000000000000..7865b0cde5ca1b4f9f9f9d9f92ada7c0
 +            try
 +            {
 +                var text = ReadEditor();
-+                var candidate = _texts.Where(item => item.Id != text.Id).Append(text).ToArray();
-+                var library = new TextLibrary { Texts = candidate };
++                var candidate = Texts.Where(item => item.Id != text.Id).Append(text).ToArray();
++                var library = _library with { Texts = candidate };
 +                library.Validate();
 +                using (var probe = new TextShortcutRegistry(_window.GetWindowHandle()))
 +                {
-+                    probe.Apply(new TextLibrary
++                    probe.Apply(library with
 +                    {
 +                        Texts = candidate.Where(item => item.Shortcut is not null &&
-+                            !_texts.Any(old => old.Shortcut == item.Shortcut)).ToArray(),
++                            !Texts.Any(old => old.Shortcut == item.Shortcut)).ToArray(),
 +                    });
 +                }
 +
 +                await _store.SaveAsync(library);
-+                _texts = candidate;
++                _library = library;
 +                SelectText(text);
 +                RefreshTexts();
-+                TextList.SelectedItem = text;
 +                ViewModel.NotifyLibraryChanged();
 +                Report("Saved");
 +            }
@@ -6350,9 +7701,12 @@ index 0000000000000000000000000000000000000000..7865b0cde5ca1b4f9f9f9d9f92ada7c0
 +        private void SetEditingBusy(bool busy)
 +        {
 +            _saving = busy;
++            LibraryTransferButton.IsEnabled = _ready && !busy;
 +            EditorPanel.IsEnabled = _ready && !busy;
 +            NewMenuButton.IsEnabled = _ready && !busy;
 +            TextList.IsEnabled = _ready && !busy;
++            FolderScope.IsEnabled = _ready && !busy;
++            UpdateFolderActions();
 +        }
 +
 +        private async void Delete_Click(object sender, RoutedEventArgs e)
@@ -6379,9 +7733,9 @@ index 0000000000000000000000000000000000000000..7865b0cde5ca1b4f9f9f9d9f92ada7c0
 +                    return;
 +                }
 +
-+                var candidate = _texts.Where(text => text.Id != _editingId).ToArray();
-+                await _store.SaveAsync(new TextLibrary { Texts = candidate });
-+                _texts = candidate;
++                var library = _library with { Texts = Texts.Where(text => text.Id != _editingId).ToArray() };
++                await _store.SaveAsync(library);
++                _library = library;
 +                RefreshTexts();
 +                BeginNewText();
 +                ViewModel.NotifyLibraryChanged();
@@ -6480,21 +7834,23 @@ index 0000000000000000000000000000000000000000..7865b0cde5ca1b4f9f9f9d9f92ada7c0
 +
 +        private async void TextList_SelectionChanged(object sender, SelectionChangedEventArgs e)
 +        {
-+            if (!_refreshing && TextList.SelectedItem is SavedText text)
++            if (!_refreshing && TextList.SelectedItem is SavedText text && text.Id != _editingId)
 +            {
 +                if (HasUnsavedChanges())
 +                {
-+                    _refreshing = true;
-+                    TextList.SelectedItem = _texts.FirstOrDefault(item => item.Id == _editingId);
-+                    _refreshing = false;
++                    SetListSelection(FindVisibleText(_editingId));
 +                    if (!await ConfirmDiscardAsync())
 +                    {
 +                        return;
 +                    }
 +
-+                    _refreshing = true;
-+                    TextList.SelectedItem = text;
-+                    _refreshing = false;
++                    text = FindVisibleText(text.Id);
++                    if (text is null)
++                    {
++                        return;
++                    }
++
++                    SetListSelection(text);
 +                }
 +
 +                SelectText(text);
@@ -6518,10 +7874,10 @@ index 0000000000000000000000000000000000000000..7865b0cde5ca1b4f9f9f9d9f92ada7c0
 +    }
 +}
 diff --git a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
-index c7c62a361772d652f47aff09d6def1d811606d11..fdc036b7a52b818e9cfd023b7a9e7e7b03673696 100644
+index c7c62a3..2ccecc9 100644
 --- a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
 +++ b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
-@@ -6989,4 +6989,88 @@ Text uses the current drawing color.</value>
+@@ -6989,4 +6989,131 @@ Text uses the current drawing color.</value>
    <data name="MouseWithoutBorders_PairingUpdateFailed.Message" xml:space="preserve">
      <value>Pairing could not be loaded or updated. Try again.</value>
    </data>
@@ -6598,9 +7954,52 @@ index c7c62a361772d652f47aff09d6def1d811606d11..fdc036b7a52b818e9cfd023b7a9e7e7b
 +  <data name="TypeThatLibrary_SourceImported" xml:space="preserve"><value>Imported from {0}</value><comment>{0} is the name of the file the text was imported from.</comment></data>
 +  <data name="TypeThatLibrary_EditorImported" xml:space="preserve"><value>Imported from {0}. Save to use your changes; the file isn't changed.</value><comment>{0} is the name of the file the text was imported from.</comment></data>
 +  <data name="TypeThatLibrary_ImportDialogFailed" xml:space="preserve"><value>The file dialog could not open (error {0}).</value><comment>{0} is the hexadecimal error code returned by the Windows file dialog.</comment></data>
++  <data name="TypeThatLibrary_MoreActions.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>More library actions</value></data>
++  <data name="TypeThatLibrary_MoreActions.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>More library actions</value></data>
++  <data name="TypeThatLibrary_ExportLibrary.Text" xml:space="preserve"><value>Export library…</value></data>
++  <data name="TypeThatLibrary_ImportLibrary.Text" xml:space="preserve"><value>Import library…</value></data>
++  <data name="TypeThatLibrary_LibraryFileFilter" xml:space="preserve"><value>TypeThat library exports</value></data>
++  <data name="TypeThatLibrary_ExportLibraryTitle" xml:space="preserve"><value>Export TypeThat library</value></data>
++  <data name="TypeThatLibrary_ExportLibraryDisclosure" xml:space="preserve"><value>The export includes all saved text and typing settings in an unencrypted file. Anyone with access to the file can read it. Unsaved edits are not included. Choose a new filename; existing files are not replaced.</value></data>
++  <data name="TypeThatLibrary_ExportLibraryContinue" xml:space="preserve"><value>Choose file</value></data>
++  <data name="TypeThatLibrary_LibraryExported" xml:space="preserve"><value>TypeThat library exported.</value></data>
++  <data name="TypeThatLibrary_ImportLibraryTitle" xml:space="preserve"><value>Import TypeThat library</value></data>
++  <data name="TypeThatLibrary_ImportLibraryResultTitle" xml:space="preserve"><value>Library import results</value></data>
++  <data name="TypeThatLibrary_ImportLibrarySummary" xml:space="preserve"><value>Texts added: {0} (imported copies: {3}). Folders added: {1}. Texts already present: {2}. Existing texts were not replaced.</value><comment>{0}, {1}, {2}, and {3} are counts.</comment></data>
++  <data name="TypeThatLibrary_ImportedCopyName" xml:space="preserve"><value>{0} (imported copy)</value><comment>{0} is the original saved text name.</comment></data>
++  <data name="TypeThatLibrary_ImportShortcutsCleared" xml:space="preserve"><value>Unavailable shortcuts left unassigned: {0} (showing up to 10).</value><comment>{0} is the number of shortcuts left unassigned.</comment></data>
++  <data name="TypeThatLibrary_ImportShortcutDetail" xml:space="preserve"><value>“{0}”: {1}</value><comment>{0} is a saved text name and {1} is a keyboard shortcut.</comment></data>
++  <data name="TypeThatLibrary_ImportFoldersAdjusted" xml:space="preserve"><value>Folder name conflicts: {0} (showing up to 10).</value><comment>{0} is the number of folder name conflicts.</comment></data>
++  <data name="TypeThatLibrary_ImportFolderKept" xml:space="preserve"><value>Incoming “{0}” uses existing folder “{1}”.</value><comment>{0} and {1} are folder names.</comment></data>
++  <data name="TypeThatLibrary_ImportFolderRenamed" xml:space="preserve"><value>Imported “{0}” as “{1}”.</value><comment>{0} and {1} are folder names.</comment></data>
++  <data name="TypeThatLibrary_ImportRefreshFailed" xml:space="preserve"><value>The library was saved, but PowerToys could not refresh its shortcuts. Restart PowerToys to reload them.</value></data>
++  <data name="TypeThatLibrary_ImportPostSaveFailed" xml:space="preserve"><value>The library was saved, but TypeThat could not finish refreshing it. {0}</value><comment>{0} is the error message.</comment></data>
 +  <data name="TypeThatLibrary_NewMenu.Content" xml:space="preserve"><value>New</value></data>
-+  <data name="TypeThatLibrary_NewMenu.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>New text</value></data>
-+  <data name="TypeThatLibrary_NewMenu.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Create a blank text or import a text file</value></data>
++  <data name="TypeThatLibrary_NewMenu.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>New text or folder</value></data>
++  <data name="TypeThatLibrary_NewMenu.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Create a blank text or folder, or import a text file</value></data>
++  <data name="TypeThatLibrary_NewFolderCommand.Text" xml:space="preserve"><value>New folder</value></data>
++  <data name="TypeThatLibrary_FolderScope.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Filter texts by folder</value></data>
++  <data name="TypeThatLibrary_FolderActions.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Folder options</value></data>
++  <data name="TypeThatLibrary_FolderActions.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Folder options</value></data>
++  <data name="TypeThatLibrary_RenameFolderCommand.Text" xml:space="preserve"><value>Rename folder</value></data>
++  <data name="TypeThatLibrary_DeleteFolderCommand.Text" xml:space="preserve"><value>Delete folder</value></data>
++  <data name="TypeThatLibrary_FolderCard.Header" xml:space="preserve"><value>Folder</value></data>
++  <data name="TypeThatLibrary_EditorFolder.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Folder for this text</value></data>
++  <data name="TypeThatLibrary_AllTexts" xml:space="preserve"><value>All texts</value></data>
++  <data name="TypeThatLibrary_Unfiled" xml:space="preserve"><value>Unfiled</value></data>
++  <data name="TypeThatLibrary_NamedFolder" xml:space="preserve"><value>Folder: {0}</value><comment>{0} is the user's folder name.</comment></data>
++  <data name="TypeThatLibrary_FolderName" xml:space="preserve"><value>Folder name</value></data>
++  <data name="TypeThatLibrary_NewFolderTitle" xml:space="preserve"><value>New folder</value></data>
++  <data name="TypeThatLibrary_RenameFolderTitle" xml:space="preserve"><value>Rename folder</value></data>
++  <data name="TypeThatLibrary_CreateFolderLabel" xml:space="preserve"><value>Create</value></data>
++  <data name="TypeThatLibrary_RenameFolderLabel" xml:space="preserve"><value>Rename</value></data>
++  <data name="TypeThatLibrary_InvalidFolderName" xml:space="preserve"><value>Enter a folder name up to {0} characters, using a single line.</value><comment>{0} is the maximum folder name length.</comment></data>
++  <data name="TypeThatLibrary_FolderNameInUse" xml:space="preserve"><value>A folder with this name already exists.</value></data>
++  <data name="TypeThatLibrary_FolderCreated" xml:space="preserve"><value>Folder created.</value></data>
++  <data name="TypeThatLibrary_FolderRenamed" xml:space="preserve"><value>Folder renamed.</value></data>
++  <data name="TypeThatLibrary_DeleteFolderTitle" xml:space="preserve"><value>Delete this folder?</value></data>
++  <data name="TypeThatLibrary_DeleteFolderMessage" xml:space="preserve"><value>Texts in {0} will move to Unfiled. No saved texts will be deleted.</value><comment>{0} is the user's folder name.</comment></data>
++  <data name="TypeThatLibrary_FolderDeleted" xml:space="preserve"><value>Folder deleted. Its saved texts moved to Unfiled.</value></data>
 +  <data name="TypeThat.SecondaryLinksHeader" xml:space="preserve"><value>Attribution</value></data>
 +  <data name="Attribution_TypeThat.Text" xml:space="preserve"><value>Lior Kamrat's TypeThat</value></data>
 +  <data name="TypeThatLibrary_ContentResize.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Resize Text to type</value></data>
@@ -6612,7 +8011,7 @@ index c7c62a361772d652f47aff09d6def1d811606d11..fdc036b7a52b818e9cfd023b7a9e7e7b
  </root>
 diff --git a/src/settings-ui/Settings.UI/ViewModels/TypeThatViewModel.cs b/src/settings-ui/Settings.UI/ViewModels/TypeThatViewModel.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..9991b604c8db68ba5c96c968ed0493057736fa7c
+index 0000000..9991b60
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/ViewModels/TypeThatViewModel.cs
 @@ -0,0 +1,77 @@

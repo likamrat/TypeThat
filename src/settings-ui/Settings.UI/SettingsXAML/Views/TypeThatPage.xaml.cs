@@ -624,7 +624,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             string path;
             try
             {
-                path = PickTextFile(
+                path = PickLocalFile(
                     $"{GetString("ImportFilterText")} (*.txt;*.md)\0*.txt;*.md\0{GetString("ImportFilterAll")}\0*.*\0\0",
                     GetString("ImportTitle"));
             }
@@ -662,21 +662,30 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             }
         }
 
-        private string PickTextFile(string filter, string title)
+        private string PickLocalFile(string filter, string title, bool export = false)
         {
             const int FileMustExist = 0x1000;
             const int PathMustExist = 0x800;
             var openFileName = new OpenFileName();
             openFileName.StructSize = Marshal.SizeOf(openFileName);
             openFileName.Filter = filter;
-            openFileName.File = new string('\0', 4096);
+            openFileName.File = (export ? "TypeThat-library" : string.Empty).PadRight(4096, '\0');
             openFileName.MaxFile = openFileName.File.Length;
             openFileName.FileTitle = new string('\0', 4096);
             openFileName.MaxFileTitle = openFileName.FileTitle.Length;
             openFileName.Title = title;
-            openFileName.Flags = (int)OpenFileNameFlags.OFN_NOCHANGEDIR | FileMustExist | PathMustExist;
+            openFileName.Flags = (int)OpenFileNameFlags.OFN_NOCHANGEDIR | PathMustExist;
+            if (export)
+            {
+                openFileName.DefExt = TextLibraryBundle.FileExtension[1..];
+            }
+            else
+            {
+                openFileName.Flags |= FileMustExist;
+            }
+
             openFileName.Hwnd = WinRT.Interop.WindowNative.GetWindowHandle(App.GetSettingsWindow());
-            if (NativeMethods.GetOpenFileName(openFileName))
+            if (export ? GetSaveFileName(openFileName) : NativeMethods.GetOpenFileName(openFileName))
             {
                 return openFileName.File;
             }
@@ -768,6 +777,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         private void SetEditingBusy(bool busy)
         {
             _saving = busy;
+            LibraryTransferButton.IsEnabled = _ready && !busy;
             EditorPanel.IsEnabled = _ready && !busy;
             NewMenuButton.IsEnabled = _ready && !busy;
             TextList.IsEnabled = _ready && !busy;

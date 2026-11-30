@@ -16,6 +16,22 @@ namespace TypeThat.Windows
 
         public SavedText? Find(int id) => _texts.GetValueOrDefault(id);
 
+        public bool IsAvailable(TextShortcut shortcut)
+        {
+            ArgumentNullException.ThrowIfNull(shortcut);
+            shortcut.Validate();
+            var id = _nextId++;
+            if (!TryRegister(shortcut, id))
+            {
+                const int HotkeyAlreadyRegistered = 1409;
+                var error = Marshal.GetLastPInvokeError();
+                return error == HotkeyAlreadyRegistered ? false : throw new Win32Exception(error);
+            }
+
+            Release(id);
+            return true;
+        }
+
         public void Apply(TextLibrary library)
         {
             ArgumentNullException.ThrowIfNull(library);
@@ -27,7 +43,7 @@ namespace TypeThat.Windows
                 foreach (var shortcut in desired.Keys.Where(shortcut => !_registrations.ContainsKey(shortcut)))
                 {
                     var id = _nextId++;
-                    if (!NativeMethods.RegisterHotKey(window, id, shortcut.Modifiers | 0x4000, shortcut.Key))
+                    if (!TryRegister(shortcut, id))
                     {
                         throw new Win32Exception(Marshal.GetLastPInvokeError(), $"The shortcut {shortcut} is already in use.");
                     }
@@ -69,6 +85,9 @@ namespace TypeThat.Windows
             _registrations.Clear();
             _texts.Clear();
         }
+
+        private bool TryRegister(TextShortcut shortcut, int id) =>
+            NativeMethods.RegisterHotKey(window, id, shortcut.Modifiers | 0x4000, shortcut.Key);
 
         private void Release(int id)
         {

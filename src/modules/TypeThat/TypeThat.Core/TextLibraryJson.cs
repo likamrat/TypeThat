@@ -9,7 +9,7 @@ namespace TypeThat.Core
 {
     public static class TextLibraryJson
     {
-        private static readonly JsonSerializerOptions Options = new()
+        internal static JsonSerializerOptions Options { get; } = new()
         {
             WriteIndented = true,
             MaxDepth = 16,
@@ -40,7 +40,7 @@ namespace TypeThat.Core
             return JsonSerializer.SerializeAsync(stream, library, Options, cancellationToken);
         }
 
-        private static TextLibrary Validate(TextLibrary? library)
+        internal static TextLibrary Validate(TextLibrary? library)
         {
             if (library is null)
             {

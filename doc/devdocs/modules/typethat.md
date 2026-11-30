@@ -61,6 +61,12 @@ The Library starts in **All texts**, including existing texts that have no folde
 
 **From file…** reads a file of up to 1 MB (1,048,576 bytes). The file must be UTF-8 unless it starts with a UTF-8, UTF-16 or UTF-32 byte order mark. The text opens as an unsaved draft. Select **Save text** to keep it. TypeThat stores a copy, so later changes to the file are not picked up. It keeps only the file name, not the folder path, to show where the text came from. An icon in the list marks texts as typed or imported, and edits and duplicates keep that marker.
 
+### Move your library to another PC
+
+In **Saved texts**, open **More library actions** and select **Export library…**. Save a new `.typethat` file, move it to the other PC and select **Import library…** there. The file is unencrypted and anyone with access can read your saved texts. It includes typing settings and folders, including empty folders, but not unsaved edits or the PC's picker shortcut.
+
+Import adds to the destination library without replacing existing texts. A differing version of an existing text is added as an **imported copy**. Unavailable shortcuts are left unassigned, and folder name conflicts are reported. This is separate from **New** > **From file…**, which opens a single text file as a draft.
+
 ### Known limitations
 
 - Stopping is best effort. TypeThat checks the window, the focused field and your input between characters, but it cannot recall a character Windows has already accepted, so one queued character can still reach a newly focused field.
