@@ -14,13 +14,15 @@ namespace TypeThat.FuzzTests
         [TestMethod]
         public void LibraryAndTextFileFuzzTargetsHandleSeededMutations()
         {
+            var folder = new TextFolder(Guid.NewGuid(), "Demos");
             var seeds = new[]
             {
                 "{}"u8.ToArray(),
                 "{\"Version\":1,\"Texts\":[]}"u8.ToArray(),
                 JsonSerializer.SerializeToUtf8Bytes(new TextLibrary
                 {
-                    Texts = [new SavedText(Guid.NewGuid(), "Demo", "Hello \U0001F469\u200D\U0001F4BB\ne\u0301", Shortcut: new TextShortcut(3, 0x31))],
+                    Folders = [folder],
+                    Texts = [new SavedText(Guid.NewGuid(), "Demo", "Hello \U0001F469\u200D\U0001F4BB\ne\u0301", Shortcut: new TextShortcut(3, 0x31)) { FolderId = folder.Id }],
                 }),
             };
             foreach (var seed in seeds)

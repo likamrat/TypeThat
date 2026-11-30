@@ -24,6 +24,9 @@ namespace TypeThat.Core
 
         public const int MaxSourceFileNameLength = 255;
 
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Guid? FolderId { get; init; }
+
         public SavedText DuplicateAsDraft(string name) =>
             this with { Id = Guid.NewGuid(), Name = name, Shortcut = null };
 

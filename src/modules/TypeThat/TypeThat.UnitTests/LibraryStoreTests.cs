@@ -119,7 +119,7 @@ namespace TypeThat.UnitTests
         [TestMethod]
         public async Task UnsupportedVersionIsReported()
         {
-            await File.WriteAllTextAsync(Path.Combine(_directory, "library.json"), "{\"Version\":3,\"Texts\":[]}");
+            await File.WriteAllTextAsync(Path.Combine(_directory, "library.json"), "{\"Version\":4,\"Texts\":[]}");
 
             await Assert.ThrowsAsync<InvalidDataException>(() => Store().LoadAsync());
         }
@@ -135,21 +135,28 @@ namespace TypeThat.UnitTests
         }
 
         [TestMethod]
-        public async Task VersionOneLibraryLoadsUnchangedAndIsSavedAsVersionTwo()
+        [DataRow(1, null)]
+        [DataRow(2, "notes.txt")]
+        public async Task LegacyLibraryLoadsUnfiledWithoutWritingUntilSave(int version, string? sourceFileName)
         {
             var id = Guid.NewGuid();
             var path = Path.Combine(_directory, "library.json");
-            await File.WriteAllTextAsync(path, $$$"""{"Version":1,"Texts":[{"Id":"{{{id}}}","Name":"Kept","Text":"Hello","WordsPerMinute":90,"StartDelayMilliseconds":500,"NaturalPauses":false,"Shortcut":{"Modifiers":3,"Key":49}}]}""");
+            var source = sourceFileName is null ? string.Empty : $",\"SourceFileName\":\"{sourceFileName}\"";
+            var original = $$$"""{"Version":{{{version}}},"Texts":[{"Id":"{{{id}}}","Name":"Kept","Text":"Hello","WordsPerMinute":90,"StartDelayMilliseconds":500,"NaturalPauses":false,"Shortcut":{"Modifiers":3,"Key":49}{{{source}}}}]}""";
+            await File.WriteAllTextAsync(path, original);
             var store = Store();
 
             var library = await store.LoadAsync();
+            Assert.AreEqual(original, await File.ReadAllTextAsync(path));
             await store.SaveAsync(library);
             var saved = await File.ReadAllTextAsync(path);
 
-            Assert.AreEqual(TextLibrary.CurrentVersion, library.Version);
-            Assert.AreEqual(new SavedText(id, "Kept", "Hello", 90, 500, false, new TextShortcut(3, 49)), library.Texts.Single());
-            Assert.AreEqual(TextLibrary.CurrentVersion, JsonElement.Parse(saved).GetProperty("Version").GetInt32());
-            Assert.IsFalse(saved.Contains("SourceFileName", StringComparison.Ordinal));
+            Assert.AreEqual(new SavedText(id, "Kept", "Hello", 90, 500, false, new TextShortcut(3, 49), sourceFileName), library.Texts.Single());
+            var persisted = JsonElement.Parse(saved);
+            Assert.AreEqual(3, persisted.GetProperty("Version").GetInt32());
+            Assert.AreEqual(0, persisted.GetProperty("Folders").GetArrayLength());
+            Assert.IsFalse(persisted.GetProperty("Texts")[0].TryGetProperty("FolderId", out _));
+            Assert.AreEqual(sourceFileName is not null, saved.Contains("SourceFileName", StringComparison.Ordinal));
         }
 
         [TestMethod]
@@ -158,6 +165,55 @@ namespace TypeThat.UnitTests
             await File.WriteAllTextAsync(Path.Combine(_directory, "library.json"), $$$"""{"Version":1,"Texts":[{"Id":"{{{Guid.NewGuid()}}}","Name":"A","Text":"B","SourceFileName":"a.txt"}]}""");
 
             await Assert.ThrowsAsync<InvalidDataException>(() => Store().LoadAsync());
+        }
+
+        [TestMethod]
+        public async Task DeletingFolderMovesItsTextsToUnfiledWithoutChangingOtherData()
+        {
+            var demo = new TextFolder(Guid.NewGuid(), "Demo");
+            var tutorials = new TextFolder(Guid.NewGuid(), "Tutorials");
+            var empty = new TextFolder(Guid.NewGuid(), "Empty");
+            var prompt = new SavedText(Guid.NewGuid(), "Opening", "Hello", 95, 750, false, new TextShortcut(3, 49), "prompt.txt") { FolderId = demo.Id };
+            var other = new SavedText(Guid.NewGuid(), "Opening", "Other") { FolderId = tutorials.Id };
+            var unfiled = new SavedText(Guid.NewGuid(), "Loose", "Keep this");
+            var store = Store();
+
+            await store.SaveAsync(new TextLibrary { Folders = [demo, tutorials, empty], Texts = [prompt, other, unfiled] });
+            var restored = await store.LoadAsync();
+            CollectionAssert.AreEqual(new[] { demo, tutorials, empty }, restored.Folders);
+            CollectionAssert.AreEqual(new[] { prompt, other, unfiled }, restored.Texts);
+
+            await store.SaveAsync(restored.RemoveFolder(demo.Id));
+            restored = await store.LoadAsync();
+
+            CollectionAssert.AreEqual(new[] { tutorials, empty }, restored.Folders);
+            CollectionAssert.AreEqual(new[] { prompt with { FolderId = null }, other, unfiled }, restored.Texts);
+        }
+
+        [TestMethod]
+        public async Task InvalidFolderChangesCannotOverwriteTheExistingLibrary()
+        {
+            var folder = new TextFolder(Guid.NewGuid(), "Demo");
+            var text = new SavedText(Guid.NewGuid(), "Opening", "Hello") { FolderId = folder.Id };
+            var library = new TextLibrary { Folders = [folder], Texts = [text] };
+            var store = Store();
+            await store.SaveAsync(library);
+
+            var invalid = new[]
+            {
+                library with { Folders = [] },
+                library with { Folders = [folder, folder with { Id = Guid.NewGuid(), Name = "DEMO" }] },
+                library with { Folders = [folder, folder with { Name = "Other" }] },
+                library with { Folders = [folder with { Name = " " }] },
+            };
+            foreach (var candidate in invalid)
+            {
+                await Assert.ThrowsAsync<InvalidDataException>(() => store.SaveAsync(candidate));
+            }
+
+            var restored = await store.LoadAsync();
+            Assert.AreEqual(folder, restored.Folders.Single());
+            Assert.AreEqual(text, restored.Texts.Single());
         }
 
         [TestMethod]

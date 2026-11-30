@@ -10,8 +10,9 @@ namespace TypeThat.Core
     {
         public const int LegacyVersion = 1;
 
-        // Version 2 adds the optional SourceFileName for texts imported from a file.
-        public const int CurrentVersion = 2;
+        public const int ImportedFileNameVersion = 2;
+
+        public const int CurrentVersion = 3;
 
         [JsonRequired]
         public int Version { get; init; } = CurrentVersion;
@@ -19,9 +20,26 @@ namespace TypeThat.Core
         [JsonRequired]
         public SavedText[] Texts { get; init; } = [];
 
+        public TextFolder[] Folders { get; init; } = [];
+
+        public TextLibrary RemoveFolder(Guid folderId)
+        {
+            var folders = Folders.Where(folder => folder.Id != folderId).ToArray();
+            if (folders.Length == Folders.Length)
+            {
+                throw new ArgumentException("The folder does not exist.", nameof(folderId));
+            }
+
+            return this with
+            {
+                Folders = folders,
+                Texts = Texts.Select(text => text.FolderId == folderId ? text with { FolderId = null } : text).ToArray(),
+            };
+        }
+
         public void Validate()
         {
-            if (Version is not (LegacyVersion or CurrentVersion))
+            if (Version is not (LegacyVersion or ImportedFileNameVersion or CurrentVersion))
             {
                 throw new InvalidDataException("This text library version is not supported.");
             }
@@ -29,6 +47,31 @@ namespace TypeThat.Core
             if (Texts is null)
             {
                 throw new InvalidDataException("The saved text list is missing.");
+            }
+
+            if (Folders is null)
+            {
+                throw new InvalidDataException("The saved text folder list is missing.");
+            }
+
+            if (Version < CurrentVersion && Folders.Length > 0)
+            {
+                throw new InvalidDataException("Older libraries cannot contain folders.");
+            }
+
+            var folderIdentifiers = new HashSet<Guid>();
+            var folderNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var folder in Folders)
+            {
+                if (folder is null || folder.Id == Guid.Empty || !TextFolder.IsValidName(folder.Name))
+                {
+                    throw new InvalidDataException("The library contains an invalid folder.");
+                }
+
+                if (!folderIdentifiers.Add(folder.Id) || !folderNames.Add(folder.Name))
+                {
+                    throw new InvalidDataException("Folder identifiers and names must be unique.");
+                }
             }
 
             var identifiers = new HashSet<Guid>();
@@ -44,6 +87,11 @@ namespace TypeThat.Core
                 if (Version == LegacyVersion && text.SourceFileName is not null)
                 {
                     throw new InvalidDataException("Version 1 libraries cannot record imported file names.");
+                }
+
+                if (text.FolderId is Guid folderId && !folderIdentifiers.Contains(folderId))
+                {
+                    throw new InvalidDataException("A saved text refers to a folder that does not exist.");
                 }
 
                 if (!identifiers.Add(text.Id))

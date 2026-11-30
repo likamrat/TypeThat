@@ -22,7 +22,7 @@ namespace TypeThat.FuzzTests
             }
 
             var restored = TextLibraryJson.Deserialize(JsonSerializer.SerializeToUtf8Bytes(library));
-            if (!library.Texts.SequenceEqual(restored.Texts))
+            if (!library.Texts.SequenceEqual(restored.Texts) || !library.Folders.SequenceEqual(restored.Folders))
             {
                 throw new InvalidOperationException("Accepted library input did not round-trip.");
             }

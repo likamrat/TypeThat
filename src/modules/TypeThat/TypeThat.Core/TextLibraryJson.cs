@@ -40,7 +40,6 @@ namespace TypeThat.Core
             return JsonSerializer.SerializeAsync(stream, library, Options, cancellationToken);
         }
 
-        // Validated version 1 libraries load as version 2 with every text unchanged; the next save writes version 2.
         private static TextLibrary Validate(TextLibrary? library)
         {
             if (library is null)

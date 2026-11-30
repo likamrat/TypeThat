@@ -40,7 +40,7 @@ namespace TypeThat.Core
         {
             ArgumentNullException.ThrowIfNull(library);
             library.Validate();
-            var snapshot = library with { Texts = library.Texts.ToArray() };
+            var snapshot = library with { Texts = library.Texts.ToArray(), Folders = library.Folders.ToArray() };
             snapshot.Validate();
             var directory = Path.GetDirectoryName(_path)!;
             Directory.CreateDirectory(directory);
