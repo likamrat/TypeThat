@@ -295,12 +295,15 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             ? ResourceLoaderInstance.ResourceLoader.GetString("TypeThatLibrary_SourceManual")
             : string.Format(CultureInfo.CurrentCulture, ResourceLoaderInstance.ResourceLoader.GetString("TypeThatLibrary_SourceImported"), sourceFileName);
 
+        private MenuFlyout SavedTextRowMenu => (MenuFlyout)Resources["SavedTextRowMenu"];
+
         private void TextList_ContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
         {
             if (!args.InRecycleQueue && args.Item is SavedText text)
             {
                 AutomationProperties.SetName(args.ItemContainer, text.Name);
                 AutomationProperties.SetHelpText(args.ItemContainer, SourceDescription(text.SourceFileName));
+                args.ItemContainer.ContextFlyout = SavedTextRowMenu;
             }
         }
 
@@ -475,16 +478,38 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         {
             try
             {
-                var text = ReadEditor();
-                _refreshing = true;
-                TextList.SelectedItem = null;
-                _refreshing = false;
-                SelectText(text with { Id = Guid.NewGuid(), Name = $"{text.Name} {GetString("CopySuffix")}", Shortcut = null });
+                OpenDuplicateDraft(ReadEditor());
             }
             catch (Exception exception) when (IsExpectedError(exception))
             {
                 ShowError(exception);
             }
+        }
+
+        private async void DuplicateSavedText_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                if (SavedTextRowMenu.Target is ListViewItem row &&
+                    TextList.ItemFromContainer(row) is SavedText text &&
+                    await ConfirmDiscardAsync())
+                {
+                    OpenDuplicateDraft(text);
+                    NameBox.Focus(FocusState.Programmatic);
+                }
+            }
+            catch (Exception exception) when (IsExpectedError(exception))
+            {
+                ShowError(exception);
+            }
+        }
+
+        private void OpenDuplicateDraft(SavedText text)
+        {
+            _refreshing = true;
+            TextList.SelectedItem = null;
+            _refreshing = false;
+            SelectText(text.DuplicateAsDraft($"{text.Name} {GetString("CopySuffix")}"));
         }
 
         private async void Save_Click(object sender, RoutedEventArgs e)

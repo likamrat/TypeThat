@@ -12,6 +12,13 @@
     Loaded="Page_Loaded"
     Unloaded="Page_Unloaded">
     <local:NavigablePage.Resources>
+        <MenuFlyout x:Key="SavedTextRowMenu">
+            <MenuFlyoutItem
+                x:Uid="TypeThatLibrary_DuplicateCommand"
+                AutomationProperties.AutomationId="TypeThatDuplicateSavedText"
+                Click="DuplicateSavedText_Click"
+                Icon="{ui:FontIcon Glyph=&#xE8C8;}" />
+        </MenuFlyout>
         <!--  Copy of the WinUI 2.6.5 DefaultScrollBarStyle. Applied only to the Text to type and Typing preview fields so their vertical scroll bar always shows the regular full-width bar whenever the text overflows, including when idle, instead of the thin or hidden indicator. Touch input and the disabled state are unchanged.  -->
         <Style x:Key="TypeThatExpandedScrollBarStyle" TargetType="ScrollBar">
             <Setter Property="MinWidth" Value="{StaticResource ScrollBarSize}" />
