@@ -455,6 +455,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             {
                 AutomationProperties.SetName(args.ItemContainer, text.Name);
                 AutomationProperties.SetHelpText(args.ItemContainer, SourceDescription(text.SourceFileName));
+                args.ItemContainer.IsTabStop = true;
                 args.ItemContainer.ContextFlyout = SavedTextRowMenu;
             }
         }
