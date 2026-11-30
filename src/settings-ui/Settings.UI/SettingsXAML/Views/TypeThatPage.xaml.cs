@@ -443,6 +443,10 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             ? ResourceLoaderInstance.ResourceLoader.GetString("TypeThatLibrary_SourceManual")
             : string.Format(CultureInfo.CurrentCulture, ResourceLoaderInstance.ResourceLoader.GetString("TypeThatLibrary_SourceImported"), sourceFileName);
 
+        public static string ScopeCountLabel(string textCountLabel) => string.IsNullOrEmpty(textCountLabel)
+            ? string.Empty
+            : string.Format(CultureInfo.CurrentCulture, ResourceLoaderInstance.ResourceLoader.GetString("TypeThatLibrary_ScopeCountLabel"), textCountLabel);
+
         private MenuFlyout SavedTextRowMenu => (MenuFlyout)Resources["SavedTextRowMenu"];
 
         private void TextList_ContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)

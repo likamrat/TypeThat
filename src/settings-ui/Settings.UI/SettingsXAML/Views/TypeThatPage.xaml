@@ -796,31 +796,38 @@
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="Auto" />
                                                         <ColumnDefinition Width="*" />
-                                                        <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
                                                     <FontIcon
                                                         AutomationProperties.AccessibilityView="Raw"
                                                         FontSize="16"
                                                         Glyph="{x:Bind Glyph}" />
-                                                    <TextBlock
-                                                        x:Name="ScopeName"
+                                                    <Grid
                                                         Grid.Column="1"
+                                                        HorizontalAlignment="Left"
                                                         VerticalAlignment="Center"
-                                                        Text="{x:Bind Name}"
-                                                        TextTrimming="CharacterEllipsis">
-                                                        <ToolTipService.ToolTip>
-                                                            <ToolTip IsEnabled="{Binding IsTextTrimmed, ElementName=ScopeName, Mode=OneWay}">
-                                                                <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
-                                                            </ToolTip>
-                                                        </ToolTipService.ToolTip>
-                                                    </TextBlock>
-                                                    <TextBlock
-                                                        Grid.Column="2"
-                                                        VerticalAlignment="Center"
-                                                        AutomationProperties.AccessibilityView="Raw"
-                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                        Style="{StaticResource CaptionTextBlockStyle}"
-                                                        Text="{x:Bind TextCountLabel, Mode=OneWay}" />
+                                                        ColumnDefinitions="*,Auto"
+                                                        ColumnSpacing="8">
+                                                        <TextBlock
+                                                            x:Name="ScopeName"
+                                                            VerticalAlignment="Center"
+                                                            Style="{StaticResource BodyTextBlockStyle}"
+                                                            Text="{x:Bind Name}"
+                                                            TextTrimming="CharacterEllipsis"
+                                                            TextWrapping="NoWrap">
+                                                            <ToolTipService.ToolTip>
+                                                                <ToolTip IsEnabled="{Binding IsTextTrimmed, ElementName=ScopeName, Mode=OneWay}">
+                                                                    <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
+                                                                </ToolTip>
+                                                            </ToolTipService.ToolTip>
+                                                        </TextBlock>
+                                                        <TextBlock
+                                                            Grid.Column="1"
+                                                            VerticalAlignment="Center"
+                                                            AutomationProperties.AccessibilityView="Raw"
+                                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                            Style="{StaticResource BodyTextBlockStyle}"
+                                                            Text="{x:Bind views:TypeThatPage.ScopeCountLabel(TextCountLabel), Mode=OneWay}" />
+                                                    </Grid>
                                                 </Grid>
                                             </DataTemplate>
                                         </ListView.ItemTemplate>
