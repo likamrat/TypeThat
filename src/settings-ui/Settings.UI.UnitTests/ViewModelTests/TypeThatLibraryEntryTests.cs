@@ -13,6 +13,8 @@ namespace CommonLibTest
     [TestClass]
     public sealed class TypeThatLibraryEntryTests
     {
+        private static readonly string[] ExpectedRootNames = ["Archive", "Demos", "Notes"];
+
         [TestMethod]
         public void BrowsingRootShowsFoldersFirstThenStandaloneTexts()
         {
@@ -23,7 +25,7 @@ namespace CommonLibTest
             var library = new TextLibrary { Folders = [demos, archive], Texts = [filed, standalone] };
 
             var (root, rootEmpty) = TypeThatLibraryEntry.Browse(library, null, string.Empty);
-            CollectionAssert.AreEqual(new[] { "Archive", "Demos", "Notes" }, root.Select(entry => entry.Name).ToArray());
+            CollectionAssert.AreEqual(ExpectedRootNames, root.Select(entry => entry.Name).ToArray());
             Assert.AreEqual("0", root[0].FolderCountLabel);
             Assert.AreEqual("1", root[1].FolderCountLabel);
             Assert.AreEqual(standalone, root[2].Text);
