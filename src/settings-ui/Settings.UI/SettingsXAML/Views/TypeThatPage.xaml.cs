@@ -40,7 +40,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         private readonly LibraryStore _store = new(Path.Combine(AppContext.BaseDirectory, "TypeThat.LocalData", "library.json"));
         private readonly PlaybackEngine _engine = new();
         private TextLibrary _library = new();
-        private TypeThatLibraryScope[] _folderScopes = [];
+        private Guid? _browsingFolderId;
         private SavedText _baseline;
         private string _loadedContent;
         private Guid? _editingId;
@@ -57,12 +57,9 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         private SavedText[] Texts => _library.Texts;
 
-        private TypeThatLibraryScope CurrentScope => FolderScope.SelectedItem as TypeThatLibraryScope;
+        private bool IsSearching => !string.IsNullOrWhiteSpace(LibrarySearch.Text);
 
-        private TypeThatLibrarySourceFilter CurrentSourceFilter =>
-            ReferenceEquals(LibrarySource.SelectedItem, LibraryEnteredSource) ? TypeThatLibrarySourceFilter.Entered :
-            ReferenceEquals(LibrarySource.SelectedItem, LibraryFileSource) ? TypeThatLibrarySourceFilter.File :
-            TypeThatLibrarySourceFilter.All;
+        private Guid? ActiveFolderId => IsSearching ? null : _browsingFolderId;
 
         public TypeThatPage()
         {
@@ -217,10 +214,12 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             {
                 _library = await _store.LoadAsync();
                 _ready = true;
-                RefreshFolderOptions(null, showAll: true, editorFolderId: null);
-                if (Texts.Length > 0)
+                RefreshFolderOptions(editorFolderId: null);
+                RefreshLibraryEntries();
+                if (TextList.Items.OfType<TypeThatLibraryEntry>().FirstOrDefault(entry => entry.Text is not null) is TypeThatLibraryEntry first)
                 {
-                    TextList.SelectedIndex = 0;
+                    SelectText(first.Text);
+                    SetListSelection(first);
                 }
                 else
                 {
@@ -260,21 +259,25 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             }
         }
 
-        private void RefreshTexts()
+        private void RefreshLibraryEntries()
         {
-            if (CurrentScope is not TypeThatLibraryScope scope)
+            var activeFolderId = ActiveFolderId;
+            var folder = _library.Folders.FirstOrDefault(folder => folder.Id == activeFolderId);
+            LibraryBack.Visibility = folder is null ? Visibility.Collapsed : Visibility.Visible;
+            if (folder is not null)
             {
-                return;
+                LibraryLocation.Text = folder.Name;
+                var backName = string.Format(CultureInfo.CurrentCulture, GetString("BackToLibrary"), folder.Name);
+                AutomationProperties.SetName(LibraryBack, backName);
+                ToolTipService.SetToolTip(LibraryBack, backName);
             }
 
-            var (visibleTexts, emptyMessageKey) = scope.Browse(_library, LibrarySearch.Text, CurrentSourceFilter);
-            AutomationProperties.SetName(LibrarySearch, string.Format(CultureInfo.CurrentCulture, GetString("ScopeSearchName"), scope.Name));
-            UpdateClearFiltersState();
+            var (entries, emptyMessageKey) = TypeThatLibraryEntry.Browse(_library, _browsingFolderId, LibrarySearch.Text);
             _refreshing = true;
             try
             {
-                TextList.ItemsSource = visibleTexts;
-                TextList.SelectedItem = visibleTexts.FirstOrDefault(text => text.Id == _editingId);
+                TextList.ItemsSource = entries;
+                TextList.SelectedItem = FindVisibleText(_editingId);
             }
             finally
             {
@@ -293,15 +296,15 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             }
         }
 
-        private SavedText FindVisibleText(Guid? id) =>
-            TextList.Items.OfType<SavedText>().FirstOrDefault(text => text.Id == id);
+        private TypeThatLibraryEntry FindVisibleText(Guid? id) =>
+            id.HasValue ? TextList.Items.OfType<TypeThatLibraryEntry>().FirstOrDefault(entry => entry.Text?.Id == id) : null;
 
-        private void SetListSelection(SavedText text)
+        private void SetListSelection(TypeThatLibraryEntry entry)
         {
             _refreshing = true;
             try
             {
-                TextList.SelectedItem = text;
+                TextList.SelectedItem = entry;
             }
             finally
             {
@@ -325,40 +328,14 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             }
         }
 
-        private void RefreshFolderOptions(Guid? scopeFolderId, bool showAll, Guid? editorFolderId)
+        private void RefreshFolderOptions(Guid? editorFolderId)
         {
             var folders = _library.Folders.OrderBy(folder => folder.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
             var unfiled = GetString("Unfiled");
             var folderFormat = GetString("NamedFolder");
-            var allTextsScope = new TypeThatLibraryScope(GetString("AllTexts"), "\uE8FD", showsAllTexts: true);
-            var unfiledScope = new TypeThatLibraryScope(unfiled, "\uE8A5");
-            _folderScopes = folders.Select(folder => new TypeThatLibraryScope(folder.Name, "\uE8B7", folder.Id)).ToArray();
-            var selected = _folderScopes.FirstOrDefault(scope => scope.FolderId == scopeFolderId) ?? (showAll ? allTextsScope : unfiledScope);
-            TypeThatLibraryScope.RefreshFolderCounts(_folderScopes, _library);
-            _refreshing = true;
-            try
-            {
-                FolderScopeViewSource.Source = new[]
-                {
-                    new TypeThatLibraryScopeGroup(string.Empty, [allTextsScope, unfiledScope]),
-                    new TypeThatLibraryScopeGroup(GetString("ScopeFolders"), _folderScopes),
-                };
-                FolderScope.ItemsSource = FolderScopeViewSource.View;
-                FolderScope.SelectedItem = selected;
-                if (!selected.ShowsAllTexts)
-                {
-                    FolderScope.ScrollIntoView(selected);
-                }
-
-                EditorFolder.ItemsSource = new[] { new ComboBoxItem { Content = unfiled } }.Concat(folders.Select(FolderOption)).ToArray();
-                SelectFolder(EditorFolder, editorFolderId, defaultIndex: 0);
-            }
-            finally
-            {
-                _refreshing = false;
-            }
-
-            RefreshTexts();
+            _browsingFolderId = folders.FirstOrDefault(folder => folder.Id == _browsingFolderId)?.Id;
+            EditorFolder.ItemsSource = new[] { new ComboBoxItem { Content = unfiled } }.Concat(folders.Select(FolderOption)).ToArray();
+            SelectFolder(EditorFolder, editorFolderId, defaultIndex: 0);
 
             ComboBoxItem FolderOption(TextFolder folder) => new()
             {
@@ -367,51 +344,31 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             };
         }
 
-        private void FolderScope_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private void BrowseFolder(Guid? folderId)
         {
-            if (_ready && !_saving && !_refreshing)
+            _browsingFolderId = folderId;
+            _refreshing = true;
+            try
             {
-                if (CurrentScope is null && e.RemovedItems.OfType<TypeThatLibraryScope>().FirstOrDefault() is TypeThatLibraryScope previous)
-                {
-                    FolderScope.SelectedItem = previous;
-                    return;
-                }
-
-                RefreshTexts();
+                LibrarySearch.Text = string.Empty;
             }
+            finally
+            {
+                _refreshing = false;
+            }
+
+            RefreshLibraryEntries();
         }
 
-        private void RefreshFolderCounts()
+        private void LibraryBack_Click(object sender, RoutedEventArgs e)
         {
-            TypeThatLibraryScope.RefreshFolderCounts(_folderScopes, _library);
-            foreach (var scope in _folderScopes)
-            {
-                if (FolderScope.ContainerFromItem(scope) is ListViewItem container)
-                {
-                    SetScopeAutomationName(container, scope);
-                }
-            }
-        }
-
-        private void FolderScope_ContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
-        {
-            if (!args.InRecycleQueue && args.Item is TypeThatLibraryScope scope)
-            {
-                SetScopeAutomationName(args.ItemContainer, scope);
-            }
-        }
-
-        private void SetScopeAutomationName(DependencyObject container, TypeThatLibraryScope scope)
-        {
-            var name = scope.FolderId.HasValue
-                ? string.Format(CultureInfo.CurrentCulture, GetString("ScopeFolderAutomationName"), scope.Name, scope.TextCountLabel)
-                : scope.Name;
-            AutomationProperties.SetName(container, name);
+            LibrarySearch.Focus(FocusState.Programmatic);
+            BrowseFolder(null);
         }
 
         private void LibraryActions_Opening(object sender, object args)
         {
-            var visibility = CurrentScope?.FolderId is not null ? Visibility.Visible : Visibility.Collapsed;
+            var visibility = ActiveFolderId.HasValue ? Visibility.Visible : Visibility.Collapsed;
             SelectedFolderSeparator.Visibility = visibility;
             RenameSelectedFolder.Visibility = visibility;
             DeleteSelectedFolder.Visibility = visibility;
@@ -457,20 +414,29 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             ? SourceLabel(sourceFileName)
             : string.Format(CultureInfo.CurrentCulture, ResourceLoaderInstance.ResourceLoader.GetString("TypeThatLibrary_SourceImported"), sourceFileName);
 
-        public static string ScopeCountLabel(string textCountLabel) => string.IsNullOrEmpty(textCountLabel)
-            ? string.Empty
-            : string.Format(CultureInfo.CurrentCulture, ResourceLoaderInstance.ResourceLoader.GetString("TypeThatLibrary_ScopeCountLabel"), textCountLabel);
+        public static string LibraryEntryGlyph(TextFolder folder, SavedText text) => folder is not null ? "\uE8B7" : SourceGlyph(text.SourceFileName);
+
+        public static string LibraryEntrySubtitle(TextFolder folder, SavedText text, TextFolder parent) => folder is not null
+            ? ResourceLoaderInstance.ResourceLoader.GetString("TypeThatLibrary_EntryFolder")
+            : WithParentFolder(SourceLabel(text.SourceFileName), parent);
+
+        private static string WithParentFolder(string label, TextFolder parent) => parent is null
+            ? label
+            : string.Format(CultureInfo.CurrentCulture, ResourceLoaderInstance.ResourceLoader.GetString("TypeThatLibrary_EntryWithParent"), label, parent.Name);
 
         private MenuFlyout SavedTextRowMenu => (MenuFlyout)Resources["SavedTextRowMenu"];
 
         private void TextList_ContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
         {
-            if (!args.InRecycleQueue && args.Item is SavedText text)
+            if (!args.InRecycleQueue && args.Item is TypeThatLibraryEntry entry)
             {
-                AutomationProperties.SetName(args.ItemContainer, text.Name);
-                AutomationProperties.SetHelpText(args.ItemContainer, SourceDescription(text.SourceFileName));
-                args.ItemContainer.IsTabStop = true;
-                args.ItemContainer.ContextFlyout = SavedTextRowMenu;
+                var container = args.ItemContainer;
+                AutomationProperties.SetName(container, entry.Name);
+                AutomationProperties.SetHelpText(container, entry.IsFolder
+                    ? string.Format(CultureInfo.CurrentCulture, GetString("FolderEntryDetails"), entry.FolderCountLabel)
+                    : WithParentFolder(SourceDescription(entry.Text.SourceFileName), entry.ParentFolder));
+                container.IsTabStop = true;
+                container.ContextFlyout = entry.IsFolder ? null : SavedTextRowMenu;
             }
         }
 
@@ -534,7 +500,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         private void BeginNewText()
         {
             SetListSelection(null);
-            SelectText(new SavedText(Guid.NewGuid(), GetString("NewTextName"), string.Empty) { FolderId = CurrentScope?.FolderId });
+            SelectText(new SavedText(Guid.NewGuid(), GetString("NewTextName"), string.Empty) { FolderId = ActiveFolderId });
         }
 
         private bool HasUnsavedChanges() => _baseline is SavedText baseline &&
@@ -593,7 +559,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         private async void RenameFolder_Click(object sender, RoutedEventArgs e)
         {
-            if (CurrentScope?.FolderId is Guid id && _library.Folders.FirstOrDefault(item => item.Id == id) is TextFolder folder)
+            if (ActiveFolderId is Guid id && _library.Folders.FirstOrDefault(item => item.Id == id) is TextFolder folder)
             {
                 await EditFolderAsync(folder);
             }
@@ -637,7 +603,8 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 var library = _library with { Folders = folders };
                 await _store.SaveAsync(library);
                 _library = library;
-                RefreshFolderOptions(edited.Id, showAll: false, editorFolderId: SelectedFolderId(EditorFolder));
+                RefreshFolderOptions(SelectedFolderId(EditorFolder));
+                BrowseFolder(edited.Id);
                 ViewModel.NotifyLibraryChanged();
                 Report(folder is null ? "FolderCreated" : "FolderRenamed");
 
@@ -667,7 +634,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         private async void DeleteFolder_Click(object sender, RoutedEventArgs e)
         {
             if (_saving || _confirmingDiscard ||
-                CurrentScope?.FolderId is not Guid id ||
+                ActiveFolderId is not Guid id ||
                 _library.Folders.FirstOrDefault(item => item.Id == id) is not TextFolder folder)
             {
                 return;
@@ -699,7 +666,8 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                     _baseline = _baseline with { FolderId = null };
                 }
 
-                RefreshFolderOptions(null, showAll: false, editorFolderId: editorFolderId == id ? null : editorFolderId);
+                RefreshFolderOptions(editorFolderId == id ? null : editorFolderId);
+                RefreshLibraryEntries();
                 ViewModel.NotifyLibraryChanged();
                 Report("FolderDeleted");
             }
@@ -748,7 +716,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 }
 
                 SetListSelection(null);
-                SelectText(draft with { FolderId = CurrentScope?.FolderId });
+                SelectText(draft with { FolderId = ActiveFolderId });
                 Report("Imported");
             }
             catch (Exception exception) when (IsExpectedError(exception))
@@ -814,7 +782,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             try
             {
                 if (SavedTextRowMenu.Target is ListViewItem row &&
-                    TextList.ItemFromContainer(row) is SavedText text &&
+                    TextList.ItemFromContainer(row) is TypeThatLibraryEntry { Text: SavedText text } &&
                     await ConfirmDiscardAsync())
                 {
                     OpenDuplicateDraft(text);
@@ -859,8 +827,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 await _store.SaveAsync(library);
                 _library = library;
                 SelectText(text);
-                RefreshFolderCounts();
-                RefreshTexts();
+                RefreshLibraryEntries();
                 ViewModel.NotifyLibraryChanged();
                 Report("Saved");
             }
@@ -880,10 +847,8 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             LibraryActionsButton.IsEnabled = _ready && !busy;
             EditorPanel.IsEnabled = _ready && !busy;
             TextList.IsEnabled = _ready && !busy;
-            FolderScope.IsEnabled = _ready && !busy;
+            LibraryBack.IsEnabled = _ready && !busy;
             LibrarySearch.IsEnabled = _ready && !busy;
-            LibrarySource.IsEnabled = _ready && !busy;
-            UpdateClearFiltersState();
         }
 
         private async void Delete_Click(object sender, RoutedEventArgs e)
@@ -913,8 +878,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 var library = _library with { Texts = Texts.Where(text => text.Id != _editingId).ToArray() };
                 await _store.SaveAsync(library);
                 _library = library;
-                RefreshFolderCounts();
-                RefreshTexts();
+                RefreshLibraryEntries();
                 BeginNewText();
                 ViewModel.NotifyLibraryChanged();
                 Report("Deleted");
@@ -1010,62 +974,55 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             _preview?.Cancel();
         }
 
-        private async void TextList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private void TextList_KeyDown(object sender, KeyRoutedEventArgs e)
         {
-            if (!_refreshing && TextList.SelectedItem is SavedText text && text.Id != _editingId)
+            if (e.Key == global::Windows.System.VirtualKey.Enter && e.OriginalSource is ListViewItem row)
             {
-                if (HasUnsavedChanges())
-                {
-                    SetListSelection(FindVisibleText(_editingId));
-                    if (!await ConfirmDiscardAsync())
-                    {
-                        return;
-                    }
-
-                    text = FindVisibleText(text.Id);
-                    if (text is null)
-                    {
-                        return;
-                    }
-
-                    SetListSelection(text);
-                }
-
-                SelectText(text);
+                e.Handled = true;
+                TextList.SelectedItem = TextList.ItemFromContainer(row);
             }
         }
 
-        private void LibrarySearch_TextChanged(object sender, TextChangedEventArgs e) => RefreshLibraryFilter();
+        private async void TextList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_refreshing || !_ready || _saving || TextList.SelectedItem is not TypeThatLibraryEntry entry)
+            {
+                return;
+            }
 
-        private void LibrarySource_SelectionChanged(object sender, SelectionChangedEventArgs e) => RefreshLibraryFilter();
+            if (entry.Folder is TextFolder folder)
+            {
+                BrowseFolder(folder.Id);
+                LibraryBack.Focus(FocusState.Programmatic);
+                return;
+            }
 
-        private void RefreshLibraryFilter()
+            if (entry.Text.Id == _editingId)
+            {
+                return;
+            }
+
+            if (HasUnsavedChanges())
+            {
+                SetListSelection(FindVisibleText(_editingId));
+                if (!await ConfirmDiscardAsync() || FindVisibleText(entry.Text.Id) is not TypeThatLibraryEntry visible)
+                {
+                    return;
+                }
+
+                entry = visible;
+                SetListSelection(entry);
+            }
+
+            SelectText(entry.Text);
+        }
+
+        private void LibrarySearch_TextChanged(object sender, TextChangedEventArgs e)
         {
             if (_ready && !_refreshing)
             {
-                RefreshTexts();
+                RefreshLibraryEntries();
             }
-        }
-
-        private void UpdateClearFiltersState() =>
-            ClearLibraryFilters.IsEnabled = _ready && !_saving &&
-                (LibrarySearch.Text.Length > 0 || CurrentSourceFilter != TypeThatLibrarySourceFilter.All);
-
-        private void ClearLibraryFilters_Click(object sender, RoutedEventArgs e)
-        {
-            LibrarySearch.Focus(FocusState.Programmatic);
-            _refreshing = true;
-            try
-            {
-                LibrarySearch.Text = string.Empty;
-                LibrarySource.SelectedItem = LibraryAllSources;
-            }
-            finally
-            {
-                _refreshing = false;
-            }
-
-            RefreshTexts();
         }
 
         private sealed class PreviewOutput(Action<string> write) : IPlaybackOutput

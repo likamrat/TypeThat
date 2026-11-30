@@ -27,7 +27,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
             if (!_saving && !_confirmingDiscard &&
                 SavedTextRowMenu.Target is ListViewItem row &&
-                TextList.ItemFromContainer(row) is SavedText source)
+                TextList.ItemFromContainer(row) is TypeThatLibraryEntry { Text: SavedText source })
             {
                 if (source.FolderId.HasValue)
                 {
@@ -62,7 +62,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         private void TextList_DragItemsStarting(object sender, DragItemsStartingEventArgs e)
         {
             _savedTextDrag = null;
-            if (_saving || _confirmingDiscard || e.Items.Count != 1 || e.Items[0] is not SavedText text)
+            if (_saving || _confirmingDiscard || e.Items.Count != 1 || e.Items[0] is not TypeThatLibraryEntry { Text: SavedText text })
             {
                 e.Cancel = true;
                 return;
@@ -125,17 +125,17 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             destination = null;
             if (_saving || _confirmingDiscard ||
                 _savedTextDrag is not { } drag ||
-                sender is not FrameworkElement { DataContext: TypeThatLibraryScope { ShowsAllTexts: false } scope } ||
+                sender is not FrameworkElement { DataContext: TypeThatLibraryEntry { Folder: TextFolder folder } } ||
                 !e.DataView.Properties.TryGetValue(SavedTextDragToken, out var token) ||
                 token is not string value || value != drag.Token ||
-                FindTextForFolderAction(drag.TextId, scope.FolderId) is null)
+                FindTextForFolderAction(drag.TextId, folder.Id) is null)
             {
                 return false;
             }
 
             textId = drag.TextId;
-            folderId = scope.FolderId;
-            destination = scope.Name;
+            folderId = folder.Id;
+            destination = folder.Name;
             return true;
         }
 
@@ -187,8 +187,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                         SelectText(moved);
                     }
 
-                    RefreshFolderCounts();
-                    RefreshTexts();
+                    RefreshLibraryEntries();
                     ViewModel.NotifyLibraryChanged();
                     ShowFolderActionMessage("TextMovedToFolder", GetDestinationName(folderId));
                 }

@@ -65,11 +65,11 @@ In the library, right-click a saved text (or focus its row and press <kbd>Shift<
 
 Select **Actions** > **New folder** to create a folder. To move a text, open it, choose a **Folder** or **Unfiled**, and select **Save text**. New and imported drafts start in the selected folder when you are browsing one.
 
-The Library starts in **All texts**. Select **Unfiled** to find texts that have no folder, or select a named folder to browse its texts. The number beside each folder is its total saved texts, even when the list is filtered. Select a folder to find **Rename folder** and **Delete folder** in **Actions**. Deleting a folder moves its texts to **Unfiled** and keeps their contents, typing options and shortcuts.
+The Library shows folders first, then texts that aren't in a folder. Select a folder to see its texts, or use the back arrow next to its name to return to the Library. The number beside a folder is its saved text count. Open a folder to find **Rename folder** and **Delete folder** in **Actions**. Deleting it returns its texts to the Library without changing their contents, typing options or shortcuts.
 
-Search by name or content in the current view. Each row says **Entered in TypeThat** or **From file**, and you can filter the list by either source. Importing a whole library preserves these labels. **Clear filters** resets the search and source without changing the selected folder. The quick picker still searches all saved texts.
+The search box looks across the Library for folder names and text names or contents. Folder results open the folder; text results open the editor. Text results show **Entered in TypeThat** or **From file**, and show the folder name when the text is filed. Importing a whole library preserves the source labels. Clear the search to return to where you were browsing. The quick picker still searches all saved texts.
 
-To move a saved text, drag its row onto a folder or **Unfiled**, or open the row menu (right-click or <kbd>Shift</kbd>+<kbd>F10</kbd>) and choose **Move to folder**. **Duplicate** opens a copy in the same folder; **Duplicate to folder** opens a copy with a different destination already selected. Select **Save text** to keep the copy. The original and its shortcut stay unchanged.
+To move a saved text, drag its row onto a visible folder, or open the row menu (right-click or <kbd>Shift</kbd>+<kbd>F10</kbd>) and choose **Move to folder**. Use **Unfiled** to move a text out of a folder. **Duplicate** opens a copy in the same folder; **Duplicate to folder** opens a copy with a different destination already selected. Select **Save text** to keep the copy. The original and its shortcut stay unchanged.
 
 ## Import a file
 
