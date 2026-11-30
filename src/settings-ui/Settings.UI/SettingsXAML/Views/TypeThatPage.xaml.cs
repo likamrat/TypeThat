@@ -370,6 +370,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         {
             var visibility = ActiveFolderId.HasValue ? Visibility.Visible : Visibility.Collapsed;
             SelectedFolderSeparator.Visibility = visibility;
+            DuplicateSelectedFolder.Visibility = visibility;
             RenameSelectedFolder.Visibility = visibility;
             DeleteSelectedFolder.Visibility = visibility;
         }
@@ -566,7 +567,15 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             }
         }
 
-        private async Task EditFolderAsync(TextFolder folder)
+        private async void DuplicateFolder_Click(object sender, RoutedEventArgs e)
+        {
+            if (ActiveFolderId is Guid id && _library.Folders.FirstOrDefault(item => item.Id == id) is TextFolder folder)
+            {
+                await EditFolderAsync(folder, duplicate: true);
+            }
+        }
+
+        private async Task EditFolderAsync(TextFolder folder, bool duplicate = false)
         {
             if (_saving || _confirmingDiscard)
             {
@@ -576,7 +585,11 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             SetEditingBusy(true);
             try
             {
-                var nameBox = new TextBox { Header = GetString("FolderName"), Text = folder?.Name ?? string.Empty };
+                var nameBox = new TextBox
+                {
+                    Header = GetString("FolderName"),
+                    Text = duplicate ? _library.SuggestFolderCopyName(folder.Name, GetString("CopySuffix")) : folder?.Name ?? string.Empty,
+                };
                 var message = new TextBlock { TextWrapping = TextWrapping.Wrap };
                 var content = new StackPanel { Spacing = 8 };
                 content.Children.Add(nameBox);
@@ -584,9 +597,9 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 var dialog = new ContentDialog
                 {
                     XamlRoot = XamlRoot,
-                    Title = GetString(folder is null ? "NewFolderTitle" : "RenameFolderTitle"),
+                    Title = GetString(duplicate ? "DuplicateFolderTitle" : folder is null ? "NewFolderTitle" : "RenameFolderTitle"),
                     Content = content,
-                    PrimaryButtonText = GetString(folder is null ? "CreateFolderLabel" : "RenameFolderLabel"),
+                    PrimaryButtonText = GetString(duplicate ? "DuplicateFolderLabel" : folder is null ? "CreateFolderLabel" : "RenameFolderLabel"),
                     CloseButtonText = GetString("Cancel"),
                     DefaultButton = ContentDialogButton.Primary,
                 };
@@ -597,24 +610,37 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                     return;
                 }
 
-                var edited = new TextFolder(folder?.Id ?? Guid.NewGuid(), nameBox.Text.Trim());
-                var folders = folder is null
-                    ? _library.Folders.Append(edited).ToArray()
-                    : _library.Folders.Select(item => item.Id == edited.Id ? edited : item).ToArray();
-                var library = _library with { Folders = folders };
+                var name = nameBox.Text.Trim();
+                TextLibrary library;
+                TextFolder edited;
+                if (duplicate)
+                {
+                    (library, edited) = _library.DuplicateFolder(folder.Id, name);
+                }
+                else
+                {
+                    edited = folder is null ? new TextFolder(Guid.NewGuid(), name) : folder with { Name = name };
+                    library = _library with
+                    {
+                        Folders = folder is null
+                            ? [.. _library.Folders, edited]
+                            : _library.Folders.Select(item => item.Id == edited.Id ? edited : item).ToArray(),
+                    };
+                }
+
                 await _store.SaveAsync(library);
                 _library = library;
                 RefreshFolderOptions(SelectedFolderId(EditorFolder));
                 BrowseFolder(edited.Id);
                 ViewModel.NotifyLibraryChanged();
-                Report(folder is null ? "FolderCreated" : "FolderRenamed");
+                Report(duplicate ? "FolderDuplicated" : folder is null ? "FolderCreated" : "FolderRenamed");
 
                 void UpdateValidation()
                 {
                     var name = nameBox.Text.Trim();
                     var error = !TextFolder.IsValidName(name)
                         ? string.Format(CultureInfo.CurrentCulture, GetString("InvalidFolderName"), TextFolder.MaxNameLength)
-                        : _library.Folders.Any(item => item.Id != folder?.Id && string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase))
+                        : _library.Folders.Any(item => (duplicate || item.Id != folder?.Id) && string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase))
                             ? GetString("FolderNameInUse")
                             : string.Empty;
                     message.Text = error;

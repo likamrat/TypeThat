@@ -763,6 +763,13 @@
                                                 Icon="{ui:FontIcon Glyph=&#xE898;}" />
                                             <MenuFlyoutSeparator x:Name="SelectedFolderSeparator" Visibility="Collapsed" />
                                             <MenuFlyoutItem
+                                                x:Name="DuplicateSelectedFolder"
+                                                x:Uid="TypeThatLibrary_DuplicateFolderCommand"
+                                                AutomationProperties.AutomationId="TypeThatDuplicateFolder"
+                                                Click="DuplicateFolder_Click"
+                                                Icon="{ui:FontIcon Glyph=&#xE8C8;}"
+                                                Visibility="Collapsed" />
+                                            <MenuFlyoutItem
                                                 x:Name="RenameSelectedFolder"
                                                 x:Uid="TypeThatLibrary_RenameFolderCommand"
                                                 AutomationProperties.AutomationId="TypeThatRenameFolder"

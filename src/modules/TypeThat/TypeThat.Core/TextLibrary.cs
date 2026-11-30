@@ -22,6 +22,48 @@ namespace TypeThat.Core
 
         public TextFolder[] Folders { get; init; } = [];
 
+        public string SuggestFolderCopyName(string sourceName, string copySuffix)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(sourceName);
+            ArgumentException.ThrowIfNullOrWhiteSpace(copySuffix);
+            var names = Folders.Select(folder => folder.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            for (var copy = 1; ; copy++)
+            {
+                var suffix = copy == 1 ? $" {copySuffix}" : $" {copySuffix} {copy}";
+                ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(suffix.Length, TextFolder.MaxNameLength);
+                var length = Math.Min(sourceName.Length, TextFolder.MaxNameLength - suffix.Length);
+                if (length > 0 && length < sourceName.Length && char.IsHighSurrogate(sourceName[length - 1]))
+                {
+                    length--;
+                }
+
+                var candidate = (sourceName[..length].TrimEnd() + suffix).TrimStart();
+                if (!names.Contains(candidate))
+                {
+                    return candidate;
+                }
+            }
+        }
+
+        public (TextLibrary Library, TextFolder Folder) DuplicateFolder(Guid sourceId, string name)
+        {
+            var source = Folders.FirstOrDefault(folder => folder.Id == sourceId) ??
+                throw new ArgumentException("The source folder does not exist.", nameof(sourceId));
+            if (!TextFolder.IsValidName(name) ||
+                Folders.Any(folder => string.Equals(folder.Name, name, StringComparison.OrdinalIgnoreCase)))
+            {
+                throw new ArgumentException("The copy needs a valid, unique folder name.", nameof(name));
+            }
+
+            var duplicate = source with { Id = Guid.NewGuid(), Name = name };
+            return (this with
+            {
+                Folders = [.. Folders, duplicate],
+                Texts = [.. Texts, .. Texts.Where(text => text.FolderId == sourceId)
+                    .Select(text => text.DuplicateAsDraft(text.Name) with { FolderId = duplicate.Id })],
+            }, duplicate);
+        }
+
         public TextLibrary RemoveFolder(Guid folderId)
         {
             var folders = Folders.Where(folder => folder.Id != folderId).ToArray();

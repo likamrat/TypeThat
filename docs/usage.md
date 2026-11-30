@@ -71,6 +71,8 @@ The search box looks across the Library for folder names and text names or conte
 
 To move a saved text, drag its row onto a visible folder, or open the row menu (right-click or <kbd>Shift</kbd>+<kbd>F10</kbd>) and choose **Move to folder**. Use **Unfiled** to move a text out of a folder. **Duplicate** opens a copy in the same folder; **Duplicate to folder** opens a copy with a different destination already selected. Select **Save text** to keep the copy. The original and its shortcut stay unchanged.
 
+To copy a whole folder, select it, choose **Actions** > **Duplicate folder…**, and enter a name for the copy. This copies every saved text in the folder, even if a search hides it. Unsaved edits are not copied, and the originals keep their shortcuts.
+
 ## Import a file
 
 **Open text file…** reads a file of up to 1 MB (1,048,576 bytes). The file must be UTF-8 unless it starts with a UTF-8, UTF-16 or UTF-32 byte order mark. The text opens as an unsaved draft. Select **Save text** to keep it. TypeThat stores a copy, so later changes to the file are not picked up. It keeps only the file name, not the folder path, to show where the text came from. An icon in the list marks texts as typed or imported, and edits and duplicates keep that marker.

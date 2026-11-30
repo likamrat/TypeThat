@@ -27,6 +27,58 @@ namespace TypeThat.UnitTests
         }
 
         [TestMethod]
+        public async Task FolderCopyKeepsSavedContentsAndLeavesOriginalsAndTheirShortcutsAlone()
+        {
+            var original = new TextFolder(Guid.NewGuid(), "Demo");
+            var empty = new TextFolder(Guid.NewGuid(), "Empty");
+            var first = new SavedText(Guid.NewGuid(), "Intro", "Hello", 95, 750, false, new TextShortcut(3, 49), "prompt.txt") { FolderId = original.Id };
+            var second = new SavedText(Guid.NewGuid(), "Finish", "Goodbye") { FolderId = original.Id };
+            var unfiled = new SavedText(Guid.NewGuid(), "Loose", "Keep this");
+            var store = Store();
+            await store.SaveAsync(new TextLibrary { Folders = [original, empty], Texts = [first, second, unfiled] });
+            var library = await store.LoadAsync();
+
+            var (candidate, copy) = library.DuplicateFolder(original.Id, "Practice");
+            var (withEmptyCopy, emptyCopy) = candidate.DuplicateFolder(empty.Id, "Empty copy");
+            using var cancellation = new CancellationTokenSource();
+            cancellation.Cancel();
+            await Assert.ThrowsAsync<OperationCanceledException>(() => store.SaveAsync(withEmptyCopy, cancellation.Token));
+            var beforeCommit = await store.LoadAsync();
+            CollectionAssert.AreEqual(library.Folders, beforeCommit.Folders);
+            CollectionAssert.AreEqual(library.Texts, beforeCommit.Texts);
+
+            await store.SaveAsync(withEmptyCopy);
+            var restored = await store.LoadAsync();
+
+            Assert.AreNotEqual(original.Id, copy.Id);
+            Assert.AreNotEqual(empty.Id, emptyCopy.Id);
+            CollectionAssert.AreEqual(new[] { original, empty, copy, emptyCopy }, restored.Folders);
+            CollectionAssert.AreEqual(new[] { first, second, unfiled }, restored.Texts.Take(3).ToArray());
+            var copies = restored.Texts.Where(text => text.FolderId == copy.Id).ToArray();
+            Assert.AreEqual(2, copies.Length);
+            Assert.AreNotEqual(first.Id, copies[0].Id);
+            Assert.AreNotEqual(second.Id, copies[1].Id);
+            Assert.AreEqual(first with { Id = copies[0].Id, FolderId = copy.Id, Shortcut = null }, copies[0]);
+            Assert.AreEqual(second with { Id = copies[1].Id, FolderId = copy.Id }, copies[1]);
+            Assert.IsFalse(restored.Texts.Any(text => text.FolderId == emptyCopy.Id));
+        }
+
+        [TestMethod]
+        public void FolderCopySuggestsAnAvailableTitleAndRejectsAnInvalidOrTakenTitle()
+        {
+            var original = new TextFolder(Guid.NewGuid(), "Demo");
+            var copy = new TextFolder(Guid.NewGuid(), "DEMO (COPY)");
+            var longName = $"{new string('a', 72)}\U0001F44Babcdef";
+            var library = new TextLibrary { Folders = [original, copy, new TextFolder(Guid.NewGuid(), longName)] };
+
+            Assert.AreEqual("Demo (copy) 2", library.SuggestFolderCopyName(original.Name, "(copy)"));
+            Assert.AreEqual($"{new string('a', 72)} (copy)", library.SuggestFolderCopyName(longName, "(copy)"));
+            Assert.ThrowsExactly<ArgumentException>(() => library.DuplicateFolder(original.Id, " "));
+            Assert.ThrowsExactly<ArgumentException>(() => library.DuplicateFolder(original.Id, "demo"));
+            Assert.ThrowsExactly<ArgumentException>(() => library.DuplicateFolder(Guid.NewGuid(), "Practice"));
+        }
+
+        [TestMethod]
         public async Task FirstRunHasAnEmptyLibrary()
         {
             var library = await Store().LoadAsync();
