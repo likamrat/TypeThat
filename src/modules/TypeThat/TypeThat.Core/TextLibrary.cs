@@ -2,6 +2,7 @@
 // The Microsoft Corporation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using System.Buffers;
 using System.Text.Json.Serialization;
 
 namespace TypeThat.Core
@@ -13,6 +14,8 @@ namespace TypeThat.Core
         public const int ImportedFileNameVersion = 2;
 
         public const int CurrentVersion = 3;
+
+        private static readonly SearchValues<char> TitleColorHexDigits = SearchValues.Create("0123456789ABCDEFabcdef");
 
         [JsonRequired]
         public int Version { get; init; } = CurrentVersion;
@@ -164,7 +167,7 @@ namespace TypeThat.Core
                 throw new InvalidDataException("Older libraries cannot contain title colors.");
             }
 
-            if (color.Length != 7 || color[0] != '#' || color.AsSpan(1).ContainsAnyExcept("0123456789ABCDEFabcdef"))
+            if (color.Length != 7 || color[0] != '#' || color.AsSpan(1).ContainsAnyExcept(TitleColorHexDigits))
             {
                 throw new InvalidDataException("A title color must be a six-digit hexadecimal RGB color (#RRGGBB).");
             }
