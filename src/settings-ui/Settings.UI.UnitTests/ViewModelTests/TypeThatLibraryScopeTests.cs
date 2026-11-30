@@ -78,5 +78,23 @@ namespace CommonLibTest
             Assert.AreEqual("UnfiledEmpty", loose.Browse(library with { Texts = [filed] }, string.Empty).EmptyMessageKey);
             Assert.AreEqual("LibraryEmpty", all.Browse(new TextLibrary(), string.Empty).EmptyMessageKey);
         }
+
+        [TestMethod]
+        public void SourceFilterCombinesWithFolderAndNameOrContentSearch()
+        {
+            var demos = new TextFolder(Guid.NewGuid(), "Demos");
+            var typed = new SavedText(Guid.NewGuid(), "Demo opening", "Welcome") { FolderId = demos.Id };
+            var fromFile = new SavedText(Guid.NewGuid(), "Closing", "Thanks for attending the demo", SourceFileName: "closing.md") { FolderId = demos.Id };
+            var elsewhere = new SavedText(Guid.NewGuid(), "Demo agenda", "Agenda", SourceFileName: "agenda.txt");
+            var library = new TextLibrary { Folders = [demos], Texts = [typed, fromFile, elsewhere] };
+            var scope = new TypeThatLibraryScope(demos.Name, string.Empty, demos.Id);
+            var unfiled = new TypeThatLibraryScope("Unfiled", string.Empty);
+
+            CollectionAssert.AreEqual(new[] { typed }, scope.Browse(library, "DEMO", TypeThatLibrarySourceFilter.Entered).VisibleTexts);
+            CollectionAssert.AreEqual(new[] { fromFile }, scope.Browse(library, "DEMO", TypeThatLibrarySourceFilter.File).VisibleTexts);
+            CollectionAssert.AreEqual(new[] { typed, fromFile }, scope.Browse(library, string.Empty).VisibleTexts);
+            Assert.AreEqual("LibraryNoMatches", unfiled.Browse(library, string.Empty, TypeThatLibrarySourceFilter.Entered).EmptyMessageKey);
+            Assert.AreEqual("FolderEmpty", scope.Browse(new TextLibrary { Folders = [demos] }, "DEMO", TypeThatLibrarySourceFilter.File).EmptyMessageKey);
+        }
     }
 }

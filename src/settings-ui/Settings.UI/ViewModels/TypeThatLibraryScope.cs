@@ -36,7 +36,7 @@ namespace Microsoft.PowerToys.Settings.UI.ViewModels
             }
         }
 
-        public (SavedText[] VisibleTexts, string EmptyMessageKey) Browse(TextLibrary library, string query)
+        public (SavedText[] VisibleTexts, string EmptyMessageKey) Browse(TextLibrary library, string query, TypeThatLibrarySourceFilter source = TypeThatLibrarySourceFilter.All)
         {
             var texts = ShowsAllTexts ? library.Texts : library.Texts.Where(text => text.FolderId == FolderId).ToArray();
             if (texts.Length == 0)
@@ -45,9 +45,17 @@ namespace Microsoft.PowerToys.Settings.UI.ViewModels
                 return (texts, emptyKey);
             }
 
-            var visible = string.IsNullOrEmpty(query) ? texts : texts.Where(text =>
-                text.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase) ||
-                text.Text.Contains(query, StringComparison.CurrentCultureIgnoreCase)).ToArray();
+            if (source == TypeThatLibrarySourceFilter.All && string.IsNullOrEmpty(query))
+            {
+                return (texts, null);
+            }
+
+            var visible = texts.Where(text =>
+                (source == TypeThatLibrarySourceFilter.All ||
+                    source == (text.SourceFileName is null ? TypeThatLibrarySourceFilter.Entered : TypeThatLibrarySourceFilter.File)) &&
+                (string.IsNullOrEmpty(query) ||
+                    text.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase) ||
+                    text.Text.Contains(query, StringComparison.CurrentCultureIgnoreCase))).ToArray();
             return (visible, visible.Length == 0 ? "LibraryNoMatches" : null);
         }
 

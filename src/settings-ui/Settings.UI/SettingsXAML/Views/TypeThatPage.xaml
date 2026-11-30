@@ -767,7 +767,7 @@
                             </toolkit:SettingsCard>
                             <Grid
                                 Grid.Row="1"
-                                Padding="16,16,16,12"
+                                Padding="0,8"
                                 Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                                 BorderThickness="1"
@@ -781,8 +781,7 @@
                                 <ListView
                                     x:Name="FolderScope"
                                     x:Uid="TypeThatLibrary_FolderScope"
-                                    MaxHeight="240"
-                                    HorizontalAlignment="Stretch"
+                                    MaxHeight="248"
                                     AutomationProperties.AutomationId="TypeThatFolderScope"
                                     ContainerContentChanging="FolderScope_ContainerContentChanging"
                                     IsEnabled="False"
@@ -790,9 +789,18 @@
                                     ScrollViewer.VerticalScrollBarVisibility="Auto"
                                     SelectionChanged="FolderScope_SelectionChanged"
                                     SelectionMode="Single">
+                                    <ListView.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <ItemsStackPanel AreStickyGroupHeadersEnabled="False" />
+                                        </ItemsPanelTemplate>
+                                    </ListView.ItemsPanel>
                                     <ListView.ItemContainerStyle>
                                         <Style TargetType="ListViewItem">
+                                            <Setter Property="MinHeight" Value="36" />
+                                            <Setter Property="Margin" Value="8,0" />
+                                            <Setter Property="Padding" Value="8,4,12,4" />
                                             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                            <Setter Property="VerticalContentAlignment" Value="Stretch" />
                                         </Style>
                                     </ListView.ItemContainerStyle>
                                     <ListView.ItemTemplate>
@@ -800,44 +808,35 @@
                                             <Grid
                                                 AllowDrop="True"
                                                 Background="Transparent"
+                                                ColumnDefinitions="Auto,*,Auto"
                                                 ColumnSpacing="8"
                                                 DragOver="FolderRow_DragOver"
                                                 Drop="FolderRow_Drop">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="*" />
-                                                </Grid.ColumnDefinitions>
                                                 <FontIcon
                                                     AutomationProperties.AccessibilityView="Raw"
                                                     FontSize="16"
                                                     Glyph="{x:Bind Glyph}" />
-                                                <Grid
+                                                <TextBlock
+                                                    x:Name="ScopeName"
                                                     Grid.Column="1"
-                                                    HorizontalAlignment="Left"
                                                     VerticalAlignment="Center"
-                                                    ColumnDefinitions="*,Auto"
-                                                    ColumnSpacing="8">
-                                                    <TextBlock
-                                                        x:Name="ScopeName"
-                                                        VerticalAlignment="Center"
-                                                        Style="{StaticResource BodyTextBlockStyle}"
-                                                        Text="{x:Bind Name}"
-                                                        TextTrimming="CharacterEllipsis"
-                                                        TextWrapping="NoWrap">
-                                                        <ToolTipService.ToolTip>
-                                                            <ToolTip IsEnabled="{Binding IsTextTrimmed, ElementName=ScopeName, Mode=OneWay}">
-                                                                <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
-                                                            </ToolTip>
-                                                        </ToolTipService.ToolTip>
-                                                    </TextBlock>
-                                                    <TextBlock
-                                                        Grid.Column="1"
-                                                        VerticalAlignment="Center"
-                                                        AutomationProperties.AccessibilityView="Raw"
-                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                        Style="{StaticResource BodyTextBlockStyle}"
-                                                        Text="{x:Bind views:TypeThatPage.ScopeCountLabel(TextCountLabel), Mode=OneWay}" />
-                                                </Grid>
+                                                    Style="{StaticResource BodyTextBlockStyle}"
+                                                    Text="{x:Bind Name}"
+                                                    TextTrimming="CharacterEllipsis"
+                                                    TextWrapping="NoWrap">
+                                                    <ToolTipService.ToolTip>
+                                                        <ToolTip IsEnabled="{Binding IsTextTrimmed, ElementName=ScopeName, Mode=OneWay}">
+                                                            <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
+                                                        </ToolTip>
+                                                    </ToolTipService.ToolTip>
+                                                </TextBlock>
+                                                <TextBlock
+                                                    Grid.Column="2"
+                                                    VerticalAlignment="Center"
+                                                    AutomationProperties.AccessibilityView="Raw"
+                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                    Style="{ThemeResource CaptionTextBlockStyle}"
+                                                    Text="{x:Bind views:TypeThatPage.ScopeCountLabel(TextCountLabel), Mode=OneWay}" />
                                             </Grid>
                                         </DataTemplate>
                                     </ListView.ItemTemplate>
@@ -851,7 +850,7 @@
                                             <GroupStyle.HeaderTemplate>
                                                 <DataTemplate x:DataType="vm:TypeThatLibraryScopeGroup">
                                                     <TextBlock
-                                                        Margin="12,8,0,4"
+                                                        Margin="16,8,16,4"
                                                         AutomationProperties.HeadingLevel="Level3"
                                                         Style="{StaticResource SecondaryTextStyle}"
                                                         Text="{x:Bind Title}"
@@ -862,25 +861,67 @@
                                         </GroupStyle>
                                     </ListView.GroupStyle>
                                 </ListView>
-                                <TextBox
-                                    x:Name="LibrarySearch"
-                                    x:Uid="TypeThatLibrary_Search"
+                                <Border
                                     Grid.Row="1"
-                                    AutomationProperties.AutomationId="TypeThatLibrarySearch"
-                                    TextChanged="LibrarySearch_TextChanged" />
+                                    Margin="16,0"
+                                    Padding="0,12,0,0"
+                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                    BorderThickness="0,1,0,0">
+                                    <StackPanel Spacing="8">
+                                        <TextBox
+                                            x:Name="LibrarySearch"
+                                            x:Uid="TypeThatLibrary_Search"
+                                            AutomationProperties.AutomationId="TypeThatLibrarySearch"
+                                            IsEnabled="False"
+                                            IsSpellCheckEnabled="False"
+                                            TextChanged="LibrarySearch_TextChanged" />
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                            <ComboBox
+                                                x:Name="LibrarySource"
+                                                x:Uid="TypeThatLibrary_SourceFilter"
+                                                HorizontalAlignment="Stretch"
+                                                AutomationProperties.AutomationId="TypeThatLibrarySourceFilter"
+                                                IsEnabled="False"
+                                                SelectedIndex="0"
+                                                SelectionChanged="LibrarySource_SelectionChanged">
+                                                <ComboBoxItem x:Name="LibraryAllSources" x:Uid="TypeThatLibrary_FilterAllSources" />
+                                                <ComboBoxItem x:Name="LibraryEnteredSource" x:Uid="TypeThatLibrary_FilterEntered" />
+                                                <ComboBoxItem x:Name="LibraryFileSource" x:Uid="TypeThatLibrary_FilterFile" />
+                                            </ComboBox>
+                                            <HyperlinkButton
+                                                x:Name="ClearLibraryFilters"
+                                                x:Uid="TypeThatLibrary_ClearFilters"
+                                                Grid.Column="1"
+                                                MinHeight="32"
+                                                Padding="4,0"
+                                                VerticalAlignment="Center"
+                                                AutomationProperties.AutomationId="TypeThatLibraryClearFilters"
+                                                Click="ClearLibraryFilters_Click"
+                                                IsEnabled="False" />
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
                                 <ListView
                                     x:Name="TextList"
                                     Grid.Row="2"
-                                    Margin="-12,0"
                                     AutomationProperties.AutomationId="TypeThatTextList"
                                     CanDragItems="True"
                                     ContainerContentChanging="TextList_ContainerContentChanging"
                                     DragItemsCompleted="TextList_DragItemsCompleted"
                                     DragItemsStarting="TextList_DragItemsStarting"
+                                    ScrollViewer.HorizontalScrollMode="Disabled"
+                                    ScrollViewer.VerticalScrollBarVisibility="Auto"
                                     SelectionChanged="TextList_SelectionChanged">
+                                    <ListView.ItemContainerStyle>
+                                        <Style TargetType="ListViewItem">
+                                            <Setter Property="Margin" Value="8,0" />
+                                            <Setter Property="Padding" Value="8,6,12,6" />
+                                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                        </Style>
+                                    </ListView.ItemContainerStyle>
                                     <ListView.ItemTemplate>
                                         <DataTemplate x:DataType="core:SavedText">
-                                            <Grid Padding="12,8" ColumnSpacing="12">
+                                            <Grid ColumnSpacing="8">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="Auto" />
                                                     <ColumnDefinition Width="*" />
@@ -888,11 +929,10 @@
                                                 <FontIcon
                                                     Margin="0,2,0,0"
                                                     VerticalAlignment="Top"
-                                                    AutomationProperties.Name="{x:Bind views:TypeThatPage.SourceDescription(SourceFileName)}"
+                                                    AutomationProperties.AccessibilityView="Raw"
                                                     FontSize="16"
                                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                    Glyph="{x:Bind views:TypeThatPage.SourceGlyph(SourceFileName)}"
-                                                    ToolTipService.ToolTip="{x:Bind views:TypeThatPage.SourceDescription(SourceFileName)}" />
+                                                    Glyph="{x:Bind views:TypeThatPage.SourceGlyph(SourceFileName)}" />
                                                 <StackPanel Grid.Column="1" Spacing="2">
                                                     <TextBlock
                                                         x:Name="NameText"
@@ -910,6 +950,13 @@
                                                         Style="{ThemeResource CaptionTextBlockStyle}"
                                                         Text="{x:Bind Text}"
                                                         TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock
+                                                        AutomationProperties.AccessibilityView="Raw"
+                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                        Style="{ThemeResource CaptionTextBlockStyle}"
+                                                        Text="{x:Bind views:TypeThatPage.SourceLabel(SourceFileName)}"
+                                                        TextTrimming="CharacterEllipsis"
+                                                        ToolTipService.ToolTip="{x:Bind views:TypeThatPage.SourceDescription(SourceFileName)}" />
                                                 </StackPanel>
                                             </Grid>
                                         </DataTemplate>
@@ -918,7 +965,7 @@
                                 <TextBlock
                                     x:Name="LibraryEmptyMessage"
                                     Grid.Row="2"
-                                    Margin="0,4,0,0"
+                                    Margin="16,4,16,0"
                                     AutomationProperties.AutomationId="TypeThatLibraryEmptyMessage"
                                     AutomationProperties.LiveSetting="Polite"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"

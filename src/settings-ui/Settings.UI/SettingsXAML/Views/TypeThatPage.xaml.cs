@@ -59,6 +59,11 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         private TypeThatLibraryScope CurrentScope => FolderScope.SelectedItem as TypeThatLibraryScope;
 
+        private TypeThatLibrarySourceFilter CurrentSourceFilter =>
+            LibrarySource.SelectedItem == LibraryEnteredSource ? TypeThatLibrarySourceFilter.Entered :
+            LibrarySource.SelectedItem == LibraryFileSource ? TypeThatLibrarySourceFilter.File :
+            TypeThatLibrarySourceFilter.All;
+
         public TypeThatPage()
         {
             ViewModel = new TypeThatViewModel(
@@ -136,7 +141,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             Grid.SetRow(EditorPanel, stack ? 1 : 0);
             Grid.SetColumn(EditorPanel, stack ? 0 : 1);
             Grid.SetColumnSpan(EditorPanel, stack ? 2 : 1);
-            TextList.MaxHeight = stack ? 240 : double.PositiveInfinity;
+            TextList.MaxHeight = stack ? 260 : double.PositiveInfinity;
             MatchLibraryHeight();
         }
 
@@ -262,8 +267,9 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 return;
             }
 
-            var (visibleTexts, emptyMessageKey) = scope.Browse(_library, LibrarySearch.Text);
+            var (visibleTexts, emptyMessageKey) = scope.Browse(_library, LibrarySearch.Text, CurrentSourceFilter);
             AutomationProperties.SetName(LibrarySearch, string.Format(CultureInfo.CurrentCulture, GetString("ScopeSearchName"), scope.Name));
+            UpdateClearFiltersState();
             _refreshing = true;
             try
             {
@@ -339,7 +345,11 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 };
                 FolderScope.ItemsSource = FolderScopeViewSource.View;
                 FolderScope.SelectedItem = selected;
-                FolderScope.ScrollIntoView(selected);
+                if (!selected.ShowsAllTexts)
+                {
+                    FolderScope.ScrollIntoView(selected);
+                }
+
                 EditorFolder.ItemsSource = new[] { new ComboBoxItem { Content = unfiled } }.Concat(folders.Select(FolderOption)).ToArray();
                 SelectFolder(EditorFolder, editorFolderId, defaultIndex: 0);
             }
@@ -440,8 +450,11 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         public static string SourceGlyph(string sourceFileName) => sourceFileName is null ? "\uE765" : "\uE8A5";
 
+        public static string SourceLabel(string sourceFileName) =>
+            ResourceLoaderInstance.ResourceLoader.GetString(sourceFileName is null ? "TypeThatLibrary_SourceManual" : "TypeThatLibrary_SourceFile");
+
         public static string SourceDescription(string sourceFileName) => sourceFileName is null
-            ? ResourceLoaderInstance.ResourceLoader.GetString("TypeThatLibrary_SourceManual")
+            ? SourceLabel(sourceFileName)
             : string.Format(CultureInfo.CurrentCulture, ResourceLoaderInstance.ResourceLoader.GetString("TypeThatLibrary_SourceImported"), sourceFileName);
 
         public static string ScopeCountLabel(string textCountLabel) => string.IsNullOrEmpty(textCountLabel)
@@ -868,6 +881,9 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             EditorPanel.IsEnabled = _ready && !busy;
             TextList.IsEnabled = _ready && !busy;
             FolderScope.IsEnabled = _ready && !busy;
+            LibrarySearch.IsEnabled = _ready && !busy;
+            LibrarySource.IsEnabled = _ready && !busy;
+            UpdateClearFiltersState();
         }
 
         private async void Delete_Click(object sender, RoutedEventArgs e)
@@ -1019,12 +1035,37 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             }
         }
 
-        private void LibrarySearch_TextChanged(object sender, TextChangedEventArgs e)
+        private void LibrarySearch_TextChanged(object sender, TextChangedEventArgs e) => RefreshLibraryFilter();
+
+        private void LibrarySource_SelectionChanged(object sender, SelectionChangedEventArgs e) => RefreshLibraryFilter();
+
+        private void RefreshLibraryFilter()
         {
-            if (_ready)
+            if (_ready && !_refreshing)
             {
                 RefreshTexts();
             }
+        }
+
+        private void UpdateClearFiltersState() =>
+            ClearLibraryFilters.IsEnabled = _ready && !_saving &&
+                (LibrarySearch.Text.Length > 0 || CurrentSourceFilter != TypeThatLibrarySourceFilter.All);
+
+        private void ClearLibraryFilters_Click(object sender, RoutedEventArgs e)
+        {
+            LibrarySearch.Focus(FocusState.Programmatic);
+            _refreshing = true;
+            try
+            {
+                LibrarySearch.Text = string.Empty;
+                LibrarySource.SelectedItem = LibraryAllSources;
+            }
+            finally
+            {
+                _refreshing = false;
+            }
+
+            RefreshTexts();
         }
 
         private sealed class PreviewOutput(Action<string> write) : IPlaybackOutput
