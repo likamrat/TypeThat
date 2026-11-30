@@ -60,8 +60,8 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         private TypeThatLibraryScope CurrentScope => FolderScope.SelectedItem as TypeThatLibraryScope;
 
         private TypeThatLibrarySourceFilter CurrentSourceFilter =>
-            LibrarySource.SelectedItem == LibraryEnteredSource ? TypeThatLibrarySourceFilter.Entered :
-            LibrarySource.SelectedItem == LibraryFileSource ? TypeThatLibrarySourceFilter.File :
+            ReferenceEquals(LibrarySource.SelectedItem, LibraryEnteredSource) ? TypeThatLibrarySourceFilter.Entered :
+            ReferenceEquals(LibrarySource.SelectedItem, LibraryFileSource) ? TypeThatLibrarySourceFilter.File :
             TypeThatLibrarySourceFilter.All;
 
         public TypeThatPage()
