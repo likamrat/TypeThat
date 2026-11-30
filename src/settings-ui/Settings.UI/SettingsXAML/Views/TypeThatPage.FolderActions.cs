@@ -62,7 +62,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         private void TextList_DragItemsStarting(object sender, DragItemsStartingEventArgs e)
         {
             _savedTextDrag = null;
-            if (_saving || _confirmingDiscard || e.Items.Count != 1 || e.Items[0] is not TypeThatLibraryEntry { Text: SavedText text })
+            if (_saving || _confirmingDiscard || e.Items.Count != 1 || e.Items[0] is not TypeThatLibraryEntry { IsDraft: false, Text: SavedText text })
             {
                 e.Cancel = true;
                 return;
@@ -80,9 +80,14 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             _savedTextDrag = (text.Id, token);
             e.Data.Properties[SavedTextDragToken] = token;
             e.Data.RequestedOperation = DataPackageOperation.Move;
+            UnfiledDropTarget.Visibility = text.FolderId.HasValue ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        private void TextList_DragItemsCompleted(ListViewBase sender, DragItemsCompletedEventArgs e) => _savedTextDrag = null;
+        private void TextList_DragItemsCompleted(ListViewBase sender, DragItemsCompletedEventArgs e)
+        {
+            _savedTextDrag = null;
+            UnfiledDropTarget.Visibility = Visibility.Collapsed;
+        }
 
         private void FolderRow_DragOver(object sender, DragEventArgs e)
         {
@@ -125,17 +130,32 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             destination = null;
             if (_saving || _confirmingDiscard ||
                 _savedTextDrag is not { } drag ||
-                sender is not FrameworkElement { DataContext: TypeThatLibraryEntry { Folder: TextFolder folder } } ||
                 !e.DataView.Properties.TryGetValue(SavedTextDragToken, out var token) ||
-                token is not string value || value != drag.Token ||
-                FindTextForFolderAction(drag.TextId, folder.Id) is null)
+                token is not string value || value != drag.Token)
+            {
+                return false;
+            }
+
+            if (sender is FrameworkElement { DataContext: TypeThatLibraryEntry { IsFolderTarget: true, Folder: TextFolder folder } })
+            {
+                folderId = folder.Id;
+                destination = folder.Name;
+            }
+            else if (ReferenceEquals(sender, UnfiledDropTarget))
+            {
+                destination = GetString("Unfiled");
+            }
+            else
+            {
+                return false;
+            }
+
+            if (FindTextForFolderAction(drag.TextId, folderId) is null)
             {
                 return false;
             }
 
             textId = drag.TextId;
-            folderId = folder.Id;
-            destination = folder.Name;
             return true;
         }
 
@@ -184,6 +204,12 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
                     if (_editingId == textId)
                     {
+                        _activeFolderId = folderId;
+                        if (folderId is Guid id)
+                        {
+                            _expandedFolders.Add(id);
+                        }
+
                         SelectText(moved);
                     }
 
@@ -221,7 +247,6 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 {
                     OpenDuplicateDraft(source with { FolderId = folderId });
                     ShowFolderActionMessage("DuplicateDraftInFolder", GetDestinationName(folderId));
-                    NameBox.Focus(FocusState.Programmatic);
                 }
             }
             catch (Exception exception) when (IsExpectedError(exception))

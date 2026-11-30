@@ -826,32 +826,24 @@
                                 IsEnabled="False"
                                 IsSpellCheckEnabled="False"
                                 TextChanged="LibrarySearch_TextChanged" />
-                            <Button
-                                x:Name="LibraryBack"
+                            <Border
+                                x:Name="UnfiledDropTarget"
                                 Grid.Row="2"
-                                Margin="8,0"
-                                Padding="8,4"
-                                HorizontalAlignment="Stretch"
-                                HorizontalContentAlignment="Stretch"
-                                AutomationProperties.AutomationId="TypeThatLibraryBack"
-                                Click="LibraryBack_Click"
-                                Style="{ThemeResource SubtleButtonStyle}"
+                                Margin="16,0"
+                                Padding="8,6"
+                                AllowDrop="True"
+                                Background="{ThemeResource ControlFillColorDefaultBrush}"
+                                BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                                BorderThickness="1"
+                                CornerRadius="{ThemeResource ControlCornerRadius}"
+                                DragOver="FolderRow_DragOver"
+                                Drop="FolderRow_Drop"
                                 Visibility="Collapsed">
-                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                                    <FontIcon
-                                        AutomationProperties.AccessibilityView="Raw"
-                                        FontSize="16"
-                                        Glyph="&#xE72B;"
-                                        MirroredWhenRightToLeft="True" />
-                                    <TextBlock
-                                        x:Name="LibraryLocation"
-                                        Grid.Column="1"
-                                        VerticalAlignment="Center"
-                                        views:TypeThatPage.TitleContrastBackground="{ThemeResource TypeThatTitleContrastBackground}"
-                                        Style="{ThemeResource BodyStrongTextBlockStyle}"
-                                        TextTrimming="CharacterEllipsis" />
-                                </Grid>
-                            </Button>
+                                <TextBlock
+                                    x:Uid="TypeThatLibrary_UnfiledDropTarget"
+                                    AutomationProperties.AutomationId="TypeThatUnfiledDropTarget"
+                                    TextWrapping="Wrap" />
+                            </Border>
                             <ListView
                                 x:Name="TextList"
                                 x:Uid="TypeThatLibrary_Entries"
@@ -862,6 +854,8 @@
                                 DragItemsCompleted="TextList_DragItemsCompleted"
                                 DragItemsStarting="TextList_DragItemsStarting"
                                 IsEnabled="False"
+                                IsItemClickEnabled="True"
+                                ItemClick="TextList_ItemClick"
                                 KeyDown="TextList_KeyDown"
                                 ScrollViewer.HorizontalScrollMode="Disabled"
                                 ScrollViewer.VerticalScrollBarVisibility="Auto"
@@ -878,29 +872,48 @@
                                 <ListView.ItemTemplate>
                                     <DataTemplate x:DataType="vm:TypeThatLibraryEntry">
                                         <Grid
-                                            AllowDrop="{x:Bind IsFolder}"
+                                            AllowDrop="{x:Bind IsFolderTarget}"
                                             Background="Transparent"
-                                            ColumnDefinitions="Auto,*,Auto"
+                                            ColumnDefinitions="28,Auto,*,Auto"
                                             ColumnSpacing="8"
                                             DragOver="FolderRow_DragOver"
                                             Drop="FolderRow_Drop">
+                                            <ToggleButton
+                                                Width="28"
+                                                MinWidth="0"
+                                                MinHeight="28"
+                                                Padding="0"
+                                                VerticalAlignment="Center"
+                                                AutomationProperties.Name="{x:Bind views:TypeThatPage.FolderToggleName(Name, IsExpanded)}"
+                                                Background="Transparent"
+                                                BorderThickness="0"
+                                                Click="FolderToggle_Click"
+                                                IsChecked="{x:Bind IsExpanded}"
+                                                Visibility="{x:Bind views:TypeThatPage.FolderToggleVisibility(IsFolderTarget)}">
+                                                <FontIcon
+                                                    AutomationProperties.AccessibilityView="Raw"
+                                                    FontSize="12"
+                                                    Glyph="{x:Bind views:TypeThatPage.FolderChevron(IsExpanded)}"
+                                                    MirroredWhenRightToLeft="True" />
+                                            </ToggleButton>
                                             <FontIcon
-                                                Margin="0,2,0,0"
+                                                Grid.Column="1"
+                                                Margin="{x:Bind views:TypeThatPage.LibraryEntryIndent(IsIndented)}"
                                                 VerticalAlignment="Top"
                                                 AutomationProperties.AccessibilityView="Raw"
                                                 FontSize="16"
                                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                 Glyph="{x:Bind views:TypeThatPage.LibraryEntryGlyph(Folder, Text)}" />
-                                            <StackPanel Grid.Column="1" Spacing="2">
+                                            <StackPanel Grid.Column="2" Spacing="2">
                                                 <TextBlock
                                                     x:Name="NameText"
                                                     views:TypeThatPage.TitleColor="{x:Bind TitleColor}"
                                                     views:TypeThatPage.TitleContrastBackground="{ThemeResource TypeThatTitleContrastBackground}"
-                                                    Text="{x:Bind Name}"
+                                                    Text="{x:Bind Name, Mode=OneWay}"
                                                     TextTrimming="CharacterEllipsis">
                                                     <ToolTipService.ToolTip>
                                                         <ToolTip IsEnabled="{Binding IsTextTrimmed, ElementName=NameText, Mode=OneWay}">
-                                                            <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
+                                                            <TextBlock Text="{x:Bind Name, Mode=OneWay}" TextWrapping="Wrap" />
                                                         </ToolTip>
                                                     </ToolTipService.ToolTip>
                                                 </TextBlock>
@@ -908,12 +921,12 @@
                                                     AutomationProperties.AccessibilityView="Raw"
                                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                     Style="{ThemeResource CaptionTextBlockStyle}"
-                                                    Text="{x:Bind views:TypeThatPage.LibraryEntrySubtitle(Folder, Text, ParentFolder)}"
+                                                    Text="{x:Bind views:TypeThatPage.LibraryEntrySubtitle(Folder, Text, ParentFolder, IsDraft)}"
                                                     TextTrimming="CharacterEllipsis"
-                                                    ToolTipService.ToolTip="{x:Bind views:TypeThatPage.LibraryEntrySubtitle(Folder, Text, ParentFolder)}" />
+                                                    ToolTipService.ToolTip="{x:Bind views:TypeThatPage.LibraryEntrySubtitle(Folder, Text, ParentFolder, IsDraft)}" />
                                             </StackPanel>
                                             <TextBlock
-                                                Grid.Column="2"
+                                                Grid.Column="3"
                                                 VerticalAlignment="Center"
                                                 AutomationProperties.AccessibilityView="Raw"
                                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
@@ -1002,13 +1015,15 @@
                                         x:Name="NameBox"
                                         x:Uid="TypeThatLibrary_Name"
                                         MinWidth="{StaticResource SettingActionControlMinWidth}"
-                                        AutomationProperties.AutomationId="TypeThatName" />
+                                        AutomationProperties.AutomationId="TypeThatName"
+                                        TextChanged="NameBox_TextChanged" />
                                 </toolkit:SettingsCard>
                                 <toolkit:SettingsCard x:Uid="TypeThatLibrary_FolderCard" HeaderIcon="{ui:FontIcon Glyph=&#xE8B7;}">
                                     <ComboBox
                                         x:Name="EditorFolder"
                                         x:Uid="TypeThatLibrary_EditorFolder"
-                                        AutomationProperties.AutomationId="TypeThatEditorFolder" />
+                                        AutomationProperties.AutomationId="TypeThatEditorFolder"
+                                        SelectionChanged="EditorFolder_SelectionChanged" />
                                 </toolkit:SettingsCard>
 
                                 <toolkit:SettingsCard
@@ -1017,6 +1032,11 @@
                                     ContentAlignment="Vertical"
                                     HeaderIcon="{ui:FontIcon Glyph=&#xE8D2;}">
                                     <StackPanel>
+                                        <InfoBar
+                                            x:Uid="TypeThat_InternalNotice"
+                                            Margin="0,0,0,8"
+                                            IsClosable="False"
+                                            IsOpen="True" />
                                         <TextBox
                                             x:Name="ContentBox"
                                             x:Uid="TypeThatLibrary_Content"
@@ -1159,11 +1179,6 @@
                     IsClosable="True"
                     IsOpen="False" />
 
-                <InfoBar
-                    x:Uid="TypeThat_InternalNotice"
-                    Margin="0,32,0,0"
-                    IsClosable="False"
-                    IsOpen="True" />
             </StackPanel>
         </controls:SettingsPageControl.ModuleContent>
 

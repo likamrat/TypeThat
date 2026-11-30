@@ -49,19 +49,19 @@ Unsaved edits affect only **Preview typing**. Settings asks before it discards u
 
 ### Duplicating a saved text
 
-In the library, right-click a saved text (or focus its row and press <kbd>Shift</kbd>+<kbd>F10</kbd>) and select **Duplicate**. The saved content and typing options open in a new draft. The original keeps its keyboard shortcut; the draft starts without one. Change the name or text as needed, then select **Save text** to add the copy to the library.
+In the Library, right-click a saved text (or focus its row and press <kbd>Shift</kbd>+<kbd>F10</kbd>) and select **Duplicate**. An **Unsaved copy** row appears separately from the original, and **Text name** is ready to edit. The original keeps its keyboard shortcut; the draft starts without one. Select **Save text** to keep the copy.
 
 ### Organize saved texts in folders
 
 Select **Actions** > **New folder** to create a folder. To move a text, open it, choose a **Folder** or **Unfiled**, and select **Save text**. New and imported drafts start in the selected folder when you are browsing one.
 
-The Library shows folders first, then texts that aren't in a folder. Select a folder to see its texts, or use the back arrow next to its name to return to the Library. The number beside a folder is its saved text count. Open a folder to find **Rename folder** and **Delete folder** in **Actions**. Deleting it returns its texts to the Library without changing their contents, typing options or shortcuts.
+The Library shows folders first, then texts that aren't in a folder. Select a folder or its chevron to expand or collapse its texts inline. The number beside a folder is its saved text count. Select a folder to find **Rename folder** and **Delete folder** in **Actions**. Deleting it returns its texts to the Library without changing their contents, typing options or shortcuts.
 
-The search box looks across the Library for folder names and text names or contents. Folder results open the folder; text results open the editor. Text results show **Entered in TypeThat** or **From file**, and show the folder name when the text is filed. Importing a whole library preserves the source labels. Clear the search to return to where you were browsing. The quick picker still searches all saved texts.
+The search box looks across the Library for folder names and text names or contents. Folder results expand the folder in the Library; text results open the editor. Text results show **Entered in TypeThat** or **From file**, and show the folder name when the text is filed. Importing a whole library preserves the source labels. Clear the search to see your expanded folders again. The quick picker still searches all saved texts.
 
-To move a saved text, drag its row onto a visible folder, or open the row menu (right-click or <kbd>Shift</kbd>+<kbd>F10</kbd>) and choose **Move to folder**. Use **Unfiled** to move a text out of a folder. **Duplicate** opens a copy in the same folder; **Duplicate to folder** opens a copy with a different destination already selected. Select **Save text** to keep the copy. The original and its shortcut stay unchanged.
+To move a saved text, drag its row onto another folder or onto **Drop here to move to Unfiled**, which appears when you drag a text out of a folder. You can also use **Move to folder** from the row menu (right-click or <kbd>Shift</kbd>+<kbd>F10</kbd>). **Duplicate to folder** starts a copy in a different destination.
 
-To copy a whole folder, select it, choose **Actions** > **Duplicate folder…**, and enter a name for the copy. This copies every saved text in the folder, even if a search hides it. Unsaved edits are not copied, and the originals keep their shortcuts.
+To copy a whole folder, select it and choose **Actions** > **Duplicate folder…**. The provisional folder appears while you edit its name. Confirm to copy every saved text in the folder, or cancel to remove the provisional row. Unsaved edits are not copied, and the originals keep their shortcuts.
 
 Use a folder or text row's menu to change its title color. Choose a color on the wheel or enter a hex value, then select **Apply**. A text without its own color uses its current folder's color. A custom text color stays with the text when you move or duplicate it; use **Use folder color** or **Use default color** to remove it. Only titles in the Settings Library change.
 

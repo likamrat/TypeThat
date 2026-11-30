@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information.
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Microsoft.PowerToys.Settings.UI.ViewModels;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -14,6 +15,7 @@ namespace CommonLibTest
     public sealed class TypeThatLibraryEntryTests
     {
         private static readonly string[] ExpectedRootNames = ["Archive", "Demos", "Notes"];
+        private static readonly HashSet<Guid> Collapsed = [];
 
         [TestMethod]
         public void BrowsingRootShowsFoldersFirstThenStandaloneTexts()
@@ -24,16 +26,20 @@ namespace CommonLibTest
             var standalone = new SavedText(Guid.NewGuid(), "Notes", "Remember this");
             var library = new TextLibrary { Folders = [demos, archive], Texts = [filed, standalone] };
 
-            var (root, rootEmpty) = TypeThatLibraryEntry.Browse(library, null, string.Empty);
+            var (root, rootEmpty) = TypeThatLibraryEntry.Browse(library, Collapsed, string.Empty);
             CollectionAssert.AreEqual(ExpectedRootNames, root.Select(entry => entry.Name).ToArray());
             Assert.AreEqual("0", root[0].FolderCountLabel);
             Assert.AreEqual("1", root[1].FolderCountLabel);
             Assert.AreEqual(standalone, root[2].Text);
             Assert.IsNull(rootEmpty);
 
-            var (contents, _) = TypeThatLibraryEntry.Browse(library, demos.Id, string.Empty);
-            Assert.AreEqual(filed, contents.Single().Text);
-            Assert.IsNull(contents.Single().ParentFolder);
+            var (contents, _) = TypeThatLibraryEntry.Browse(library, new HashSet<Guid> { demos.Id }, string.Empty);
+            Assert.AreEqual(archive, contents[0].Folder);
+            Assert.IsTrue(contents[1].IsExpanded);
+            Assert.AreEqual(filed, contents[2].Text);
+            Assert.IsTrue(contents[2].IsIndented);
+            Assert.IsNull(contents[2].ParentFolder);
+            Assert.AreEqual(standalone, contents[3].Text);
         }
 
         [TestMethod]
@@ -47,7 +53,8 @@ namespace CommonLibTest
             var standalone = new SavedText(Guid.NewGuid(), first.Name, "Standalone copy");
             var library = new TextLibrary { Folders = [one, two], Texts = [first, second, unrelated, standalone] };
 
-            var (hits, _) = TypeThatLibraryEntry.Browse(library, two.Id, "DEMO");
+            var expanded = new HashSet<Guid> { two.Id };
+            var (hits, _) = TypeThatLibraryEntry.Browse(library, expanded, "DEMO");
             Assert.AreEqual(4, hits.Length);
             Assert.AreEqual(one, hits[0].Folder);
             Assert.AreEqual("2", hits[0].FolderCountLabel);
@@ -58,20 +65,46 @@ namespace CommonLibTest
             Assert.AreEqual(standalone, hits[3].Text);
             Assert.IsNull(hits[3].ParentFolder);
 
-            var (browse, _) = TypeThatLibraryEntry.Browse(library, two.Id, string.Empty);
-            Assert.AreEqual(second.Id, browse.Single().Text.Id);
+            var (browse, _) = TypeThatLibraryEntry.Browse(library, expanded, string.Empty);
+            Assert.AreEqual(second.Id, browse.Single(entry => entry.IsIndented).Text.Id);
         }
 
         [TestMethod]
-        public void EmptyMessagesDistinguishRootFolderAndGlobalSearch()
+        public void EmptyFolderStaysVisibleInlineAndInGlobalSearch()
         {
             var empty = new TextFolder(Guid.NewGuid(), "Archive");
             var library = new TextLibrary { Folders = [empty] };
 
-            Assert.AreEqual("LibraryEmpty", TypeThatLibraryEntry.Browse(new TextLibrary(), null, string.Empty).EmptyMessageKey);
-            Assert.AreEqual("FolderEmpty", TypeThatLibraryEntry.Browse(library, empty.Id, string.Empty).EmptyMessageKey);
-            Assert.AreEqual("LibraryNoMatches", TypeThatLibraryEntry.Browse(library, empty.Id, "none").EmptyMessageKey);
-            Assert.AreEqual(empty.Id, TypeThatLibraryEntry.Browse(library, empty.Id, "archive").Entries.Single().Folder.Id);
+            var expanded = new HashSet<Guid> { empty.Id };
+            Assert.AreEqual("LibraryEmpty", TypeThatLibraryEntry.Browse(new TextLibrary(), Collapsed, string.Empty).EmptyMessageKey);
+            Assert.IsTrue(TypeThatLibraryEntry.Browse(library, expanded, string.Empty).Entries.Single().IsExpanded);
+            Assert.AreEqual("LibraryNoMatches", TypeThatLibraryEntry.Browse(library, expanded, "none").EmptyMessageKey);
+            Assert.AreEqual(empty.Id, TypeThatLibraryEntry.Browse(library, expanded, "archive").Entries.Single().Folder.Id);
+        }
+
+        [TestMethod]
+        public void ProvisionalCopiesStaySeparateFromSavedResultsAndCounts()
+        {
+            var folder = new TextFolder(Guid.NewGuid(), "Archive") { TitleColor = "#9A2424" };
+            var saved = new SavedText(Guid.NewGuid(), "Original", "A body", Shortcut: new TextShortcut(3, 0x31)) { FolderId = folder.Id };
+            var library = new TextLibrary { Folders = [folder], Texts = [saved] };
+            var textDraft = saved.DuplicateAsDraft("Original (copy)");
+            var folderDraft = new TextFolder(Guid.NewGuid(), "Archive (copy)") { TitleColor = folder.TitleColor };
+            var expanded = new HashSet<Guid> { folder.Id };
+
+            var browse = TypeThatLibraryEntry.Browse(library, expanded, string.Empty, textDraft, folderDraft).Entries;
+            Assert.AreEqual("1", browse[0].FolderCountLabel);
+            Assert.AreEqual(saved, browse[1].Text);
+            Assert.IsTrue(browse[2].IsDraft);
+            Assert.AreEqual(textDraft.Id, browse[2].Text.Id);
+            Assert.IsNull(browse[2].Text.Shortcut);
+            Assert.IsFalse(browse[3].IsFolderTarget);
+            Assert.AreEqual(string.Empty, browse[3].FolderCountLabel);
+
+            var hits = TypeThatLibraryEntry.Browse(library, expanded, "no match", textDraft).Entries;
+            Assert.AreEqual(textDraft.Id, hits.Single().Text.Id);
+            Assert.AreEqual(folder, hits.Single().ParentFolder);
+            Assert.AreEqual(saved, library.Texts.Single());
         }
 
         [TestMethod]
@@ -83,23 +116,23 @@ namespace CommonLibTest
             var custom = new SavedText(Guid.NewGuid(), "Closing", "Goodbye", Shortcut: new TextShortcut(3, 0x31)) { FolderId = source.Id, TitleColor = "#225830" };
             var library = new TextLibrary { Folders = [source, destination], Texts = [inherited, custom] };
 
-            var root = TypeThatLibraryEntry.Browse(library, null, null).Entries;
+            var root = TypeThatLibraryEntry.Browse(library, Collapsed, null).Entries;
             Assert.AreEqual(source.TitleColor, root.Single(entry => entry.Folder?.Id == source.Id).TitleColor);
-            var titles = TypeThatLibraryEntry.Browse(library, source.Id, null).Entries;
+            var titles = TypeThatLibraryEntry.Browse(library, new HashSet<Guid> { source.Id }, null).Entries.Where(entry => entry.IsIndented).ToArray();
             Assert.AreEqual(source.TitleColor, titles[0].TitleColor);
             Assert.AreEqual(custom.TitleColor, titles[1].TitleColor);
 
             var recolored = source with { TitleColor = "#765235" };
             library = library with { Folders = [recolored, destination] };
-            Assert.AreEqual(recolored.TitleColor, TypeThatLibraryEntry.Browse(library, destination.Id, "opening").Entries.Single().TitleColor);
-            Assert.AreEqual(custom.TitleColor, TypeThatLibraryEntry.Browse(library, destination.Id, "closing").Entries.Single().TitleColor);
+            Assert.AreEqual(recolored.TitleColor, TypeThatLibraryEntry.Browse(library, Collapsed, "opening").Entries.Single().TitleColor);
+            Assert.AreEqual(custom.TitleColor, TypeThatLibraryEntry.Browse(library, Collapsed, "closing").Entries.Single().TitleColor);
 
             var moved = inherited with { FolderId = destination.Id };
             var inheritedCopy = inherited.DuplicateAsDraft("Opening copy") with { FolderId = destination.Id };
             var customCopy = custom.DuplicateAsDraft("Closing copy") with { FolderId = destination.Id };
             var reset = custom with { TitleColor = null };
             library = library with { Texts = [moved, inheritedCopy, customCopy, reset] };
-            titles = TypeThatLibraryEntry.Browse(library, destination.Id, null).Entries;
+            titles = TypeThatLibraryEntry.Browse(library, new HashSet<Guid> { destination.Id }, null).Entries.Where(entry => entry.IsIndented).ToArray();
             Assert.AreEqual(destination.TitleColor, titles[0].TitleColor);
             Assert.AreEqual(destination.TitleColor, titles[1].TitleColor);
             Assert.IsNull(titles[1].Text.TitleColor);
@@ -108,7 +141,7 @@ namespace CommonLibTest
             Assert.AreEqual("Closing copy", titles[2].Text.Name);
             Assert.AreEqual(custom.TitleColor, titles[2].TitleColor);
             Assert.IsNull(titles[2].Text.Shortcut);
-            Assert.AreEqual(recolored.TitleColor, TypeThatLibraryEntry.Browse(library, source.Id, null).Entries.Single().TitleColor);
+            Assert.AreEqual(recolored.TitleColor, TypeThatLibraryEntry.Browse(library, new HashSet<Guid> { source.Id }, null).Entries.Single(entry => entry.IsIndented).TitleColor);
         }
     }
 }

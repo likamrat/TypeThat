@@ -40,7 +40,10 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         private readonly LibraryStore _store = new(Path.Combine(AppContext.BaseDirectory, "TypeThat.LocalData", "library.json"));
         private readonly PlaybackEngine _engine = new();
         private TextLibrary _library = new();
-        private Guid? _browsingFolderId;
+        private readonly HashSet<Guid> _expandedFolders = [];
+        private Guid? _activeFolderId;
+        private bool _isDuplicateDraft;
+        private TextFolder _folderDraft;
         private SavedText _baseline;
         private string _loadedContent;
         private Guid? _editingId;
@@ -59,7 +62,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         private bool IsSearching => !string.IsNullOrWhiteSpace(LibrarySearch.Text);
 
-        private Guid? ActiveFolderId => IsSearching ? null : _browsingFolderId;
+        private Guid? ActiveFolderId => IsSearching ? null : _activeFolderId;
 
         public TypeThatPage()
         {
@@ -259,26 +262,21 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             }
         }
 
-        private void RefreshLibraryEntries()
+        private void RefreshLibraryEntries(Guid? selectFolderId = null)
         {
-            var activeFolderId = ActiveFolderId;
-            var folder = _library.Folders.FirstOrDefault(folder => folder.Id == activeFolderId);
-            LibraryBack.Visibility = folder is null ? Visibility.Collapsed : Visibility.Visible;
-            if (folder is not null)
-            {
-                LibraryLocation.Text = folder.Name;
-                SetTitleColor(LibraryLocation, folder.TitleColor);
-                var backName = string.Format(CultureInfo.CurrentCulture, GetString("BackToLibrary"), folder.Name);
-                AutomationProperties.SetName(LibraryBack, backName);
-                ToolTipService.SetToolTip(LibraryBack, backName);
-            }
-
-            var (entries, emptyMessageKey) = TypeThatLibraryEntry.Browse(_library, _browsingFolderId, LibrarySearch.Text);
+            var draft = _isDuplicateDraft
+                ? _baseline with
+                {
+                    Name = string.IsNullOrWhiteSpace(NameBox.Text) ? _baseline.Name : NameBox.Text,
+                    FolderId = SelectedFolderId(EditorFolder),
+                }
+                : null;
+            var (entries, emptyMessageKey) = TypeThatLibraryEntry.Browse(_library, _expandedFolders, LibrarySearch.Text, draft, _folderDraft);
             _refreshing = true;
             try
             {
                 TextList.ItemsSource = entries;
-                TextList.SelectedItem = FindVisibleText(_editingId);
+                TextList.SelectedItem = selectFolderId.HasValue ? FindVisibleFolder(selectFolderId.Value) : FindVisibleText(_editingId);
             }
             finally
             {
@@ -299,6 +297,9 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         private TypeThatLibraryEntry FindVisibleText(Guid? id) =>
             id.HasValue ? TextList.Items.OfType<TypeThatLibraryEntry>().FirstOrDefault(entry => entry.Text?.Id == id) : null;
+
+        private TypeThatLibraryEntry FindVisibleFolder(Guid id) =>
+            TextList.Items.OfType<TypeThatLibraryEntry>().FirstOrDefault(entry => entry.Folder?.Id == id);
 
         private void SetListSelection(TypeThatLibraryEntry entry)
         {
@@ -334,7 +335,13 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             var folders = _library.Folders.OrderBy(folder => folder.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
             var unfiled = GetString("Unfiled");
             var folderFormat = GetString("NamedFolder");
-            _browsingFolderId = folders.FirstOrDefault(folder => folder.Id == _browsingFolderId)?.Id;
+            var folderIds = folders.Select(folder => folder.Id).ToHashSet();
+            _expandedFolders.IntersectWith(folderIds);
+            if (_activeFolderId is Guid active && !folderIds.Contains(active))
+            {
+                _activeFolderId = null;
+            }
+
             EditorFolder.ItemsSource = new[] { new ComboBoxItem { Content = unfiled } }.Concat(folders.Select(FolderOption)).ToArray();
             SelectFolder(EditorFolder, editorFolderId, defaultIndex: 0);
 
@@ -345,9 +352,31 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             };
         }
 
-        private void BrowseFolder(Guid? folderId)
+        private void ToggleFolder(Guid id)
         {
-            _browsingFolderId = folderId;
+            if (IsSearching || !_expandedFolders.Remove(id))
+            {
+                OpenFolder(id);
+            }
+            else
+            {
+                _activeFolderId = id;
+                RefreshLibraryEntries(id);
+            }
+
+            RevealLibraryEntry(FindVisibleFolder(id), focusRow: true);
+        }
+
+        private void OpenFolder(Guid id)
+        {
+            _activeFolderId = id;
+            _expandedFolders.Add(id);
+            ClearLibrarySearch();
+            RefreshLibraryEntries(id);
+        }
+
+        private void ClearLibrarySearch()
+        {
             _refreshing = true;
             try
             {
@@ -357,14 +386,19 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             {
                 _refreshing = false;
             }
-
-            RefreshLibraryEntries();
         }
 
-        private void LibraryBack_Click(object sender, RoutedEventArgs e)
+        private void RevealLibraryEntry(TypeThatLibraryEntry entry, bool focusRow = false)
         {
-            LibrarySearch.Focus(FocusState.Programmatic);
-            BrowseFolder(null);
+            if (entry is not null)
+            {
+                TextList.ScrollIntoView(entry);
+                TextList.UpdateLayout();
+                if (focusRow && TextList.ContainerFromItem(entry) is ListViewItem row)
+                {
+                    row.Focus(FocusState.Programmatic);
+                }
+            }
         }
 
         private void LibraryActions_Opening(object sender, object args)
@@ -377,9 +411,10 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             DeleteSelectedFolder.Visibility = visibility;
         }
 
-        private void SelectText(SavedText text)
+        private void SelectText(SavedText text, bool duplicateDraft = false)
         {
             StopPreview();
+            _isDuplicateDraft = false;
             _editingId = text.Id;
             _sourceFileName = text.SourceFileName;
             _baseline = text;
@@ -406,6 +441,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             EditorDescription.Text = _sourceFileName is null
                 ? GetString("EditorManual")
                 : string.Format(CultureInfo.CurrentCulture, GetString("EditorImported"), _sourceFileName);
+            _isDuplicateDraft = duplicateDraft;
         }
 
         public static string SourceGlyph(string sourceFileName) => sourceFileName is null ? "\uE765" : "\uE8A5";
@@ -419,9 +455,29 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         public static string LibraryEntryGlyph(TextFolder folder, SavedText text) => folder is not null ? "\uE8B7" : SourceGlyph(text.SourceFileName);
 
-        public static string LibraryEntrySubtitle(TextFolder folder, SavedText text, TextFolder parent) => folder is not null
-            ? ResourceLoaderInstance.ResourceLoader.GetString("TypeThatLibrary_EntryFolder")
-            : WithParentFolder(SourceLabel(text.SourceFileName), parent);
+        public static Thickness LibraryEntryIndent(bool indented) => new(indented ? 16 : 0, 2, 0, 0);
+
+        public static string FolderChevron(bool expanded) => expanded ? "\uE70D" : "\uE76C";
+
+        public static Visibility FolderToggleVisibility(bool isFolderTarget) => isFolderTarget ? Visibility.Visible : Visibility.Collapsed;
+
+        public static string FolderToggleName(string name, bool expanded)
+        {
+            var key = expanded ? "TypeThatLibrary_CollapseFolder" : "TypeThatLibrary_ExpandFolder";
+            return string.Format(CultureInfo.CurrentCulture, ResourceLoaderInstance.ResourceLoader.GetString(key), name);
+        }
+
+        public static string LibraryEntrySubtitle(TextFolder folder, SavedText text, TextFolder parent, bool draft)
+        {
+            var label = folder is not null
+                ? ResourceLoaderInstance.ResourceLoader.GetString("TypeThatLibrary_EntryFolder")
+                : SourceLabel(text.SourceFileName);
+            label = WithParentFolder(label, parent);
+            return draft ? FormatDraftLabel(label) : label;
+        }
+
+        private static string FormatDraftLabel(string label) =>
+            string.Format(CultureInfo.CurrentCulture, ResourceLoaderInstance.ResourceLoader.GetString("TypeThatLibrary_EntryDraft"), label);
 
         private static string WithParentFolder(string label, TextFolder parent) => parent is null
             ? label
@@ -434,9 +490,16 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             if (!args.InRecycleQueue && args.Item is TypeThatLibraryEntry entry)
             {
                 var container = args.ItemContainer;
-                var helpText = entry.IsFolder
+                var helpText = entry.Folder is not null && entry.IsDraft
+                    ? FormatDraftLabel(GetString("EntryFolder"))
+                    : entry.IsFolder
                     ? string.Format(CultureInfo.CurrentCulture, GetString("FolderEntryDetails"), entry.FolderCountLabel)
                     : WithParentFolder(SourceDescription(entry.Text.SourceFileName), entry.ParentFolder);
+                if (entry.IsDraft && !entry.IsFolder)
+                {
+                    helpText = FormatDraftLabel(helpText);
+                }
+
                 if (entry.TitleColor is string color)
                 {
                     var key = entry.Folder?.TitleColor is not null || entry.Text?.TitleColor is not null ? "OwnTitleColorDetails" : "InheritedTitleColorDetails";
@@ -446,7 +509,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 AutomationProperties.SetName(container, entry.Name);
                 AutomationProperties.SetHelpText(container, helpText);
                 container.IsTabStop = true;
-                container.ContextFlyout = entry.IsFolder ? FolderRowMenu : SavedTextRowMenu;
+                container.ContextFlyout = entry.IsDraft ? null : entry.IsFolder ? FolderRowMenu : SavedTextRowMenu;
             }
         }
 
@@ -510,8 +573,13 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         private void BeginNewText()
         {
+            var replacingCopy = _isDuplicateDraft;
             SetListSelection(null);
             SelectText(new SavedText(Guid.NewGuid(), GetString("NewTextName"), string.Empty) { FolderId = ActiveFolderId });
+            if (replacingCopy)
+            {
+                RefreshLibraryEntries();
+            }
         }
 
         private bool HasUnsavedChanges() => _baseline is SavedText baseline &&
@@ -592,6 +660,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             }
 
             SetEditingBusy(true);
+            Guid? completedFolderId = null;
             try
             {
                 var nameBox = new TextBox
@@ -612,6 +681,18 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                     CloseButtonText = GetString("Cancel"),
                     DefaultButton = ContentDialogButton.Primary,
                 };
+                if (duplicate)
+                {
+                    _folderDraft = new TextFolder(Guid.NewGuid(), nameBox.Text) { TitleColor = folder.TitleColor };
+                    RefreshLibraryEntries(_folderDraft.Id);
+                    RevealLibraryEntry(FindVisibleFolder(_folderDraft.Id));
+                    dialog.Opened += (_, _) =>
+                    {
+                        nameBox.Focus(FocusState.Programmatic);
+                        nameBox.SelectAll();
+                    };
+                }
+
                 nameBox.TextChanged += (_, _) => UpdateValidation();
                 UpdateValidation();
                 if (await dialog.ShowAsync() != ContentDialogResult.Primary)
@@ -639,14 +720,21 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
                 await _store.SaveAsync(library);
                 _library = library;
+                _folderDraft = null;
+                completedFolderId = edited.Id;
                 RefreshFolderOptions(SelectedFolderId(EditorFolder));
-                BrowseFolder(edited.Id);
+                OpenFolder(edited.Id);
                 ViewModel.NotifyLibraryChanged();
                 Report(duplicate ? "FolderDuplicated" : folder is null ? "FolderCreated" : "FolderRenamed");
 
                 void UpdateValidation()
                 {
                     var name = nameBox.Text.Trim();
+                    if (_folderDraft is not null)
+                    {
+                        FindVisibleFolder(_folderDraft.Id)?.UpdateDraftName(name);
+                    }
+
                     var error = !TextFolder.IsValidName(name)
                         ? string.Format(CultureInfo.CurrentCulture, GetString("InvalidFolderName"), TextFolder.MaxNameLength)
                         : _library.Folders.Any(item => (duplicate || item.Id != folder?.Id) && string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase))
@@ -663,7 +751,21 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             }
             finally
             {
+                if (_folderDraft is not null)
+                {
+                    _folderDraft = null;
+                    RefreshLibraryEntries();
+                }
+
                 SetEditingBusy(false);
+                if (completedFolderId is Guid id)
+                {
+                    RevealLibraryEntry(FindVisibleFolder(id), focusRow: true);
+                }
+                else if (duplicate)
+                {
+                    LibraryActionsButton.Focus(FocusState.Programmatic);
+                }
             }
         }
 
@@ -752,7 +854,13 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 }
 
                 SetListSelection(null);
+                var replacingCopy = _isDuplicateDraft;
                 SelectText(draft with { FolderId = ActiveFolderId });
+                if (replacingCopy)
+                {
+                    RefreshLibraryEntries();
+                }
+
                 Report("Imported");
             }
             catch (Exception exception) when (IsExpectedError(exception))
@@ -799,13 +907,15 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 : throw new InvalidOperationException(string.Format(CultureInfo.CurrentCulture, GetString("ImportDialogFailed"), $"0x{error:X4}"));
         }
 
-        private void Duplicate_Click(object sender, RoutedEventArgs e)
+        private async void Duplicate_Click(object sender, RoutedEventArgs e)
         {
             try
             {
-                var text = ReadEditor();
-                var source = Texts.FirstOrDefault(item => item.Id == text.Id);
-                OpenDuplicateDraft(source is null ? text : text with { FolderId = source.FolderId });
+                var source = Texts.FirstOrDefault(item => item.Id == _editingId) ?? ReadEditor();
+                if (await ConfirmDiscardAsync())
+                {
+                    OpenDuplicateDraft(source);
+                }
             }
             catch (Exception exception) when (IsExpectedError(exception))
             {
@@ -822,7 +932,6 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                     await ConfirmDiscardAsync())
                 {
                     OpenDuplicateDraft(text);
-                    NameBox.Focus(FocusState.Programmatic);
                 }
             }
             catch (Exception exception) when (IsExpectedError(exception))
@@ -833,8 +942,16 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         private void OpenDuplicateDraft(SavedText text)
         {
-            SetListSelection(null);
-            SelectText(text.DuplicateAsDraft($"{text.Name} {GetString("CopySuffix")}"));
+            if (text.FolderId is Guid folderId)
+            {
+                _expandedFolders.Add(folderId);
+            }
+
+            SelectText(text.DuplicateAsDraft($"{text.Name} {GetString("CopySuffix")}"), duplicateDraft: true);
+            RefreshLibraryEntries();
+            RevealLibraryEntry(FindVisibleText(_editingId));
+            NameBox.Focus(FocusState.Programmatic);
+            NameBox.SelectAll();
         }
 
         private async void Save_Click(object sender, RoutedEventArgs e)
@@ -848,6 +965,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             try
             {
                 var text = ReadEditor();
+                var savingCopy = _isDuplicateDraft;
                 var candidate = Texts.Where(item => item.Id != text.Id).Append(text).ToArray();
                 var library = _library with { Texts = candidate };
                 library.Validate();
@@ -863,7 +981,23 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 await _store.SaveAsync(library);
                 _library = library;
                 SelectText(text);
+                if (savingCopy && text.FolderId is Guid folderId)
+                {
+                    _expandedFolders.Add(folderId);
+                }
+
                 RefreshLibraryEntries();
+                if (savingCopy)
+                {
+                    if (IsSearching && FindVisibleText(text.Id) is null)
+                    {
+                        ClearLibrarySearch();
+                        RefreshLibraryEntries();
+                    }
+
+                    RevealLibraryEntry(FindVisibleText(text.Id));
+                }
+
                 ViewModel.NotifyLibraryChanged();
                 Report("Saved");
             }
@@ -883,7 +1017,6 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             LibraryActionsButton.IsEnabled = _ready && !busy;
             EditorPanel.IsEnabled = _ready && !busy;
             TextList.IsEnabled = _ready && !busy;
-            LibraryBack.IsEnabled = _ready && !busy;
             LibrarySearch.IsEnabled = _ready && !busy;
         }
 
@@ -908,6 +1041,12 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 };
                 if (await dialog.ShowAsync() != ContentDialogResult.Primary)
                 {
+                    return;
+                }
+
+                if (_isDuplicateDraft)
+                {
+                    BeginNewText();
                     return;
                 }
 
@@ -1012,10 +1151,47 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         private void TextList_KeyDown(object sender, KeyRoutedEventArgs e)
         {
-            if (e.Key == global::Windows.System.VirtualKey.Enter && e.OriginalSource is ListViewItem row)
+            if (e.OriginalSource is ListViewItem row && TextList.ItemFromContainer(row) is TypeThatLibraryEntry entry)
             {
-                e.Handled = true;
-                TextList.SelectedItem = TextList.ItemFromContainer(row);
+                if (entry.IsFolderTarget)
+                {
+                    var expandKey = FlowDirection == FlowDirection.RightToLeft ? global::Windows.System.VirtualKey.Left : global::Windows.System.VirtualKey.Right;
+                    var collapseKey = FlowDirection == FlowDirection.RightToLeft ? global::Windows.System.VirtualKey.Right : global::Windows.System.VirtualKey.Left;
+                    if (e.Key is global::Windows.System.VirtualKey.Enter or global::Windows.System.VirtualKey.Space ||
+                        (e.Key == expandKey && !entry.IsExpanded) || (e.Key == collapseKey && entry.IsExpanded))
+                    {
+                        e.Handled = true;
+                        ToggleFolder(entry.Folder.Id);
+                    }
+                }
+                else if (e.Key == global::Windows.System.VirtualKey.Enter)
+                {
+                    e.Handled = true;
+                    TextList.SelectedItem = entry;
+                }
+            }
+        }
+
+        private void TextList_ItemClick(object sender, ItemClickEventArgs e)
+        {
+            if (e.ClickedItem is TypeThatLibraryEntry { IsFolderTarget: true } entry)
+            {
+                // ItemClick precedes WinUI selection. Do not replace the list until that selection finishes.
+                DispatcherQueue.TryEnqueue(() =>
+                {
+                    if (!_saving && !_confirmingDiscard && ReferenceEquals(FindVisibleFolder(entry.Folder.Id), entry))
+                    {
+                        ToggleFolder(entry.Folder.Id);
+                    }
+                });
+            }
+        }
+
+        private void FolderToggle_Click(object sender, RoutedEventArgs e)
+        {
+            if (!_saving && !_confirmingDiscard && sender is FrameworkElement { DataContext: TypeThatLibraryEntry { IsFolderTarget: true } entry })
+            {
+                ToggleFolder(entry.Folder.Id);
             }
         }
 
@@ -1028,8 +1204,11 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
             if (entry.Folder is TextFolder folder)
             {
-                BrowseFolder(folder.Id);
-                LibraryBack.Focus(FocusState.Programmatic);
+                if (!entry.IsDraft)
+                {
+                    _activeFolderId = folder.Id;
+                }
+
                 return;
             }
 
@@ -1050,7 +1229,40 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 SetListSelection(entry);
             }
 
+            var replacingCopy = _isDuplicateDraft;
+            _activeFolderId = entry.Text.FolderId;
             SelectText(entry.Text);
+            if (replacingCopy)
+            {
+                RefreshLibraryEntries();
+                RevealLibraryEntry(FindVisibleText(entry.Text.Id), focusRow: true);
+            }
+        }
+
+        private void NameBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (_isDuplicateDraft && FindVisibleText(_editingId) is TypeThatLibraryEntry draft)
+            {
+                draft.UpdateDraftName(NameBox.Text);
+                if (TextList.ContainerFromItem(draft) is ListViewItem row)
+                {
+                    AutomationProperties.SetName(row, draft.Name);
+                }
+            }
+        }
+
+        private void EditorFolder_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_isDuplicateDraft && !_saving)
+            {
+                if (SelectedFolderId(EditorFolder) is Guid folderId)
+                {
+                    _expandedFolders.Add(folderId);
+                }
+
+                RefreshLibraryEntries();
+                RevealLibraryEntry(FindVisibleText(_editingId));
+            }
         }
 
         private void LibrarySearch_TextChanged(object sender, TextChangedEventArgs e)
