@@ -46,10 +46,10 @@ index 123293e..e38d3b9 100644
  | [ZoomIt](zoomit.md) | Screen zoom and annotation tool |
 diff --git a/doc/devdocs/modules/typethat.md b/doc/devdocs/modules/typethat.md
 new file mode 100644
-index 0000000..58b7b8f
+index 0000000..c43b5f4
 --- /dev/null
 +++ b/doc/devdocs/modules/typethat.md
-@@ -0,0 +1,154 @@
+@@ -0,0 +1,156 @@
 +# TypeThat
 +
 +TypeThat types saved text into the active app at a set pace. You keep a library of texts in PowerToys Settings, click into a field in another app, and press a shortcut. TypeThat then types the text one character at a time until it finishes or you stop it.
@@ -108,6 +108,8 @@ index 0000000..58b7b8f
 +Select **New** > **New folder** to create a folder. To move a text, open it, choose a **Folder** or **Unfiled**, and select **Save text**. New and imported drafts start in the selected folder when you are browsing one. A duplicate keeps its source text's folder.
 +
 +The Library starts in the **All texts** view. Switch to **Unfiled** to find texts that have no folder, or select a named folder to browse and search its texts. The number beside each folder is its total saved texts, even while you search. Use **Folder options** to rename or delete the selected folder. Deleting a folder moves its texts to **Unfiled** and keeps their contents, typing options and shortcuts. The quick picker still searches all saved texts and types one at a time.
++
++To move a saved text, drag its row onto a folder or **Unfiled**, or open the row menu (right-click or <kbd>Shift</kbd>+<kbd>F10</kbd>) and choose **Move to folder**. **Duplicate** opens a copy in the same folder; **Duplicate to folder** opens a copy with a different destination already selected. Select **Save text** to keep the copy. The original and its shortcut stay unchanged.
 +
 +### Importing a file
 +
@@ -306,10 +308,10 @@ index 0000000..3c068d1
 +</svg>
 diff --git a/src/modules/TypeThat/Docs/guide.html b/src/modules/TypeThat/Docs/guide.html
 new file mode 100644
-index 0000000..9f2a425
+index 0000000..c4e4bc6
 --- /dev/null
 +++ b/src/modules/TypeThat/Docs/guide.html
-@@ -0,0 +1,85 @@
+@@ -0,0 +1,86 @@
 +<!DOCTYPE html>
 +<!-- Copyright (c) Microsoft Corporation. The Microsoft Corporation licenses this file to you under the MIT license. -->
 +<!-- User-facing copy of "Using TypeThat" in doc/devdocs/modules/typethat.md. Keep both in sync. -->
@@ -379,6 +381,7 @@ index 0000000..9f2a425
 +<h2>Organize saved texts in folders</h2>
 +<p>Select <b>New</b> &gt; <b>New folder</b> to create a folder. To move a text, open it, choose a <b>Folder</b> or <b>Unfiled</b>, and select <b>Save text</b>. New and imported drafts start in the selected folder when you are browsing one. A duplicate keeps its source text's folder.</p>
 +<p>The Library starts in the <b>All texts</b> view. Switch to <b>Unfiled</b> to find texts that have no folder, or select a named folder to browse and search its texts. The number beside each folder is its total saved texts, even while you search. Use <b>Folder options</b> to rename or delete the selected folder. Deleting a folder moves its texts to <b>Unfiled</b> and keeps their contents, typing options and shortcuts. The quick picker still searches all saved texts and types one at a time.</p>
++<p>To move a saved text, drag its row onto a folder or <b>Unfiled</b>, or open the row menu (right-click or <kbd>Shift</kbd>+<kbd>F10</kbd>) and choose <b>Move to folder</b>. <b>Duplicate</b> opens a copy in the same folder; <b>Duplicate to folder</b> opens a copy with a different destination already selected. Select <b>Save text</b> to keep the copy. The original and its shortcut stay unchanged.</p>
 +
 +<h2>Importing a file</h2>
 +<p><b>From file…</b> reads a file of up to 1 MB. The file must be UTF-8 unless it starts with a UTF-8, UTF-16 or UTF-32 byte order mark. The text opens as an unsaved draft. Select <b>Save text</b> to keep it. TypeThat stores a copy, so later changes to the file are not picked up. It keeps only the file name, not the folder path. An icon in the list shows which texts were imported.</p>
@@ -5698,6 +5701,264 @@ index 6d59687..42e6884 100644
                      </NavigationViewItem.MenuItems>
                  </NavigationViewItem>
  
+diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.FolderActions.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.FolderActions.cs
+new file mode 100644
+index 0000000..321c88a
+--- /dev/null
++++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.FolderActions.cs
+@@ -0,0 +1,252 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++using System;
++using System.Globalization;
++using System.Linq;
++using System.Threading.Tasks;
++using Microsoft.PowerToys.Settings.UI.ViewModels;
++using Microsoft.UI.Xaml;
++using Microsoft.UI.Xaml.Controls;
++using TypeThat.Core;
++using Windows.ApplicationModel.DataTransfer;
++
++namespace Microsoft.PowerToys.Settings.UI.Views
++{
++    public sealed partial class TypeThatPage
++    {
++        private const string SavedTextDragToken = "PowerToys.TypeThat.SavedTextDragToken";
++
++        private (Guid TextId, string Token)? _savedTextDrag;
++
++        private void SavedTextRowMenu_Opening(object sender, object args)
++        {
++            MoveSavedTextMenu.Items.Clear();
++            DuplicateToFolderMenu.Items.Clear();
++
++            if (!_saving && !_confirmingDiscard &&
++                SavedTextRowMenu.Target is ListViewItem row &&
++                TextList.ItemFromContainer(row) is SavedText source)
++            {
++                if (source.FolderId.HasValue)
++                {
++                    AddDestination(source.Id, null, GetString("Unfiled"));
++                }
++
++                foreach (var folder in _library.Folders.OrderBy(folder => folder.Name, StringComparer.CurrentCultureIgnoreCase))
++                {
++                    if (folder.Id != source.FolderId)
++                    {
++                        AddDestination(source.Id, folder.Id, FormatFolderAction("NamedFolder", folder.Name));
++                    }
++                }
++            }
++
++            var visibility = MoveSavedTextMenu.Items.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
++            MoveSavedTextMenu.Visibility = visibility;
++            DuplicateToFolderMenu.Visibility = visibility;
++
++            void AddDestination(Guid textId, Guid? folderId, string label)
++            {
++                var move = new MenuFlyoutItem { Text = label };
++                move.Click += async (_, _) => await MoveSavedTextAsync(textId, folderId);
++                MoveSavedTextMenu.Items.Add(move);
++
++                var duplicate = new MenuFlyoutItem { Text = label };
++                duplicate.Click += async (_, _) => await DuplicateSavedTextToFolderAsync(textId, folderId);
++                DuplicateToFolderMenu.Items.Add(duplicate);
++            }
++        }
++
++        private void TextList_DragItemsStarting(object sender, DragItemsStartingEventArgs e)
++        {
++            _savedTextDrag = null;
++            if (_saving || _confirmingDiscard || e.Items.Count != 1 || e.Items[0] is not SavedText text)
++            {
++                e.Cancel = true;
++                return;
++            }
++
++            if (_editingId == text.Id && HasUnsavedChanges())
++            {
++                e.Cancel = true;
++                Report("FinishEditingBeforeMove");
++                return;
++            }
++
++            // Only a drag originating in this page can move a library row. Never put the saved text in the package.
++            var token = Guid.NewGuid().ToString("N");
++            _savedTextDrag = (text.Id, token);
++            e.Data.Properties[SavedTextDragToken] = token;
++            e.Data.RequestedOperation = DataPackageOperation.Move;
++        }
++
++        private void TextList_DragItemsCompleted(ListViewBase sender, DragItemsCompletedEventArgs e) => _savedTextDrag = null;
++
++        private void FolderRow_DragOver(object sender, DragEventArgs e)
++        {
++            e.Handled = true;
++            e.AcceptedOperation = DataPackageOperation.None;
++            if (TryGetFolderDrop(sender, e, out _, out _, out var destination))
++            {
++                e.AcceptedOperation = DataPackageOperation.Move;
++                e.DragUIOverride.Caption = FormatFolderAction("MoveToFolderCue", destination);
++            }
++        }
++
++        private async void FolderRow_Drop(object sender, DragEventArgs e)
++        {
++            e.Handled = true;
++            e.AcceptedOperation = DataPackageOperation.None;
++            if (!TryGetFolderDrop(sender, e, out var textId, out var folderId, out _))
++            {
++                return;
++            }
++
++            var deferral = e.GetDeferral();
++            try
++            {
++                if (await MoveSavedTextAsync(textId, folderId, confirmDiscard: false))
++                {
++                    e.AcceptedOperation = DataPackageOperation.Move;
++                }
++            }
++            finally
++            {
++                deferral.Complete();
++            }
++        }
++
++        private bool TryGetFolderDrop(object sender, DragEventArgs e, out Guid textId, out Guid? folderId, out string destination)
++        {
++            textId = default;
++            folderId = null;
++            destination = null;
++            if (_saving || _confirmingDiscard ||
++                _savedTextDrag is not { } drag ||
++                sender is not FrameworkElement { DataContext: TypeThatLibraryScope { ShowsAllTexts: false } scope } ||
++                !e.DataView.Properties.TryGetValue(SavedTextDragToken, out var token) ||
++                token is not string value || value != drag.Token ||
++                FindTextForFolderAction(drag.TextId, scope.FolderId) is null)
++            {
++                return false;
++            }
++
++            textId = drag.TextId;
++            folderId = scope.FolderId;
++            destination = scope.Name;
++            return true;
++        }
++
++        private async Task<bool> MoveSavedTextAsync(Guid textId, Guid? folderId, bool confirmDiscard = true)
++        {
++            if (_saving || _confirmingDiscard)
++            {
++                return false;
++            }
++
++            var committed = false;
++            try
++            {
++                if (FindTextForFolderAction(textId, folderId) is null)
++                {
++                    return false;
++                }
++
++                if (_editingId == textId)
++                {
++                    if (!confirmDiscard && HasUnsavedChanges())
++                    {
++                        Report("FinishEditingBeforeMove");
++                        return false;
++                    }
++
++                    if (confirmDiscard && !await ConfirmDiscardAsync())
++                    {
++                        return false;
++                    }
++                }
++
++                if (FindTextForFolderAction(textId, folderId) is not SavedText source)
++                {
++                    return false;
++                }
++
++                SetEditingBusy(true);
++                try
++                {
++                    var moved = source with { FolderId = folderId };
++                    var library = _library with { Texts = Texts.Select(text => text.Id == textId ? moved : text).ToArray() };
++                    await _store.SaveAsync(library);
++                    committed = true;
++                    _library = library;
++
++                    if (_editingId == textId)
++                    {
++                        SelectText(moved);
++                    }
++
++                    RefreshFolderCounts();
++                    RefreshTexts();
++                    ViewModel.NotifyLibraryChanged();
++                    ShowFolderActionMessage("TextMovedToFolder", GetDestinationName(folderId));
++                }
++                finally
++                {
++                    SetEditingBusy(false);
++                }
++            }
++            catch (Exception exception) when (IsExpectedError(exception))
++            {
++                if (committed)
++                {
++                    ShowFolderActionMessage("MovePostSaveFailed", exception.Message, InfoBarSeverity.Warning);
++                }
++                else
++                {
++                    ShowError(exception);
++                }
++            }
++
++            return committed;
++        }
++
++        private async Task DuplicateSavedTextToFolderAsync(Guid textId, Guid? folderId)
++        {
++            try
++            {
++                if (FindTextForFolderAction(textId, folderId) is not null &&
++                    await ConfirmDiscardAsync() &&
++                    FindTextForFolderAction(textId, folderId) is SavedText source)
++                {
++                    OpenDuplicateDraft(source with { FolderId = folderId });
++                    ShowFolderActionMessage("DuplicateDraftInFolder", GetDestinationName(folderId));
++                    NameBox.Focus(FocusState.Programmatic);
++                }
++            }
++            catch (Exception exception) when (IsExpectedError(exception))
++            {
++                ShowError(exception);
++            }
++        }
++
++        private SavedText FindTextForFolderAction(Guid textId, Guid? folderId) =>
++            folderId is null || _library.Folders.Any(folder => folder.Id == folderId)
++                ? Texts.FirstOrDefault(text => text.Id == textId && text.FolderId != folderId)
++                : null;
++
++        private string GetDestinationName(Guid? folderId) =>
++            folderId is Guid id ? _library.Folders.First(folder => folder.Id == id).Name : GetString("Unfiled");
++
++        private string FormatFolderAction(string key, string value) =>
++            string.Format(CultureInfo.CurrentCulture, GetString(key), value);
++
++        private void ShowFolderActionMessage(string key, string value, InfoBarSeverity severity = InfoBarSeverity.Informational)
++        {
++            StatusBar.Message = FormatFolderAction(key, value);
++            StatusBar.Severity = severity;
++            StatusBar.IsOpen = true;
++        }
++    }
++}
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.LibraryTransfer.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.LibraryTransfer.cs
 new file mode 100644
 index 0000000..f3d174d
@@ -5905,10 +6166,10 @@ index 0000000..f3d174d
 +}
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
 new file mode 100644
-index 0000000..98b16f6
+index 0000000..eceddec
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
-@@ -0,0 +1,1192 @@
+@@ -0,0 +1,1210 @@
 +﻿<local:NavigablePage
 +    x:Class="Microsoft.PowerToys.Settings.UI.Views.TypeThatPage"
 +    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -5925,12 +6186,22 @@ index 0000000..98b16f6
 +    Unloaded="Page_Unloaded">
 +    <local:NavigablePage.Resources>
 +        <CollectionViewSource x:Name="FolderScopeViewSource" IsSourceGrouped="True" />
-+        <MenuFlyout x:Key="SavedTextRowMenu">
++        <MenuFlyout x:Key="SavedTextRowMenu" Opening="SavedTextRowMenu_Opening">
 +            <MenuFlyoutItem
 +                x:Uid="TypeThatLibrary_DuplicateCommand"
 +                AutomationProperties.AutomationId="TypeThatDuplicateSavedText"
 +                Click="DuplicateSavedText_Click"
 +                Icon="{ui:FontIcon Glyph=&#xE8C8;}" />
++            <MenuFlyoutSubItem
++                x:Name="MoveSavedTextMenu"
++                x:Uid="TypeThatLibrary_MoveToFolder"
++                AutomationProperties.AutomationId="TypeThatMoveToFolder"
++                Icon="{ui:FontIcon Glyph=&#xE8DE;}" />
++            <MenuFlyoutSubItem
++                x:Name="DuplicateToFolderMenu"
++                x:Uid="TypeThatLibrary_DuplicateToFolder"
++                AutomationProperties.AutomationId="TypeThatDuplicateToFolder"
++                Icon="{ui:FontIcon Glyph=&#xE8B7;}" />
 +        </MenuFlyout>
 +        <!--  Copy of the WinUI 2.6.5 DefaultScrollBarStyle. Applied only to the Text to type and Typing preview fields so their vertical scroll bar always shows the regular full-width bar whenever the text overflows, including when idle, instead of the thin or hidden indicator. Touch input and the disabled state are unchanged.  -->
 +        <Style x:Key="TypeThatExpandedScrollBarStyle" TargetType="ScrollBar">
@@ -6703,7 +6974,12 @@ index 0000000..98b16f6
 +                                        </ListView.ItemContainerStyle>
 +                                        <ListView.ItemTemplate>
 +                                            <DataTemplate x:DataType="vm:TypeThatLibraryScope">
-+                                                <Grid ColumnSpacing="8">
++                                                <Grid
++                                                    AllowDrop="True"
++                                                    Background="Transparent"
++                                                    ColumnSpacing="8"
++                                                    DragOver="FolderRow_DragOver"
++                                                    Drop="FolderRow_Drop">
 +                                                    <Grid.ColumnDefinitions>
 +                                                        <ColumnDefinition Width="Auto" />
 +                                                        <ColumnDefinition Width="*" />
@@ -6810,7 +7086,10 @@ index 0000000..98b16f6
 +                                    Grid.Row="3"
 +                                    Margin="-12,0"
 +                                    AutomationProperties.AutomationId="TypeThatTextList"
++                                    CanDragItems="True"
 +                                    ContainerContentChanging="TextList_ContainerContentChanging"
++                                    DragItemsCompleted="TextList_DragItemsCompleted"
++                                    DragItemsStarting="TextList_DragItemsStarting"
 +                                    SelectionChanged="TextList_SelectionChanged">
 +                                    <ListView.ItemTemplate>
 +                                        <DataTemplate x:DataType="core:SavedText">
@@ -7104,10 +7383,10 @@ index 0000000..98b16f6
 \ No newline at end of file
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
 new file mode 100644
-index 0000000..ca33ecc
+index 0000000..667f480
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
-@@ -0,0 +1,1037 @@
+@@ -0,0 +1,1038 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -7565,6 +7844,7 @@ index 0000000..ca33ecc
 +            {
 +                AutomationProperties.SetName(args.ItemContainer, text.Name);
 +                AutomationProperties.SetHelpText(args.ItemContainer, SourceDescription(text.SourceFileName));
++                args.ItemContainer.IsTabStop = true;
 +                args.ItemContainer.ContextFlyout = SavedTextRowMenu;
 +            }
 +        }
@@ -8146,10 +8426,10 @@ index 0000000..ca33ecc
 +    }
 +}
 diff --git a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
-index c7c62a3..12f33e3 100644
+index c7c62a3..695d92d 100644
 --- a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
 +++ b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
-@@ -6989,4 +6989,140 @@ Text uses the current drawing color.</value>
+@@ -6989,4 +6989,147 @@ Text uses the current drawing color.</value>
    <data name="MouseWithoutBorders_PairingUpdateFailed.Message" xml:space="preserve">
      <value>Pairing could not be loaded or updated. Try again.</value>
    </data>
@@ -8289,6 +8569,13 @@ index c7c62a3..12f33e3 100644
 +  <data name="TypeThatLibrary_LibraryNoMatches" xml:space="preserve"><value>No saved texts match this search.</value></data>
 +  <data name="TypeThatLibrary_ScopeFolderHeading" xml:space="preserve"><value>Texts in {0}</value><comment>{0} is the user's folder name.</comment></data>
 +  <data name="TypeThatLibrary_ScopeCountLabel" xml:space="preserve"><value>({0})</value><comment>{0} is the formatted count of saved texts shown next to a folder name.</comment></data>
++  <data name="TypeThatLibrary_MoveToFolder.Text" xml:space="preserve"><value>Move to folder</value></data>
++  <data name="TypeThatLibrary_DuplicateToFolder.Text" xml:space="preserve"><value>Duplicate to folder</value></data>
++  <data name="TypeThatLibrary_MoveToFolderCue" xml:space="preserve"><value>Move to {0}</value><comment>{0} is the destination folder name or Unfiled.</comment></data>
++  <data name="TypeThatLibrary_TextMovedToFolder" xml:space="preserve"><value>Text moved to {0}.</value><comment>{0} is the destination folder name or Unfiled.</comment></data>
++  <data name="TypeThatLibrary_DuplicateDraftInFolder" xml:space="preserve"><value>Select Save text to add this copy to {0}.</value><comment>{0} is the destination folder name or Unfiled.</comment></data>
++  <data name="TypeThatLibrary_FinishEditingBeforeMove" xml:space="preserve"><value>Save this text before dragging it, or use Move to folder to discard its unsaved edits.</value></data>
++  <data name="TypeThatLibrary_MovePostSaveFailed" xml:space="preserve"><value>The text was moved, but TypeThat could not finish refreshing the library. {0}</value><comment>{0} is the error message.</comment></data>
  </root>
 diff --git a/src/settings-ui/Settings.UI/ViewModels/TypeThatLibraryScope.cs b/src/settings-ui/Settings.UI/ViewModels/TypeThatLibraryScope.cs
 new file mode 100644
