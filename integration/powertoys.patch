@@ -46,7 +46,7 @@ index 123293e..e38d3b9 100644
  | [ZoomIt](zoomit.md) | Screen zoom and annotation tool |
 diff --git a/doc/devdocs/modules/typethat.md b/doc/devdocs/modules/typethat.md
 new file mode 100644
-index 0000000..12010b1
+index 0000000..58b7b8f
 --- /dev/null
 +++ b/doc/devdocs/modules/typethat.md
 @@ -0,0 +1,154 @@
@@ -60,7 +60,7 @@ index 0000000..12010b1
 +
 +1. Open **PowerToys Settings > Input & Output > TypeThat** and turn on **Enable TypeThat**.
 +2. Select **New** > **Blank text**, then enter a name and the text to type. Or select **New** > **From file…** to import a text file as an editable copy.
-+3. Adjust the typing speed, natural pauses and delay before typing. Each saved text keeps its own values.
++3. Adjust the typing speed, natural pauses and delay before typing. Clear the delay to use 0 seconds. Each saved text keeps its own values.
 +4. Optionally, assign a keyboard shortcut that types this text directly.
 +5. Select **Preview typing** to try the text inside the Settings page. Preview uses what is in the editor when you select it, saved or not, including the delay before typing. Edits made while it plays apply to the next preview. Turning off **Enable TypeThat** stops a running preview and keeps your draft.
 +6. Select **Save text**. The picker and saved-text shortcuts use only saved texts and values.
@@ -306,7 +306,7 @@ index 0000000..3c068d1
 +</svg>
 diff --git a/src/modules/TypeThat/Docs/guide.html b/src/modules/TypeThat/Docs/guide.html
 new file mode 100644
-index 0000000..ab36e53
+index 0000000..9f2a425
 --- /dev/null
 +++ b/src/modules/TypeThat/Docs/guide.html
 @@ -0,0 +1,85 @@
@@ -340,7 +340,7 @@ index 0000000..ab36e53
 +<ol>
 +  <li>Open <b>PowerToys Settings &gt; Input &amp; Output &gt; TypeThat</b> and turn on <b>Enable TypeThat</b>.</li>
 +  <li>Select <b>New &gt; Blank text</b>, then enter a name and the text to type. Or select <b>New &gt; From file…</b> to import a text file as an editable copy.</li>
-+  <li>Adjust the typing speed, natural pauses and delay before typing. Each saved text keeps its own values.</li>
++  <li>Adjust the typing speed, natural pauses and delay before typing. Clear the delay to use 0 seconds. Each saved text keeps its own values.</li>
 +  <li>Optionally, assign a keyboard shortcut that types this text directly.</li>
 +  <li>Select <b>Preview typing</b> to try the text inside the Settings page. Preview uses what is in the editor when you select it, saved or not, including the delay before typing. Edits made while it plays apply to the next preview. Turning off <b>Enable TypeThat</b> stops a running preview and keeps your draft.</li>
 +  <li>Select <b>Save text</b>. The picker and saved-text shortcuts use only saved texts and values.</li>
@@ -5905,10 +5905,10 @@ index 0000000..f3d174d
 +}
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
 new file mode 100644
-index 0000000..964b8a7
+index 0000000..91eb0aa
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
-@@ -0,0 +1,1184 @@
+@@ -0,0 +1,1185 @@
 +﻿<local:NavigablePage
 +    x:Class="Microsoft.PowerToys.Settings.UI.Views.TypeThatPage"
 +    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -7007,7 +7007,8 @@ index 0000000..964b8a7
 +                                                Maximum="10"
 +                                                Minimum="0"
 +                                                SpinButtonPlacementMode="Compact"
-+                                                Value="2" />
++                                                Value="2"
++                                                ValueChanged="DelayBox_ValueChanged" />
 +                                        </toolkit:SettingsCard>
 +                                    </toolkit:SettingsExpander.Items>
 +                                </toolkit:SettingsExpander>
@@ -7096,10 +7097,10 @@ index 0000000..964b8a7
 \ No newline at end of file
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
 new file mode 100644
-index 0000000..86009ab
+index 0000000..268e2b3
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
-@@ -0,0 +1,1012 @@
+@@ -0,0 +1,1033 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -7115,6 +7116,7 @@ index 0000000..86009ab
 +using System.Text.Json;
 +using System.Threading;
 +using System.Threading.Tasks;
++using CommunityToolkit.WinUI;
 +using CommunityToolkit.WinUI.Controls;
 +using Microsoft.PowerToys.Settings.UI.Helpers;
 +using Microsoft.PowerToys.Settings.UI.Library;
@@ -7569,9 +7571,29 @@ index 0000000..86009ab
 +                checked((uint)shortcut.Code));
 +        }
 +
++        private void DelayBox_ValueChanged(NumberBox sender, NumberBoxValueChangedEventArgs args)
++        {
++            if (double.IsNaN(args.NewValue))
++            {
++                sender.Value = 0;
++            }
++        }
++
++        private double ReadEditorDelay()
++        {
++            // Text retains the committed value while the NumberBox's input is being edited.
++            if (DelayBox.FindDescendant("InputBox") is TextBox { Text.Length: 0 })
++            {
++                DelayBox.Text = string.Empty;
++            }
++
++            return DelayBox.Value;
++        }
++
 +        private SavedText ReadEditor()
 +        {
-+            if (!double.IsFinite(DelayBox.Value) || DelayBox.Value < 0 || DelayBox.Value > 10)
++            var delay = ReadEditorDelay();
++            if (!double.IsFinite(delay) || delay < 0 || delay > 10)
 +            {
 +                throw new ArgumentOutOfRangeException(nameof(DelayBox), GetString("InvalidDelay"));
 +            }
@@ -7582,7 +7604,7 @@ index 0000000..86009ab
 +                NameBox.Text.Trim(),
 +                _baseline is SavedText baseline && content == _loadedContent ? baseline.Text : content,
 +                (int)SpeedSlider.Value,
-+                checked((int)Math.Round(DelayBox.Value * 1000, MidpointRounding.AwayFromZero)),
++                checked((int)Math.Round(delay * 1000, MidpointRounding.AwayFromZero)),
 +                NaturalPausesToggle.IsOn,
 +                ReadShortcut(),
 +                _sourceFileName)
@@ -7602,7 +7624,7 @@ index 0000000..86009ab
 +        private bool HasUnsavedChanges() => _baseline is SavedText baseline &&
 +            (NameBox.Text != baseline.Name || ContentBox.Text != _loadedContent ||
 +            SpeedSlider.Value != baseline.WordsPerMinute || NaturalPausesToggle.IsOn != baseline.NaturalPauses ||
-+            DelayBox.Value != baseline.StartDelayMilliseconds / 1000.0 || ReadShortcut() != baseline.Shortcut ||
++            ReadEditorDelay() != baseline.StartDelayMilliseconds / 1000.0 || ReadShortcut() != baseline.Shortcut ||
 +            SelectedFolderId(EditorFolder) != baseline.FolderId ||
 +            (!Texts.Any(text => text.Id == baseline.Id) && ContentBox.Text.Length > 0));
 +
