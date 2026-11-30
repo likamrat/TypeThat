@@ -5905,10 +5905,10 @@ index 0000000..f3d174d
 +}
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
 new file mode 100644
-index 0000000..91eb0aa
+index 0000000..98b16f6
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
-@@ -0,0 +1,1185 @@
+@@ -0,0 +1,1192 @@
 +﻿<local:NavigablePage
 +    x:Class="Microsoft.PowerToys.Settings.UI.Views.TypeThatPage"
 +    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -6707,31 +6707,38 @@ index 0000000..91eb0aa
 +                                                    <Grid.ColumnDefinitions>
 +                                                        <ColumnDefinition Width="Auto" />
 +                                                        <ColumnDefinition Width="*" />
-+                                                        <ColumnDefinition Width="Auto" />
 +                                                    </Grid.ColumnDefinitions>
 +                                                    <FontIcon
 +                                                        AutomationProperties.AccessibilityView="Raw"
 +                                                        FontSize="16"
 +                                                        Glyph="{x:Bind Glyph}" />
-+                                                    <TextBlock
-+                                                        x:Name="ScopeName"
++                                                    <Grid
 +                                                        Grid.Column="1"
++                                                        HorizontalAlignment="Left"
 +                                                        VerticalAlignment="Center"
-+                                                        Text="{x:Bind Name}"
-+                                                        TextTrimming="CharacterEllipsis">
-+                                                        <ToolTipService.ToolTip>
-+                                                            <ToolTip IsEnabled="{Binding IsTextTrimmed, ElementName=ScopeName, Mode=OneWay}">
-+                                                                <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
-+                                                            </ToolTip>
-+                                                        </ToolTipService.ToolTip>
-+                                                    </TextBlock>
-+                                                    <TextBlock
-+                                                        Grid.Column="2"
-+                                                        VerticalAlignment="Center"
-+                                                        AutomationProperties.AccessibilityView="Raw"
-+                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-+                                                        Style="{StaticResource CaptionTextBlockStyle}"
-+                                                        Text="{x:Bind TextCountLabel, Mode=OneWay}" />
++                                                        ColumnDefinitions="*,Auto"
++                                                        ColumnSpacing="8">
++                                                        <TextBlock
++                                                            x:Name="ScopeName"
++                                                            VerticalAlignment="Center"
++                                                            Style="{StaticResource BodyTextBlockStyle}"
++                                                            Text="{x:Bind Name}"
++                                                            TextTrimming="CharacterEllipsis"
++                                                            TextWrapping="NoWrap">
++                                                            <ToolTipService.ToolTip>
++                                                                <ToolTip IsEnabled="{Binding IsTextTrimmed, ElementName=ScopeName, Mode=OneWay}">
++                                                                    <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
++                                                                </ToolTip>
++                                                            </ToolTipService.ToolTip>
++                                                        </TextBlock>
++                                                        <TextBlock
++                                                            Grid.Column="1"
++                                                            VerticalAlignment="Center"
++                                                            AutomationProperties.AccessibilityView="Raw"
++                                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
++                                                            Style="{StaticResource BodyTextBlockStyle}"
++                                                            Text="{x:Bind views:TypeThatPage.ScopeCountLabel(TextCountLabel), Mode=OneWay}" />
++                                                    </Grid>
 +                                                </Grid>
 +                                            </DataTemplate>
 +                                        </ListView.ItemTemplate>
@@ -7097,10 +7104,10 @@ index 0000000..91eb0aa
 \ No newline at end of file
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
 new file mode 100644
-index 0000000..268e2b3
+index 0000000..ca33ecc
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
-@@ -0,0 +1,1033 @@
+@@ -0,0 +1,1037 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -7545,6 +7552,10 @@ index 0000000..268e2b3
 +        public static string SourceDescription(string sourceFileName) => sourceFileName is null
 +            ? ResourceLoaderInstance.ResourceLoader.GetString("TypeThatLibrary_SourceManual")
 +            : string.Format(CultureInfo.CurrentCulture, ResourceLoaderInstance.ResourceLoader.GetString("TypeThatLibrary_SourceImported"), sourceFileName);
++
++        public static string ScopeCountLabel(string textCountLabel) => string.IsNullOrEmpty(textCountLabel)
++            ? string.Empty
++            : string.Format(CultureInfo.CurrentCulture, ResourceLoaderInstance.ResourceLoader.GetString("TypeThatLibrary_ScopeCountLabel"), textCountLabel);
 +
 +        private MenuFlyout SavedTextRowMenu => (MenuFlyout)Resources["SavedTextRowMenu"];
 +
@@ -8135,10 +8146,10 @@ index 0000000..268e2b3
 +    }
 +}
 diff --git a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
-index c7c62a3..84974b6 100644
+index c7c62a3..12f33e3 100644
 --- a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
 +++ b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
-@@ -6989,4 +6989,139 @@ Text uses the current drawing color.</value>
+@@ -6989,4 +6989,140 @@ Text uses the current drawing color.</value>
    <data name="MouseWithoutBorders_PairingUpdateFailed.Message" xml:space="preserve">
      <value>Pairing could not be loaded or updated. Try again.</value>
    </data>
@@ -8277,6 +8288,7 @@ index c7c62a3..84974b6 100644
 +  <data name="TypeThatLibrary_UnfiledEmpty" xml:space="preserve"><value>No unfiled texts.</value></data>
 +  <data name="TypeThatLibrary_LibraryNoMatches" xml:space="preserve"><value>No saved texts match this search.</value></data>
 +  <data name="TypeThatLibrary_ScopeFolderHeading" xml:space="preserve"><value>Texts in {0}</value><comment>{0} is the user's folder name.</comment></data>
++  <data name="TypeThatLibrary_ScopeCountLabel" xml:space="preserve"><value>({0})</value><comment>{0} is the formatted count of saved texts shown next to a folder name.</comment></data>
  </root>
 diff --git a/src/settings-ui/Settings.UI/ViewModels/TypeThatLibraryScope.cs b/src/settings-ui/Settings.UI/ViewModels/TypeThatLibraryScope.cs
 new file mode 100644
