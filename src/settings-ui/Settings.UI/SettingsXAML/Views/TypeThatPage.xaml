@@ -1096,7 +1096,8 @@
                                                 Maximum="10"
                                                 Minimum="0"
                                                 SpinButtonPlacementMode="Compact"
-                                                Value="2" />
+                                                Value="2"
+                                                ValueChanged="DelayBox_ValueChanged" />
                                         </toolkit:SettingsCard>
                                     </toolkit:SettingsExpander.Items>
                                 </toolkit:SettingsExpander>

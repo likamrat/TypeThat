@@ -12,7 +12,7 @@ TypeThat runs inside a PowerToys build that includes it. See [Build and try Type
      <img src="images/typethat-library-light.png" alt="The Saved texts section of the TypeThat Settings page: the library with the New menu and a search box on the left, and the selected text open on the right with its name, the text to type and the Save text button" width="760">
    </picture>
 
-3. Adjust the typing speed, natural pauses and delay before typing. Each saved text keeps its own values.
+3. Adjust the typing speed, natural pauses and delay before typing. Clear the delay to use 0 seconds. Each saved text keeps its own values.
 4. Optionally, assign a keyboard shortcut that types this text directly.
 5. Select **Preview typing** to try the text inside the Settings page. Preview uses what is in the editor when you select it, saved or not, including the delay before typing. Edits made while it plays apply to the next preview. Turning off **Enable TypeThat** stops a running preview and keeps your draft.
 

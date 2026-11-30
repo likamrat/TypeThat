@@ -13,6 +13,7 @@ using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using CommunityToolkit.WinUI;
 using CommunityToolkit.WinUI.Controls;
 using Microsoft.PowerToys.Settings.UI.Helpers;
 using Microsoft.PowerToys.Settings.UI.Library;
@@ -467,9 +468,29 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 checked((uint)shortcut.Code));
         }
 
+        private void DelayBox_ValueChanged(NumberBox sender, NumberBoxValueChangedEventArgs args)
+        {
+            if (double.IsNaN(args.NewValue))
+            {
+                sender.Value = 0;
+            }
+        }
+
+        private double ReadEditorDelay()
+        {
+            // Text retains the committed value while the NumberBox's input is being edited.
+            if (DelayBox.FindDescendant("InputBox") is TextBox { Text.Length: 0 })
+            {
+                DelayBox.Text = string.Empty;
+            }
+
+            return DelayBox.Value;
+        }
+
         private SavedText ReadEditor()
         {
-            if (!double.IsFinite(DelayBox.Value) || DelayBox.Value < 0 || DelayBox.Value > 10)
+            var delay = ReadEditorDelay();
+            if (!double.IsFinite(delay) || delay < 0 || delay > 10)
             {
                 throw new ArgumentOutOfRangeException(nameof(DelayBox), GetString("InvalidDelay"));
             }
@@ -480,7 +501,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 NameBox.Text.Trim(),
                 _baseline is SavedText baseline && content == _loadedContent ? baseline.Text : content,
                 (int)SpeedSlider.Value,
-                checked((int)Math.Round(DelayBox.Value * 1000, MidpointRounding.AwayFromZero)),
+                checked((int)Math.Round(delay * 1000, MidpointRounding.AwayFromZero)),
                 NaturalPausesToggle.IsOn,
                 ReadShortcut(),
                 _sourceFileName)
@@ -500,7 +521,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         private bool HasUnsavedChanges() => _baseline is SavedText baseline &&
             (NameBox.Text != baseline.Name || ContentBox.Text != _loadedContent ||
             SpeedSlider.Value != baseline.WordsPerMinute || NaturalPausesToggle.IsOn != baseline.NaturalPauses ||
-            DelayBox.Value != baseline.StartDelayMilliseconds / 1000.0 || ReadShortcut() != baseline.Shortcut ||
+            ReadEditorDelay() != baseline.StartDelayMilliseconds / 1000.0 || ReadShortcut() != baseline.Shortcut ||
             SelectedFolderId(EditorFolder) != baseline.FolderId ||
             (!Texts.Any(text => text.Id == baseline.Id) && ContentBox.Text.Length > 0));
 
