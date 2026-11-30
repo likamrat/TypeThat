@@ -79,6 +79,8 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         public void RefreshEnabledState() => ViewModel.RefreshEnabledState();
 
+        private void TypingLimitsGuide_Click(object sender, RoutedEventArgs e) => OpenGuide();
+
         private async void OpenGuide()
         {
             var guide = Path.Combine(AppContext.BaseDirectory, "Assets", "TypeThat", "Guide", "guide.html");
