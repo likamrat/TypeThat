@@ -161,7 +161,7 @@ namespace TypeThat.UnitTests
         public void FolderMergeKeepsDestinationNamesAndImportedMemberships()
         {
             var existing = new TextFolder(Guid.NewGuid(), "Demo") { TitleColor = "#900555" };
-            var reused = existing with { TitleColor = "#443322" };
+            var reused = existing with { Name = "Different", TitleColor = "#443322" };
             var colliding = new TextFolder(Guid.NewGuid(), "demo") { TitleColor = "#4062AB" };
             var reserved = new TextFolder(Guid.NewGuid(), "Demo (2)");
             var first = new SavedText(Guid.NewGuid(), "First", "One") { FolderId = reused.Id };
@@ -174,7 +174,7 @@ namespace TypeThat.UnitTests
             CollectionAssert.AreEqual(new[] { existing, colliding with { Name = "demo (3)" }, reserved }, result.Library.Folders);
             CollectionAssert.AreEqual(new[] { first, second }, result.Library.Texts);
             CollectionAssert.AreEqual(
-                new[] { new TextLibraryMerge.FolderChange("Demo", "Demo", true, KeptExistingColor: true), new TextLibraryMerge.FolderChange("demo", "demo (3)", false) },
+                new[] { new TextLibraryMerge.FolderChange("Different", "Demo", true, KeptExistingColor: true), new TextLibraryMerge.FolderChange("demo", "demo (3)", false) },
                 result.FolderChanges.ToArray());
         }
 
