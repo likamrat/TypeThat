@@ -16,14 +16,16 @@ namespace TypeThat.Windows
         private readonly int _processId;
         private readonly int _providerProcessId;
         private readonly int[] _runtimeId;
+        private readonly string _providerProcessName;
         private readonly TextDestinationKind _kind;
         private InputInterruptionMonitor? _monitor;
 
-        private WindowsPlaybackTarget(nint window, int processId, int providerProcessId, int[] runtimeId, TextDestinationKind kind)
+        private WindowsPlaybackTarget(nint window, int processId, int providerProcessId, string providerProcessName, int[] runtimeId, TextDestinationKind kind)
         {
             _window = window;
             _processId = processId;
             _providerProcessId = providerProcessId;
+            _providerProcessName = providerProcessName;
             _runtimeId = runtimeId;
             _kind = kind;
         }
@@ -49,10 +51,19 @@ namespace TypeThat.Windows
                     new PropertyCondition(AutomationElement.HasKeyboardFocusProperty, true),
                     new OrCondition(
                         new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit),
-                        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Document))))
+                        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Document),
+                        new AndCondition(
+                            new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Text),
+                            new PropertyCondition(AutomationElement.ClassNameProperty, DestinationInputPolicy.WindowsTerminalTextControlClass)))))
                 ?? throw new InvalidOperationException("The destination does not expose a focused text field.");
             var providerProcessId = element.Current.ProcessId;
-            ValidateElement(element, providerProcessId);
+            string providerProcessName;
+            using (var providerProcess = Process.GetProcessById(providerProcessId))
+            {
+                providerProcessName = providerProcess.ProcessName;
+            }
+
+            ValidateElement(element, providerProcessId, providerProcessName);
             var windowClass = GetDestinationWindowClass(element, window);
             if (providerProcessId != processId)
             {
@@ -71,7 +82,7 @@ namespace TypeThat.Windows
             }
 
             var processName = process.ProcessName;
-            return new WindowsPlaybackTarget(window, (int)processId, providerProcessId, element.GetRuntimeId(), ClassifyDestination(processName, element, windowClass));
+            return new WindowsPlaybackTarget(window, (int)processId, providerProcessId, providerProcessName, element.GetRuntimeId(), ClassifyDestination(processName, element, windowClass));
         }
 
         public bool Restore()
@@ -148,7 +159,7 @@ namespace TypeThat.Windows
             }
         }
 
-        private static void ValidateElement(AutomationElement element, int processId)
+        private static void ValidateElement(AutomationElement element, int processId, string providerProcessName)
         {
             var properties = element.Current;
             if (properties.ProcessId != processId || properties.IsPassword || !properties.IsEnabled || !properties.IsKeyboardFocusable)
@@ -156,7 +167,8 @@ namespace TypeThat.Windows
                 throw new InvalidOperationException("This destination is not an available, non-password text field.");
             }
 
-            if (properties.ControlType != ControlType.Edit && properties.ControlType != ControlType.Document)
+            if (properties.ControlType != ControlType.Edit && properties.ControlType != ControlType.Document &&
+                !(properties.ControlType == ControlType.Text && DestinationInputPolicy.IsWindowsTerminalTextControl(providerProcessName, properties.ClassName)))
             {
                 throw new InvalidOperationException("Click an editable text field before opening TypeThat.");
             }
@@ -186,10 +198,7 @@ namespace TypeThat.Windows
 
         private static TextDestinationKind ClassifyDestination(string processName, AutomationElement element, string windowClass)
         {
-            if (processName.Equals("WindowsTerminal", StringComparison.OrdinalIgnoreCase) ||
-                processName.Equals("OpenConsole", StringComparison.OrdinalIgnoreCase) ||
-                processName.Equals("conhost", StringComparison.OrdinalIgnoreCase) ||
-                windowClass.Equals("ConsoleWindowClass", StringComparison.OrdinalIgnoreCase))
+            if (DestinationInputPolicy.IsTerminalHost(processName, windowClass))
             {
                 return TextDestinationKind.Terminal;
             }
@@ -257,7 +266,7 @@ namespace TypeThat.Windows
             }
 
             var element = AutomationElement.FocusedElement ?? throw new InvalidOperationException("The destination field lost focus.");
-            ValidateElement(element, _providerProcessId);
+            ValidateElement(element, _providerProcessId, _providerProcessName);
             if (!element.GetRuntimeId().AsSpan().SequenceEqual(_runtimeId) ||
                 NativeMethods.GetForegroundWindow() != _window)
             {

@@ -55,6 +55,32 @@ namespace TypeThat.UnitTests
         }
 
         [TestMethod]
+        public void OnlyTheWindowsTerminalInputControlIsAcceptedAsATextDestination()
+        {
+            Assert.IsTrue(DestinationInputPolicy.IsWindowsTerminalTextControl("WindowsTerminal", "TermControl"));
+            Assert.IsTrue(DestinationInputPolicy.IsWindowsTerminalTextControl("windowsterminal", "TermControl"));
+            Assert.IsFalse(DestinationInputPolicy.IsWindowsTerminalTextControl("WindowsTerminal", "TextBlock"));
+            Assert.IsFalse(DestinationInputPolicy.IsWindowsTerminalTextControl("WindowsTerminal", "termcontrol"));
+            Assert.IsFalse(DestinationInputPolicy.IsWindowsTerminalTextControl("notepad", "TermControl"));
+            Assert.IsFalse(DestinationInputPolicy.IsWindowsTerminalTextControl("OpenConsole", "TermControl"));
+            Assert.IsFalse(DestinationInputPolicy.IsWindowsTerminalTextControl(null, "TermControl"));
+            Assert.IsFalse(DestinationInputPolicy.IsWindowsTerminalTextControl("WindowsTerminal", null));
+        }
+
+        [TestMethod]
+        public void TerminalHostsAreRecognizedByProcessOrConsoleWindowClass()
+        {
+            foreach (var process in new[] { "WindowsTerminal", "OpenConsole", "conhost", "WINDOWSTERMINAL" })
+            {
+                Assert.IsTrue(DestinationInputPolicy.IsTerminalHost(process, "CASCADIA_HOSTING_WINDOW_CLASS"));
+            }
+
+            Assert.IsTrue(DestinationInputPolicy.IsTerminalHost("cmd", "ConsoleWindowClass"));
+            Assert.IsFalse(DestinationInputPolicy.IsTerminalHost("notepad", "Notepad"));
+            Assert.IsFalse(DestinationInputPolicy.IsTerminalHost(null, null));
+        }
+
+        [TestMethod]
         public void UnknownDestinationCannotOptIntoMultilineTyping()
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => DestinationInputPolicy.Validate("first\nsecond", (TextDestinationKind)99));

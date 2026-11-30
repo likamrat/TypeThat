@@ -6,6 +6,20 @@ namespace TypeThat.Core
 {
     public static class DestinationInputPolicy
     {
+        public const string WindowsTerminalTextControlClass = "TermControl";
+
+        public static bool IsTerminalHost(string? processName, string? windowClass) =>
+            string.Equals(processName, "WindowsTerminal", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(processName, "OpenConsole", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(processName, "conhost", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(windowClass, "ConsoleWindowClass", StringComparison.OrdinalIgnoreCase);
+
+        // Windows Terminal exposes its input surface as a Text element rather than Edit or Document.
+        // Only that exact control in Windows Terminal is accepted; other Text elements remain unsupported.
+        public static bool IsWindowsTerminalTextControl(string? processName, string? className) =>
+            string.Equals(processName, "WindowsTerminal", StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(className, WindowsTerminalTextControlClass, StringComparison.Ordinal);
+
         public static bool DeclaresMultilineTextbox(string? role, string? properties)
         {
             if (!string.Equals(role, "textbox", StringComparison.OrdinalIgnoreCase) || properties is null)
