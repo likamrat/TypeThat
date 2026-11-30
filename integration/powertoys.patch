@@ -46,10 +46,10 @@ index 123293e..e38d3b9 100644
  | [ZoomIt](zoomit.md) | Screen zoom and annotation tool |
 diff --git a/doc/devdocs/modules/typethat.md b/doc/devdocs/modules/typethat.md
 new file mode 100644
-index 0000000..92f5808
+index 0000000..b23c186
 --- /dev/null
 +++ b/doc/devdocs/modules/typethat.md
-@@ -0,0 +1,156 @@
+@@ -0,0 +1,158 @@
 +# TypeThat
 +
 +TypeThat types saved text into the active app at a set pace. You keep a library of texts in PowerToys Settings, click into a field in another app, and press a shortcut. TypeThat then types the text one character at a time until it finishes or you stop it.
@@ -107,7 +107,9 @@ index 0000000..92f5808
 +
 +Select **Actions** > **New folder** to create a folder. To move a text, open it, choose a **Folder** or **Unfiled**, and select **Save text**. New and imported drafts start in the selected folder when you are browsing one.
 +
-+The Library starts in the **All texts** view. Switch to **Unfiled** to find texts that have no folder, or select a named folder to browse and search its texts. The number beside each folder is its total saved texts, even while you search. Select a folder to find **Rename folder** and **Delete folder** in **Actions**. Deleting a folder moves its texts to **Unfiled** and keeps their contents, typing options and shortcuts. The quick picker still searches all saved texts and types one at a time.
++The Library starts in **All texts**. Select **Unfiled** to find texts that have no folder, or select a named folder to browse its texts. The number beside each folder is its total saved texts, even when the list is filtered. Select a folder to find **Rename folder** and **Delete folder** in **Actions**. Deleting a folder moves its texts to **Unfiled** and keeps their contents, typing options and shortcuts.
++
++Search by name or content in the current view. Each row says **Entered in TypeThat** or **From file**, and you can filter the list by either source. Importing a whole library preserves these labels. **Clear filters** resets the search and source without changing the selected folder. The quick picker still searches all saved texts.
 +
 +To move a saved text, drag its row onto a folder or **Unfiled**, or open the row menu (right-click or <kbd>Shift</kbd>+<kbd>F10</kbd>) and choose **Move to folder**. **Duplicate** opens a copy in the same folder; **Duplicate to folder** opens a copy with a different destination already selected. Select **Save text** to keep the copy. The original and its shortcut stay unchanged.
 +
@@ -308,10 +310,10 @@ index 0000000..3c068d1
 +</svg>
 diff --git a/src/modules/TypeThat/Docs/guide.html b/src/modules/TypeThat/Docs/guide.html
 new file mode 100644
-index 0000000..74e3280
+index 0000000..3fed455
 --- /dev/null
 +++ b/src/modules/TypeThat/Docs/guide.html
-@@ -0,0 +1,86 @@
+@@ -0,0 +1,87 @@
 +<!DOCTYPE html>
 +<!-- Copyright (c) Microsoft Corporation. The Microsoft Corporation licenses this file to you under the MIT license. -->
 +<!-- User-facing copy of "Using TypeThat" in doc/devdocs/modules/typethat.md. Keep both in sync. -->
@@ -380,7 +382,8 @@ index 0000000..74e3280
 +
 +<h2>Organize saved texts in folders</h2>
 +<p>Select <b>Actions &gt; New folder</b> to create a folder. To move a text, open it, choose a <b>Folder</b> or <b>Unfiled</b>, and select <b>Save text</b>. New and imported drafts start in the selected folder when you are browsing one.</p>
-+<p>The Library starts in the <b>All texts</b> view. Switch to <b>Unfiled</b> to find texts that have no folder, or select a named folder to browse and search its texts. The number beside each folder is its total saved texts, even while you search. Select a folder to find <b>Rename folder</b> and <b>Delete folder</b> in <b>Actions</b>. Deleting a folder moves its texts to <b>Unfiled</b> and keeps their contents, typing options and shortcuts. The quick picker still searches all saved texts and types one at a time.</p>
++<p>The Library starts in <b>All texts</b>. Select <b>Unfiled</b> to find texts that have no folder, or select a named folder to browse its texts. The number beside each folder is its total saved texts, even when the list is filtered. Select a folder to find <b>Rename folder</b> and <b>Delete folder</b> in <b>Actions</b>. Deleting a folder moves its texts to <b>Unfiled</b> and keeps their contents, typing options and shortcuts.</p>
++<p>Search by name or content in the current view. Each row says <b>Entered in TypeThat</b> or <b>From file</b>, and you can filter the list by either source. Importing a whole library preserves these labels. <b>Clear filters</b> resets the search and source without changing the selected folder. The quick picker still searches all saved texts.</p>
 +<p>To move a saved text, drag its row onto a folder or <b>Unfiled</b>, or open the row menu (right-click or <kbd>Shift</kbd>+<kbd>F10</kbd>) and choose <b>Move to folder</b>. <b>Duplicate</b> opens a copy in the same folder; <b>Duplicate to folder</b> opens a copy with a different destination already selected. Select <b>Save text</b> to keep the copy. The original and its shortcut stay unchanged.</p>
 +
 +<h2>Importing a file</h2>
@@ -4937,10 +4940,10 @@ index 29fe1d0..08bf6ea 100644
          /// in the SettingsSerializationContext for Native AOT compatibility.
 diff --git a/src/settings-ui/Settings.UI.UnitTests/ViewModelTests/TypeThatLibraryScopeTests.cs b/src/settings-ui/Settings.UI.UnitTests/ViewModelTests/TypeThatLibraryScopeTests.cs
 new file mode 100644
-index 0000000..0c6296a
+index 0000000..33fb28d
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI.UnitTests/ViewModelTests/TypeThatLibraryScopeTests.cs
-@@ -0,0 +1,82 @@
+@@ -0,0 +1,100 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -5020,6 +5023,24 @@ index 0000000..0c6296a
 +            Assert.AreEqual("FolderEmpty", emptyFolder.Browse(library, "demo").EmptyMessageKey);
 +            Assert.AreEqual("UnfiledEmpty", loose.Browse(library with { Texts = [filed] }, string.Empty).EmptyMessageKey);
 +            Assert.AreEqual("LibraryEmpty", all.Browse(new TextLibrary(), string.Empty).EmptyMessageKey);
++        }
++
++        [TestMethod]
++        public void SourceFilterCombinesWithFolderAndNameOrContentSearch()
++        {
++            var demos = new TextFolder(Guid.NewGuid(), "Demos");
++            var typed = new SavedText(Guid.NewGuid(), "Demo opening", "Welcome") { FolderId = demos.Id };
++            var fromFile = new SavedText(Guid.NewGuid(), "Closing", "Thanks for attending the demo", SourceFileName: "closing.md") { FolderId = demos.Id };
++            var elsewhere = new SavedText(Guid.NewGuid(), "Demo agenda", "Agenda", SourceFileName: "agenda.txt");
++            var library = new TextLibrary { Folders = [demos], Texts = [typed, fromFile, elsewhere] };
++            var scope = new TypeThatLibraryScope(demos.Name, string.Empty, demos.Id);
++            var unfiled = new TypeThatLibraryScope("Unfiled", string.Empty);
++
++            CollectionAssert.AreEqual(new[] { typed }, scope.Browse(library, "DEMO", TypeThatLibrarySourceFilter.Entered).VisibleTexts);
++            CollectionAssert.AreEqual(new[] { fromFile }, scope.Browse(library, "DEMO", TypeThatLibrarySourceFilter.File).VisibleTexts);
++            CollectionAssert.AreEqual(new[] { typed, fromFile }, scope.Browse(library, string.Empty).VisibleTexts);
++            Assert.AreEqual("LibraryNoMatches", unfiled.Browse(library, string.Empty, TypeThatLibrarySourceFilter.Entered).EmptyMessageKey);
++            Assert.AreEqual("FolderEmpty", scope.Browse(new TextLibrary { Folders = [demos] }, "DEMO", TypeThatLibrarySourceFilter.File).EmptyMessageKey);
 +        }
 +    }
 +}
@@ -6166,10 +6187,10 @@ index 0000000..f3d174d
 +}
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
 new file mode 100644
-index 0000000..506eb91
+index 0000000..4dae1cb
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
-@@ -0,0 +1,1169 @@
+@@ -0,0 +1,1216 @@
 +﻿<local:NavigablePage
 +    x:Class="Microsoft.PowerToys.Settings.UI.Views.TypeThatPage"
 +    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -6939,7 +6960,7 @@ index 0000000..506eb91
 +                            </toolkit:SettingsCard>
 +                            <Grid
 +                                Grid.Row="1"
-+                                Padding="16,16,16,12"
++                                Padding="0,8"
 +                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
 +                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
 +                                BorderThickness="1"
@@ -6953,8 +6974,7 @@ index 0000000..506eb91
 +                                <ListView
 +                                    x:Name="FolderScope"
 +                                    x:Uid="TypeThatLibrary_FolderScope"
-+                                    MaxHeight="240"
-+                                    HorizontalAlignment="Stretch"
++                                    MaxHeight="248"
 +                                    AutomationProperties.AutomationId="TypeThatFolderScope"
 +                                    ContainerContentChanging="FolderScope_ContainerContentChanging"
 +                                    IsEnabled="False"
@@ -6962,9 +6982,18 @@ index 0000000..506eb91
 +                                    ScrollViewer.VerticalScrollBarVisibility="Auto"
 +                                    SelectionChanged="FolderScope_SelectionChanged"
 +                                    SelectionMode="Single">
++                                    <ListView.ItemsPanel>
++                                        <ItemsPanelTemplate>
++                                            <ItemsStackPanel AreStickyGroupHeadersEnabled="False" />
++                                        </ItemsPanelTemplate>
++                                    </ListView.ItemsPanel>
 +                                    <ListView.ItemContainerStyle>
 +                                        <Style TargetType="ListViewItem">
++                                            <Setter Property="MinHeight" Value="36" />
++                                            <Setter Property="Margin" Value="8,0" />
++                                            <Setter Property="Padding" Value="8,4,12,4" />
 +                                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
++                                            <Setter Property="VerticalContentAlignment" Value="Stretch" />
 +                                        </Style>
 +                                    </ListView.ItemContainerStyle>
 +                                    <ListView.ItemTemplate>
@@ -6972,44 +7001,35 @@ index 0000000..506eb91
 +                                            <Grid
 +                                                AllowDrop="True"
 +                                                Background="Transparent"
++                                                ColumnDefinitions="Auto,*,Auto"
 +                                                ColumnSpacing="8"
 +                                                DragOver="FolderRow_DragOver"
 +                                                Drop="FolderRow_Drop">
-+                                                <Grid.ColumnDefinitions>
-+                                                    <ColumnDefinition Width="Auto" />
-+                                                    <ColumnDefinition Width="*" />
-+                                                </Grid.ColumnDefinitions>
 +                                                <FontIcon
 +                                                    AutomationProperties.AccessibilityView="Raw"
 +                                                    FontSize="16"
 +                                                    Glyph="{x:Bind Glyph}" />
-+                                                <Grid
++                                                <TextBlock
++                                                    x:Name="ScopeName"
 +                                                    Grid.Column="1"
-+                                                    HorizontalAlignment="Left"
 +                                                    VerticalAlignment="Center"
-+                                                    ColumnDefinitions="*,Auto"
-+                                                    ColumnSpacing="8">
-+                                                    <TextBlock
-+                                                        x:Name="ScopeName"
-+                                                        VerticalAlignment="Center"
-+                                                        Style="{StaticResource BodyTextBlockStyle}"
-+                                                        Text="{x:Bind Name}"
-+                                                        TextTrimming="CharacterEllipsis"
-+                                                        TextWrapping="NoWrap">
-+                                                        <ToolTipService.ToolTip>
-+                                                            <ToolTip IsEnabled="{Binding IsTextTrimmed, ElementName=ScopeName, Mode=OneWay}">
-+                                                                <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
-+                                                            </ToolTip>
-+                                                        </ToolTipService.ToolTip>
-+                                                    </TextBlock>
-+                                                    <TextBlock
-+                                                        Grid.Column="1"
-+                                                        VerticalAlignment="Center"
-+                                                        AutomationProperties.AccessibilityView="Raw"
-+                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-+                                                        Style="{StaticResource BodyTextBlockStyle}"
-+                                                        Text="{x:Bind views:TypeThatPage.ScopeCountLabel(TextCountLabel), Mode=OneWay}" />
-+                                                </Grid>
++                                                    Style="{StaticResource BodyTextBlockStyle}"
++                                                    Text="{x:Bind Name}"
++                                                    TextTrimming="CharacterEllipsis"
++                                                    TextWrapping="NoWrap">
++                                                    <ToolTipService.ToolTip>
++                                                        <ToolTip IsEnabled="{Binding IsTextTrimmed, ElementName=ScopeName, Mode=OneWay}">
++                                                            <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
++                                                        </ToolTip>
++                                                    </ToolTipService.ToolTip>
++                                                </TextBlock>
++                                                <TextBlock
++                                                    Grid.Column="2"
++                                                    VerticalAlignment="Center"
++                                                    AutomationProperties.AccessibilityView="Raw"
++                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
++                                                    Style="{ThemeResource CaptionTextBlockStyle}"
++                                                    Text="{x:Bind views:TypeThatPage.ScopeCountLabel(TextCountLabel), Mode=OneWay}" />
 +                                            </Grid>
 +                                        </DataTemplate>
 +                                    </ListView.ItemTemplate>
@@ -7023,7 +7043,7 @@ index 0000000..506eb91
 +                                            <GroupStyle.HeaderTemplate>
 +                                                <DataTemplate x:DataType="vm:TypeThatLibraryScopeGroup">
 +                                                    <TextBlock
-+                                                        Margin="12,8,0,4"
++                                                        Margin="16,8,16,4"
 +                                                        AutomationProperties.HeadingLevel="Level3"
 +                                                        Style="{StaticResource SecondaryTextStyle}"
 +                                                        Text="{x:Bind Title}"
@@ -7034,25 +7054,67 @@ index 0000000..506eb91
 +                                        </GroupStyle>
 +                                    </ListView.GroupStyle>
 +                                </ListView>
-+                                <TextBox
-+                                    x:Name="LibrarySearch"
-+                                    x:Uid="TypeThatLibrary_Search"
++                                <Border
 +                                    Grid.Row="1"
-+                                    AutomationProperties.AutomationId="TypeThatLibrarySearch"
-+                                    TextChanged="LibrarySearch_TextChanged" />
++                                    Margin="16,0"
++                                    Padding="0,12,0,0"
++                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
++                                    BorderThickness="0,1,0,0">
++                                    <StackPanel Spacing="8">
++                                        <TextBox
++                                            x:Name="LibrarySearch"
++                                            x:Uid="TypeThatLibrary_Search"
++                                            AutomationProperties.AutomationId="TypeThatLibrarySearch"
++                                            IsEnabled="False"
++                                            IsSpellCheckEnabled="False"
++                                            TextChanged="LibrarySearch_TextChanged" />
++                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
++                                            <ComboBox
++                                                x:Name="LibrarySource"
++                                                x:Uid="TypeThatLibrary_SourceFilter"
++                                                HorizontalAlignment="Stretch"
++                                                AutomationProperties.AutomationId="TypeThatLibrarySourceFilter"
++                                                IsEnabled="False"
++                                                SelectedIndex="0"
++                                                SelectionChanged="LibrarySource_SelectionChanged">
++                                                <ComboBoxItem x:Name="LibraryAllSources" x:Uid="TypeThatLibrary_FilterAllSources" />
++                                                <ComboBoxItem x:Name="LibraryEnteredSource" x:Uid="TypeThatLibrary_FilterEntered" />
++                                                <ComboBoxItem x:Name="LibraryFileSource" x:Uid="TypeThatLibrary_FilterFile" />
++                                            </ComboBox>
++                                            <HyperlinkButton
++                                                x:Name="ClearLibraryFilters"
++                                                x:Uid="TypeThatLibrary_ClearFilters"
++                                                Grid.Column="1"
++                                                MinHeight="32"
++                                                Padding="4,0"
++                                                VerticalAlignment="Center"
++                                                AutomationProperties.AutomationId="TypeThatLibraryClearFilters"
++                                                Click="ClearLibraryFilters_Click"
++                                                IsEnabled="False" />
++                                        </Grid>
++                                    </StackPanel>
++                                </Border>
 +                                <ListView
 +                                    x:Name="TextList"
 +                                    Grid.Row="2"
-+                                    Margin="-12,0"
 +                                    AutomationProperties.AutomationId="TypeThatTextList"
 +                                    CanDragItems="True"
 +                                    ContainerContentChanging="TextList_ContainerContentChanging"
 +                                    DragItemsCompleted="TextList_DragItemsCompleted"
 +                                    DragItemsStarting="TextList_DragItemsStarting"
++                                    ScrollViewer.HorizontalScrollMode="Disabled"
++                                    ScrollViewer.VerticalScrollBarVisibility="Auto"
 +                                    SelectionChanged="TextList_SelectionChanged">
++                                    <ListView.ItemContainerStyle>
++                                        <Style TargetType="ListViewItem">
++                                            <Setter Property="Margin" Value="8,0" />
++                                            <Setter Property="Padding" Value="8,6,12,6" />
++                                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
++                                        </Style>
++                                    </ListView.ItemContainerStyle>
 +                                    <ListView.ItemTemplate>
 +                                        <DataTemplate x:DataType="core:SavedText">
-+                                            <Grid Padding="12,8" ColumnSpacing="12">
++                                            <Grid ColumnSpacing="8">
 +                                                <Grid.ColumnDefinitions>
 +                                                    <ColumnDefinition Width="Auto" />
 +                                                    <ColumnDefinition Width="*" />
@@ -7060,11 +7122,10 @@ index 0000000..506eb91
 +                                                <FontIcon
 +                                                    Margin="0,2,0,0"
 +                                                    VerticalAlignment="Top"
-+                                                    AutomationProperties.Name="{x:Bind views:TypeThatPage.SourceDescription(SourceFileName)}"
++                                                    AutomationProperties.AccessibilityView="Raw"
 +                                                    FontSize="16"
 +                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-+                                                    Glyph="{x:Bind views:TypeThatPage.SourceGlyph(SourceFileName)}"
-+                                                    ToolTipService.ToolTip="{x:Bind views:TypeThatPage.SourceDescription(SourceFileName)}" />
++                                                    Glyph="{x:Bind views:TypeThatPage.SourceGlyph(SourceFileName)}" />
 +                                                <StackPanel Grid.Column="1" Spacing="2">
 +                                                    <TextBlock
 +                                                        x:Name="NameText"
@@ -7082,6 +7143,13 @@ index 0000000..506eb91
 +                                                        Style="{ThemeResource CaptionTextBlockStyle}"
 +                                                        Text="{x:Bind Text}"
 +                                                        TextTrimming="CharacterEllipsis" />
++                                                    <TextBlock
++                                                        AutomationProperties.AccessibilityView="Raw"
++                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
++                                                        Style="{ThemeResource CaptionTextBlockStyle}"
++                                                        Text="{x:Bind views:TypeThatPage.SourceLabel(SourceFileName)}"
++                                                        TextTrimming="CharacterEllipsis"
++                                                        ToolTipService.ToolTip="{x:Bind views:TypeThatPage.SourceDescription(SourceFileName)}" />
 +                                                </StackPanel>
 +                                            </Grid>
 +                                        </DataTemplate>
@@ -7090,7 +7158,7 @@ index 0000000..506eb91
 +                                <TextBlock
 +                                    x:Name="LibraryEmptyMessage"
 +                                    Grid.Row="2"
-+                                    Margin="0,4,0,0"
++                                    Margin="16,4,16,0"
 +                                    AutomationProperties.AutomationId="TypeThatLibraryEmptyMessage"
 +                                    AutomationProperties.LiveSetting="Polite"
 +                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
@@ -7342,10 +7410,10 @@ index 0000000..506eb91
 \ No newline at end of file
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
 new file mode 100644
-index 0000000..057e23d
+index 0000000..b927b40
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
-@@ -0,0 +1,1037 @@
+@@ -0,0 +1,1078 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -7406,6 +7474,11 @@ index 0000000..057e23d
 +        private SavedText[] Texts => _library.Texts;
 +
 +        private TypeThatLibraryScope CurrentScope => FolderScope.SelectedItem as TypeThatLibraryScope;
++
++        private TypeThatLibrarySourceFilter CurrentSourceFilter =>
++            ReferenceEquals(LibrarySource.SelectedItem, LibraryEnteredSource) ? TypeThatLibrarySourceFilter.Entered :
++            ReferenceEquals(LibrarySource.SelectedItem, LibraryFileSource) ? TypeThatLibrarySourceFilter.File :
++            TypeThatLibrarySourceFilter.All;
 +
 +        public TypeThatPage()
 +        {
@@ -7484,7 +7557,7 @@ index 0000000..057e23d
 +            Grid.SetRow(EditorPanel, stack ? 1 : 0);
 +            Grid.SetColumn(EditorPanel, stack ? 0 : 1);
 +            Grid.SetColumnSpan(EditorPanel, stack ? 2 : 1);
-+            TextList.MaxHeight = stack ? 240 : double.PositiveInfinity;
++            TextList.MaxHeight = stack ? 260 : double.PositiveInfinity;
 +            MatchLibraryHeight();
 +        }
 +
@@ -7610,8 +7683,9 @@ index 0000000..057e23d
 +                return;
 +            }
 +
-+            var (visibleTexts, emptyMessageKey) = scope.Browse(_library, LibrarySearch.Text);
++            var (visibleTexts, emptyMessageKey) = scope.Browse(_library, LibrarySearch.Text, CurrentSourceFilter);
 +            AutomationProperties.SetName(LibrarySearch, string.Format(CultureInfo.CurrentCulture, GetString("ScopeSearchName"), scope.Name));
++            UpdateClearFiltersState();
 +            _refreshing = true;
 +            try
 +            {
@@ -7687,7 +7761,11 @@ index 0000000..057e23d
 +                };
 +                FolderScope.ItemsSource = FolderScopeViewSource.View;
 +                FolderScope.SelectedItem = selected;
-+                FolderScope.ScrollIntoView(selected);
++                if (!selected.ShowsAllTexts)
++                {
++                    FolderScope.ScrollIntoView(selected);
++                }
++
 +                EditorFolder.ItemsSource = new[] { new ComboBoxItem { Content = unfiled } }.Concat(folders.Select(FolderOption)).ToArray();
 +                SelectFolder(EditorFolder, editorFolderId, defaultIndex: 0);
 +            }
@@ -7788,8 +7866,11 @@ index 0000000..057e23d
 +
 +        public static string SourceGlyph(string sourceFileName) => sourceFileName is null ? "\uE765" : "\uE8A5";
 +
++        public static string SourceLabel(string sourceFileName) =>
++            ResourceLoaderInstance.ResourceLoader.GetString(sourceFileName is null ? "TypeThatLibrary_SourceManual" : "TypeThatLibrary_SourceFile");
++
 +        public static string SourceDescription(string sourceFileName) => sourceFileName is null
-+            ? ResourceLoaderInstance.ResourceLoader.GetString("TypeThatLibrary_SourceManual")
++            ? SourceLabel(sourceFileName)
 +            : string.Format(CultureInfo.CurrentCulture, ResourceLoaderInstance.ResourceLoader.GetString("TypeThatLibrary_SourceImported"), sourceFileName);
 +
 +        public static string ScopeCountLabel(string textCountLabel) => string.IsNullOrEmpty(textCountLabel)
@@ -8216,6 +8297,9 @@ index 0000000..057e23d
 +            EditorPanel.IsEnabled = _ready && !busy;
 +            TextList.IsEnabled = _ready && !busy;
 +            FolderScope.IsEnabled = _ready && !busy;
++            LibrarySearch.IsEnabled = _ready && !busy;
++            LibrarySource.IsEnabled = _ready && !busy;
++            UpdateClearFiltersState();
 +        }
 +
 +        private async void Delete_Click(object sender, RoutedEventArgs e)
@@ -8367,12 +8451,37 @@ index 0000000..057e23d
 +            }
 +        }
 +
-+        private void LibrarySearch_TextChanged(object sender, TextChangedEventArgs e)
++        private void LibrarySearch_TextChanged(object sender, TextChangedEventArgs e) => RefreshLibraryFilter();
++
++        private void LibrarySource_SelectionChanged(object sender, SelectionChangedEventArgs e) => RefreshLibraryFilter();
++
++        private void RefreshLibraryFilter()
 +        {
-+            if (_ready)
++            if (_ready && !_refreshing)
 +            {
 +                RefreshTexts();
 +            }
++        }
++
++        private void UpdateClearFiltersState() =>
++            ClearLibraryFilters.IsEnabled = _ready && !_saving &&
++                (LibrarySearch.Text.Length > 0 || CurrentSourceFilter != TypeThatLibrarySourceFilter.All);
++
++        private void ClearLibraryFilters_Click(object sender, RoutedEventArgs e)
++        {
++            LibrarySearch.Focus(FocusState.Programmatic);
++            _refreshing = true;
++            try
++            {
++                LibrarySearch.Text = string.Empty;
++                LibrarySource.SelectedItem = LibraryAllSources;
++            }
++            finally
++            {
++                _refreshing = false;
++            }
++
++            RefreshTexts();
 +        }
 +
 +        private sealed class PreviewOutput(Action<string> write) : IPlaybackOutput
@@ -8384,10 +8493,10 @@ index 0000000..057e23d
 +    }
 +}
 diff --git a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
-index c7c62a3..a298855 100644
+index c7c62a3..b726a2c 100644
 --- a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
 +++ b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
-@@ -6989,4 +6989,142 @@ Text uses the current drawing color.</value>
+@@ -6989,4 +6989,148 @@ Text uses the current drawing color.</value>
    <data name="MouseWithoutBorders_PairingUpdateFailed.Message" xml:space="preserve">
      <value>Pairing could not be loaded or updated. Try again.</value>
    </data>
@@ -8402,7 +8511,13 @@ index c7c62a3..a298855 100644
 +  <data name="TypeThat_InternalNotice.Message" xml:space="preserve"><value>Multiline typing is limited to recognized text fields. Terminals and unknown fields stay single-line. Press Escape or change the destination to stop. No final Enter is added.</value></data>
 +  <data name="TypeThat_PickerShortcutControl.Header" xml:space="preserve"><value>Keyboard shortcut to open the text picker</value></data>
 +  <data name="TypeThat_PickerShortcutControl.CaptureDescription" xml:space="preserve"><value>Press Ctrl, Alt, or Windows with another key to open the text picker.</value></data>
-+  <data name="TypeThatLibrary_Search.PlaceholderText" xml:space="preserve"><value>Search saved texts</value></data>
++  <data name="TypeThatLibrary_Search.PlaceholderText" xml:space="preserve"><value>Search name or content</value></data>
++  <data name="TypeThatLibrary_SourceFilter.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Filter texts by source</value></data>
++  <data name="TypeThatLibrary_FilterAllSources.Content" xml:space="preserve"><value>All sources</value></data>
++  <data name="TypeThatLibrary_FilterEntered.Content" xml:space="preserve"><value>Entered in TypeThat</value></data>
++  <data name="TypeThatLibrary_FilterFile.Content" xml:space="preserve"><value>From file</value></data>
++  <data name="TypeThatLibrary_SourceFile" xml:space="preserve"><value>From file</value></data>
++  <data name="TypeThatLibrary_ClearFilters.Content" xml:space="preserve"><value>Clear filters</value></data>
 +  <data name="TypeThatLibrary_New.Text" xml:space="preserve"><value>New text</value></data>
 +  <data name="TypeThatLibrary_KeyboardShortcut.Header" xml:space="preserve"><value>Keyboard shortcut for this text (optional)</value></data>
 +  <data name="TypeThatLibrary_KeyboardShortcut.Description" xml:space="preserve"><value>Use this key combination in another app to type this saved text directly, without opening the picker.</value></data>
@@ -8520,7 +8635,7 @@ index c7c62a3..a298855 100644
 +  <data name="TypeThatLibrary_FolderEmpty" xml:space="preserve"><value>This folder is empty. Add a text from Actions, or move an existing text here.</value></data>
 +  <data name="TypeThatLibrary_LibraryEmpty" xml:space="preserve"><value>No saved texts yet. Open Actions and select New text.</value></data>
 +  <data name="TypeThatLibrary_UnfiledEmpty" xml:space="preserve"><value>No unfiled texts.</value></data>
-+  <data name="TypeThatLibrary_LibraryNoMatches" xml:space="preserve"><value>No saved texts match this search.</value></data>
++  <data name="TypeThatLibrary_LibraryNoMatches" xml:space="preserve"><value>No matching texts. Try a different search or source.</value></data>
 +  <data name="TypeThatLibrary_ScopeCountLabel" xml:space="preserve"><value>({0})</value><comment>{0} is the formatted count of saved texts shown next to a folder name.</comment></data>
 +  <data name="TypeThatLibrary_MoveToFolder.Text" xml:space="preserve"><value>Move to folder</value></data>
 +  <data name="TypeThatLibrary_DuplicateToFolder.Text" xml:space="preserve"><value>Duplicate to folder</value></data>
@@ -8532,10 +8647,10 @@ index c7c62a3..a298855 100644
  </root>
 diff --git a/src/settings-ui/Settings.UI/ViewModels/TypeThatLibraryScope.cs b/src/settings-ui/Settings.UI/ViewModels/TypeThatLibraryScope.cs
 new file mode 100644
-index 0000000..3c57eba
+index 0000000..bf1e0a0
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/ViewModels/TypeThatLibraryScope.cs
-@@ -0,0 +1,63 @@
+@@ -0,0 +1,71 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -8574,7 +8689,7 @@ index 0000000..3c57eba
 +            }
 +        }
 +
-+        public (SavedText[] VisibleTexts, string EmptyMessageKey) Browse(TextLibrary library, string query)
++        public (SavedText[] VisibleTexts, string EmptyMessageKey) Browse(TextLibrary library, string query, TypeThatLibrarySourceFilter source = TypeThatLibrarySourceFilter.All)
 +        {
 +            var texts = ShowsAllTexts ? library.Texts : library.Texts.Where(text => text.FolderId == FolderId).ToArray();
 +            if (texts.Length == 0)
@@ -8583,9 +8698,17 @@ index 0000000..3c57eba
 +                return (texts, emptyKey);
 +            }
 +
-+            var visible = string.IsNullOrEmpty(query) ? texts : texts.Where(text =>
-+                text.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase) ||
-+                text.Text.Contains(query, StringComparison.CurrentCultureIgnoreCase)).ToArray();
++            if (source == TypeThatLibrarySourceFilter.All && string.IsNullOrEmpty(query))
++            {
++                return (texts, null);
++            }
++
++            var visible = texts.Where(text =>
++                (source == TypeThatLibrarySourceFilter.All ||
++                    source == (text.SourceFileName is null ? TypeThatLibrarySourceFilter.Entered : TypeThatLibrarySourceFilter.File)) &&
++                (string.IsNullOrEmpty(query) ||
++                    text.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase) ||
++                    text.Text.Contains(query, StringComparison.CurrentCultureIgnoreCase))).ToArray();
 +            return (visible, visible.Length == 0 ? "LibraryNoMatches" : null);
 +        }
 +
@@ -8621,6 +8744,25 @@ index 0000000..115b866
 +        public IEnumerator<TypeThatLibraryScope> GetEnumerator() => ((IEnumerable<TypeThatLibraryScope>)items).GetEnumerator();
 +
 +        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
++    }
++}
+diff --git a/src/settings-ui/Settings.UI/ViewModels/TypeThatLibrarySourceFilter.cs b/src/settings-ui/Settings.UI/ViewModels/TypeThatLibrarySourceFilter.cs
+new file mode 100644
+index 0000000..9fc6432
+--- /dev/null
++++ b/src/settings-ui/Settings.UI/ViewModels/TypeThatLibrarySourceFilter.cs
+@@ -0,0 +1,13 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++namespace Microsoft.PowerToys.Settings.UI.ViewModels
++{
++    public enum TypeThatLibrarySourceFilter
++    {
++        All,
++        Entered,
++        File,
 +    }
 +}
 diff --git a/src/settings-ui/Settings.UI/ViewModels/TypeThatViewModel.cs b/src/settings-ui/Settings.UI/ViewModels/TypeThatViewModel.cs
