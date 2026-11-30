@@ -39,6 +39,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         private readonly PlaybackEngine _engine = new();
         private SavedText[] _texts = [];
         private SavedText _baseline;
+        private string _loadedContent;
         private Guid? _editingId;
         private string _sourceFileName;
         private CancellationTokenSource _preview;
@@ -249,12 +250,31 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         private void RefreshTexts()
         {
+            var filter = LibrarySearch.Text;
+            var visibleTexts = _texts.Where(text =>
+                text.Name.Contains(filter, StringComparison.CurrentCultureIgnoreCase) ||
+                text.Text.Contains(filter, StringComparison.CurrentCultureIgnoreCase)).ToArray();
             _refreshing = true;
             try
             {
-                TextList.ItemsSource = _texts.Where(text =>
-                    text.Name.Contains(LibrarySearch.Text, StringComparison.CurrentCultureIgnoreCase) ||
-                    text.Text.Contains(LibrarySearch.Text, StringComparison.CurrentCultureIgnoreCase)).ToArray();
+                TextList.ItemsSource = visibleTexts;
+                TextList.SelectedItem = visibleTexts.FirstOrDefault(text => text.Id == _editingId);
+            }
+            finally
+            {
+                _refreshing = false;
+            }
+        }
+
+        private SavedText FindVisibleText(Guid? id) =>
+            TextList.Items.OfType<SavedText>().FirstOrDefault(text => text.Id == id);
+
+        private void SetListSelection(SavedText text)
+        {
+            _refreshing = true;
+            try
+            {
+                TextList.SelectedItem = text;
             }
             finally
             {
@@ -270,6 +290,8 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             _baseline = text;
             NameBox.Text = text.Name;
             ContentBox.Text = text.Text;
+            // WinUI normalizes line endings on assignment; keep that separate from the saved text.
+            _loadedContent = ContentBox.Text;
             SpeedSlider.Value = text.WordsPerMinute;
             NaturalPausesToggle.IsOn = text.NaturalPauses;
             DelayBox.Value = text.StartDelayMilliseconds / 1000.0;
@@ -327,12 +349,13 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 throw new ArgumentOutOfRangeException(nameof(DelayBox), GetString("InvalidDelay"));
             }
 
+            var content = ContentBox.Text;
             var text = new SavedText(
                 _editingId ?? Guid.NewGuid(),
                 NameBox.Text.Trim(),
-                ContentBox.Text,
+                _baseline is SavedText baseline && content == _loadedContent ? baseline.Text : content,
                 (int)SpeedSlider.Value,
-                checked((int)(DelayBox.Value * 1000)),
+                checked((int)Math.Round(DelayBox.Value * 1000, MidpointRounding.AwayFromZero)),
                 NaturalPausesToggle.IsOn,
                 ReadShortcut(),
                 _sourceFileName);
@@ -349,7 +372,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         }
 
         private bool HasUnsavedChanges() => _baseline is SavedText baseline &&
-            (NameBox.Text != baseline.Name || ContentBox.Text != baseline.Text ||
+            (NameBox.Text != baseline.Name || ContentBox.Text != _loadedContent ||
             SpeedSlider.Value != baseline.WordsPerMinute || NaturalPausesToggle.IsOn != baseline.NaturalPauses ||
             DelayBox.Value != baseline.StartDelayMilliseconds / 1000.0 || ReadShortcut() != baseline.Shortcut ||
             (!_texts.Any(text => text.Id == baseline.Id) && ContentBox.Text.Length > 0));
@@ -539,7 +562,6 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 _texts = candidate;
                 SelectText(text);
                 RefreshTexts();
-                TextList.SelectedItem = text;
                 ViewModel.NotifyLibraryChanged();
                 Report("Saved");
             }
@@ -686,21 +708,23 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         private async void TextList_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (!_refreshing && TextList.SelectedItem is SavedText text)
+            if (!_refreshing && TextList.SelectedItem is SavedText text && text.Id != _editingId)
             {
                 if (HasUnsavedChanges())
                 {
-                    _refreshing = true;
-                    TextList.SelectedItem = _texts.FirstOrDefault(item => item.Id == _editingId);
-                    _refreshing = false;
+                    SetListSelection(FindVisibleText(_editingId));
                     if (!await ConfirmDiscardAsync())
                     {
                         return;
                     }
 
-                    _refreshing = true;
-                    TextList.SelectedItem = text;
-                    _refreshing = false;
+                    text = FindVisibleText(text.Id);
+                    if (text is null)
+                    {
+                        return;
+                    }
+
+                    SetListSelection(text);
                 }
 
                 SelectText(text);
