@@ -101,6 +101,26 @@ namespace TypeThat.Windows
             return NativeMethods.GetForegroundWindow() == _window;
         }
 
+        // Some apps (Windows Terminal) return keyboard focus to the field asynchronously after their window is
+        // restored. This only reports whether the exact captured field has focus again; validation still decides.
+        public bool HasCapturedFieldFocus()
+        {
+            if (NativeMethods.GetForegroundWindow() != _window)
+            {
+                return false;
+            }
+
+            try
+            {
+                var element = AutomationElement.FocusedElement;
+                return element is not null && element.GetRuntimeId().AsSpan().SequenceEqual(_runtimeId);
+            }
+            catch (ElementNotAvailableException)
+            {
+                return false;
+            }
+        }
+
         public void ValidateTarget(string text)
         {
             ArgumentException.ThrowIfNullOrEmpty(text);

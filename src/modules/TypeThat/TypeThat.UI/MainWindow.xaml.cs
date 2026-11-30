@@ -263,6 +263,13 @@ namespace TypeThat.UI
                     throw new InvalidOperationException("The original destination could not be restored.");
                 }
 
+                // Give the restored window up to a second to refocus the captured field; if it doesn't, the strict
+                // target validation below reports the actual problem.
+                for (var attempt = 0; attempt < 50 && !await Task.Run(target.HasCapturedFieldFocus, cancellation.Token); attempt++)
+                {
+                    await Task.Delay(20, cancellation.Token);
+                }
+
                 for (var attempt = 0; !WindowsPlaybackTarget.ActivationModifiersReleased(activationKey); attempt++)
                 {
                     if (attempt == 100)
