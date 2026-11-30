@@ -51,6 +51,12 @@ Unsaved edits affect only **Preview typing**. Settings asks before it discards u
 
 In the library, right-click a saved text (or focus its row and press <kbd>Shift</kbd>+<kbd>F10</kbd>) and select **Duplicate**. The saved content and typing options open in a new draft. The original keeps its keyboard shortcut; the draft starts without one. Change the name or text as needed, then select **Save text** to add the copy to the library.
 
+### Organize saved texts in folders
+
+Select **New** > **New folder** to create a folder. To move a text, open it, choose a **Folder** or **Unfiled**, and select **Save text**. New and imported drafts start in the selected folder when you are browsing one. A duplicate keeps its source text's folder.
+
+The Library starts in **All texts**, including existing texts that have no folder. Select **Unfiled** or a named folder to narrow the list and search within it. Use **Folder options** to rename or delete the selected folder. Deleting a folder moves its texts to **Unfiled** and keeps their contents, typing options and shortcuts. The quick picker still searches all saved texts and types one at a time.
+
 ### Importing a file
 
 **From file…** reads a file of up to 1 MB (1,048,576 bytes). The file must be UTF-8 unless it starts with a UTF-8, UTF-16 or UTF-32 byte order mark. The text opens as an unsaved draft. Select **Save text** to keep it. TypeThat stores a copy, so later changes to the file are not picked up. It keeps only the file name, not the folder path, to show where the text came from. An icon in the list marks texts as typed or imported, and edits and duplicates keep that marker.
@@ -60,7 +66,7 @@ In the library, right-click a saved text (or focus its row and press <kbd>Shift<
 - Stopping is best effort. TypeThat checks the window, the focused field and your input between characters, but it cannot recall a character Windows has already accepted, so one queued character can still reach a newly focused field.
 - What a typed key does is up to the destination app. Code editors may add indentation or closing brackets, and some fields treat <kbd>Enter</kbd> as submit.
 - The library is a plain JSON file. Don't store passwords or secrets in it.
-- Once a text is saved, the library uses format version 2, which earlier development builds of TypeThat cannot read.
+- After you save a text or folder change, the library uses format version 3, which earlier development builds of TypeThat cannot read.
 
 ## Architecture
 
@@ -92,7 +98,7 @@ Runner and Settings registration: `knownModules` in [`main.cpp`](https://github.
 ### Settings and data
 
 - `%LOCALAPPDATA%\Microsoft\PowerToys\TypeThat\settings.json` holds only `activation_shortcut`.
-- Saved texts live in `library.json` (`Version` 2, `Texts[]`) under `WinUI3Apps\TypeThat.LocalData\` next to the binaries, with `errors.log` for unhandled app exceptions. A version 1 library is validated and migrated when read, and written as version 2 on the next save. This is a development location; see [Upstream contribution requirements](#upstream-contribution-requirements). The app accepts `--data-directory <path>` to use another folder.
+- Saved texts live in `library.json` under `WinUI3Apps\TypeThat.LocalData\` next to the binaries, with `errors.log` for unhandled app exceptions. Version 3 stores `Texts[]` and `Folders[]`. Texts refer to folders by stable ID; no ID means Unfiled. Versions 1 and 2 load without changing the file and are written as version 3 on the next save. Older builds cannot read files saved as version 3. This is a development location; see [Upstream contribution requirements](#upstream-contribution-requirements). The app accepts `--data-directory <path>` to use another folder.
 
 ## Build and test
 

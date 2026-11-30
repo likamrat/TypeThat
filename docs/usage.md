@@ -61,6 +61,12 @@ Unsaved edits affect only **Preview typing**. Settings asks before it discards u
 
 In the library, right-click a saved text (or focus its row and press <kbd>Shift</kbd>+<kbd>F10</kbd>) and select **Duplicate**. The saved content and typing options open in a new draft. The original keeps its keyboard shortcut; the draft starts without one. Change the name or text as needed, then select **Save text** to add the copy to the library.
 
+## Organize saved texts in folders
+
+Select **New** > **New folder** to create a folder. To move a text, open it, choose a **Folder** or **Unfiled**, and select **Save text**. New and imported drafts start in the selected folder when you are browsing one. A duplicate keeps its source text's folder.
+
+The Library starts in **All texts**, including existing texts that have no folder. Select **Unfiled** or a named folder to narrow the list and search within it. Use **Folder options** to rename or delete the selected folder. Deleting a folder moves its texts to **Unfiled** and keeps their contents, typing options and shortcuts. The quick picker still searches all saved texts and types one at a time.
+
 ## Import a file
 
 **From file…** reads a file of up to 1 MB (1,048,576 bytes). The file must be UTF-8 unless it starts with a UTF-8, UTF-16 or UTF-32 byte order mark. The text opens as an unsaved draft. Select **Save text** to keep it. TypeThat stores a copy, so later changes to the file are not picked up. It keeps only the file name, not the folder path, to show where the text came from. An icon in the list marks texts as typed or imported, and edits and duplicates keep that marker.

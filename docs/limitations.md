@@ -9,7 +9,7 @@
 ## Data
 
 - Saved texts are stored as plain JSON in `WinUI3Apps\TypeThat.LocalData\library.json`, next to the PowerToys binaries. Don't store passwords or secrets in TypeThat.
-- Once a text is saved, the library uses format version 2, which earlier development builds of TypeThat cannot read.
+- After you save a text or folder change, the library uses format version 3, which earlier development builds of TypeThat cannot read.
 
 ## Not included
 

@@ -37,7 +37,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         private readonly LibraryStore _store = new(Path.Combine(AppContext.BaseDirectory, "TypeThat.LocalData", "library.json"));
         private readonly PlaybackEngine _engine = new();
-        private SavedText[] _texts = [];
+        private TextLibrary _library = new();
         private SavedText _baseline;
         private string _loadedContent;
         private Guid? _editingId;
@@ -51,6 +51,8 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         private bool _confirmingDiscard;
         private bool _allowClose;
         private MainWindow _window;
+
+        private SavedText[] Texts => _library.Texts;
 
         public TypeThatPage()
         {
@@ -203,10 +205,10 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
             try
             {
-                _texts = (await _store.LoadAsync()).Texts;
+                _library = await _store.LoadAsync();
                 _ready = true;
-                RefreshTexts();
-                if (_texts.Length > 0)
+                RefreshFolderOptions(null, showAll: true, editorFolderId: null);
+                if (Texts.Length > 0)
                 {
                     TextList.SelectedIndex = 0;
                 }
@@ -250,10 +252,13 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         private void RefreshTexts()
         {
-            var filter = LibrarySearch.Text;
-            var visibleTexts = _texts.Where(text =>
-                text.Name.Contains(filter, StringComparison.CurrentCultureIgnoreCase) ||
-                text.Text.Contains(filter, StringComparison.CurrentCultureIgnoreCase)).ToArray();
+            var showAll = FolderScope.SelectedIndex == 0;
+            var folderId = SelectedFolderId(FolderScope);
+            var query = LibrarySearch.Text;
+            var visibleTexts = Texts.Where(text =>
+                (showAll || text.FolderId == folderId) &&
+                (text.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase) ||
+                text.Text.Contains(query, StringComparison.CurrentCultureIgnoreCase))).ToArray();
             _refreshing = true;
             try
             {
@@ -282,12 +287,73 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             }
         }
 
+        private static Guid? SelectedFolderId(ComboBox selector) =>
+            (selector.SelectedItem as ComboBoxItem)?.Tag is Guid folderId ? folderId : null;
+
+        private static void SelectFolder(ComboBox selector, Guid? folderId, int defaultIndex)
+        {
+            if (folderId is Guid id &&
+                selector.Items.OfType<ComboBoxItem>().FirstOrDefault(item => item.Tag is Guid itemId && itemId == id) is ComboBoxItem folder)
+            {
+                selector.SelectedItem = folder;
+            }
+            else
+            {
+                selector.SelectedIndex = defaultIndex;
+            }
+        }
+
+        private void RefreshFolderOptions(Guid? scopeFolderId, bool showAll, Guid? editorFolderId)
+        {
+            var folders = _library.Folders.OrderBy(folder => folder.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
+            var unfiled = GetString("Unfiled");
+            var folderFormat = GetString("NamedFolder");
+            _refreshing = true;
+            try
+            {
+                FolderScope.ItemsSource = new[]
+                {
+                    new ComboBoxItem { Content = GetString("AllTexts") },
+                    new ComboBoxItem { Content = unfiled },
+                }.Concat(folders.Select(FolderOption)).ToArray();
+                SelectFolder(FolderScope, scopeFolderId, defaultIndex: showAll ? 0 : 1);
+                EditorFolder.ItemsSource = new[] { new ComboBoxItem { Content = unfiled } }.Concat(folders.Select(FolderOption)).ToArray();
+                SelectFolder(EditorFolder, editorFolderId, defaultIndex: 0);
+            }
+            finally
+            {
+                _refreshing = false;
+            }
+
+            RefreshTexts();
+            UpdateFolderActions();
+
+            ComboBoxItem FolderOption(TextFolder folder) => new()
+            {
+                Content = string.Format(CultureInfo.CurrentCulture, folderFormat, folder.Name),
+                Tag = folder.Id,
+            };
+        }
+
+        private void FolderScope_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_ready && !_saving && !_refreshing)
+            {
+                RefreshTexts();
+                UpdateFolderActions();
+            }
+        }
+
+        private void UpdateFolderActions() =>
+            FolderActionsButton.IsEnabled = _ready && !_saving && SelectedFolderId(FolderScope).HasValue;
+
         private void SelectText(SavedText text)
         {
             StopPreview();
             _editingId = text.Id;
             _sourceFileName = text.SourceFileName;
             _baseline = text;
+            SelectFolder(EditorFolder, text.FolderId, defaultIndex: 0);
             NameBox.Text = text.Name;
             ContentBox.Text = text.Text;
             // WinUI normalizes line endings on assignment; keep that separate from the saved text.
@@ -358,24 +424,26 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 checked((int)Math.Round(DelayBox.Value * 1000, MidpointRounding.AwayFromZero)),
                 NaturalPausesToggle.IsOn,
                 ReadShortcut(),
-                _sourceFileName);
+                _sourceFileName)
+            {
+                FolderId = SelectedFolderId(EditorFolder),
+            };
             text.Validate();
             return text;
         }
 
         private void BeginNewText()
         {
-            _refreshing = true;
-            TextList.SelectedItem = null;
-            _refreshing = false;
-            SelectText(new SavedText(Guid.NewGuid(), GetString("NewTextName"), string.Empty));
+            SetListSelection(null);
+            SelectText(new SavedText(Guid.NewGuid(), GetString("NewTextName"), string.Empty) { FolderId = SelectedFolderId(FolderScope) });
         }
 
         private bool HasUnsavedChanges() => _baseline is SavedText baseline &&
             (NameBox.Text != baseline.Name || ContentBox.Text != _loadedContent ||
             SpeedSlider.Value != baseline.WordsPerMinute || NaturalPausesToggle.IsOn != baseline.NaturalPauses ||
             DelayBox.Value != baseline.StartDelayMilliseconds / 1000.0 || ReadShortcut() != baseline.Shortcut ||
-            (!_texts.Any(text => text.Id == baseline.Id) && ContentBox.Text.Length > 0));
+            SelectedFolderId(EditorFolder) != baseline.FolderId ||
+            (!Texts.Any(text => text.Id == baseline.Id) && ContentBox.Text.Length > 0));
 
         private async Task<bool> ConfirmDiscardAsync()
         {
@@ -422,6 +490,130 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             }
         }
 
+        private async void NewFolder_Click(object sender, RoutedEventArgs e) => await EditFolderAsync(null);
+
+        private async void RenameFolder_Click(object sender, RoutedEventArgs e)
+        {
+            if (SelectedFolderId(FolderScope) is Guid id && _library.Folders.FirstOrDefault(item => item.Id == id) is TextFolder folder)
+            {
+                await EditFolderAsync(folder);
+            }
+        }
+
+        private async Task EditFolderAsync(TextFolder folder)
+        {
+            if (_saving || _confirmingDiscard)
+            {
+                return;
+            }
+
+            SetEditingBusy(true);
+            try
+            {
+                var nameBox = new TextBox { Header = GetString("FolderName"), Text = folder?.Name ?? string.Empty };
+                var message = new TextBlock { TextWrapping = TextWrapping.Wrap };
+                var content = new StackPanel { Spacing = 8 };
+                content.Children.Add(nameBox);
+                content.Children.Add(message);
+                var dialog = new ContentDialog
+                {
+                    XamlRoot = XamlRoot,
+                    Title = GetString(folder is null ? "NewFolderTitle" : "RenameFolderTitle"),
+                    Content = content,
+                    PrimaryButtonText = GetString(folder is null ? "CreateFolderLabel" : "RenameFolderLabel"),
+                    CloseButtonText = GetString("Cancel"),
+                    DefaultButton = ContentDialogButton.Primary,
+                };
+                nameBox.TextChanged += (_, _) => UpdateValidation();
+                UpdateValidation();
+                if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+                {
+                    return;
+                }
+
+                var edited = new TextFolder(folder?.Id ?? Guid.NewGuid(), nameBox.Text.Trim());
+                var folders = folder is null
+                    ? _library.Folders.Append(edited).ToArray()
+                    : _library.Folders.Select(item => item.Id == edited.Id ? edited : item).ToArray();
+                var library = _library with { Folders = folders };
+                await _store.SaveAsync(library);
+                _library = library;
+                RefreshFolderOptions(edited.Id, showAll: false, editorFolderId: SelectedFolderId(EditorFolder));
+                ViewModel.NotifyLibraryChanged();
+                Report(folder is null ? "FolderCreated" : "FolderRenamed");
+
+                void UpdateValidation()
+                {
+                    var name = nameBox.Text.Trim();
+                    var error = !TextFolder.IsValidName(name)
+                        ? string.Format(CultureInfo.CurrentCulture, GetString("InvalidFolderName"), TextFolder.MaxNameLength)
+                        : _library.Folders.Any(item => item.Id != folder?.Id && string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase))
+                            ? GetString("FolderNameInUse")
+                            : string.Empty;
+                    message.Text = error;
+                    message.Visibility = error.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+                    dialog.IsPrimaryButtonEnabled = error.Length == 0;
+                }
+            }
+            catch (Exception exception) when (IsExpectedError(exception))
+            {
+                ShowError(exception);
+            }
+            finally
+            {
+                SetEditingBusy(false);
+            }
+        }
+
+        private async void DeleteFolder_Click(object sender, RoutedEventArgs e)
+        {
+            if (_saving || _confirmingDiscard ||
+                SelectedFolderId(FolderScope) is not Guid id ||
+                _library.Folders.FirstOrDefault(item => item.Id == id) is not TextFolder folder)
+            {
+                return;
+            }
+
+            SetEditingBusy(true);
+            try
+            {
+                var dialog = new ContentDialog
+                {
+                    XamlRoot = XamlRoot,
+                    Title = GetString("DeleteFolderTitle"),
+                    Content = string.Format(CultureInfo.CurrentCulture, GetString("DeleteFolderMessage"), folder.Name),
+                    PrimaryButtonText = GetString("DeleteLabel"),
+                    CloseButtonText = GetString("Cancel"),
+                    DefaultButton = ContentDialogButton.Close,
+                };
+                if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+                {
+                    return;
+                }
+
+                var editorFolderId = SelectedFolderId(EditorFolder);
+                var library = _library.RemoveFolder(id);
+                await _store.SaveAsync(library);
+                _library = library;
+                if (_baseline?.FolderId == id)
+                {
+                    _baseline = _baseline with { FolderId = null };
+                }
+
+                RefreshFolderOptions(null, showAll: false, editorFolderId: editorFolderId == id ? null : editorFolderId);
+                ViewModel.NotifyLibraryChanged();
+                Report("FolderDeleted");
+            }
+            catch (Exception exception) when (IsExpectedError(exception))
+            {
+                ShowError(exception);
+            }
+            finally
+            {
+                SetEditingBusy(false);
+            }
+        }
+
         private async void ImportFile_Click(object sender, RoutedEventArgs e)
         {
             if (!await ConfirmDiscardAsync())
@@ -456,10 +648,8 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                     draft = await TextFileImport.ReadAsync(stream, path);
                 }
 
-                _refreshing = true;
-                TextList.SelectedItem = null;
-                _refreshing = false;
-                SelectText(draft);
+                SetListSelection(null);
+                SelectText(draft with { FolderId = SelectedFolderId(FolderScope) });
                 Report("Imported");
             }
             catch (Exception exception) when (IsExpectedError(exception))
@@ -501,7 +691,9 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         {
             try
             {
-                OpenDuplicateDraft(ReadEditor());
+                var text = ReadEditor();
+                var source = Texts.FirstOrDefault(item => item.Id == text.Id);
+                OpenDuplicateDraft(source is null ? text : text with { FolderId = source.FolderId });
             }
             catch (Exception exception) when (IsExpectedError(exception))
             {
@@ -529,9 +721,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         private void OpenDuplicateDraft(SavedText text)
         {
-            _refreshing = true;
-            TextList.SelectedItem = null;
-            _refreshing = false;
+            SetListSelection(null);
             SelectText(text.DuplicateAsDraft($"{text.Name} {GetString("CopySuffix")}"));
         }
 
@@ -546,20 +736,20 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             try
             {
                 var text = ReadEditor();
-                var candidate = _texts.Where(item => item.Id != text.Id).Append(text).ToArray();
-                var library = new TextLibrary { Texts = candidate };
+                var candidate = Texts.Where(item => item.Id != text.Id).Append(text).ToArray();
+                var library = _library with { Texts = candidate };
                 library.Validate();
                 using (var probe = new TextShortcutRegistry(_window.GetWindowHandle()))
                 {
-                    probe.Apply(new TextLibrary
+                    probe.Apply(library with
                     {
                         Texts = candidate.Where(item => item.Shortcut is not null &&
-                            !_texts.Any(old => old.Shortcut == item.Shortcut)).ToArray(),
+                            !Texts.Any(old => old.Shortcut == item.Shortcut)).ToArray(),
                     });
                 }
 
                 await _store.SaveAsync(library);
-                _texts = candidate;
+                _library = library;
                 SelectText(text);
                 RefreshTexts();
                 ViewModel.NotifyLibraryChanged();
@@ -581,6 +771,8 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             EditorPanel.IsEnabled = _ready && !busy;
             NewMenuButton.IsEnabled = _ready && !busy;
             TextList.IsEnabled = _ready && !busy;
+            FolderScope.IsEnabled = _ready && !busy;
+            UpdateFolderActions();
         }
 
         private async void Delete_Click(object sender, RoutedEventArgs e)
@@ -607,9 +799,9 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                     return;
                 }
 
-                var candidate = _texts.Where(text => text.Id != _editingId).ToArray();
-                await _store.SaveAsync(new TextLibrary { Texts = candidate });
-                _texts = candidate;
+                var library = _library with { Texts = Texts.Where(text => text.Id != _editingId).ToArray() };
+                await _store.SaveAsync(library);
+                _library = library;
                 RefreshTexts();
                 BeginNewText();
                 ViewModel.NotifyLibraryChanged();

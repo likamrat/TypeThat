@@ -718,6 +718,13 @@
                                                 Click="ImportFile_Click"
                                                 Icon="{ui:FontIcon Glyph=&#xE8E5;}"
                                                 IsEnabled="{x:Bind ViewModel.IsEnabled, Mode=OneWay}" />
+                                            <MenuFlyoutSeparator />
+                                            <MenuFlyoutItem
+                                                x:Uid="TypeThatLibrary_NewFolderCommand"
+                                                AutomationProperties.AutomationId="TypeThatNewFolder"
+                                                Click="NewFolder_Click"
+                                                Icon="{ui:FontIcon Glyph=&#xE8F4;}"
+                                                IsEnabled="{x:Bind ViewModel.IsEnabled, Mode=OneWay}" />
                                         </MenuFlyout>
                                     </DropDownButton.Flyout>
                                 </DropDownButton>
@@ -732,16 +739,53 @@
                                 RowSpacing="8">
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
                                     <RowDefinition Height="*" />
                                 </Grid.RowDefinitions>
+                                <Grid ColumnSpacing="4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <ComboBox
+                                        x:Name="FolderScope"
+                                        x:Uid="TypeThatLibrary_FolderScope"
+                                        HorizontalAlignment="Stretch"
+                                        AutomationProperties.AutomationId="TypeThatFolderScope"
+                                        IsEnabled="False"
+                                        SelectionChanged="FolderScope_SelectionChanged" />
+                                    <Button
+                                        x:Name="FolderActionsButton"
+                                        x:Uid="TypeThatLibrary_FolderActions"
+                                        Grid.Column="1"
+                                        Width="40"
+                                        Content="&#xE712;"
+                                        FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                        IsEnabled="False"
+                                        Style="{StaticResource SubtleButtonStyle}">
+                                        <Button.Flyout>
+                                            <MenuFlyout>
+                                                <MenuFlyoutItem
+                                                    x:Uid="TypeThatLibrary_RenameFolderCommand"
+                                                    AutomationProperties.AutomationId="TypeThatRenameFolder"
+                                                    Click="RenameFolder_Click" />
+                                                <MenuFlyoutItem
+                                                    x:Uid="TypeThatLibrary_DeleteFolderCommand"
+                                                    AutomationProperties.AutomationId="TypeThatDeleteFolder"
+                                                    Click="DeleteFolder_Click" />
+                                            </MenuFlyout>
+                                        </Button.Flyout>
+                                    </Button>
+                                </Grid>
                                 <TextBox
                                     x:Name="LibrarySearch"
                                     x:Uid="TypeThatLibrary_Search"
+                                    Grid.Row="1"
                                     AutomationProperties.AutomationId="TypeThatLibrarySearch"
                                     TextChanged="LibrarySearch_TextChanged" />
                                 <ListView
                                     x:Name="TextList"
-                                    Grid.Row="1"
+                                    Grid.Row="2"
                                     Margin="-12,0"
                                     AutomationProperties.AutomationId="TypeThatTextList"
                                     ContainerContentChanging="TextList_ContainerContentChanging"
@@ -854,6 +898,12 @@
                                         x:Uid="TypeThatLibrary_Name"
                                         MinWidth="{StaticResource SettingActionControlMinWidth}"
                                         AutomationProperties.AutomationId="TypeThatName" />
+                                </toolkit:SettingsCard>
+                                <toolkit:SettingsCard x:Uid="TypeThatLibrary_FolderCard" HeaderIcon="{ui:FontIcon Glyph=&#xE8B7;}">
+                                    <ComboBox
+                                        x:Name="EditorFolder"
+                                        x:Uid="TypeThatLibrary_EditorFolder"
+                                        AutomationProperties.AutomationId="TypeThatEditorFolder" />
                                 </toolkit:SettingsCard>
 
                                 <toolkit:SettingsCard

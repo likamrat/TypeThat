@@ -85,20 +85,23 @@ namespace TypeThat.UnitTests
         public async Task DuplicateDraftKeepsTypingOptionsWithoutTakingTheOriginalShortcut()
         {
             var store = Store();
-            var original = new SavedText(Guid.NewGuid(), "Original", "Hello \U0001F44B\r\nAgain", 180, 1250, false, new TextShortcut(3, 0x31), "notes.txt");
-            await store.SaveAsync(new TextLibrary { Texts = [original] });
-            var savedTexts = (await store.LoadAsync()).Texts;
+            var folder = new TextFolder(Guid.NewGuid(), "Demo");
+            var original = new SavedText(Guid.NewGuid(), "Original", "Hello \U0001F44B\r\nAgain", 180, 1250, false, new TextShortcut(3, 0x31), "notes.txt") { FolderId = folder.Id };
+            await store.SaveAsync(new TextLibrary { Texts = [original], Folders = [folder] });
+            var library = await store.LoadAsync();
 
-            var draft = savedTexts.Single().DuplicateAsDraft("Original (copy)");
+            var draft = library.Texts.Single().DuplicateAsDraft("Original (copy)");
 
             Assert.AreNotEqual(original.Id, draft.Id);
             Assert.AreEqual(original with { Id = draft.Id, Name = "Original (copy)", Shortcut = null }, draft);
             Assert.AreEqual(original, (await store.LoadAsync()).Texts.Single());
 
             var editedDraft = draft with { Name = "New name", Text = "New content" };
-            await store.SaveAsync(new TextLibrary { Texts = [.. savedTexts, editedDraft] });
+            await store.SaveAsync(library with { Texts = [.. library.Texts, editedDraft] });
 
-            CollectionAssert.AreEqual(new[] { original, editedDraft }, (await store.LoadAsync()).Texts);
+            var saved = await store.LoadAsync();
+            CollectionAssert.AreEqual(new[] { original, editedDraft }, saved.Texts);
+            Assert.AreEqual(folder, saved.Folders.Single());
         }
 
         [TestMethod]
