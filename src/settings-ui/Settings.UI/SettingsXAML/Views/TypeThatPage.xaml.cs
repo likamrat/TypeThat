@@ -356,6 +356,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             SelectFolder(EditorFolder, text.FolderId, defaultIndex: 0);
             NameBox.Text = text.Name;
             ContentBox.Text = text.Text;
+
             // WinUI normalizes line endings on assignment; keep that separate from the saved text.
             _loadedContent = ContentBox.Text;
             SpeedSlider.Value = text.WordsPerMinute;

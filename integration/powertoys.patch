@@ -6918,10 +6918,10 @@ index 0000000..80b53da
 \ No newline at end of file
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
 new file mode 100644
-index 0000000..5001654
+index 0000000..c5503b9
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
-@@ -0,0 +1,951 @@
+@@ -0,0 +1,952 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -7280,6 +7280,7 @@ index 0000000..5001654
 +            SelectFolder(EditorFolder, text.FolderId, defaultIndex: 0);
 +            NameBox.Text = text.Name;
 +            ContentBox.Text = text.Text;
++
 +            // WinUI normalizes line endings on assignment; keep that separate from the saved text.
 +            _loadedContent = ContentBox.Text;
 +            SpeedSlider.Value = text.WordsPerMinute;
