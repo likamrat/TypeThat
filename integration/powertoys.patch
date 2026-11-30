@@ -46,7 +46,7 @@ index 123293e..e38d3b9 100644
  | [ZoomIt](zoomit.md) | Screen zoom and annotation tool |
 diff --git a/doc/devdocs/modules/typethat.md b/doc/devdocs/modules/typethat.md
 new file mode 100644
-index 0000000..c43b5f4
+index 0000000..92f5808
 --- /dev/null
 +++ b/doc/devdocs/modules/typethat.md
 @@ -0,0 +1,156 @@
@@ -59,7 +59,7 @@ index 0000000..c43b5f4
 +## Using TypeThat
 +
 +1. Open **PowerToys Settings > Input & Output > TypeThat** and turn on **Enable TypeThat**.
-+2. Select **New** > **Blank text**, then enter a name and the text to type. Or select **New** > **From file…** to import a text file as an editable copy.
++2. In the Library, select **Actions** > **New text**, then enter a name and the text to type. Or select **Actions** > **Open text file…** to start with a text file.
 +3. Adjust the typing speed, natural pauses and delay before typing. Clear the delay to use 0 seconds. Each saved text keeps its own values.
 +4. Optionally, assign a keyboard shortcut that types this text directly.
 +5. Select **Preview typing** to try the text inside the Settings page. Preview uses what is in the editor when you select it, saved or not, including the delay before typing. Edits made while it plays apply to the next preview. Turning off **Enable TypeThat** stops a running preview and keeps your draft.
@@ -105,21 +105,21 @@ index 0000000..c43b5f4
 +
 +### Organize saved texts in folders
 +
-+Select **New** > **New folder** to create a folder. To move a text, open it, choose a **Folder** or **Unfiled**, and select **Save text**. New and imported drafts start in the selected folder when you are browsing one. A duplicate keeps its source text's folder.
++Select **Actions** > **New folder** to create a folder. To move a text, open it, choose a **Folder** or **Unfiled**, and select **Save text**. New and imported drafts start in the selected folder when you are browsing one.
 +
-+The Library starts in the **All texts** view. Switch to **Unfiled** to find texts that have no folder, or select a named folder to browse and search its texts. The number beside each folder is its total saved texts, even while you search. Use **Folder options** to rename or delete the selected folder. Deleting a folder moves its texts to **Unfiled** and keeps their contents, typing options and shortcuts. The quick picker still searches all saved texts and types one at a time.
++The Library starts in the **All texts** view. Switch to **Unfiled** to find texts that have no folder, or select a named folder to browse and search its texts. The number beside each folder is its total saved texts, even while you search. Select a folder to find **Rename folder** and **Delete folder** in **Actions**. Deleting a folder moves its texts to **Unfiled** and keeps their contents, typing options and shortcuts. The quick picker still searches all saved texts and types one at a time.
 +
 +To move a saved text, drag its row onto a folder or **Unfiled**, or open the row menu (right-click or <kbd>Shift</kbd>+<kbd>F10</kbd>) and choose **Move to folder**. **Duplicate** opens a copy in the same folder; **Duplicate to folder** opens a copy with a different destination already selected. Select **Save text** to keep the copy. The original and its shortcut stay unchanged.
 +
 +### Importing a file
 +
-+**From file…** reads a file of up to 1 MB (1,048,576 bytes). The file must be UTF-8 unless it starts with a UTF-8, UTF-16 or UTF-32 byte order mark. The text opens as an unsaved draft. Select **Save text** to keep it. TypeThat stores a copy, so later changes to the file are not picked up. It keeps only the file name, not the folder path, to show where the text came from. An icon in the list marks texts as typed or imported, and edits and duplicates keep that marker.
++**Open text file…** reads a file of up to 1 MB (1,048,576 bytes). The file must be UTF-8 unless it starts with a UTF-8, UTF-16 or UTF-32 byte order mark. The text opens as an unsaved draft. Select **Save text** to keep it. TypeThat stores a copy, so later changes to the file are not picked up. It keeps only the file name, not the folder path, to show where the text came from. An icon in the list marks texts as typed or imported, and edits and duplicates keep that marker.
 +
 +### Move your library to another PC
 +
-+In **Saved texts**, open **More library actions** and select **Export library…**. Save a new `.typethat` file, move it to the other PC and select **Import library…** there. The file is unencrypted and anyone with access can read your saved texts. It includes typing settings and folders, including empty folders, but not unsaved edits or the PC's picker shortcut.
++In the Library, select **Actions** > **Export library…**. Save a new `.typethat` file, move it to the other PC and select **Actions** > **Import library…** there. The file is unencrypted and anyone with access can read your saved texts. It includes typing settings and folders, including empty folders, but not unsaved edits or the PC's picker shortcut.
 +
-+Import adds to the destination library without replacing existing texts. A differing version of an existing text is added as an **imported copy**. Unavailable shortcuts are left unassigned, and folder name conflicts are reported. This is separate from **New** > **From file…**, which opens a single text file as a draft.
++Import adds to the destination library without replacing existing texts. A differing version of an existing text is added as an **imported copy**. Unavailable shortcuts are left unassigned, and folder name conflicts are reported. This is separate from **Open text file…**, which opens a single text file as a draft.
 +
 +### Known limitations
 +
@@ -308,7 +308,7 @@ index 0000000..3c068d1
 +</svg>
 diff --git a/src/modules/TypeThat/Docs/guide.html b/src/modules/TypeThat/Docs/guide.html
 new file mode 100644
-index 0000000..c4e4bc6
+index 0000000..74e3280
 --- /dev/null
 +++ b/src/modules/TypeThat/Docs/guide.html
 @@ -0,0 +1,86 @@
@@ -341,7 +341,7 @@ index 0000000..c4e4bc6
 +<h2>Get started</h2>
 +<ol>
 +  <li>Open <b>PowerToys Settings &gt; Input &amp; Output &gt; TypeThat</b> and turn on <b>Enable TypeThat</b>.</li>
-+  <li>Select <b>New &gt; Blank text</b>, then enter a name and the text to type. Or select <b>New &gt; From file…</b> to import a text file as an editable copy.</li>
++  <li>In the Library, select <b>Actions &gt; New text</b>, then enter a name and the text to type. Or select <b>Actions &gt; Open text file…</b> to start with a text file.</li>
 +  <li>Adjust the typing speed, natural pauses and delay before typing. Clear the delay to use 0 seconds. Each saved text keeps its own values.</li>
 +  <li>Optionally, assign a keyboard shortcut that types this text directly.</li>
 +  <li>Select <b>Preview typing</b> to try the text inside the Settings page. Preview uses what is in the editor when you select it, saved or not, including the delay before typing. Edits made while it plays apply to the next preview. Turning off <b>Enable TypeThat</b> stops a running preview and keeps your draft.</li>
@@ -379,16 +379,16 @@ index 0000000..c4e4bc6
 +<p>In the library, right-click a saved text (or focus its row and press <kbd>Shift</kbd>+<kbd>F10</kbd>) and select <b>Duplicate</b>. The saved content and typing options open in a new draft. The original keeps its keyboard shortcut; the draft starts without one. Change the name or text as needed, then select <b>Save text</b> to add the copy to the library.</p>
 +
 +<h2>Organize saved texts in folders</h2>
-+<p>Select <b>New</b> &gt; <b>New folder</b> to create a folder. To move a text, open it, choose a <b>Folder</b> or <b>Unfiled</b>, and select <b>Save text</b>. New and imported drafts start in the selected folder when you are browsing one. A duplicate keeps its source text's folder.</p>
-+<p>The Library starts in the <b>All texts</b> view. Switch to <b>Unfiled</b> to find texts that have no folder, or select a named folder to browse and search its texts. The number beside each folder is its total saved texts, even while you search. Use <b>Folder options</b> to rename or delete the selected folder. Deleting a folder moves its texts to <b>Unfiled</b> and keeps their contents, typing options and shortcuts. The quick picker still searches all saved texts and types one at a time.</p>
++<p>Select <b>Actions &gt; New folder</b> to create a folder. To move a text, open it, choose a <b>Folder</b> or <b>Unfiled</b>, and select <b>Save text</b>. New and imported drafts start in the selected folder when you are browsing one.</p>
++<p>The Library starts in the <b>All texts</b> view. Switch to <b>Unfiled</b> to find texts that have no folder, or select a named folder to browse and search its texts. The number beside each folder is its total saved texts, even while you search. Select a folder to find <b>Rename folder</b> and <b>Delete folder</b> in <b>Actions</b>. Deleting a folder moves its texts to <b>Unfiled</b> and keeps their contents, typing options and shortcuts. The quick picker still searches all saved texts and types one at a time.</p>
 +<p>To move a saved text, drag its row onto a folder or <b>Unfiled</b>, or open the row menu (right-click or <kbd>Shift</kbd>+<kbd>F10</kbd>) and choose <b>Move to folder</b>. <b>Duplicate</b> opens a copy in the same folder; <b>Duplicate to folder</b> opens a copy with a different destination already selected. Select <b>Save text</b> to keep the copy. The original and its shortcut stay unchanged.</p>
 +
 +<h2>Importing a file</h2>
-+<p><b>From file…</b> reads a file of up to 1 MB. The file must be UTF-8 unless it starts with a UTF-8, UTF-16 or UTF-32 byte order mark. The text opens as an unsaved draft. Select <b>Save text</b> to keep it. TypeThat stores a copy, so later changes to the file are not picked up. It keeps only the file name, not the folder path. An icon in the list shows which texts were imported.</p>
++<p><b>Open text file…</b> reads a file of up to 1 MB. The file must be UTF-8 unless it starts with a UTF-8, UTF-16 or UTF-32 byte order mark. The text opens as an unsaved draft. Select <b>Save text</b> to keep it. TypeThat stores a copy, so later changes to the file are not picked up. It keeps only the file name, not the folder path. An icon in the list shows which texts were imported.</p>
 +
 +<h2>Move your library to another PC</h2>
-+<p>In <b>Saved texts</b>, open <b>More library actions</b> and select <b>Export library…</b>. Save a new <code>.typethat</code> file, move it to the other PC and select <b>Import library…</b> there. The file is unencrypted and anyone with access can read your saved texts. It includes typing settings and folders, including empty folders, but not unsaved edits or the PC's picker shortcut.</p>
-+<p>Import adds to the destination library without replacing existing texts. A differing version of an existing text is added as an <b>imported copy</b>. Unavailable shortcuts are left unassigned, and folder name conflicts are reported. This is separate from <b>New &gt; From file…</b>, which opens a single text file as a draft.</p>
++<p>In the Library, select <b>Actions &gt; Export library…</b>. Save a new <code>.typethat</code> file, move it to the other PC and select <b>Actions &gt; Import library…</b> there. The file is unencrypted and anyone with access can read your saved texts. It includes typing settings and folders, including empty folders, but not unsaved edits or the PC's picker shortcut.</p>
++<p>Import adds to the destination library without replacing existing texts. A differing version of an existing text is added as an <b>imported copy</b>. Unavailable shortcuts are left unassigned, and folder name conflicts are reported. This is separate from <b>Open text file…</b>, which opens a single text file as a draft.</p>
 +
 +<h2>Limitations</h2>
 +<ul>
@@ -6166,10 +6166,10 @@ index 0000000..f3d174d
 +}
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
 new file mode 100644
-index 0000000..eceddec
+index 0000000..506eb91
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
-@@ -0,0 +1,1210 @@
+@@ -0,0 +1,1169 @@
 +﻿<local:NavigablePage
 +    x:Class="Microsoft.PowerToys.Settings.UI.Views.TypeThatPage"
 +    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -6884,57 +6884,58 @@ index 0000000..eceddec
 +                                <RowDefinition Height="*" />
 +                            </Grid.RowDefinitions>
 +                            <toolkit:SettingsCard x:Uid="TypeThatLibrary_LibraryCard" HeaderIcon="{ui:FontIcon Glyph=&#xE8F1;}">
-+                                <StackPanel Orientation="Horizontal" Spacing="8">
-+                                    <DropDownButton
-+                                        x:Name="NewMenuButton"
-+                                        x:Uid="TypeThatLibrary_NewMenu"
-+                                        IsEnabled="False">
-+                                        <DropDownButton.Flyout>
-+                                            <MenuFlyout Placement="BottomEdgeAlignedRight">
-+                                                <MenuFlyoutItem
-+                                                    x:Uid="TypeThatLibrary_New"
-+                                                    AutomationProperties.AutomationId="TypeThatNewText"
-+                                                    Click="NewText_Click"
-+                                                    Icon="{ui:FontIcon Glyph=&#xE710;}"
-+                                                    IsEnabled="{x:Bind ViewModel.IsEnabled, Mode=OneWay}" />
-+                                                <MenuFlyoutItem
-+                                                    x:Uid="TypeThatLibrary_Import"
-+                                                    AutomationProperties.AutomationId="TypeThatImportFile"
-+                                                    Click="ImportFile_Click"
-+                                                    Icon="{ui:FontIcon Glyph=&#xE8E5;}"
-+                                                    IsEnabled="{x:Bind ViewModel.IsEnabled, Mode=OneWay}" />
-+                                                <MenuFlyoutSeparator />
-+                                                <MenuFlyoutItem
-+                                                    x:Uid="TypeThatLibrary_NewFolderCommand"
-+                                                    AutomationProperties.AutomationId="TypeThatNewFolder"
-+                                                    Click="NewFolder_Click"
-+                                                    Icon="{ui:FontIcon Glyph=&#xE8F4;}"
-+                                                    IsEnabled="{x:Bind ViewModel.IsEnabled, Mode=OneWay}" />
-+                                            </MenuFlyout>
-+                                        </DropDownButton.Flyout>
-+                                    </DropDownButton>
-+                                    <Button
-+                                        x:Name="LibraryTransferButton"
-+                                        x:Uid="TypeThatLibrary_MoreActions"
-+                                        AutomationProperties.AutomationId="TypeThatLibraryTransfer"
-+                                        IsEnabled="False">
-+                                        <Button.Flyout>
-+                                            <MenuFlyout Placement="BottomEdgeAlignedRight">
-+                                                <MenuFlyoutItem
-+                                                    x:Uid="TypeThatLibrary_ExportLibrary"
-+                                                    AutomationProperties.AutomationId="TypeThatExportLibrary"
-+                                                    Click="ExportLibrary_Click"
-+                                                    Icon="{ui:FontIcon Glyph=&#xE898;}" />
-+                                                <MenuFlyoutItem
-+                                                    x:Uid="TypeThatLibrary_ImportLibrary"
-+                                                    AutomationProperties.AutomationId="TypeThatImportLibrary"
-+                                                    Click="ImportLibrary_Click"
-+                                                    Icon="{ui:FontIcon Glyph=&#xE8E5;}" />
-+                                            </MenuFlyout>
-+                                        </Button.Flyout>
-+                                        <FontIcon Glyph="&#xE712;" />
-+                                    </Button>
-+                                </StackPanel>
++                                <DropDownButton
++                                    x:Name="LibraryActionsButton"
++                                    x:Uid="TypeThatLibrary_ActionsMenu"
++                                    AutomationProperties.AutomationId="TypeThatLibraryActions"
++                                    IsEnabled="False">
++                                    <DropDownButton.Flyout>
++                                        <MenuFlyout Opening="LibraryActions_Opening" Placement="BottomEdgeAlignedRight">
++                                            <MenuFlyoutItem
++                                                x:Uid="TypeThatLibrary_New"
++                                                AutomationProperties.AutomationId="TypeThatNewText"
++                                                Click="NewText_Click"
++                                                Icon="{ui:FontIcon Glyph=&#xE710;}"
++                                                IsEnabled="{x:Bind ViewModel.IsEnabled, Mode=OneWay}" />
++                                            <MenuFlyoutItem
++                                                x:Uid="TypeThatLibrary_NewFolderCommand"
++                                                AutomationProperties.AutomationId="TypeThatNewFolder"
++                                                Click="NewFolder_Click"
++                                                Icon="{ui:FontIcon Glyph=&#xE8F4;}"
++                                                IsEnabled="{x:Bind ViewModel.IsEnabled, Mode=OneWay}" />
++                                            <MenuFlyoutItem
++                                                x:Uid="TypeThatLibrary_Import"
++                                                AutomationProperties.AutomationId="TypeThatImportFile"
++                                                Click="ImportFile_Click"
++                                                Icon="{ui:FontIcon Glyph=&#xE8E5;}"
++                                                IsEnabled="{x:Bind ViewModel.IsEnabled, Mode=OneWay}" />
++                                            <MenuFlyoutSeparator />
++                                            <MenuFlyoutItem
++                                                x:Uid="TypeThatLibrary_ImportLibrary"
++                                                AutomationProperties.AutomationId="TypeThatImportLibrary"
++                                                Click="ImportLibrary_Click"
++                                                Icon="{ui:FontIcon Glyph=&#xE8B5;}" />
++                                            <MenuFlyoutItem
++                                                x:Uid="TypeThatLibrary_ExportLibrary"
++                                                AutomationProperties.AutomationId="TypeThatExportLibrary"
++                                                Click="ExportLibrary_Click"
++                                                Icon="{ui:FontIcon Glyph=&#xE898;}" />
++                                            <MenuFlyoutSeparator x:Name="SelectedFolderSeparator" Visibility="Collapsed" />
++                                            <MenuFlyoutItem
++                                                x:Name="RenameSelectedFolder"
++                                                x:Uid="TypeThatLibrary_RenameFolderCommand"
++                                                AutomationProperties.AutomationId="TypeThatRenameFolder"
++                                                Click="RenameFolder_Click"
++                                                Visibility="Collapsed" />
++                                            <MenuFlyoutItem
++                                                x:Name="DeleteSelectedFolder"
++                                                x:Uid="TypeThatLibrary_DeleteFolderCommand"
++                                                AutomationProperties.AutomationId="TypeThatDeleteFolder"
++                                                Click="DeleteFolder_Click"
++                                                Visibility="Collapsed" />
++                                        </MenuFlyout>
++                                    </DropDownButton.Flyout>
++                                </DropDownButton>
 +                            </toolkit:SettingsCard>
 +                            <Grid
 +                                Grid.Row="1"
@@ -6947,143 +6948,101 @@ index 0000000..eceddec
 +                                <Grid.RowDefinitions>
 +                                    <RowDefinition Height="Auto" />
 +                                    <RowDefinition Height="Auto" />
-+                                    <RowDefinition Height="Auto" />
 +                                    <RowDefinition Height="*" />
 +                                </Grid.RowDefinitions>
-+                                <Grid ColumnSpacing="4">
-+                                    <Grid.ColumnDefinitions>
-+                                        <ColumnDefinition Width="*" />
-+                                        <ColumnDefinition Width="Auto" />
-+                                    </Grid.ColumnDefinitions>
-+                                    <ListView
-+                                        x:Name="FolderScope"
-+                                        x:Uid="TypeThatLibrary_FolderScope"
-+                                        MaxHeight="240"
-+                                        HorizontalAlignment="Stretch"
-+                                        AutomationProperties.AutomationId="TypeThatFolderScope"
-+                                        ContainerContentChanging="FolderScope_ContainerContentChanging"
-+                                        IsEnabled="False"
-+                                        ScrollViewer.HorizontalScrollMode="Disabled"
-+                                        ScrollViewer.VerticalScrollBarVisibility="Auto"
-+                                        SelectionChanged="FolderScope_SelectionChanged"
-+                                        SelectionMode="Single">
-+                                        <ListView.ItemContainerStyle>
-+                                            <Style TargetType="ListViewItem">
-+                                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-+                                            </Style>
-+                                        </ListView.ItemContainerStyle>
-+                                        <ListView.ItemTemplate>
-+                                            <DataTemplate x:DataType="vm:TypeThatLibraryScope">
++                                <ListView
++                                    x:Name="FolderScope"
++                                    x:Uid="TypeThatLibrary_FolderScope"
++                                    MaxHeight="240"
++                                    HorizontalAlignment="Stretch"
++                                    AutomationProperties.AutomationId="TypeThatFolderScope"
++                                    ContainerContentChanging="FolderScope_ContainerContentChanging"
++                                    IsEnabled="False"
++                                    ScrollViewer.HorizontalScrollMode="Disabled"
++                                    ScrollViewer.VerticalScrollBarVisibility="Auto"
++                                    SelectionChanged="FolderScope_SelectionChanged"
++                                    SelectionMode="Single">
++                                    <ListView.ItemContainerStyle>
++                                        <Style TargetType="ListViewItem">
++                                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
++                                        </Style>
++                                    </ListView.ItemContainerStyle>
++                                    <ListView.ItemTemplate>
++                                        <DataTemplate x:DataType="vm:TypeThatLibraryScope">
++                                            <Grid
++                                                AllowDrop="True"
++                                                Background="Transparent"
++                                                ColumnSpacing="8"
++                                                DragOver="FolderRow_DragOver"
++                                                Drop="FolderRow_Drop">
++                                                <Grid.ColumnDefinitions>
++                                                    <ColumnDefinition Width="Auto" />
++                                                    <ColumnDefinition Width="*" />
++                                                </Grid.ColumnDefinitions>
++                                                <FontIcon
++                                                    AutomationProperties.AccessibilityView="Raw"
++                                                    FontSize="16"
++                                                    Glyph="{x:Bind Glyph}" />
 +                                                <Grid
-+                                                    AllowDrop="True"
-+                                                    Background="Transparent"
-+                                                    ColumnSpacing="8"
-+                                                    DragOver="FolderRow_DragOver"
-+                                                    Drop="FolderRow_Drop">
-+                                                    <Grid.ColumnDefinitions>
-+                                                        <ColumnDefinition Width="Auto" />
-+                                                        <ColumnDefinition Width="*" />
-+                                                    </Grid.ColumnDefinitions>
-+                                                    <FontIcon
-+                                                        AutomationProperties.AccessibilityView="Raw"
-+                                                        FontSize="16"
-+                                                        Glyph="{x:Bind Glyph}" />
-+                                                    <Grid
-+                                                        Grid.Column="1"
-+                                                        HorizontalAlignment="Left"
++                                                    Grid.Column="1"
++                                                    HorizontalAlignment="Left"
++                                                    VerticalAlignment="Center"
++                                                    ColumnDefinitions="*,Auto"
++                                                    ColumnSpacing="8">
++                                                    <TextBlock
++                                                        x:Name="ScopeName"
 +                                                        VerticalAlignment="Center"
-+                                                        ColumnDefinitions="*,Auto"
-+                                                        ColumnSpacing="8">
-+                                                        <TextBlock
-+                                                            x:Name="ScopeName"
-+                                                            VerticalAlignment="Center"
-+                                                            Style="{StaticResource BodyTextBlockStyle}"
-+                                                            Text="{x:Bind Name}"
-+                                                            TextTrimming="CharacterEllipsis"
-+                                                            TextWrapping="NoWrap">
-+                                                            <ToolTipService.ToolTip>
-+                                                                <ToolTip IsEnabled="{Binding IsTextTrimmed, ElementName=ScopeName, Mode=OneWay}">
-+                                                                    <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
-+                                                                </ToolTip>
-+                                                            </ToolTipService.ToolTip>
-+                                                        </TextBlock>
-+                                                        <TextBlock
-+                                                            Grid.Column="1"
-+                                                            VerticalAlignment="Center"
-+                                                            AutomationProperties.AccessibilityView="Raw"
-+                                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-+                                                            Style="{StaticResource BodyTextBlockStyle}"
-+                                                            Text="{x:Bind views:TypeThatPage.ScopeCountLabel(TextCountLabel), Mode=OneWay}" />
-+                                                    </Grid>
++                                                        Style="{StaticResource BodyTextBlockStyle}"
++                                                        Text="{x:Bind Name}"
++                                                        TextTrimming="CharacterEllipsis"
++                                                        TextWrapping="NoWrap">
++                                                        <ToolTipService.ToolTip>
++                                                            <ToolTip IsEnabled="{Binding IsTextTrimmed, ElementName=ScopeName, Mode=OneWay}">
++                                                                <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
++                                                            </ToolTip>
++                                                        </ToolTipService.ToolTip>
++                                                    </TextBlock>
++                                                    <TextBlock
++                                                        Grid.Column="1"
++                                                        VerticalAlignment="Center"
++                                                        AutomationProperties.AccessibilityView="Raw"
++                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
++                                                        Style="{StaticResource BodyTextBlockStyle}"
++                                                        Text="{x:Bind views:TypeThatPage.ScopeCountLabel(TextCountLabel), Mode=OneWay}" />
 +                                                </Grid>
-+                                            </DataTemplate>
-+                                        </ListView.ItemTemplate>
-+                                        <ListView.GroupStyle>
-+                                            <GroupStyle HidesIfEmpty="True">
-+                                                <GroupStyle.HeaderContainerStyle>
-+                                                    <Style BasedOn="{StaticResource PlainListViewHeaderItemStyle}" TargetType="ListViewHeaderItem">
-+                                                        <Setter Property="Padding" Value="12,8,0,4" />
-+                                                    </Style>
-+                                                </GroupStyle.HeaderContainerStyle>
-+                                                <GroupStyle.HeaderTemplate>
-+                                                    <DataTemplate x:DataType="vm:TypeThatLibraryScopeGroup">
-+                                                        <TextBlock
-+                                                            AutomationProperties.HeadingLevel="Level3"
-+                                                            Style="{StaticResource SecondaryTextStyle}"
-+                                                            Text="{x:Bind Title}"
-+                                                            TextWrapping="Wrap" />
-+                                                    </DataTemplate>
-+                                                </GroupStyle.HeaderTemplate>
-+                                            </GroupStyle>
-+                                        </ListView.GroupStyle>
-+                                    </ListView>
-+                                    <Button
-+                                        x:Name="FolderActionsButton"
-+                                        x:Uid="TypeThatLibrary_FolderActions"
-+                                        Grid.Column="1"
-+                                        Width="40"
-+                                        VerticalAlignment="Top"
-+                                        Content="&#xE712;"
-+                                        FontFamily="{ThemeResource SymbolThemeFontFamily}"
-+                                        IsEnabled="False"
-+                                        Style="{StaticResource SubtleButtonStyle}">
-+                                        <Button.Flyout>
-+                                            <MenuFlyout>
-+                                                <MenuFlyoutItem
-+                                                    x:Uid="TypeThatLibrary_RenameFolderCommand"
-+                                                    AutomationProperties.AutomationId="TypeThatRenameFolder"
-+                                                    Click="RenameFolder_Click" />
-+                                                <MenuFlyoutItem
-+                                                    x:Uid="TypeThatLibrary_DeleteFolderCommand"
-+                                                    AutomationProperties.AutomationId="TypeThatDeleteFolder"
-+                                                    Click="DeleteFolder_Click" />
-+                                            </MenuFlyout>
-+                                        </Button.Flyout>
-+                                    </Button>
-+                                </Grid>
-+                                <TextBlock
-+                                    x:Name="LibraryScopeHeading"
-+                                    Grid.Row="1"
-+                                    AutomationProperties.HeadingLevel="Level3"
-+                                    MaxLines="2"
-+                                    Style="{StaticResource BodyStrongTextBlockStyle}"
-+                                    TextTrimming="CharacterEllipsis"
-+                                    TextWrapping="Wrap">
-+                                    <ToolTipService.ToolTip>
-+                                        <ToolTip IsEnabled="{Binding IsTextTrimmed, ElementName=LibraryScopeHeading, Mode=OneWay}">
-+                                            <TextBlock Text="{Binding Text, ElementName=LibraryScopeHeading, Mode=OneWay}" TextWrapping="Wrap" />
-+                                        </ToolTip>
-+                                    </ToolTipService.ToolTip>
-+                                </TextBlock>
++                                            </Grid>
++                                        </DataTemplate>
++                                    </ListView.ItemTemplate>
++                                    <ListView.GroupStyle>
++                                        <GroupStyle HidesIfEmpty="True">
++                                            <GroupStyle.HeaderContainerStyle>
++                                                <Style BasedOn="{StaticResource PlainListViewHeaderItemStyle}" TargetType="ListViewHeaderItem">
++                                                    <Setter Property="Padding" Value="0" />
++                                                </Style>
++                                            </GroupStyle.HeaderContainerStyle>
++                                            <GroupStyle.HeaderTemplate>
++                                                <DataTemplate x:DataType="vm:TypeThatLibraryScopeGroup">
++                                                    <TextBlock
++                                                        Margin="12,8,0,4"
++                                                        AutomationProperties.HeadingLevel="Level3"
++                                                        Style="{StaticResource SecondaryTextStyle}"
++                                                        Text="{x:Bind Title}"
++                                                        TextWrapping="Wrap"
++                                                        Visibility="{x:Bind Title, Converter={StaticResource StringVisibilityConverter}}" />
++                                                </DataTemplate>
++                                            </GroupStyle.HeaderTemplate>
++                                        </GroupStyle>
++                                    </ListView.GroupStyle>
++                                </ListView>
 +                                <TextBox
 +                                    x:Name="LibrarySearch"
 +                                    x:Uid="TypeThatLibrary_Search"
-+                                    Grid.Row="2"
++                                    Grid.Row="1"
 +                                    AutomationProperties.AutomationId="TypeThatLibrarySearch"
 +                                    TextChanged="LibrarySearch_TextChanged" />
 +                                <ListView
 +                                    x:Name="TextList"
-+                                    Grid.Row="3"
++                                    Grid.Row="2"
 +                                    Margin="-12,0"
 +                                    AutomationProperties.AutomationId="TypeThatTextList"
 +                                    CanDragItems="True"
@@ -7130,7 +7089,7 @@ index 0000000..eceddec
 +                                </ListView>
 +                                <TextBlock
 +                                    x:Name="LibraryEmptyMessage"
-+                                    Grid.Row="3"
++                                    Grid.Row="2"
 +                                    Margin="0,4,0,0"
 +                                    AutomationProperties.AutomationId="TypeThatLibraryEmptyMessage"
 +                                    AutomationProperties.LiveSetting="Polite"
@@ -7383,10 +7342,10 @@ index 0000000..eceddec
 \ No newline at end of file
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
 new file mode 100644
-index 0000000..667f480
+index 0000000..057e23d
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
-@@ -0,0 +1,1038 @@
+@@ -0,0 +1,1037 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -7652,9 +7611,7 @@ index 0000000..667f480
 +            }
 +
 +            var (visibleTexts, emptyMessageKey) = scope.Browse(_library, LibrarySearch.Text);
-+            LibraryScopeHeading.Text = scope.FolderId.HasValue
-+                ? string.Format(CultureInfo.CurrentCulture, GetString("ScopeFolderHeading"), scope.Name)
-+                : scope.Name;
++            AutomationProperties.SetName(LibrarySearch, string.Format(CultureInfo.CurrentCulture, GetString("ScopeSearchName"), scope.Name));
 +            _refreshing = true;
 +            try
 +            {
@@ -7725,7 +7682,7 @@ index 0000000..667f480
 +            {
 +                FolderScopeViewSource.Source = new[]
 +                {
-+                    new TypeThatLibraryScopeGroup(GetString("ScopeViews"), [allTextsScope, unfiledScope]),
++                    new TypeThatLibraryScopeGroup(string.Empty, [allTextsScope, unfiledScope]),
 +                    new TypeThatLibraryScopeGroup(GetString("ScopeFolders"), _folderScopes),
 +                };
 +                FolderScope.ItemsSource = FolderScopeViewSource.View;
@@ -7740,7 +7697,6 @@ index 0000000..667f480
 +            }
 +
 +            RefreshTexts();
-+            UpdateFolderActions();
 +
 +            ComboBoxItem FolderOption(TextFolder folder) => new()
 +            {
@@ -7760,7 +7716,6 @@ index 0000000..667f480
 +                }
 +
 +                RefreshTexts();
-+                UpdateFolderActions();
 +            }
 +        }
 +
@@ -7792,8 +7747,13 @@ index 0000000..667f480
 +            AutomationProperties.SetName(container, name);
 +        }
 +
-+        private void UpdateFolderActions() =>
-+            FolderActionsButton.IsEnabled = _ready && !_saving && CurrentScope?.FolderId is not null;
++        private void LibraryActions_Opening(object sender, object args)
++        {
++            var visibility = CurrentScope?.FolderId is not null ? Visibility.Visible : Visibility.Collapsed;
++            SelectedFolderSeparator.Visibility = visibility;
++            RenameSelectedFolder.Visibility = visibility;
++            DeleteSelectedFolder.Visibility = visibility;
++        }
 +
 +        private void SelectText(SavedText text)
 +        {
@@ -8252,12 +8212,10 @@ index 0000000..667f480
 +        private void SetEditingBusy(bool busy)
 +        {
 +            _saving = busy;
-+            LibraryTransferButton.IsEnabled = _ready && !busy;
++            LibraryActionsButton.IsEnabled = _ready && !busy;
 +            EditorPanel.IsEnabled = _ready && !busy;
-+            NewMenuButton.IsEnabled = _ready && !busy;
 +            TextList.IsEnabled = _ready && !busy;
 +            FolderScope.IsEnabled = _ready && !busy;
-+            UpdateFolderActions();
 +        }
 +
 +        private async void Delete_Click(object sender, RoutedEventArgs e)
@@ -8426,10 +8384,10 @@ index 0000000..667f480
 +    }
 +}
 diff --git a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
-index c7c62a3..695d92d 100644
+index c7c62a3..a298855 100644
 --- a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
 +++ b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
-@@ -6989,4 +6989,147 @@ Text uses the current drawing color.</value>
+@@ -6989,4 +6989,142 @@ Text uses the current drawing color.</value>
    <data name="MouseWithoutBorders_PairingUpdateFailed.Message" xml:space="preserve">
      <value>Pairing could not be loaded or updated. Try again.</value>
    </data>
@@ -8444,8 +8402,8 @@ index c7c62a3..695d92d 100644
 +  <data name="TypeThat_InternalNotice.Message" xml:space="preserve"><value>Multiline typing is limited to recognized text fields. Terminals and unknown fields stay single-line. Press Escape or change the destination to stop. No final Enter is added.</value></data>
 +  <data name="TypeThat_PickerShortcutControl.Header" xml:space="preserve"><value>Keyboard shortcut to open the text picker</value></data>
 +  <data name="TypeThat_PickerShortcutControl.CaptureDescription" xml:space="preserve"><value>Press Ctrl, Alt, or Windows with another key to open the text picker.</value></data>
-+  <data name="TypeThatLibrary_Search.PlaceholderText" xml:space="preserve"><value>Find a saved text</value></data>
-+  <data name="TypeThatLibrary_New.Text" xml:space="preserve"><value>Blank text</value></data>
++  <data name="TypeThatLibrary_Search.PlaceholderText" xml:space="preserve"><value>Search saved texts</value></data>
++  <data name="TypeThatLibrary_New.Text" xml:space="preserve"><value>New text</value></data>
 +  <data name="TypeThatLibrary_KeyboardShortcut.Header" xml:space="preserve"><value>Keyboard shortcut for this text (optional)</value></data>
 +  <data name="TypeThatLibrary_KeyboardShortcut.Description" xml:space="preserve"><value>Use this key combination in another app to type this saved text directly, without opening the picker.</value></data>
 +  <data name="TypeThatLibrary_ShortcutControl.Header" xml:space="preserve"><value>Keyboard shortcut for this saved text</value></data>
@@ -8497,7 +8455,7 @@ index c7c62a3..695d92d 100644
 +  <data name="TypeThatLibrary_GuideMissing" xml:space="preserve"><value>The TypeThat guide isn't included in this installation.</value></data>
 +  <data name="TypeThatLibrary_GuideFailed" xml:space="preserve"><value>Windows couldn't open the guide:</value></data>
 +  <data name="TypeThatLibrary_Close" xml:space="preserve"><value>Close</value></data>
-+  <data name="TypeThatLibrary_Import.Text" xml:space="preserve"><value>From file…</value></data>
++  <data name="TypeThatLibrary_Import.Text" xml:space="preserve"><value>Open text file…</value></data>
 +  <data name="TypeThatLibrary_ImportTitle" xml:space="preserve"><value>Import a text file</value></data>
 +  <data name="TypeThatLibrary_ImportFilterText" xml:space="preserve"><value>Text files</value></data>
 +  <data name="TypeThatLibrary_ImportFilterAll" xml:space="preserve"><value>All files</value></data>
@@ -8506,8 +8464,6 @@ index c7c62a3..695d92d 100644
 +  <data name="TypeThatLibrary_SourceImported" xml:space="preserve"><value>Imported from {0}</value><comment>{0} is the name of the file the text was imported from.</comment></data>
 +  <data name="TypeThatLibrary_EditorImported" xml:space="preserve"><value>Imported from {0}. Save to use your changes; the file isn't changed.</value><comment>{0} is the name of the file the text was imported from.</comment></data>
 +  <data name="TypeThatLibrary_ImportDialogFailed" xml:space="preserve"><value>The file dialog could not open (error {0}).</value><comment>{0} is the hexadecimal error code returned by the Windows file dialog.</comment></data>
-+  <data name="TypeThatLibrary_MoreActions.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>More library actions</value></data>
-+  <data name="TypeThatLibrary_MoreActions.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>More library actions</value></data>
 +  <data name="TypeThatLibrary_ExportLibrary.Text" xml:space="preserve"><value>Export library…</value></data>
 +  <data name="TypeThatLibrary_ImportLibrary.Text" xml:space="preserve"><value>Import library…</value></data>
 +  <data name="TypeThatLibrary_LibraryFileFilter" xml:space="preserve"><value>TypeThat library exports</value></data>
@@ -8526,13 +8482,11 @@ index c7c62a3..695d92d 100644
 +  <data name="TypeThatLibrary_ImportFolderRenamed" xml:space="preserve"><value>Imported “{0}” as “{1}”.</value><comment>{0} and {1} are folder names.</comment></data>
 +  <data name="TypeThatLibrary_ImportRefreshFailed" xml:space="preserve"><value>The library was saved, but PowerToys could not refresh its shortcuts. Restart PowerToys to reload them.</value></data>
 +  <data name="TypeThatLibrary_ImportPostSaveFailed" xml:space="preserve"><value>The library was saved, but TypeThat could not finish refreshing it. {0}</value><comment>{0} is the error message.</comment></data>
-+  <data name="TypeThatLibrary_NewMenu.Content" xml:space="preserve"><value>New</value></data>
-+  <data name="TypeThatLibrary_NewMenu.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>New text or folder</value></data>
-+  <data name="TypeThatLibrary_NewMenu.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Create a blank text or folder, or import a text file</value></data>
++  <data name="TypeThatLibrary_ActionsMenu.Content" xml:space="preserve"><value>Actions</value></data>
++  <data name="TypeThatLibrary_ActionsMenu.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Library actions</value></data>
++  <data name="TypeThatLibrary_ActionsMenu.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Library actions</value></data>
 +  <data name="TypeThatLibrary_NewFolderCommand.Text" xml:space="preserve"><value>New folder</value></data>
 +  <data name="TypeThatLibrary_FolderScope.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Library views and folders</value></data>
-+  <data name="TypeThatLibrary_FolderActions.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Folder options</value></data>
-+  <data name="TypeThatLibrary_FolderActions.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Folder options</value></data>
 +  <data name="TypeThatLibrary_RenameFolderCommand.Text" xml:space="preserve"><value>Rename folder</value></data>
 +  <data name="TypeThatLibrary_DeleteFolderCommand.Text" xml:space="preserve"><value>Delete folder</value></data>
 +  <data name="TypeThatLibrary_FolderCard.Header" xml:space="preserve"><value>Folder</value></data>
@@ -8560,14 +8514,13 @@ index c7c62a3..695d92d 100644
 +  <data name="TypeThatLibrary_PreviewResize.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Resize Typing preview</value></data>
 +  <data name="TypeThatLibrary_PreviewResize.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>Drag, or press the Up and Down arrow keys, to change the height of the Typing preview box.</value></data>
 +  <data name="TypeThatLibrary_PreviewResize.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Drag to resize, or use the Up and Down arrow keys</value></data>
-+  <data name="TypeThatLibrary_ScopeViews" xml:space="preserve"><value>Views</value></data>
++  <data name="TypeThatLibrary_ScopeSearchName" xml:space="preserve"><value>Search saved texts in {0}</value><comment>{0} is the selected view or folder name.</comment></data>
 +  <data name="TypeThatLibrary_ScopeFolders" xml:space="preserve"><value>Folders</value></data>
 +  <data name="TypeThatLibrary_ScopeFolderAutomationName" xml:space="preserve"><value>Folder: {0}. Saved texts: {1}.</value><comment>{0} is the user's folder name; {1} is the formatted total number of saved texts in that folder.</comment></data>
-+  <data name="TypeThatLibrary_FolderEmpty" xml:space="preserve"><value>This folder is empty. Use New to add a text, or move an existing text here.</value></data>
-+  <data name="TypeThatLibrary_LibraryEmpty" xml:space="preserve"><value>No saved texts yet. Use New to add a text.</value></data>
++  <data name="TypeThatLibrary_FolderEmpty" xml:space="preserve"><value>This folder is empty. Add a text from Actions, or move an existing text here.</value></data>
++  <data name="TypeThatLibrary_LibraryEmpty" xml:space="preserve"><value>No saved texts yet. Open Actions and select New text.</value></data>
 +  <data name="TypeThatLibrary_UnfiledEmpty" xml:space="preserve"><value>No unfiled texts.</value></data>
 +  <data name="TypeThatLibrary_LibraryNoMatches" xml:space="preserve"><value>No saved texts match this search.</value></data>
-+  <data name="TypeThatLibrary_ScopeFolderHeading" xml:space="preserve"><value>Texts in {0}</value><comment>{0} is the user's folder name.</comment></data>
 +  <data name="TypeThatLibrary_ScopeCountLabel" xml:space="preserve"><value>({0})</value><comment>{0} is the formatted count of saved texts shown next to a folder name.</comment></data>
 +  <data name="TypeThatLibrary_MoveToFolder.Text" xml:space="preserve"><value>Move to folder</value></data>
 +  <data name="TypeThatLibrary_DuplicateToFolder.Text" xml:space="preserve"><value>Duplicate to folder</value></data>
