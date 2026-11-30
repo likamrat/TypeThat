@@ -431,10 +431,11 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             if (!args.InRecycleQueue && args.Item is TypeThatLibraryEntry entry)
             {
                 var container = args.ItemContainer;
-                AutomationProperties.SetName(container, entry.Name);
-                AutomationProperties.SetHelpText(container, entry.IsFolder
+                var helpText = entry.IsFolder
                     ? string.Format(CultureInfo.CurrentCulture, GetString("FolderEntryDetails"), entry.FolderCountLabel)
-                    : WithParentFolder(SourceDescription(entry.Text.SourceFileName), entry.ParentFolder));
+                    : WithParentFolder(SourceDescription(entry.Text.SourceFileName), entry.ParentFolder);
+                AutomationProperties.SetName(container, entry.Name);
+                AutomationProperties.SetHelpText(container, helpText);
                 container.IsTabStop = true;
                 container.ContextFlyout = entry.IsFolder ? null : SavedTextRowMenu;
             }
