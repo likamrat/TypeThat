@@ -63,15 +63,17 @@ To move a saved text, drag its row onto a visible folder, or open the row menu (
 
 To copy a whole folder, select it, choose **Actions** > **Duplicate folder…**, and enter a name for the copy. This copies every saved text in the folder, even if a search hides it. Unsaved edits are not copied, and the originals keep their shortcuts.
 
+Use a folder or text row's menu to change its title color. Choose a color on the wheel or enter a hex value, then select **Apply**. A text without its own color uses its current folder's color. A custom text color stays with the text when you move or duplicate it; use **Use folder color** or **Use default color** to remove it. Only titles in the Settings Library change.
+
 ### Importing a file
 
 **Open text file…** reads a file of up to 1 MB (1,048,576 bytes). The file must be UTF-8 unless it starts with a UTF-8, UTF-16 or UTF-32 byte order mark. The text opens as an unsaved draft. Select **Save text** to keep it. TypeThat stores a copy, so later changes to the file are not picked up. It keeps only the file name, not the folder path, to show where the text came from. An icon in the list marks texts as typed or imported, and edits and duplicates keep that marker.
 
 ### Move your library to another PC
 
-In the Library, select **Actions** > **Export library…**. Save a new `.typethat` file, move it to the other PC and select **Actions** > **Import library…** there. The file is unencrypted and anyone with access can read your saved texts. It includes typing settings and folders, including empty folders, but not unsaved edits or the PC's picker shortcut.
+In the Library, select **Actions** > **Export library…**. Save a new `.typethat` file, move it to the other PC and select **Actions** > **Import library…** there. The file is unencrypted and anyone with access can read your saved texts. It includes typing settings, folders (including empty ones), and title colors, but not unsaved edits or the PC's picker shortcut. Older uncolored exports still import; exports with title colors require a build that supports them.
 
-Import adds to the destination library without replacing existing texts. A differing version of an existing text is added as an **imported copy**. Unavailable shortcuts are left unassigned, and folder name conflicts are reported. This is separate from **Open text file…**, which opens a single text file as a draft.
+Import adds to the destination library without replacing existing texts. A differing version of an existing text is added as an **imported copy**. Unavailable shortcuts are left unassigned, and folder name or color conflicts are reported. If an imported folder matches an existing folder's identity, the existing name and color are kept. This is separate from **Open text file…**, which opens a single text file as a draft.
 
 ### Known limitations
 

@@ -37,7 +37,7 @@ namespace TypeThat.Core
             foreach (var source in incoming.Texts)
             {
                 var existing = texts.GetValueOrDefault(source.Id);
-                if (existing == source)
+                if (IsSameText(existing, source))
                 {
                     continue;
                 }
@@ -106,6 +106,11 @@ namespace TypeThat.Core
                 fields.Write((source.FolderId ?? Guid.Empty).ToByteArray());
                 fields.Write(source.Shortcut?.Modifiers ?? 0);
                 fields.Write(source.Shortcut?.Key ?? 0);
+                if (source.TitleColor is not null)
+                {
+                    // Preserve the deterministic IDs of previously imported texts without a custom color.
+                    fields.Write(source.TitleColor.ToUpperInvariant());
+                }
             }
 
             crypto.FlushFinalBlock();
@@ -130,12 +135,18 @@ namespace TypeThat.Core
                 }
 
                 var expected = imported with { Id = id };
-                if ((isCopy && found == expected) || found == expected with { Shortcut = null })
+                if ((isCopy && IsSameText(found, expected)) || IsSameText(found, expected with { Shortcut = null }))
                 {
                     return true;
                 }
             }
         }
+
+        private static bool IsSameText(SavedText? existing, SavedText expected) =>
+            existing == expected ||
+            (existing is not null &&
+             string.Equals(existing.TitleColor, expected.TitleColor, StringComparison.OrdinalIgnoreCase) &&
+             existing == expected with { TitleColor = existing.TitleColor });
 
         private static TextFolder[] MergeFolders(TextLibrary destination, TextLibrary incoming, out List<FolderChange> changes)
         {
@@ -148,9 +159,10 @@ namespace TypeThat.Core
             {
                 if (existing.TryGetValue(folder.Id, out var current))
                 {
-                    if (!string.Equals(folder.Name, current.Name, StringComparison.Ordinal))
+                    var colorDiffers = !string.Equals(folder.TitleColor, current.TitleColor, StringComparison.OrdinalIgnoreCase);
+                    if (colorDiffers || !string.Equals(folder.Name, current.Name, StringComparison.Ordinal))
                     {
-                        changes.Add(new FolderChange(folder.Name, current.Name, KeptExisting: true));
+                        changes.Add(new FolderChange(folder.Name, current.Name, KeptExisting: true, KeptExistingColor: colorDiffers));
                     }
 
                     continue;
@@ -197,6 +209,6 @@ namespace TypeThat.Core
 
         public sealed record ClearedShortcut(string Name, TextShortcut Shortcut);
 
-        public sealed record FolderChange(string IncomingName, string DestinationName, bool KeptExisting);
+        public sealed record FolderChange(string IncomingName, string DestinationName, bool KeptExisting, bool KeptExistingColor = false);
     }
 }

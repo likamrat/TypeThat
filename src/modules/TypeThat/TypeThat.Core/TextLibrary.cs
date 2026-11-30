@@ -110,6 +110,8 @@ namespace TypeThat.Core
                     throw new InvalidDataException("The library contains an invalid folder.");
                 }
 
+                ValidateTitleColor(folder.TitleColor);
+
                 if (!folderIdentifiers.Add(folder.Id) || !folderNames.Add(folder.Name))
                 {
                     throw new InvalidDataException("Folder identifiers and names must be unique.");
@@ -131,6 +133,8 @@ namespace TypeThat.Core
                     throw new InvalidDataException("Version 1 libraries cannot record imported file names.");
                 }
 
+                ValidateTitleColor(text.TitleColor);
+
                 if (text.FolderId is Guid folderId && !folderIdentifiers.Contains(folderId))
                 {
                     throw new InvalidDataException("A saved text refers to a folder that does not exist.");
@@ -145,6 +149,24 @@ namespace TypeThat.Core
                 {
                     throw new InvalidDataException("A shortcut cannot be assigned to more than one text.");
                 }
+            }
+        }
+
+        private void ValidateTitleColor(string? color)
+        {
+            if (color is null)
+            {
+                return;
+            }
+
+            if (Version < CurrentVersion)
+            {
+                throw new InvalidDataException("Older libraries cannot contain title colors.");
+            }
+
+            if (color.Length != 7 || color[0] != '#' || color.AsSpan(1).ContainsAnyExcept("0123456789ABCDEFabcdef"))
+            {
+                throw new InvalidDataException("A title color must be a six-digit hexadecimal RGB color (#RRGGBB).");
             }
         }
     }

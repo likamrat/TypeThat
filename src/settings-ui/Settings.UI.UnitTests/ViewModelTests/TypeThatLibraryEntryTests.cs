@@ -71,5 +71,42 @@ namespace CommonLibTest
             Assert.AreEqual("LibraryNoMatches", TypeThatLibraryEntry.Browse(library, empty.Id, "none").EmptyMessageKey);
             Assert.AreEqual(empty.Id, TypeThatLibraryEntry.Browse(library, empty.Id, "archive").Entries.Single().Folder.Id);
         }
+
+        [TestMethod]
+        public void BrowsingAndSearchResolveTitleColorsAfterRecolorMoveDuplicateAndReset()
+        {
+            var source = new TextFolder(Guid.NewGuid(), "Source") { TitleColor = "#9A2424" };
+            var destination = new TextFolder(Guid.NewGuid(), "Destination") { TitleColor = "#274A96" };
+            var inherited = new SavedText(Guid.NewGuid(), "Opening", "Welcome") { FolderId = source.Id };
+            var custom = new SavedText(Guid.NewGuid(), "Closing", "Goodbye", Shortcut: new TextShortcut(3, 0x31)) { FolderId = source.Id, TitleColor = "#225830" };
+            var library = new TextLibrary { Folders = [source, destination], Texts = [inherited, custom] };
+
+            var root = TypeThatLibraryEntry.Browse(library, null, null).Entries;
+            Assert.AreEqual(source.TitleColor, root.Single(entry => entry.Folder?.Id == source.Id).TitleColor);
+            var titles = TypeThatLibraryEntry.Browse(library, source.Id, null).Entries;
+            Assert.AreEqual(source.TitleColor, titles[0].TitleColor);
+            Assert.AreEqual(custom.TitleColor, titles[1].TitleColor);
+
+            var recolored = source with { TitleColor = "#765235" };
+            library = library with { Folders = [recolored, destination] };
+            Assert.AreEqual(recolored.TitleColor, TypeThatLibraryEntry.Browse(library, destination.Id, "opening").Entries.Single().TitleColor);
+            Assert.AreEqual(custom.TitleColor, TypeThatLibraryEntry.Browse(library, destination.Id, "closing").Entries.Single().TitleColor);
+
+            var moved = inherited with { FolderId = destination.Id };
+            var inheritedCopy = inherited.DuplicateAsDraft("Opening copy") with { FolderId = destination.Id };
+            var customCopy = custom.DuplicateAsDraft("Closing copy") with { FolderId = destination.Id };
+            var reset = custom with { TitleColor = null };
+            library = library with { Texts = [moved, inheritedCopy, customCopy, reset] };
+            titles = TypeThatLibraryEntry.Browse(library, destination.Id, null).Entries;
+            Assert.AreEqual(destination.TitleColor, titles[0].TitleColor);
+            Assert.AreEqual(destination.TitleColor, titles[1].TitleColor);
+            Assert.IsNull(titles[1].Text.TitleColor);
+            Assert.AreEqual(customCopy.Id, titles[2].Text.Id);
+            Assert.AreNotEqual(custom.Id, titles[2].Text.Id);
+            Assert.AreEqual("Closing copy", titles[2].Text.Name);
+            Assert.AreEqual(custom.TitleColor, titles[2].TitleColor);
+            Assert.IsNull(titles[2].Text.Shortcut);
+            Assert.AreEqual(recolored.TitleColor, TypeThatLibraryEntry.Browse(library, source.Id, null).Entries.Single().TitleColor);
+        }
     }
 }

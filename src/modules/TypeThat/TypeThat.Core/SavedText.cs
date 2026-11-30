@@ -27,6 +27,9 @@ namespace TypeThat.Core
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public Guid? FolderId { get; init; }
 
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? TitleColor { get; init; }
+
         public SavedText DuplicateAsDraft(string name) =>
             this with { Id = Guid.NewGuid(), Name = name, Shortcut = null };
 

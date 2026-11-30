@@ -162,7 +162,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 message.AppendLine().AppendLine().Append(FormatTransferMessage("ImportFoldersAdjusted", result.FolderChanges.Count));
                 foreach (var change in result.FolderChanges.Take(MaxDetails))
                 {
-                    var key = change.KeptExisting ? "ImportFolderKept" : "ImportFolderRenamed";
+                    var key = change.KeptExistingColor ? "ImportFolderColorKept" : change.KeptExisting ? "ImportFolderKept" : "ImportFolderRenamed";
                     message.AppendLine().Append(FormatTransferMessage(key, change.IncomingName, change.DestinationName));
                 }
             }

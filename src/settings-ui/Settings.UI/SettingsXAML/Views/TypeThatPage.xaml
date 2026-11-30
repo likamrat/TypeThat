@@ -13,6 +13,12 @@
     Loaded="Page_Loaded"
     Unloaded="Page_Unloaded">
     <local:NavigablePage.Resources>
+        <MenuFlyout x:Key="FolderRowMenu">
+            <MenuFlyoutItem
+                x:Uid="TypeThatLibrary_ChangeFolderColor"
+                AutomationProperties.AutomationId="TypeThatFolderRowColor"
+                Click="ChangeFolderColor_Click" />
+        </MenuFlyout>
         <MenuFlyout x:Key="SavedTextRowMenu" Opening="SavedTextRowMenu_Opening">
             <MenuFlyoutItem
                 x:Uid="TypeThatLibrary_DuplicateCommand"
@@ -29,6 +35,11 @@
                 x:Uid="TypeThatLibrary_DuplicateToFolder"
                 AutomationProperties.AutomationId="TypeThatDuplicateToFolder"
                 Icon="{ui:FontIcon Glyph=&#xE8B7;}" />
+            <MenuFlyoutSeparator />
+            <MenuFlyoutItem
+                x:Uid="TypeThatLibrary_ChangeTextColor"
+                AutomationProperties.AutomationId="TypeThatTextTitleColor"
+                Click="ChangeTextColor_Click" />
         </MenuFlyout>
         <!--  Copy of the WinUI 2.6.5 DefaultScrollBarStyle. Applied only to the Text to type and Typing preview fields so their vertical scroll bar always shows the regular full-width bar whenever the text overflows, including when idle, instead of the thin or hidden indicator. Touch input and the disabled state are unchanged.  -->
         <Style x:Key="TypeThatExpandedScrollBarStyle" TargetType="ScrollBar">
@@ -710,6 +721,21 @@
                             BorderThickness="1"
                             CornerRadius="{ThemeResource ControlCornerRadius}"
                             RowSpacing="8">
+                            <Grid.Resources>
+                                <ResourceDictionary>
+                                    <ResourceDictionary.ThemeDictionaries>
+                                        <ResourceDictionary x:Key="Default">
+                                            <Color x:Key="TypeThatTitleContrastBackground">#FF505050</Color>
+                                        </ResourceDictionary>
+                                        <ResourceDictionary x:Key="Light">
+                                            <Color x:Key="TypeThatTitleContrastBackground">#FFD0D0D0</Color>
+                                        </ResourceDictionary>
+                                        <ResourceDictionary x:Key="HighContrast">
+                                            <Color x:Key="TypeThatTitleContrastBackground">#00000000</Color>
+                                        </ResourceDictionary>
+                                    </ResourceDictionary.ThemeDictionaries>
+                                </ResourceDictionary>
+                            </Grid.Resources>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
@@ -776,6 +802,12 @@
                                                 Click="RenameFolder_Click"
                                                 Visibility="Collapsed" />
                                             <MenuFlyoutItem
+                                                x:Name="ColorSelectedFolder"
+                                                x:Uid="TypeThatLibrary_ChangeActiveFolderColor"
+                                                AutomationProperties.AutomationId="TypeThatActiveFolderColor"
+                                                Click="ChangeFolderColor_Click"
+                                                Visibility="Collapsed" />
+                                            <MenuFlyoutItem
                                                 x:Name="DeleteSelectedFolder"
                                                 x:Uid="TypeThatLibrary_DeleteFolderCommand"
                                                 AutomationProperties.AutomationId="TypeThatDeleteFolder"
@@ -815,6 +847,7 @@
                                         x:Name="LibraryLocation"
                                         Grid.Column="1"
                                         VerticalAlignment="Center"
+                                        views:TypeThatPage.TitleContrastBackground="{ThemeResource TypeThatTitleContrastBackground}"
                                         Style="{ThemeResource BodyStrongTextBlockStyle}"
                                         TextTrimming="CharacterEllipsis" />
                                 </Grid>
@@ -861,6 +894,8 @@
                                             <StackPanel Grid.Column="1" Spacing="2">
                                                 <TextBlock
                                                     x:Name="NameText"
+                                                    views:TypeThatPage.TitleColor="{x:Bind TitleColor}"
+                                                    views:TypeThatPage.TitleContrastBackground="{ThemeResource TypeThatTitleContrastBackground}"
                                                     Text="{x:Bind Name}"
                                                     TextTrimming="CharacterEllipsis">
                                                     <ToolTipService.ToolTip>

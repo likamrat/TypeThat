@@ -27,14 +27,14 @@ namespace TypeThat.UnitTests
         [TestMethod]
         public async Task BundleTransfersSavedTextsAndEmptyFoldersBetweenLibraries()
         {
-            var folder = new TextFolder(Guid.NewGuid(), "Demo");
+            var folder = new TextFolder(Guid.NewGuid(), "Demo") { TitleColor = "#318eed" };
             var emptyFolder = new TextFolder(Guid.NewGuid(), "Empty");
             var first = new SavedText(
                 Guid.NewGuid(), "Hello", "Hi \U0001F44B\r\nWith tabs\ttoo!", 117, 2800, false, new TextShortcut(3, 0x31), "demo.txt")
             {
                 FolderId = folder.Id,
             };
-            var second = first with { Id = Guid.NewGuid(), Shortcut = null, FolderId = null, SourceFileName = null };
+            var second = first with { Id = Guid.NewGuid(), Shortcut = null, FolderId = null, SourceFileName = null, TitleColor = "#8000FF" };
             var original = new TextLibrary { Folders = [folder, emptyFolder], Texts = [first, second] };
             var source = new LibraryStore(Path.Combine(_directory, "source", "library.json"));
             var destination = new LibraryStore(Path.Combine(_directory, "destination", "library.json"));
@@ -88,6 +88,16 @@ namespace TypeThat.UnitTests
                     {"Id":"{{{Guid.NewGuid()}}}","Name":"Title","Text":"Body","FolderId":"{{{Guid.NewGuid()}}}"}
                 ]}}
                 """));
+            await Assert.ThrowsAsync<InvalidDataException>(() => Read($$$"""
+                {"Format":"TypeThat.Library","Version":1,"Library":{"Version":3,"Texts":[],"Folders":[
+                    {"Id":"{{{Guid.NewGuid()}}}","Name":"Folder","TitleColor":"#11223300"}
+                ]}}
+                """));
+            await Assert.ThrowsAsync<InvalidDataException>(() => Read($$$"""
+                {"Format":"TypeThat.Library","Version":1,"Library":{"Version":3,"Texts":[
+                    {"Id":"{{{Guid.NewGuid()}}}","Name":"Title","Text":"Body","TitleColor":"#0000ＦＦ"}
+                ]}}
+                """));
         }
 
         [TestMethod]
@@ -107,15 +117,15 @@ namespace TypeThat.UnitTests
         [TestMethod]
         public void ConflictingTextIsKeptAsEditableCopyWithoutCoalescingOtherIdentities()
         {
-            var original = new SavedText(Guid.NewGuid(), "Demo", "Existing", Shortcut: new TextShortcut(3, 0x31));
-            var revised = original with { Text = "Incoming", WordsPerMinute = 300 };
+            var original = new SavedText(Guid.NewGuid(), "Demo", "Existing", Shortcut: new TextShortcut(3, 0x31)) { TitleColor = "#AA5522" };
+            var revised = original with { TitleColor = "#0064AF" };
             var sameContentWithAnotherIdentity = revised with { Id = Guid.NewGuid(), Shortcut = null };
             var destination = new TextLibrary { Texts = [original] };
             var incoming = new TextLibrary { Texts = [revised, sameContentWithAnotherIdentity] };
 
             var result = Merge(destination, incoming);
             var copy = result.Library.Texts[1];
-            var repeated = Merge(result.Library, incoming);
+            var repeated = Merge(result.Library, incoming with { Texts = [revised with { TitleColor = "#0064af" }, sameContentWithAnotherIdentity] });
 
             Assert.AreEqual(original, result.Library.Texts[0]);
             Assert.AreNotEqual(original.Id, copy.Id);
@@ -150,9 +160,9 @@ namespace TypeThat.UnitTests
         [TestMethod]
         public void FolderMergeKeepsDestinationNamesAndImportedMemberships()
         {
-            var existing = new TextFolder(Guid.NewGuid(), "Demo");
-            var reused = existing with { Name = "Different" };
-            var colliding = new TextFolder(Guid.NewGuid(), "demo");
+            var existing = new TextFolder(Guid.NewGuid(), "Demo") { TitleColor = "#900555" };
+            var reused = existing with { TitleColor = "#443322" };
+            var colliding = new TextFolder(Guid.NewGuid(), "demo") { TitleColor = "#4062AB" };
             var reserved = new TextFolder(Guid.NewGuid(), "Demo (2)");
             var first = new SavedText(Guid.NewGuid(), "First", "One") { FolderId = reused.Id };
             var second = new SavedText(Guid.NewGuid(), "Second", "Two") { FolderId = colliding.Id };
@@ -164,7 +174,7 @@ namespace TypeThat.UnitTests
             CollectionAssert.AreEqual(new[] { existing, colliding with { Name = "demo (3)" }, reserved }, result.Library.Folders);
             CollectionAssert.AreEqual(new[] { first, second }, result.Library.Texts);
             CollectionAssert.AreEqual(
-                new[] { new TextLibraryMerge.FolderChange("Different", "Demo", true), new TextLibraryMerge.FolderChange("demo", "demo (3)", false) },
+                new[] { new TextLibraryMerge.FolderChange("Demo", "Demo", true, KeptExistingColor: true), new TextLibraryMerge.FolderChange("demo", "demo (3)", false) },
                 result.FolderChanges.ToArray());
         }
 

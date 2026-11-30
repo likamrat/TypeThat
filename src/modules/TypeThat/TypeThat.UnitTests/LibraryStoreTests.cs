@@ -29,9 +29,13 @@ namespace TypeThat.UnitTests
         [TestMethod]
         public async Task FolderCopyKeepsSavedContentsAndLeavesOriginalsAndTheirShortcutsAlone()
         {
-            var original = new TextFolder(Guid.NewGuid(), "Demo");
+            var original = new TextFolder(Guid.NewGuid(), "Demo") { TitleColor = "#318EED" };
             var empty = new TextFolder(Guid.NewGuid(), "Empty");
-            var first = new SavedText(Guid.NewGuid(), "Intro", "Hello", 95, 750, false, new TextShortcut(3, 49), "prompt.txt") { FolderId = original.Id };
+            var first = new SavedText(Guid.NewGuid(), "Intro", "Hello", 95, 750, false, new TextShortcut(3, 49), "prompt.txt")
+            {
+                FolderId = original.Id,
+                TitleColor = "#8000FF",
+            };
             var second = new SavedText(Guid.NewGuid(), "Finish", "Goodbye") { FolderId = original.Id };
             var unfiled = new SavedText(Guid.NewGuid(), "Loose", "Keep this");
             var store = Store();
@@ -51,6 +55,7 @@ namespace TypeThat.UnitTests
             var restored = await store.LoadAsync();
 
             Assert.AreNotEqual(original.Id, copy.Id);
+            Assert.AreEqual(original.TitleColor, copy.TitleColor);
             Assert.AreNotEqual(empty.Id, emptyCopy.Id);
             CollectionAssert.AreEqual(new[] { original, empty, copy, emptyCopy }, restored.Folders);
             CollectionAssert.AreEqual(new[] { first, second, unfiled }, restored.Texts.Take(3).ToArray());

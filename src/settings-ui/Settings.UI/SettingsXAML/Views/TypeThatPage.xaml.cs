@@ -267,6 +267,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             if (folder is not null)
             {
                 LibraryLocation.Text = folder.Name;
+                SetTitleColor(LibraryLocation, folder.TitleColor);
                 var backName = string.Format(CultureInfo.CurrentCulture, GetString("BackToLibrary"), folder.Name);
                 AutomationProperties.SetName(LibraryBack, backName);
                 ToolTipService.SetToolTip(LibraryBack, backName);
@@ -372,6 +373,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             SelectedFolderSeparator.Visibility = visibility;
             DuplicateSelectedFolder.Visibility = visibility;
             RenameSelectedFolder.Visibility = visibility;
+            ColorSelectedFolder.Visibility = visibility;
             DeleteSelectedFolder.Visibility = visibility;
         }
 
@@ -435,10 +437,16 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 var helpText = entry.IsFolder
                     ? string.Format(CultureInfo.CurrentCulture, GetString("FolderEntryDetails"), entry.FolderCountLabel)
                     : WithParentFolder(SourceDescription(entry.Text.SourceFileName), entry.ParentFolder);
+                if (entry.TitleColor is string color)
+                {
+                    var key = entry.Folder?.TitleColor is not null || entry.Text?.TitleColor is not null ? "OwnTitleColorDetails" : "InheritedTitleColorDetails";
+                    helpText = string.Format(CultureInfo.CurrentCulture, GetString(key), helpText, color);
+                }
+
                 AutomationProperties.SetName(container, entry.Name);
                 AutomationProperties.SetHelpText(container, helpText);
                 container.IsTabStop = true;
-                container.ContextFlyout = entry.IsFolder ? null : SavedTextRowMenu;
+                container.ContextFlyout = entry.IsFolder ? FolderRowMenu : SavedTextRowMenu;
             }
         }
 
@@ -494,6 +502,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 _sourceFileName)
             {
                 FolderId = SelectedFolderId(EditorFolder),
+                TitleColor = _baseline?.TitleColor,
             };
             text.Validate();
             return text;

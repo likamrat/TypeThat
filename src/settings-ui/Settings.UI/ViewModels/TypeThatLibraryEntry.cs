@@ -11,11 +11,12 @@ namespace Microsoft.PowerToys.Settings.UI.ViewModels
 {
     public sealed class TypeThatLibraryEntry
     {
-        private TypeThatLibraryEntry(TextFolder folder, SavedText text, TextFolder parentFolder, int folderCount)
+        private TypeThatLibraryEntry(TextFolder folder, SavedText text, TextFolder parentFolder, int folderCount, bool showParent = true)
         {
             Folder = folder;
             Text = text;
-            ParentFolder = parentFolder;
+            ParentFolder = showParent ? parentFolder : null;
+            TitleColor = folder?.TitleColor ?? text?.TitleColor ?? parentFolder?.TitleColor;
             FolderCountLabel = folder is null ? string.Empty : folderCount.ToString("N0", CultureInfo.CurrentCulture);
         }
 
@@ -26,6 +27,8 @@ namespace Microsoft.PowerToys.Settings.UI.ViewModels
         public TextFolder ParentFolder { get; }
 
         public string Name => Folder?.Name ?? Text.Name;
+
+        public string TitleColor { get; }
 
         public bool IsFolder => Folder is not null;
 
@@ -41,7 +44,8 @@ namespace Microsoft.PowerToys.Settings.UI.ViewModels
 
             if (!search && folderId.HasValue)
             {
-                var folderEntries = entries.Select(text => new TypeThatLibraryEntry(null, text, null, 0)).ToArray();
+                var parent = library.Folders.FirstOrDefault(folder => folder.Id == folderId);
+                var folderEntries = entries.Select(text => new TypeThatLibraryEntry(null, text, parent, 0, showParent: false)).ToArray();
                 return (folderEntries, folderEntries.Length == 0 ? "FolderEmpty" : null);
             }
 
