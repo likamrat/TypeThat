@@ -864,7 +864,7 @@
                                 <ListView.ItemContainerStyle>
                                     <Style TargetType="ListViewItem">
                                         <Setter Property="Margin" Value="8,0" />
-                                        <Setter Property="Padding" Value="8,6,12,6" />
+                                        <Setter Property="Padding" Value="0" />
                                         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                                         <Setter Property="VerticalContentAlignment" Value="Stretch" />
                                     </Style>
@@ -872,7 +872,8 @@
                                 <ListView.ItemTemplate>
                                     <DataTemplate x:DataType="vm:TypeThatLibraryEntry">
                                         <Grid
-                                            AllowDrop="{x:Bind IsFolderTarget}"
+                                            Padding="8,6,12,6"
+                                            AllowDrop="{x:Bind IsDropTarget}"
                                             Background="Transparent"
                                             ColumnDefinitions="28,Auto,*,Auto"
                                             ColumnSpacing="8"

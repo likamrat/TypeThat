@@ -59,7 +59,7 @@ Unsaved edits affect only **Preview typing**. Settings asks before it discards u
 
 ## Duplicate a saved text
 
-In the Library, right-click a saved text (or focus its row and press <kbd>Shift</kbd>+<kbd>F10</kbd>) and select **Duplicate**. An **Unsaved copy** row appears separately from the original, and **Text name** is ready to edit. The original keeps its keyboard shortcut; the draft starts without one. Select **Save text** to keep the copy.
+In the Library, right-click a saved text (or focus its row and press <kbd>Shift</kbd>+<kbd>F10</kbd>) and select **Duplicate**. An **Unsaved copy** row appears separately from the original, and **Title** is ready to edit. The original keeps its keyboard shortcut; the draft starts without one. Select **Save text** to keep the copy.
 
 ## Organize saved texts in folders
 
@@ -67,9 +67,9 @@ Select **Actions** > **New folder** to create a folder. To move a text, open it,
 
 The Library shows folders first, then texts that aren't in a folder. Select a folder or its chevron to expand or collapse its texts inline. The number beside a folder is its saved text count. Select a folder to find **Rename folder** and **Delete folder** in **Actions**. Deleting it returns its texts to the Library without changing their contents, typing options or shortcuts.
 
-The search box looks across the Library for folder names and text names or contents. Folder results expand the folder in the Library; text results open the editor. Text results show **Entered in TypeThat** or **From file**, and show the folder name when the text is filed. Importing a whole library preserves the source labels. Clear the search to see your expanded folders again. The quick picker still searches all saved texts.
+The search box looks across the Library for folder names and text titles or contents. Folder results expand the folder in the Library; text results open the editor. Text results show **Entered in TypeThat** or **From file**, and show the folder name when the text is filed. Importing a whole library preserves the source labels. Clear the search to see your expanded folders again. The quick picker still searches all saved texts.
 
-To move a saved text, drag its row onto another folder or onto **Drop here to move to Unfiled**, which appears when you drag a text out of a folder. You can also use **Move to folder** from the row menu (right-click or <kbd>Shift</kbd>+<kbd>F10</kbd>). **Duplicate to folder** starts a copy in a different destination.
+To move a saved text, drop it on another folder's header or any row inside that expanded folder. To move it out of a folder, use **Drop here to move to Unfiled**. You can also use **Move to folder** from the row menu (right-click or <kbd>Shift</kbd>+<kbd>F10</kbd>). **Duplicate to folder** starts a copy in a different destination.
 
 To copy a whole folder, select it and choose **Actions** > **Duplicate folder…**. The provisional folder appears while you edit its name. Confirm to copy every saved text in the folder, or cancel to remove the provisional row. Unsaved edits are not copied, and the originals keep their shortcuts.
 

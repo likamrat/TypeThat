@@ -43,6 +43,26 @@ namespace CommonLibTest
         }
 
         [TestMethod]
+        public void ExpandedChildAndHeaderShareDropDestinationButFlatTextHitsDoNot()
+        {
+            var folder = new TextFolder(Guid.NewGuid(), "Demo folder");
+            var child = new SavedText(Guid.NewGuid(), "Demo child", "Body") { FolderId = folder.Id };
+            var loose = new SavedText(Guid.NewGuid(), "Demo loose", "Body");
+            var library = new TextLibrary { Folders = [folder], Texts = [child, loose] };
+            var expanded = new HashSet<Guid> { folder.Id };
+
+            var browse = TypeThatLibraryEntry.Browse(library, expanded, string.Empty).Entries;
+            Assert.AreEqual(folder.Id, browse[0].DropFolderId);
+            Assert.AreEqual(folder.Id, browse[1].DropFolderId);
+            Assert.IsNull(browse[2].DropFolderId);
+
+            var search = TypeThatLibraryEntry.Browse(library, expanded, "Demo").Entries;
+            Assert.AreEqual(folder.Id, search[0].DropFolderId);
+            Assert.IsNull(search[1].DropFolderId);
+            Assert.IsNull(search[2].DropFolderId);
+        }
+
+        [TestMethod]
         public void SearchFindsFoldersNamesAndWordsAcrossLibraryAndKeepsExactTextIdentity()
         {
             var one = new TextFolder(Guid.NewGuid(), "Demo archive");

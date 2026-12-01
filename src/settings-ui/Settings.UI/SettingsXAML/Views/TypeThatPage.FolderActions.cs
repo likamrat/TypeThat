@@ -128,7 +128,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             textId = default;
             folderId = null;
             destination = null;
-            if (_saving || _confirmingDiscard ||
+            if (_saving || _confirmingDiscard || _refreshing ||
                 _savedTextDrag is not { } drag ||
                 !e.DataView.Properties.TryGetValue(SavedTextDragToken, out var token) ||
                 token is not string value || value != drag.Token)
@@ -136,18 +136,16 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 return false;
             }
 
-            if (sender is FrameworkElement { DataContext: TypeThatLibraryEntry { IsFolderTarget: true, Folder: TextFolder folder } })
+            if (!ReferenceEquals(sender, UnfiledDropTarget))
             {
-                folderId = folder.Id;
-                destination = folder.Name;
-            }
-            else if (ReferenceEquals(sender, UnfiledDropTarget))
-            {
-                destination = GetString("Unfiled");
-            }
-            else
-            {
-                return false;
+                if (sender is not FrameworkElement { DataContext: TypeThatLibraryEntry { DropFolderId: Guid id } entry } ||
+                    TextList.ContainerFromItem(entry) is not ListViewItem container ||
+                    !ReferenceEquals(container.ContentTemplateRoot, sender))
+                {
+                    return false;
+                }
+
+                folderId = id;
             }
 
             if (FindTextForFolderAction(drag.TextId, folderId) is null)
@@ -156,6 +154,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             }
 
             textId = drag.TextId;
+            destination = GetDestinationName(folderId);
             return true;
         }
 
