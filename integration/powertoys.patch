@@ -46,7 +46,7 @@ index 123293e..e38d3b9 100644
  | [ZoomIt](zoomit.md) | Screen zoom and annotation tool |
 diff --git a/doc/devdocs/modules/typethat.md b/doc/devdocs/modules/typethat.md
 new file mode 100644
-index 0000000..628a650
+index 0000000..df7ba88
 --- /dev/null
 +++ b/doc/devdocs/modules/typethat.md
 @@ -0,0 +1,164 @@
@@ -107,7 +107,7 @@ index 0000000..628a650
 +
 +### Organize saved texts in folders
 +
-+Select **Actions** > **New folder** to create a folder. To move a text, open it, choose a folder or **No folder** in the **Folder** picker, then select **Save text**. New and imported drafts start in the selected folder when you are browsing one.
++Select **Actions** > **New folder** to create a folder. In the editor, choose a different folder or use **Remove from folder**, then select **Save text** to apply the change. **No folder** means the text is stored at the Library root. New and imported drafts start in the selected folder when you are browsing one.
 +
 +The Library shows folders first, then texts that aren't in a folder. Select a folder or its chevron to expand or collapse its texts inline. The number beside a folder is its saved text count. Right-click a folder, or focus its row and press <kbd>Shift</kbd>+<kbd>F10</kbd>, to rename or delete it. Deleting it returns its texts to the Library without changing their contents, typing options or shortcuts.
 +
@@ -316,7 +316,7 @@ index 0000000..3c068d1
 +</svg>
 diff --git a/src/modules/TypeThat/Docs/guide.html b/src/modules/TypeThat/Docs/guide.html
 new file mode 100644
-index 0000000..70b3a82
+index 0000000..4e2c13f
 --- /dev/null
 +++ b/src/modules/TypeThat/Docs/guide.html
 @@ -0,0 +1,92 @@
@@ -389,7 +389,7 @@ index 0000000..70b3a82
 +<p>In the Library, right-click a saved text (or focus its row and press <kbd>Shift</kbd>+<kbd>F10</kbd>) and select <b>Duplicate</b>. An <b>Unsaved copy</b> row appears separately from the original, and <b>Title</b> is ready to edit. The original keeps its keyboard shortcut; the draft starts without one. Select <b>Save text</b> to keep the copy.</p>
 +
 +<h2>Organize saved texts in folders</h2>
-+<p>Select <b>Actions &gt; New folder</b> to create a folder. To move a text, open it, choose a folder or <b>No folder</b> in the <b>Folder</b> picker, then select <b>Save text</b>. New and imported drafts start in the selected folder when you are browsing one.</p>
++<p>Select <b>Actions &gt; New folder</b> to create a folder. In the editor, choose a different folder or use <b>Remove from folder</b>, then select <b>Save text</b> to apply the change. <b>No folder</b> means the text is stored at the Library root. New and imported drafts start in the selected folder when you are browsing one.</p>
 +<p>The Library shows folders first, then texts that aren't in a folder. Select a folder or its chevron to expand or collapse its texts inline. The number beside a folder is its saved text count. Right-click a folder, or focus its row and press <kbd>Shift</kbd>+<kbd>F10</kbd>, to rename or delete it. Deleting it returns its texts to the Library without changing their contents, typing options or shortcuts.</p>
 +<p>The search box looks across the Library for folder names and text titles or contents. Folder results expand the folder in the Library; text results open the editor. Text results show <b>Entered in TypeThat</b> or <b>From file</b>, and show the folder name when the text is filed. Importing a whole library preserves the source labels. Clear the search to see your expanded folders again. The quick picker still searches all saved texts.</p>
 +<p>To move a saved text, drop it on another folder's header or any row inside that expanded folder. To move it out of a folder, drop it on an unfiled text or in the empty space below the Library list. A valid target is outlined while you drag over it. You can also use <b>Move to folder</b> from the row menu (right-click or <kbd>Shift</kbd>+<kbd>F10</kbd>). <b>Duplicate to folder</b> starts a copy in a different destination.</p>
@@ -6310,7 +6310,7 @@ index 0000000..fdf63fa
 +}
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.LibraryTransfer.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.LibraryTransfer.cs
 new file mode 100644
-index 0000000..2240bb8
+index 0000000..96e18e5
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.LibraryTransfer.cs
 @@ -0,0 +1,198 @@
@@ -6418,7 +6418,7 @@ index 0000000..2240bb8
 +                {
 +                    await _store.SaveAsync(result.Library);
 +                    committed = true;
-+                    var editorFolderId = SelectedFolderId(EditorFolder);
++                    var editorFolderId = _editorFolderId;
 +                    _library = result.Library;
 +                    RefreshFolderOptions(editorFolderId);
 +                    RefreshLibraryEntries();
@@ -6769,10 +6769,10 @@ index 0000000..967d25a
 +}
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
 new file mode 100644
-index 0000000..78dd469
+index 0000000..4b0e966
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
-@@ -0,0 +1,1232 @@
+@@ -0,0 +1,1251 @@
 +﻿<local:NavigablePage
 +    x:Class="Microsoft.PowerToys.Settings.UI.Views.TypeThatPage"
 +    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -7829,11 +7829,30 @@ index 0000000..78dd469
 +                                        TextChanged="NameBox_TextChanged" />
 +                                </toolkit:SettingsCard>
 +                                <toolkit:SettingsCard x:Uid="TypeThatLibrary_FolderCard" HeaderIcon="{ui:FontIcon Glyph=&#xE8B7;}">
-+                                    <ComboBox
-+                                        x:Name="EditorFolder"
-+                                        x:Uid="TypeThatLibrary_EditorFolder"
-+                                        AutomationProperties.AutomationId="TypeThatEditorFolder"
-+                                        SelectionChanged="EditorFolder_SelectionChanged" />
++                                    <Grid>
++                                        <DropDownButton
++                                            x:Name="EditorFolder"
++                                            AutomationProperties.AutomationId="TypeThatEditorFolder"
++                                            Visibility="Collapsed">
++                                            <DropDownButton.Flyout>
++                                                <MenuFlyout x:Name="EditorFolderMenu" Placement="BottomEdgeAlignedRight">
++                                                    <MenuFlyoutSeparator x:Name="EditorFolderRemoveSeparator" />
++                                                    <MenuFlyoutItem
++                                                        x:Name="EditorFolderRemove"
++                                                        x:Uid="TypeThatLibrary_EditorRemoveFromFolder"
++                                                        Click="EditorFolderRemove_Click" />
++                                                </MenuFlyout>
++                                            </DropDownButton.Flyout>
++                                            <TextBlock
++                                                x:Name="EditorFolderLabel"
++                                                MaxWidth="200"
++                                                TextTrimming="CharacterEllipsis" />
++                                        </DropDownButton>
++                                        <TextBlock
++                                            x:Name="EditorFolderEmpty"
++                                            VerticalAlignment="Center"
++                                            Visibility="Collapsed" />
++                                    </Grid>
 +                                </toolkit:SettingsCard>
 +
 +                                <toolkit:SettingsCard
@@ -8008,10 +8027,10 @@ index 0000000..78dd469
 \ No newline at end of file
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
 new file mode 100644
-index 0000000..ef470ad
+index 0000000..4c9e465
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
-@@ -0,0 +1,1328 @@
+@@ -0,0 +1,1361 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -8057,6 +8076,7 @@ index 0000000..ef470ad
 +        private readonly HashSet<Guid> _expandedFolders = [];
 +        private TextLibrary _library = new();
 +        private Guid? _activeFolderId;
++        private Guid? _editorFolderId;
 +        private bool _isDuplicateDraft;
 +        private TextFolder _folderDraft;
 +        private SavedText _baseline;
@@ -8285,7 +8305,7 @@ index 0000000..ef470ad
 +                ? _baseline with
 +                {
 +                    Name = string.IsNullOrWhiteSpace(NameBox.Text) ? _baseline.Name : NameBox.Text,
-+                    FolderId = SelectedFolderId(EditorFolder),
++                    FolderId = _editorFolderId,
 +                }
 +                : null;
 +            var (entries, emptyMessageKey) = TypeThatLibraryEntry.Browse(_library, _expandedFolders, LibrarySearch.Text, draft, _folderDraft);
@@ -8331,22 +8351,6 @@ index 0000000..ef470ad
 +            }
 +        }
 +
-+        private static Guid? SelectedFolderId(ComboBox selector) =>
-+            (selector.SelectedItem as ComboBoxItem)?.Tag is Guid folderId ? folderId : null;
-+
-+        private static void SelectFolder(ComboBox selector, Guid? folderId, int defaultIndex)
-+        {
-+            if (folderId is Guid id &&
-+                selector.Items.OfType<ComboBoxItem>().FirstOrDefault(item => item.Tag is Guid itemId && itemId == id) is ComboBoxItem folder)
-+            {
-+                selector.SelectedItem = folder;
-+            }
-+            else
-+            {
-+                selector.SelectedIndex = defaultIndex;
-+            }
-+        }
-+
 +        private void RefreshFolderOptions(Guid? editorFolderId)
 +        {
 +            var folders = _library.Folders.OrderBy(folder => folder.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
@@ -8357,9 +8361,41 @@ index 0000000..ef470ad
 +                _activeFolderId = null;
 +            }
 +
-+            var noFolder = new ComboBoxItem { Content = GetString("EditorNoFolder") };
-+            EditorFolder.ItemsSource = new[] { noFolder }.Concat(folders.Select(folder => new ComboBoxItem { Content = folder.Name, Tag = folder.Id })).ToArray();
-+            SelectFolder(EditorFolder, editorFolderId, defaultIndex: 0);
++            EditorFolderMenu.Items.Clear();
++            foreach (var folder in folders)
++            {
++                var item = new RadioMenuFlyoutItem { Text = folder.Name, Tag = folder.Id };
++                item.Click += EditorFolderChoice_Click;
++                EditorFolderMenu.Items.Add(item);
++            }
++
++            EditorFolderMenu.Items.Add(EditorFolderRemoveSeparator);
++            EditorFolderMenu.Items.Add(EditorFolderRemove);
++            EditorFolder.Visibility = folders.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
++            EditorFolderEmpty.Visibility = folders.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
++            EditorFolderEmpty.Text = GetString("EditorNoFolder");
++            SetEditorFolder(editorFolderId);
++        }
++
++        private void SetEditorFolder(Guid? folderId)
++        {
++            RadioMenuFlyoutItem selected = null;
++            foreach (var item in EditorFolderMenu.Items.OfType<RadioMenuFlyoutItem>())
++            {
++                item.IsChecked = item.Tag is Guid id && id == folderId;
++                if (item.IsChecked)
++                {
++                    selected = item;
++                }
++            }
++
++            _editorFolderId = selected?.Tag is Guid selectedId ? selectedId : null;
++            var label = selected?.Text ?? GetString("EditorNoFolder");
++            EditorFolderLabel.Text = label;
++            AutomationProperties.SetName(EditorFolder, string.Format(CultureInfo.CurrentCulture, GetString("EditorFolderWithValue"), label));
++            var removeVisibility = _editorFolderId.HasValue ? Visibility.Visible : Visibility.Collapsed;
++            EditorFolderRemoveSeparator.Visibility = removeVisibility;
++            EditorFolderRemove.Visibility = removeVisibility;
 +        }
 +
 +        private void ToggleFolder(Guid id)
@@ -8418,7 +8454,7 @@ index 0000000..ef470ad
 +            _editingId = text.Id;
 +            _sourceFileName = text.SourceFileName;
 +            _baseline = text;
-+            SelectFolder(EditorFolder, text.FolderId, defaultIndex: 0);
++            SetEditorFolder(text.FolderId);
 +            NameBox.Text = text.Name;
 +            ContentBox.Text = text.Text;
 +
@@ -8564,7 +8600,7 @@ index 0000000..ef470ad
 +                ReadShortcut(),
 +                _sourceFileName)
 +            {
-+                FolderId = SelectedFolderId(EditorFolder),
++                FolderId = _editorFolderId,
 +                TitleColor = _baseline?.TitleColor,
 +            };
 +            text.Validate();
@@ -8586,7 +8622,7 @@ index 0000000..ef470ad
 +            (NameBox.Text != baseline.Name || ContentBox.Text != _loadedContent ||
 +            SpeedSlider.Value != baseline.WordsPerMinute || NaturalPausesToggle.IsOn != baseline.NaturalPauses ||
 +            ReadEditorDelay() != baseline.StartDelayMilliseconds / 1000.0 || ReadShortcut() != baseline.Shortcut ||
-+            SelectedFolderId(EditorFolder) != baseline.FolderId ||
++            _editorFolderId != baseline.FolderId ||
 +            (!Texts.Any(text => text.Id == baseline.Id) && ContentBox.Text.Length > 0));
 +
 +        private async Task<bool> ConfirmDiscardAsync()
@@ -8722,7 +8758,7 @@ index 0000000..ef470ad
 +                _library = library;
 +                _folderDraft = null;
 +                completedFolderId = edited.Id;
-+                RefreshFolderOptions(SelectedFolderId(EditorFolder));
++                RefreshFolderOptions(_editorFolderId);
 +                OpenFolder(edited.Id);
 +                ViewModel.NotifyLibraryChanged();
 +                Report(duplicate ? "FolderDuplicated" : folder is null ? "FolderCreated" : "FolderRenamed");
@@ -8794,7 +8830,7 @@ index 0000000..ef470ad
 +                    return;
 +                }
 +
-+                var editorFolderId = SelectedFolderId(EditorFolder);
++                var editorFolderId = _editorFolderId;
 +                var library = _library.RemoveFolder(id);
 +                await _store.SaveAsync(library);
 +                _library = library;
@@ -9310,13 +9346,29 @@ index 0000000..ef470ad
 +            }
 +        }
 +
-+        private void EditorFolder_SelectionChanged(object sender, SelectionChangedEventArgs e)
++        private void EditorFolderChoice_Click(object sender, RoutedEventArgs e)
 +        {
-+            if (_isDuplicateDraft && !_saving)
++            if (sender is RadioMenuFlyoutItem { Tag: Guid folderId } item && EditorFolderMenu.Items.Contains(item))
 +            {
-+                if (SelectedFolderId(EditorFolder) is Guid folderId)
++                ChangeEditorFolder(folderId);
++            }
++        }
++
++        private void EditorFolderRemove_Click(object sender, RoutedEventArgs e) => ChangeEditorFolder(null);
++
++        private void ChangeEditorFolder(Guid? folderId)
++        {
++            if (!_ready || _saving || _confirmingDiscard || _editorFolderId == folderId)
++            {
++                return;
++            }
++
++            SetEditorFolder(folderId);
++            if (_isDuplicateDraft)
++            {
++                if (_editorFolderId is Guid id)
 +                {
-+                    _expandedFolders.Add(folderId);
++                    _expandedFolders.Add(id);
 +                }
 +
 +                RefreshLibraryEntries();
@@ -9341,10 +9393,10 @@ index 0000000..ef470ad
 +    }
 +}
 diff --git a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
-index c7c62a3..fd0abfa 100644
+index c7c62a3..e811d6f 100644
 --- a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
 +++ b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
-@@ -6989,4 +6989,169 @@ Text uses the current drawing color.</value>
+@@ -6989,4 +6989,170 @@ Text uses the current drawing color.</value>
    <data name="MouseWithoutBorders_PairingUpdateFailed.Message" xml:space="preserve">
      <value>Pairing could not be loaded or updated. Try again.</value>
    </data>
@@ -9470,7 +9522,8 @@ index c7c62a3..fd0abfa 100644
 +  <data name="TypeThatLibrary_RenameFolderCommand.Text" xml:space="preserve"><value>Rename folder</value></data>
 +  <data name="TypeThatLibrary_DeleteFolderCommand.Text" xml:space="preserve"><value>Delete folder</value></data>
 +  <data name="TypeThatLibrary_FolderCard.Header" xml:space="preserve"><value>Folder</value></data>
-+  <data name="TypeThatLibrary_EditorFolder.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Folder for this text</value></data>
++  <data name="TypeThatLibrary_EditorFolderWithValue" xml:space="preserve"><value>Folder for this text: {0}</value><comment>{0} is the current folder name or No folder.</comment></data>
++  <data name="TypeThatLibrary_EditorRemoveFromFolder.Text" xml:space="preserve"><value>Remove from folder</value></data>
 +  <data name="TypeThatLibrary_Unfiled" xml:space="preserve"><value>Unfiled</value></data>
 +  <data name="TypeThatLibrary_EditorNoFolder" xml:space="preserve"><value>No folder</value></data>
 +  <data name="TypeThatLibrary_NamedFolder" xml:space="preserve"><value>Folder: {0}</value><comment>{0} is the user's folder name.</comment></data>
