@@ -8027,10 +8027,10 @@ index 0000000..4b0e966
 \ No newline at end of file
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
 new file mode 100644
-index 0000000..4c9e465
+index 0000000..9652076
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
-@@ -0,0 +1,1361 @@
+@@ -0,0 +1,1364 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -8364,7 +8364,7 @@ index 0000000..4c9e465
 +            EditorFolderMenu.Items.Clear();
 +            foreach (var folder in folders)
 +            {
-+                var item = new RadioMenuFlyoutItem { Text = folder.Name, Tag = folder.Id };
++                var item = new ToggleMenuFlyoutItem { Text = folder.Name, Tag = folder.Id };
 +                item.Click += EditorFolderChoice_Click;
 +                EditorFolderMenu.Items.Add(item);
 +            }
@@ -8379,8 +8379,8 @@ index 0000000..4c9e465
 +
 +        private void SetEditorFolder(Guid? folderId)
 +        {
-+            RadioMenuFlyoutItem selected = null;
-+            foreach (var item in EditorFolderMenu.Items.OfType<RadioMenuFlyoutItem>())
++            ToggleMenuFlyoutItem selected = null;
++            foreach (var item in EditorFolderMenu.Items.OfType<ToggleMenuFlyoutItem>())
 +            {
 +                item.IsChecked = item.Tag is Guid id && id == folderId;
 +                if (item.IsChecked)
@@ -9348,9 +9348,12 @@ index 0000000..4c9e465
 +
 +        private void EditorFolderChoice_Click(object sender, RoutedEventArgs e)
 +        {
-+            if (sender is RadioMenuFlyoutItem { Tag: Guid folderId } item && EditorFolderMenu.Items.Contains(item))
++            if (sender is ToggleMenuFlyoutItem { Tag: Guid folderId } item && EditorFolderMenu.Items.Contains(item))
 +            {
 +                ChangeEditorFolder(folderId);
++
++                // WinUI toggles before Click; selecting the current folder must not uncheck it.
++                item.IsChecked = _editorFolderId == folderId;
 +            }
 +        }
 +
