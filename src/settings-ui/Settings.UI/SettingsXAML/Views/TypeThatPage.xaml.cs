@@ -336,8 +336,6 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         private void RefreshFolderOptions(Guid? editorFolderId)
         {
             var folders = _library.Folders.OrderBy(folder => folder.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
-            var unfiled = GetString("Unfiled");
-            var folderFormat = GetString("NamedFolder");
             var folderIds = folders.Select(folder => folder.Id).ToHashSet();
             _expandedFolders.IntersectWith(folderIds);
             if (_activeFolderId is Guid active && !folderIds.Contains(active))
@@ -345,14 +343,9 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 _activeFolderId = null;
             }
 
-            EditorFolder.ItemsSource = new[] { new ComboBoxItem { Content = unfiled } }.Concat(folders.Select(FolderOption)).ToArray();
+            var noFolder = new ComboBoxItem { Content = GetString("EditorNoFolder") };
+            EditorFolder.ItemsSource = new[] { noFolder }.Concat(folders.Select(folder => new ComboBoxItem { Content = folder.Name, Tag = folder.Id })).ToArray();
             SelectFolder(EditorFolder, editorFolderId, defaultIndex: 0);
-
-            ComboBoxItem FolderOption(TextFolder folder) => new()
-            {
-                Content = string.Format(CultureInfo.CurrentCulture, folderFormat, folder.Name),
-                Tag = folder.Id,
-            };
         }
 
         private void ToggleFolder(Guid id)

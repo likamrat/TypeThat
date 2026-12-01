@@ -47,7 +47,7 @@ Speed counts five characters per word. At 1,000 words per minute with natural pa
 
 Unsaved edits affect only **Preview typing**. Settings asks before it discards unsaved edits when you switch texts, start a new one or close the window. Drafts are not recovered after a crash or shutdown.
 
-If saving a new title or changing a text's title or folder would match another saved title in the same folder (including **Unfiled**), TypeThat asks before replacing it. **Cancel** keeps your draft and leaves the library unchanged. **Replace** saves your editor contents, options, and shortcut in place of the matched text. If several texts match, choose a different title.
+If saving a new title or changing a text's title or folder would match another saved title in the same folder (or another text with no folder), TypeThat asks before replacing it. **Cancel** keeps your draft and leaves the library unchanged. **Replace** saves your editor contents, options, and shortcut in place of the matched text. If several texts match, choose a different title.
 
 ### Duplicating a saved text
 
@@ -55,7 +55,7 @@ In the Library, right-click a saved text (or focus its row and press <kbd>Shift<
 
 ### Organize saved texts in folders
 
-Select **Actions** > **New folder** to create a folder. To move a text, open it, choose a **Folder** or **Unfiled**, and select **Save text**. New and imported drafts start in the selected folder when you are browsing one.
+Select **Actions** > **New folder** to create a folder. To move a text, open it, choose a folder or **No folder** in the **Folder** picker, then select **Save text**. New and imported drafts start in the selected folder when you are browsing one.
 
 The Library shows folders first, then texts that aren't in a folder. Select a folder or its chevron to expand or collapse its texts inline. The number beside a folder is its saved text count. Right-click a folder, or focus its row and press <kbd>Shift</kbd>+<kbd>F10</kbd>, to rename or delete it. Deleting it returns its texts to the Library without changing their contents, typing options or shortcuts.
 
