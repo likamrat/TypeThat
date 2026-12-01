@@ -6707,10 +6707,10 @@ index 0000000..3d4facd
 +}
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
 new file mode 100644
-index 0000000..2b6c833
+index 0000000..fc45c8c
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
-@@ -0,0 +1,1198 @@
+@@ -0,0 +1,1211 @@
 +﻿<local:NavigablePage
 +    x:Class="Microsoft.PowerToys.Settings.UI.Views.TypeThatPage"
 +    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -7597,16 +7597,29 @@ index 0000000..2b6c833
 +                                                MinWidth="0"
 +                                                MinHeight="28"
 +                                                Padding="0"
-+                                                VerticalAlignment="Center"
++                                                VerticalAlignment="Top"
 +                                                AutomationProperties.Name="{x:Bind views:TypeThatPage.FolderToggleName(Name, IsExpanded)}"
 +                                                Background="Transparent"
 +                                                BorderThickness="0"
 +                                                Click="FolderToggle_Click"
 +                                                IsChecked="{x:Bind IsExpanded}"
 +                                                Visibility="{x:Bind views:TypeThatPage.FolderToggleVisibility(IsFolderTarget)}">
++                                                <ToggleButton.Resources>
++                                                    <StaticResource x:Key="ToggleButtonBackgroundPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />
++                                                    <StaticResource x:Key="ToggleButtonBackgroundPressed" ResourceKey="SubtleFillColorTertiaryBrush" />
++                                                    <StaticResource x:Key="ToggleButtonBackgroundDisabled" ResourceKey="SubtleFillColorTransparentBrush" />
++                                                    <StaticResource x:Key="ToggleButtonBackgroundChecked" ResourceKey="SubtleFillColorTransparentBrush" />
++                                                    <StaticResource x:Key="ToggleButtonBackgroundCheckedPointerOver" ResourceKey="SubtleFillColorSecondaryBrush" />
++                                                    <StaticResource x:Key="ToggleButtonBackgroundCheckedPressed" ResourceKey="SubtleFillColorTertiaryBrush" />
++                                                    <StaticResource x:Key="ToggleButtonBackgroundCheckedDisabled" ResourceKey="SubtleFillColorTransparentBrush" />
++                                                    <StaticResource x:Key="ToggleButtonForegroundChecked" ResourceKey="TextFillColorPrimaryBrush" />
++                                                    <StaticResource x:Key="ToggleButtonForegroundCheckedPointerOver" ResourceKey="TextFillColorPrimaryBrush" />
++                                                    <StaticResource x:Key="ToggleButtonForegroundCheckedPressed" ResourceKey="TextFillColorSecondaryBrush" />
++                                                    <StaticResource x:Key="ToggleButtonForegroundCheckedDisabled" ResourceKey="TextFillColorDisabledBrush" />
++                                                </ToggleButton.Resources>
 +                                                <FontIcon
 +                                                    AutomationProperties.AccessibilityView="Raw"
-+                                                    FontSize="12"
++                                                    FontSize="10"
 +                                                    Glyph="{x:Bind views:TypeThatPage.FolderChevron(IsExpanded)}"
 +                                                    MirroredWhenRightToLeft="True" />
 +                                            </ToggleButton>
@@ -7746,16 +7759,6 @@ index 0000000..2b6c833
 +                                    ContentAlignment="Vertical"
 +                                    HeaderIcon="{ui:FontIcon Glyph=&#xE8D2;}">
 +                                    <StackPanel>
-+                                        <InfoBar
-+                                            x:Uid="TypeThat_InternalNotice"
-+                                            IsClosable="False"
-+                                            IsOpen="True" />
-+                                        <HyperlinkButton
-+                                            x:Uid="TypeThatLibrary_TypingLimitsLink"
-+                                            Margin="0,0,0,8"
-+                                            Padding="0,4"
-+                                            AutomationProperties.AutomationId="TypeThatTypingLimitsGuide"
-+                                            Click="TypingLimitsGuide_Click" />
 +                                        <TextBox
 +                                            x:Name="ContentBox"
 +                                            x:Uid="TypeThatLibrary_Content"
@@ -7782,6 +7785,16 @@ index 0000000..2b6c833
 +                                            ManipulationStarted="ResizeHandle_ManipulationStarted"
 +                                            Orientation="Horizontal"
 +                                            TargetControl="{x:Bind ContentBox}" />
++                                        <InfoBar
++                                            x:Uid="TypeThat_InternalNotice"
++                                            Margin="0,8,0,0"
++                                            IsClosable="False"
++                                            IsOpen="True" />
++                                        <HyperlinkButton
++                                            x:Uid="TypeThatLibrary_TypingLimitsLink"
++                                            Padding="0,4"
++                                            AutomationProperties.AutomationId="TypeThatTypingLimitsGuide"
++                                            Click="TypingLimitsGuide_Click" />
 +                                    </StackPanel>
 +                                </toolkit:SettingsCard>
 +
