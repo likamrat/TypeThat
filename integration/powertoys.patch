@@ -46,7 +46,7 @@ index 123293e..e38d3b9 100644
  | [ZoomIt](zoomit.md) | Screen zoom and annotation tool |
 diff --git a/doc/devdocs/modules/typethat.md b/doc/devdocs/modules/typethat.md
 new file mode 100644
-index 0000000..329f585
+index 0000000..628a650
 --- /dev/null
 +++ b/doc/devdocs/modules/typethat.md
 @@ -0,0 +1,164 @@
@@ -99,7 +99,7 @@ index 0000000..329f585
 +
 +Unsaved edits affect only **Preview typing**. Settings asks before it discards unsaved edits when you switch texts, start a new one or close the window. Drafts are not recovered after a crash or shutdown.
 +
-+If saving a new title or changing a text's title or folder would match another saved title in the same folder (including **Unfiled**), TypeThat asks before replacing it. **Cancel** keeps your draft and leaves the library unchanged. **Replace** saves your editor contents, options, and shortcut in place of the matched text. If several texts match, choose a different title.
++If saving a new title or changing a text's title or folder would match another saved title in the same folder (or another text with no folder), TypeThat asks before replacing it. **Cancel** keeps your draft and leaves the library unchanged. **Replace** saves your editor contents, options, and shortcut in place of the matched text. If several texts match, choose a different title.
 +
 +### Duplicating a saved text
 +
@@ -107,7 +107,7 @@ index 0000000..329f585
 +
 +### Organize saved texts in folders
 +
-+Select **Actions** > **New folder** to create a folder. To move a text, open it, choose a **Folder** or **Unfiled**, and select **Save text**. New and imported drafts start in the selected folder when you are browsing one.
++Select **Actions** > **New folder** to create a folder. To move a text, open it, choose a folder or **No folder** in the **Folder** picker, then select **Save text**. New and imported drafts start in the selected folder when you are browsing one.
 +
 +The Library shows folders first, then texts that aren't in a folder. Select a folder or its chevron to expand or collapse its texts inline. The number beside a folder is its saved text count. Right-click a folder, or focus its row and press <kbd>Shift</kbd>+<kbd>F10</kbd>, to rename or delete it. Deleting it returns its texts to the Library without changing their contents, typing options or shortcuts.
 +
@@ -316,7 +316,7 @@ index 0000000..3c068d1
 +</svg>
 diff --git a/src/modules/TypeThat/Docs/guide.html b/src/modules/TypeThat/Docs/guide.html
 new file mode 100644
-index 0000000..b40b4d6
+index 0000000..70b3a82
 --- /dev/null
 +++ b/src/modules/TypeThat/Docs/guide.html
 @@ -0,0 +1,92 @@
@@ -383,13 +383,13 @@ index 0000000..b40b4d6
 +<p>The default is a starting pace, not a speed that represents everyone.</p>
 +<p>Speed counts five characters per word. At 1,000 words per minute with natural pauses off, TypeThat waits 12 milliseconds between characters.</p>
 +<p>Unsaved edits affect only <b>Preview typing</b>. Settings asks before it discards unsaved edits. Drafts are not recovered after a crash or shutdown.</p>
-+<p>If saving a new title or changing a text's title or folder would match another saved title in the same folder (including <b>Unfiled</b>), TypeThat asks before replacing it. <b>Cancel</b> keeps your draft and leaves the library unchanged. <b>Replace</b> saves your editor contents, options, and shortcut in place of the matched text. If several texts match, choose a different title.</p>
++<p>If saving a new title or changing a text's title or folder would match another saved title in the same folder (or another text with no folder), TypeThat asks before replacing it. <b>Cancel</b> keeps your draft and leaves the library unchanged. <b>Replace</b> saves your editor contents, options, and shortcut in place of the matched text. If several texts match, choose a different title.</p>
 +
 +<h2>Duplicating a saved text</h2>
 +<p>In the Library, right-click a saved text (or focus its row and press <kbd>Shift</kbd>+<kbd>F10</kbd>) and select <b>Duplicate</b>. An <b>Unsaved copy</b> row appears separately from the original, and <b>Title</b> is ready to edit. The original keeps its keyboard shortcut; the draft starts without one. Select <b>Save text</b> to keep the copy.</p>
 +
 +<h2>Organize saved texts in folders</h2>
-+<p>Select <b>Actions &gt; New folder</b> to create a folder. To move a text, open it, choose a <b>Folder</b> or <b>Unfiled</b>, and select <b>Save text</b>. New and imported drafts start in the selected folder when you are browsing one.</p>
++<p>Select <b>Actions &gt; New folder</b> to create a folder. To move a text, open it, choose a folder or <b>No folder</b> in the <b>Folder</b> picker, then select <b>Save text</b>. New and imported drafts start in the selected folder when you are browsing one.</p>
 +<p>The Library shows folders first, then texts that aren't in a folder. Select a folder or its chevron to expand or collapse its texts inline. The number beside a folder is its saved text count. Right-click a folder, or focus its row and press <kbd>Shift</kbd>+<kbd>F10</kbd>, to rename or delete it. Deleting it returns its texts to the Library without changing their contents, typing options or shortcuts.</p>
 +<p>The search box looks across the Library for folder names and text titles or contents. Folder results expand the folder in the Library; text results open the editor. Text results show <b>Entered in TypeThat</b> or <b>From file</b>, and show the folder name when the text is filed. Importing a whole library preserves the source labels. Clear the search to see your expanded folders again. The quick picker still searches all saved texts.</p>
 +<p>To move a saved text, drop it on another folder's header or any row inside that expanded folder. To move it out of a folder, drop it on an unfiled text or in the empty space below the Library list. A valid target is outlined while you drag over it. You can also use <b>Move to folder</b> from the row menu (right-click or <kbd>Shift</kbd>+<kbd>F10</kbd>). <b>Duplicate to folder</b> starts a copy in a different destination.</p>
@@ -8008,10 +8008,10 @@ index 0000000..78dd469
 \ No newline at end of file
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
 new file mode 100644
-index 0000000..f3bf461
+index 0000000..ef470ad
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
-@@ -0,0 +1,1335 @@
+@@ -0,0 +1,1328 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -8350,8 +8350,6 @@ index 0000000..f3bf461
 +        private void RefreshFolderOptions(Guid? editorFolderId)
 +        {
 +            var folders = _library.Folders.OrderBy(folder => folder.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
-+            var unfiled = GetString("Unfiled");
-+            var folderFormat = GetString("NamedFolder");
 +            var folderIds = folders.Select(folder => folder.Id).ToHashSet();
 +            _expandedFolders.IntersectWith(folderIds);
 +            if (_activeFolderId is Guid active && !folderIds.Contains(active))
@@ -8359,14 +8357,9 @@ index 0000000..f3bf461
 +                _activeFolderId = null;
 +            }
 +
-+            EditorFolder.ItemsSource = new[] { new ComboBoxItem { Content = unfiled } }.Concat(folders.Select(FolderOption)).ToArray();
++            var noFolder = new ComboBoxItem { Content = GetString("EditorNoFolder") };
++            EditorFolder.ItemsSource = new[] { noFolder }.Concat(folders.Select(folder => new ComboBoxItem { Content = folder.Name, Tag = folder.Id })).ToArray();
 +            SelectFolder(EditorFolder, editorFolderId, defaultIndex: 0);
-+
-+            ComboBoxItem FolderOption(TextFolder folder) => new()
-+            {
-+                Content = string.Format(CultureInfo.CurrentCulture, folderFormat, folder.Name),
-+                Tag = folder.Id,
-+            };
 +        }
 +
 +        private void ToggleFolder(Guid id)
@@ -9348,10 +9341,10 @@ index 0000000..f3bf461
 +    }
 +}
 diff --git a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
-index c7c62a3..9e518da 100644
+index c7c62a3..fd0abfa 100644
 --- a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
 +++ b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
-@@ -6989,4 +6989,168 @@ Text uses the current drawing color.</value>
+@@ -6989,4 +6989,169 @@ Text uses the current drawing color.</value>
    <data name="MouseWithoutBorders_PairingUpdateFailed.Message" xml:space="preserve">
      <value>Pairing could not be loaded or updated. Try again.</value>
    </data>
@@ -9479,6 +9472,7 @@ index c7c62a3..9e518da 100644
 +  <data name="TypeThatLibrary_FolderCard.Header" xml:space="preserve"><value>Folder</value></data>
 +  <data name="TypeThatLibrary_EditorFolder.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Folder for this text</value></data>
 +  <data name="TypeThatLibrary_Unfiled" xml:space="preserve"><value>Unfiled</value></data>
++  <data name="TypeThatLibrary_EditorNoFolder" xml:space="preserve"><value>No folder</value></data>
 +  <data name="TypeThatLibrary_NamedFolder" xml:space="preserve"><value>Folder: {0}</value><comment>{0} is the user's folder name.</comment></data>
 +  <data name="TypeThatLibrary_FolderName" xml:space="preserve"><value>Folder name</value></data>
 +  <data name="TypeThatLibrary_NewFolderTitle" xml:space="preserve"><value>New folder</value></data>
