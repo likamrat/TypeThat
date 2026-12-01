@@ -470,7 +470,6 @@
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
                                     <RowDefinition Height="*" />
                                     <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
@@ -826,28 +825,10 @@
                                 IsEnabled="False"
                                 IsSpellCheckEnabled="False"
                                 TextChanged="LibrarySearch_TextChanged" />
-                            <Border
-                                x:Name="UnfiledDropTarget"
-                                Grid.Row="2"
-                                Margin="16,0"
-                                Padding="8,6"
-                                AllowDrop="True"
-                                Background="{ThemeResource ControlFillColorDefaultBrush}"
-                                BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
-                                BorderThickness="1"
-                                CornerRadius="{ThemeResource ControlCornerRadius}"
-                                DragOver="FolderRow_DragOver"
-                                Drop="FolderRow_Drop"
-                                Visibility="Collapsed">
-                                <TextBlock
-                                    x:Uid="TypeThatLibrary_UnfiledDropTarget"
-                                    AutomationProperties.AutomationId="TypeThatUnfiledDropTarget"
-                                    TextWrapping="Wrap" />
-                            </Border>
                             <ListView
                                 x:Name="TextList"
                                 x:Uid="TypeThatLibrary_Entries"
-                                Grid.Row="3"
+                                Grid.Row="2"
                                 AutomationProperties.AutomationId="TypeThatTextList"
                                 CanDragItems="True"
                                 ContainerContentChanging="TextList_ContainerContentChanging"
@@ -861,6 +842,26 @@
                                 ScrollViewer.VerticalScrollBarVisibility="Auto"
                                 SelectionChanged="TextList_SelectionChanged"
                                 SingleSelectionFollowsFocus="False">
+                                <ListView.Footer>
+                                    <Grid
+                                        x:Name="UnfiledDropSpace"
+                                        MinHeight="32"
+                                        Margin="8,0"
+                                        AllowDrop="True"
+                                        Background="Transparent"
+                                        DragLeave="LibraryTarget_DragLeave"
+                                        DragOver="LibraryTarget_DragOver"
+                                        Drop="LibraryTarget_Drop"
+                                        Unloaded="LibraryTarget_Unloaded">
+                                        <Border
+                                            x:Name="UnfiledDropCue"
+                                            BorderBrush="{ThemeResource FocusStrokeColorOuterBrush}"
+                                            BorderThickness="2"
+                                            CornerRadius="{ThemeResource ControlCornerRadius}"
+                                            IsHitTestVisible="False"
+                                            Visibility="Collapsed" />
+                                    </Grid>
+                                </ListView.Footer>
                                 <ListView.ItemContainerStyle>
                                     <Style TargetType="ListViewItem">
                                         <Setter Property="Margin" Value="8,0" />
@@ -873,12 +874,14 @@
                                     <DataTemplate x:DataType="vm:TypeThatLibraryEntry">
                                         <Grid
                                             Padding="8,6,12,6"
-                                            AllowDrop="{x:Bind IsDropTarget}"
+                                            AllowDrop="True"
                                             Background="Transparent"
                                             ColumnDefinitions="28,Auto,*,Auto"
                                             ColumnSpacing="8"
-                                            DragOver="FolderRow_DragOver"
-                                            Drop="FolderRow_Drop">
+                                            DragLeave="LibraryTarget_DragLeave"
+                                            DragOver="LibraryTarget_DragOver"
+                                            Drop="LibraryTarget_Drop"
+                                            Unloaded="LibraryTarget_Unloaded">
                                             <ToggleButton
                                                 Width="28"
                                                 MinWidth="0"
@@ -966,13 +969,22 @@
                                                 Style="{ThemeResource CaptionTextBlockStyle}"
                                                 Text="{x:Bind FolderCountLabel}"
                                                 Visibility="{x:Bind FolderCountLabel, Converter={StaticResource StringVisibilityConverter}}" />
+                                            <Border
+                                                x:Name="RowDropCue"
+                                                Grid.ColumnSpan="4"
+                                                Margin="-8,-6,-12,-6"
+                                                BorderBrush="{ThemeResource FocusStrokeColorOuterBrush}"
+                                                BorderThickness="2"
+                                                CornerRadius="{ThemeResource ControlCornerRadius}"
+                                                IsHitTestVisible="False"
+                                                Visibility="Collapsed" />
                                         </Grid>
                                     </DataTemplate>
                                 </ListView.ItemTemplate>
                             </ListView>
                             <TextBlock
                                 x:Name="LibraryEmptyMessage"
-                                Grid.Row="3"
+                                Grid.Row="2"
                                 Margin="16,4,16,0"
                                 AutomationProperties.AutomationId="TypeThatLibraryEmptyMessage"
                                 AutomationProperties.LiveSetting="Polite"

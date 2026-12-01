@@ -46,8 +46,6 @@ namespace Microsoft.PowerToys.Settings.UI.ViewModels
 
         public Guid? DropFolderId => IsFolderTarget ? Folder.Id : IsIndented ? Text.FolderId : null;
 
-        public bool IsDropTarget => DropFolderId.HasValue;
-
         public bool IsIndented { get; }
 
         public bool IsExpanded { get; }

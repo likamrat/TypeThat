@@ -19,6 +19,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         private const string SavedTextDragToken = "PowerToys.TypeThat.SavedTextDragToken";
 
         private (Guid TextId, string Token)? _savedTextDrag;
+        private Grid _highlightedDropTarget;
 
         private void SavedTextRowMenu_Opening(object sender, object args)
         {
@@ -61,6 +62,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         private void TextList_DragItemsStarting(object sender, DragItemsStartingEventArgs e)
         {
+            SetDropHighlight(null);
             _savedTextDrag = null;
             if (_saving || _confirmingDiscard || e.Items.Count != 1 || e.Items[0] is not TypeThatLibraryEntry { IsDraft: false, Text: SavedText text })
             {
@@ -80,31 +82,69 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             _savedTextDrag = (text.Id, token);
             e.Data.Properties[SavedTextDragToken] = token;
             e.Data.RequestedOperation = DataPackageOperation.Move;
-            UnfiledDropTarget.Visibility = text.FolderId.HasValue ? Visibility.Visible : Visibility.Collapsed;
         }
 
         private void TextList_DragItemsCompleted(ListViewBase sender, DragItemsCompletedEventArgs e)
         {
             _savedTextDrag = null;
-            UnfiledDropTarget.Visibility = Visibility.Collapsed;
+            SetDropHighlight(null);
         }
 
-        private void FolderRow_DragOver(object sender, DragEventArgs e)
+        private void LibraryTarget_DragOver(object sender, DragEventArgs e)
         {
             e.Handled = true;
-            e.AcceptedOperation = DataPackageOperation.None;
-            if (TryGetFolderDrop(sender, e, out _, out _, out var destination))
+            var accepted = TryGetFolderDrop(sender, e, out _, out var folderId);
+            e.AcceptedOperation = accepted ? DataPackageOperation.Move : DataPackageOperation.None;
+            e.DragUIOverride.IsGlyphVisible = true;
+            e.DragUIOverride.IsCaptionVisible = accepted;
+            if (accepted)
             {
-                e.AcceptedOperation = DataPackageOperation.Move;
-                e.DragUIOverride.Caption = FormatFolderAction("MoveToFolderCue", destination);
+                e.DragUIOverride.Caption = FormatFolderAction("MoveToFolderCue", GetDestinationName(folderId));
+            }
+
+            SetDropHighlight(accepted ? sender as Grid : null);
+        }
+
+        private void LibraryTarget_DragLeave(object sender, DragEventArgs e) => ClearDropHighlightFor(sender);
+
+        private void LibraryTarget_Unloaded(object sender, RoutedEventArgs e) => ClearDropHighlightFor(sender);
+
+        private void ClearDropHighlightFor(object sender)
+        {
+            if (ReferenceEquals(sender, _highlightedDropTarget))
+            {
+                SetDropHighlight(null);
             }
         }
 
-        private async void FolderRow_Drop(object sender, DragEventArgs e)
+        private void SetDropHighlight(Grid target)
+        {
+            if (ReferenceEquals(target, _highlightedDropTarget))
+            {
+                return;
+            }
+
+            if (DropCueFor(_highlightedDropTarget) is Border previous)
+            {
+                previous.Visibility = Visibility.Collapsed;
+            }
+
+            _highlightedDropTarget = target;
+            if (DropCueFor(target) is Border next)
+            {
+                next.Visibility = Visibility.Visible;
+            }
+        }
+
+        private Border DropCueFor(Grid target) =>
+            ReferenceEquals(target, UnfiledDropSpace) ? UnfiledDropCue : target?.FindName("RowDropCue") as Border;
+
+        private async void LibraryTarget_Drop(object sender, DragEventArgs e)
         {
             e.Handled = true;
             e.AcceptedOperation = DataPackageOperation.None;
-            if (!TryGetFolderDrop(sender, e, out var textId, out var folderId, out _))
+            SetDropHighlight(null);
+            if (!TryGetFolderDrop(sender, e, out var textId, out var folderId))
             {
                 return;
             }
@@ -123,29 +163,40 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             }
         }
 
-        private bool TryGetFolderDrop(object sender, DragEventArgs e, out Guid textId, out Guid? folderId, out string destination)
+        private bool TryGetFolderDrop(object sender, DragEventArgs e, out Guid textId, out Guid? folderId)
         {
             textId = default;
             folderId = null;
-            destination = null;
             if (_saving || _confirmingDiscard || _refreshing ||
                 _savedTextDrag is not { } drag ||
+                (_editingId == drag.TextId && HasUnsavedChanges()) ||
                 !e.DataView.Properties.TryGetValue(SavedTextDragToken, out var token) ||
                 token is not string value || value != drag.Token)
             {
                 return false;
             }
 
-            if (!ReferenceEquals(sender, UnfiledDropTarget))
+            if (ReferenceEquals(sender, UnfiledDropSpace))
             {
-                if (sender is not FrameworkElement { DataContext: TypeThatLibraryEntry { DropFolderId: Guid id } entry } ||
+                if (IsSearching)
+                {
+                    return false;
+                }
+            }
+            else
+            {
+                if (sender is not Grid { DataContext: TypeThatLibraryEntry entry } ||
                     TextList.ContainerFromItem(entry) is not ListViewItem container ||
                     !ReferenceEquals(container.ContentTemplateRoot, sender))
                 {
                     return false;
                 }
 
-                folderId = id;
+                folderId = entry.DropFolderId;
+                if (folderId is null && (IsSearching || entry is not { IsDraft: false, Text: { FolderId: null } }))
+                {
+                    return false;
+                }
             }
 
             if (FindTextForFolderAction(drag.TextId, folderId) is null)
@@ -154,7 +205,6 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             }
 
             textId = drag.TextId;
-            destination = GetDestinationName(folderId);
             return true;
         }
 
