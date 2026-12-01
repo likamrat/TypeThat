@@ -14,7 +14,7 @@ Save text in PowerToys Settings, click a field in another app and press a shortc
 <sub>Illustration with sample data.</sub>
 
 > [!IMPORTANT]
-> TypeThat is a PowerToys module in development. It is not part of any official PowerToys release and does not run on its own. To try it, build PowerToys from source with TypeThat added. There is no installer and there are no signed binaries.
+> TypeThat is a PowerToys module. It is not part of any official PowerToys release and does not run on its own. To try it, build PowerToys from source with TypeThat added. There is no installer and there are no signed binaries.
 
 ## Requirements
 

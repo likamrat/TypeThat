@@ -162,7 +162,7 @@ Build each test project from its folder with `build.ps1` without `/p:BuildTests=
 
 Typing tests take over the keyboard and the foreground window. Run them in a virtual machine or on an isolated desktop, not on one you are working on.
 
-For a library/editor smoke test, save two scratch texts with different names, contents and typing options. Make the second text multiline. Edit it without saving, then search for the first text so the second row is hidden. Select the first row and choose **Keep editing**; the draft should stay open and no row should be selected. Select the first row again and choose **Discard changes**; the editor should now show the first text and its options. Save an edit to the first text, reopen Settings, and confirm only that text changed. Switch away from the unchanged multiline text and confirm no discard prompt appears.
+For a library/editor smoke test, save two scratch texts with different names, contents and typing options. Make the second text multiline. Edit it without saving, then search for the first text so the second row is hidden. Select the first row and choose **Keep editing**; the draft should stay open and no row should be selected. Select the first row again and choose **Discard changes**; the editor should show the first text and its options. Save an edit to the first text, reopen Settings, and confirm only that text changed. Switch away from the unchanged multiline text and confirm no discard prompt appears.
 
 To check library export, export to a new `.typethat` file and import it back into the same library. The results should report every text as already present and add nothing.
 
