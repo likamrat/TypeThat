@@ -57,6 +57,8 @@ Speed counts five characters per word. At 1,000 words per minute with natural pa
 
 Unsaved edits affect only **Preview typing**. Settings asks before it discards unsaved edits when you switch texts, start a new one or close the window. Drafts are not recovered after a crash or shutdown.
 
+If saving a new title or changing a text's title or folder would match another saved title in the same folder (including **Unfiled**), TypeThat asks before replacing it. **Cancel** keeps your draft and leaves the library unchanged. **Replace** saves your editor contents, options, and shortcut in place of the matched text. If several texts match, choose a different title.
+
 ## Duplicate a saved text
 
 In the Library, right-click a saved text (or focus its row and press <kbd>Shift</kbd>+<kbd>F10</kbd>) and select **Duplicate**. An **Unsaved copy** row appears separately from the original, and **Title** is ready to edit. The original keeps its keyboard shortcut; the draft starts without one. Select **Save text** to keep the copy.

@@ -969,15 +969,46 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             {
                 var text = ReadEditor();
                 var savingCopy = _isDuplicateDraft;
-                var candidate = Texts.Where(item => item.Id != text.Id).Append(text).ToArray();
-                var library = _library with { Texts = candidate };
+                var snapshot = _library;
+                var original = snapshot.Texts.FirstOrDefault(item => item.Id == text.Id);
+                var matches = FindSaveTitleMatches(snapshot, text, original);
+                if (matches.Length > 1)
+                {
+                    Report("SaveTitleAmbiguous", InfoBarSeverity.Warning);
+                    return;
+                }
+
+                var replacement = matches.FirstOrDefault();
+                if (replacement is not null)
+                {
+                    if (!await ConfirmTextReplacementAsync(replacement, original))
+                    {
+                        return;
+                    }
+
+                    var persisted = await _store.LoadAsync();
+                    if (!ReferenceEquals(snapshot, _library) || ReadEditor() != text || snapshot.Version != persisted.Version ||
+                        !snapshot.Texts.SequenceEqual(persisted.Texts) || !snapshot.Folders.SequenceEqual(persisted.Folders))
+                    {
+                        Report("SaveReplacementChanged", InfoBarSeverity.Warning);
+                        return;
+                    }
+
+                    if (original is null)
+                    {
+                        text = text with { Id = replacement.Id };
+                    }
+                }
+
+                var candidate = snapshot.Texts.Where(item => item.Id != text.Id && item.Id != replacement?.Id).Append(text).ToArray();
+                var library = snapshot with { Texts = candidate };
                 library.Validate();
                 using (var probe = new TextShortcutRegistry(_window.GetWindowHandle()))
                 {
                     probe.Apply(library with
                     {
                         Texts = candidate.Where(item => item.Shortcut is not null &&
-                            !Texts.Any(old => old.Shortcut == item.Shortcut)).ToArray(),
+                            !snapshot.Texts.Any(old => old.Shortcut == item.Shortcut)).ToArray(),
                     });
                 }
 
@@ -1012,6 +1043,34 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             {
                 SetEditingBusy(false);
             }
+        }
+
+        private static SavedText[] FindSaveTitleMatches(TextLibrary library, SavedText text, SavedText original)
+        {
+            static bool SameTitleAndFolder(SavedText left, SavedText right) =>
+                left.FolderId == right.FolderId && string.Equals(left.Name.Trim(), right.Name.Trim(), StringComparison.OrdinalIgnoreCase);
+
+            return original is not null && SameTitleAndFolder(original, text)
+                ? []
+                : library.Texts.Where(item => item.Id != text.Id && SameTitleAndFolder(item, text)).Take(2).ToArray();
+        }
+
+        private async Task<bool> ConfirmTextReplacementAsync(SavedText replacement, SavedText original)
+        {
+            var destination = GetDestinationName(replacement.FolderId);
+            var message = original is null
+                ? string.Format(CultureInfo.CurrentCulture, GetString("ReplaceTextDraftMessage"), replacement.Name, destination)
+                : string.Format(CultureInfo.CurrentCulture, GetString("ReplaceTextEditMessage"), replacement.Name, destination, original.Name, GetDestinationName(original.FolderId));
+            var dialog = new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                Title = GetString("ReplaceTextTitle"),
+                Content = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap },
+                PrimaryButtonText = GetString("ReplaceTextLabel"),
+                CloseButtonText = GetString("Cancel"),
+                DefaultButton = ContentDialogButton.Close,
+            };
+            return await dialog.ShowAsync() == ContentDialogResult.Primary;
         }
 
         private void SetEditingBusy(bool busy)
