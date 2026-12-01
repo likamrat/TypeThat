@@ -27,8 +27,6 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         public static readonly DependencyProperty TitleContrastBackgroundProperty = DependencyProperty.RegisterAttached(
             "TitleContrastBackground", typeof(Color), typeof(TypeThatPage), new PropertyMetadata(default(Color), UpdateTitleForeground));
 
-        private MenuFlyout FolderRowMenu => (MenuFlyout)Resources["FolderRowMenu"];
-
         public static string GetTitleColor(DependencyObject target) => (string)target.GetValue(TitleColorProperty);
 
         public static void SetTitleColor(DependencyObject target, string value) => target.SetValue(TitleColorProperty, value);
@@ -129,12 +127,9 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         private async void ChangeFolderColor_Click(object sender, RoutedEventArgs e)
         {
-            var fromActions = ReferenceEquals(sender, ColorSelectedFolder);
-            var id = fromActions ? ActiveFolderId :
-                FolderRowMenu.Target is ListViewItem row && TextList.ItemFromContainer(row) is TypeThatLibraryEntry entry ? entry.Folder?.Id : null;
-            if (_library.Folders.FirstOrDefault(folder => folder.Id == id) is TextFolder folder)
+            if (GetFolderRowMenuTarget() is TextFolder folder)
             {
-                await ChangeTitleColorAsync(folder.Id, folder.Name, folder.TitleColor, inheritedColor: null, isFolder: true, fromActions: fromActions);
+                await ChangeTitleColorAsync(folder.Id, folder.Name, folder.TitleColor, inheritedColor: null, isFolder: true);
             }
         }
 
@@ -144,11 +139,11 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 TextList.ItemFromContainer(row) is TypeThatLibraryEntry { Text: SavedText text })
             {
                 var folderColor = _library.Folders.FirstOrDefault(folder => folder.Id == text.FolderId)?.TitleColor;
-                await ChangeTitleColorAsync(text.Id, text.Name, text.TitleColor, folderColor, isFolder: false, fromActions: false);
+                await ChangeTitleColorAsync(text.Id, text.Name, text.TitleColor, folderColor, isFolder: false);
             }
         }
 
-        private async Task ChangeTitleColorAsync(Guid id, string name, string ownColor, string inheritedColor, bool isFolder, bool fromActions)
+        private async Task ChangeTitleColorAsync(Guid id, string name, string ownColor, string inheritedColor, bool isFolder)
         {
             if (!_ready || _saving || _confirmingDiscard)
             {
@@ -231,18 +226,12 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             finally
             {
                 SetEditingBusy(false);
-                RestoreTitleColorFocus(id, isFolder, fromActions);
+                RestoreTitleColorFocus(id, isFolder);
             }
         }
 
-        private void RestoreTitleColorFocus(Guid id, bool isFolder, bool fromActions)
+        private void RestoreTitleColorFocus(Guid id, bool isFolder)
         {
-            if (fromActions)
-            {
-                LibraryActionsButton.Focus(FocusState.Programmatic);
-                return;
-            }
-
             var entry = TextList.Items.OfType<TypeThatLibraryEntry>().FirstOrDefault(item => (isFolder ? item.Folder?.Id : item.Text?.Id) == id);
             if (entry is not null)
             {

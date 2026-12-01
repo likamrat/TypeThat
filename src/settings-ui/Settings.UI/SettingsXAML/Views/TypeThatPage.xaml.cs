@@ -404,16 +404,6 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             }
         }
 
-        private void LibraryActions_Opening(object sender, object args)
-        {
-            var visibility = ActiveFolderId.HasValue ? Visibility.Visible : Visibility.Collapsed;
-            SelectedFolderSeparator.Visibility = visibility;
-            DuplicateSelectedFolder.Visibility = visibility;
-            RenameSelectedFolder.Visibility = visibility;
-            ColorSelectedFolder.Visibility = visibility;
-            DeleteSelectedFolder.Visibility = visibility;
-        }
-
         private void SelectText(SavedText text, bool duplicateDraft = false)
         {
             StopPreview();
@@ -641,7 +631,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         private async void RenameFolder_Click(object sender, RoutedEventArgs e)
         {
-            if (ActiveFolderId is Guid id && _library.Folders.FirstOrDefault(item => item.Id == id) is TextFolder folder)
+            if (GetFolderRowMenuTarget() is TextFolder folder)
             {
                 await EditFolderAsync(folder);
             }
@@ -649,7 +639,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         private async void DuplicateFolder_Click(object sender, RoutedEventArgs e)
         {
-            if (ActiveFolderId is Guid id && _library.Folders.FirstOrDefault(item => item.Id == id) is TextFolder folder)
+            if (GetFolderRowMenuTarget() is TextFolder folder)
             {
                 await EditFolderAsync(folder, duplicate: true);
             }
@@ -765,22 +755,21 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 {
                     RevealLibraryEntry(FindVisibleFolder(id), focusRow: true);
                 }
-                else if (duplicate)
+                else if (folder is not null)
                 {
-                    LibraryActionsButton.Focus(FocusState.Programmatic);
+                    RevealLibraryEntry(FindVisibleFolder(folder.Id), focusRow: true);
                 }
             }
         }
 
         private async void DeleteFolder_Click(object sender, RoutedEventArgs e)
         {
-            if (_saving || _confirmingDiscard ||
-                ActiveFolderId is not Guid id ||
-                _library.Folders.FirstOrDefault(item => item.Id == id) is not TextFolder folder)
+            if (GetFolderRowMenuTarget() is not TextFolder folder)
             {
                 return;
             }
 
+            var id = folder.Id;
             SetEditingBusy(true);
             try
             {
@@ -819,6 +808,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             finally
             {
                 SetEditingBusy(false);
+                RevealLibraryEntry(FindVisibleFolder(id), focusRow: true);
             }
         }
 

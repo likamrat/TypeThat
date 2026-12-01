@@ -57,13 +57,13 @@ In the Library, right-click a saved text (or focus its row and press <kbd>Shift<
 
 Select **Actions** > **New folder** to create a folder. To move a text, open it, choose a **Folder** or **Unfiled**, and select **Save text**. New and imported drafts start in the selected folder when you are browsing one.
 
-The Library shows folders first, then texts that aren't in a folder. Select a folder or its chevron to expand or collapse its texts inline. The number beside a folder is its saved text count. Select a folder to find **Rename folder** and **Delete folder** in **Actions**. Deleting it returns its texts to the Library without changing their contents, typing options or shortcuts.
+The Library shows folders first, then texts that aren't in a folder. Select a folder or its chevron to expand or collapse its texts inline. The number beside a folder is its saved text count. Right-click a folder, or focus its row and press <kbd>Shift</kbd>+<kbd>F10</kbd>, to rename or delete it. Deleting it returns its texts to the Library without changing their contents, typing options or shortcuts.
 
 The search box looks across the Library for folder names and text titles or contents. Folder results expand the folder in the Library; text results open the editor. Text results show **Entered in TypeThat** or **From file**, and show the folder name when the text is filed. Importing a whole library preserves the source labels. Clear the search to see your expanded folders again. The quick picker still searches all saved texts.
 
 To move a saved text, drop it on another folder's header or any row inside that expanded folder. To move it out of a folder, drop it on an unfiled text or in the empty space below the Library list. A valid target is outlined while you drag over it. You can also use **Move to folder** from the row menu (right-click or <kbd>Shift</kbd>+<kbd>F10</kbd>). **Duplicate to folder** starts a copy in a different destination.
 
-To copy a whole folder, select it and choose **Actions** > **Duplicate folder…**. The provisional folder appears while you edit its name. Confirm to copy every saved text in the folder, or cancel to remove the provisional row. Unsaved edits are not copied, and the originals keep their shortcuts.
+To copy a whole folder, choose **Duplicate folder…** from its row menu. The provisional folder appears while you edit its name. Confirm to copy every saved text in the folder, or cancel to remove the provisional row. Unsaved edits are not copied, and the originals keep their shortcuts.
 
 Use a folder or text row's menu to change its title color. Choose a color on the wheel or enter a hex value, then select **Apply**. A text without its own color uses its current folder's color. A custom text color stays with the text when you move or duplicate it; use **Use folder color** or **Use default color** to remove it. Only titles in the Settings Library change.
 

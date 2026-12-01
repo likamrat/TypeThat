@@ -20,6 +20,29 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         private (Guid TextId, string Token)? _savedTextDrag;
         private Grid _highlightedDropTarget;
+        private TypeThatLibraryEntry _folderMenuEntry;
+
+        private MenuFlyout FolderRowMenu => (MenuFlyout)Resources["FolderRowMenu"];
+
+        private TypeThatLibraryEntry GetFolderRowMenuEntry() =>
+            FolderRowMenu.Target is ListViewItem row &&
+            TextList.ItemFromContainer(row) is TypeThatLibraryEntry { IsFolderTarget: true } entry ? entry : null;
+
+        private TextFolder GetFolderRowMenuTarget() =>
+            _ready && !_saving && !_confirmingDiscard && !_refreshing &&
+            _folderMenuEntry is TypeThatLibraryEntry entry && ReferenceEquals(GetFolderRowMenuEntry(), entry)
+                ? _library.Folders.FirstOrDefault(folder => folder.Id == entry.Folder.Id)
+                : null;
+
+        private void FolderRowMenu_Opening(object sender, object args)
+        {
+            _folderMenuEntry = GetFolderRowMenuEntry();
+            var enabled = GetFolderRowMenuTarget() is not null;
+            foreach (var item in FolderRowMenu.Items)
+            {
+                item.IsEnabled = enabled;
+            }
+        }
 
         private void SavedTextRowMenu_Opening(object sender, object args)
         {

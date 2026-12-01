@@ -13,11 +13,27 @@
     Loaded="Page_Loaded"
     Unloaded="Page_Unloaded">
     <local:NavigablePage.Resources>
-        <MenuFlyout x:Key="FolderRowMenu">
+        <MenuFlyout x:Key="FolderRowMenu" Opening="FolderRowMenu_Opening">
+            <MenuFlyoutItem
+                x:Uid="TypeThatLibrary_DuplicateFolderCommand"
+                AutomationProperties.AutomationId="TypeThatDuplicateFolder"
+                Click="DuplicateFolder_Click"
+                Icon="{ui:FontIcon Glyph=&#xE8C8;}" />
+            <MenuFlyoutItem
+                x:Uid="TypeThatLibrary_RenameFolderCommand"
+                AutomationProperties.AutomationId="TypeThatRenameFolder"
+                Click="RenameFolder_Click"
+                Icon="{ui:FontIcon Glyph=&#xE70F;}" />
             <MenuFlyoutItem
                 x:Uid="TypeThatLibrary_ChangeFolderColor"
                 AutomationProperties.AutomationId="TypeThatFolderRowColor"
-                Click="ChangeFolderColor_Click" />
+                Click="ChangeFolderColor_Click"
+                Icon="{ui:FontIcon Glyph=&#xE790;}" />
+            <MenuFlyoutItem
+                x:Uid="TypeThatLibrary_DeleteFolderCommand"
+                AutomationProperties.AutomationId="TypeThatDeleteFolder"
+                Click="DeleteFolder_Click"
+                Icon="{ui:FontIcon Glyph=&#xE74D;}" />
         </MenuFlyout>
         <MenuFlyout x:Key="SavedTextRowMenu" Opening="SavedTextRowMenu_Opening">
             <MenuFlyoutItem
@@ -756,7 +772,7 @@
                                     AutomationProperties.AutomationId="TypeThatLibraryActions"
                                     IsEnabled="False">
                                     <DropDownButton.Flyout>
-                                        <MenuFlyout Opening="LibraryActions_Opening" Placement="BottomEdgeAlignedRight">
+                                        <MenuFlyout Placement="BottomEdgeAlignedRight">
                                             <MenuFlyoutItem
                                                 x:Uid="TypeThatLibrary_New"
                                                 AutomationProperties.AutomationId="TypeThatNewText"
@@ -786,32 +802,6 @@
                                                 AutomationProperties.AutomationId="TypeThatExportLibrary"
                                                 Click="ExportLibrary_Click"
                                                 Icon="{ui:FontIcon Glyph=&#xE898;}" />
-                                            <MenuFlyoutSeparator x:Name="SelectedFolderSeparator" Visibility="Collapsed" />
-                                            <MenuFlyoutItem
-                                                x:Name="DuplicateSelectedFolder"
-                                                x:Uid="TypeThatLibrary_DuplicateFolderCommand"
-                                                AutomationProperties.AutomationId="TypeThatDuplicateFolder"
-                                                Click="DuplicateFolder_Click"
-                                                Icon="{ui:FontIcon Glyph=&#xE8C8;}"
-                                                Visibility="Collapsed" />
-                                            <MenuFlyoutItem
-                                                x:Name="RenameSelectedFolder"
-                                                x:Uid="TypeThatLibrary_RenameFolderCommand"
-                                                AutomationProperties.AutomationId="TypeThatRenameFolder"
-                                                Click="RenameFolder_Click"
-                                                Visibility="Collapsed" />
-                                            <MenuFlyoutItem
-                                                x:Name="ColorSelectedFolder"
-                                                x:Uid="TypeThatLibrary_ChangeActiveFolderColor"
-                                                AutomationProperties.AutomationId="TypeThatActiveFolderColor"
-                                                Click="ChangeFolderColor_Click"
-                                                Visibility="Collapsed" />
-                                            <MenuFlyoutItem
-                                                x:Name="DeleteSelectedFolder"
-                                                x:Uid="TypeThatLibrary_DeleteFolderCommand"
-                                                AutomationProperties.AutomationId="TypeThatDeleteFolder"
-                                                Click="DeleteFolder_Click"
-                                                Visibility="Collapsed" />
                                         </MenuFlyout>
                                     </DropDownButton.Flyout>
                                 </DropDownButton>
