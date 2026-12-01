@@ -46,7 +46,7 @@ index 123293e..e38d3b9 100644
  | [ZoomIt](zoomit.md) | Screen zoom and annotation tool |
 diff --git a/doc/devdocs/modules/typethat.md b/doc/devdocs/modules/typethat.md
 new file mode 100644
-index 0000000..964e4cc
+index 0000000..329f585
 --- /dev/null
 +++ b/doc/devdocs/modules/typethat.md
 @@ -0,0 +1,164 @@
@@ -109,13 +109,13 @@ index 0000000..964e4cc
 +
 +Select **Actions** > **New folder** to create a folder. To move a text, open it, choose a **Folder** or **Unfiled**, and select **Save text**. New and imported drafts start in the selected folder when you are browsing one.
 +
-+The Library shows folders first, then texts that aren't in a folder. Select a folder or its chevron to expand or collapse its texts inline. The number beside a folder is its saved text count. Select a folder to find **Rename folder** and **Delete folder** in **Actions**. Deleting it returns its texts to the Library without changing their contents, typing options or shortcuts.
++The Library shows folders first, then texts that aren't in a folder. Select a folder or its chevron to expand or collapse its texts inline. The number beside a folder is its saved text count. Right-click a folder, or focus its row and press <kbd>Shift</kbd>+<kbd>F10</kbd>, to rename or delete it. Deleting it returns its texts to the Library without changing their contents, typing options or shortcuts.
 +
 +The search box looks across the Library for folder names and text titles or contents. Folder results expand the folder in the Library; text results open the editor. Text results show **Entered in TypeThat** or **From file**, and show the folder name when the text is filed. Importing a whole library preserves the source labels. Clear the search to see your expanded folders again. The quick picker still searches all saved texts.
 +
 +To move a saved text, drop it on another folder's header or any row inside that expanded folder. To move it out of a folder, drop it on an unfiled text or in the empty space below the Library list. A valid target is outlined while you drag over it. You can also use **Move to folder** from the row menu (right-click or <kbd>Shift</kbd>+<kbd>F10</kbd>). **Duplicate to folder** starts a copy in a different destination.
 +
-+To copy a whole folder, select it and choose **Actions** > **Duplicate folder…**. The provisional folder appears while you edit its name. Confirm to copy every saved text in the folder, or cancel to remove the provisional row. Unsaved edits are not copied, and the originals keep their shortcuts.
++To copy a whole folder, choose **Duplicate folder…** from its row menu. The provisional folder appears while you edit its name. Confirm to copy every saved text in the folder, or cancel to remove the provisional row. Unsaved edits are not copied, and the originals keep their shortcuts.
 +
 +Use a folder or text row's menu to change its title color. Choose a color on the wheel or enter a hex value, then select **Apply**. A text without its own color uses its current folder's color. A custom text color stays with the text when you move or duplicate it; use **Use folder color** or **Use default color** to remove it. Only titles in the Settings Library change.
 +
@@ -316,7 +316,7 @@ index 0000000..3c068d1
 +</svg>
 diff --git a/src/modules/TypeThat/Docs/guide.html b/src/modules/TypeThat/Docs/guide.html
 new file mode 100644
-index 0000000..1e6cd68
+index 0000000..b40b4d6
 --- /dev/null
 +++ b/src/modules/TypeThat/Docs/guide.html
 @@ -0,0 +1,92 @@
@@ -390,10 +390,10 @@ index 0000000..1e6cd68
 +
 +<h2>Organize saved texts in folders</h2>
 +<p>Select <b>Actions &gt; New folder</b> to create a folder. To move a text, open it, choose a <b>Folder</b> or <b>Unfiled</b>, and select <b>Save text</b>. New and imported drafts start in the selected folder when you are browsing one.</p>
-+<p>The Library shows folders first, then texts that aren't in a folder. Select a folder or its chevron to expand or collapse its texts inline. The number beside a folder is its saved text count. Select a folder to find <b>Rename folder</b> and <b>Delete folder</b> in <b>Actions</b>. Deleting it returns its texts to the Library without changing their contents, typing options or shortcuts.</p>
++<p>The Library shows folders first, then texts that aren't in a folder. Select a folder or its chevron to expand or collapse its texts inline. The number beside a folder is its saved text count. Right-click a folder, or focus its row and press <kbd>Shift</kbd>+<kbd>F10</kbd>, to rename or delete it. Deleting it returns its texts to the Library without changing their contents, typing options or shortcuts.</p>
 +<p>The search box looks across the Library for folder names and text titles or contents. Folder results expand the folder in the Library; text results open the editor. Text results show <b>Entered in TypeThat</b> or <b>From file</b>, and show the folder name when the text is filed. Importing a whole library preserves the source labels. Clear the search to see your expanded folders again. The quick picker still searches all saved texts.</p>
 +<p>To move a saved text, drop it on another folder's header or any row inside that expanded folder. To move it out of a folder, drop it on an unfiled text or in the empty space below the Library list. A valid target is outlined while you drag over it. You can also use <b>Move to folder</b> from the row menu (right-click or <kbd>Shift</kbd>+<kbd>F10</kbd>). <b>Duplicate to folder</b> starts a copy in a different destination.</p>
-+<p>To copy a whole folder, select it and choose <b>Actions &gt; Duplicate folder…</b>. The provisional folder appears while you edit its name. Confirm to copy every saved text in the folder, or cancel to remove the provisional row. Unsaved edits are not copied, and the originals keep their shortcuts.</p>
++<p>To copy a whole folder, choose <b>Duplicate folder…</b> from its row menu. The provisional folder appears while you edit its name. Confirm to copy every saved text in the folder, or cancel to remove the provisional row. Unsaved edits are not copied, and the originals keep their shortcuts.</p>
 +
 +<p>Use a folder or text row's menu to change its title color. Choose a color on the wheel or enter a hex value, then select <b>Apply</b>. A text without its own color uses its current folder's color. A custom text color stays with the text when you move or duplicate it; use <b>Use folder color</b> or <b>Use default color</b> to remove it. Only titles in the Settings Library change.</p>
 +
@@ -5956,10 +5956,10 @@ index 6d59687..42e6884 100644
  
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.FolderActions.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.FolderActions.cs
 new file mode 100644
-index 0000000..92e5aca
+index 0000000..fdf63fa
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.FolderActions.cs
-@@ -0,0 +1,325 @@
+@@ -0,0 +1,348 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -5982,6 +5982,29 @@ index 0000000..92e5aca
 +
 +        private (Guid TextId, string Token)? _savedTextDrag;
 +        private Grid _highlightedDropTarget;
++        private TypeThatLibraryEntry _folderMenuEntry;
++
++        private MenuFlyout FolderRowMenu => (MenuFlyout)Resources["FolderRowMenu"];
++
++        private TypeThatLibraryEntry GetFolderRowMenuEntry() =>
++            FolderRowMenu.Target is ListViewItem row &&
++            TextList.ItemFromContainer(row) is TypeThatLibraryEntry { IsFolderTarget: true } entry ? entry : null;
++
++        private TextFolder GetFolderRowMenuTarget() =>
++            _ready && !_saving && !_confirmingDiscard && !_refreshing &&
++            _folderMenuEntry is TypeThatLibraryEntry entry && ReferenceEquals(GetFolderRowMenuEntry(), entry)
++                ? _library.Folders.FirstOrDefault(folder => folder.Id == entry.Folder.Id)
++                : null;
++
++        private void FolderRowMenu_Opening(object sender, object args)
++        {
++            _folderMenuEntry = GetFolderRowMenuEntry();
++            var enabled = GetFolderRowMenuTarget() is not null;
++            foreach (var item in FolderRowMenu.Items)
++            {
++                item.IsEnabled = enabled;
++            }
++        }
 +
 +        private void SavedTextRowMenu_Opening(object sender, object args)
 +        {
@@ -6491,10 +6514,10 @@ index 0000000..2240bb8
 +}
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.TitleColors.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.TitleColors.cs
 new file mode 100644
-index 0000000..3d4facd
+index 0000000..967d25a
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.TitleColors.cs
-@@ -0,0 +1,260 @@
+@@ -0,0 +1,249 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -6523,8 +6546,6 @@ index 0000000..3d4facd
 +
 +        public static readonly DependencyProperty TitleContrastBackgroundProperty = DependencyProperty.RegisterAttached(
 +            "TitleContrastBackground", typeof(Color), typeof(TypeThatPage), new PropertyMetadata(default(Color), UpdateTitleForeground));
-+
-+        private MenuFlyout FolderRowMenu => (MenuFlyout)Resources["FolderRowMenu"];
 +
 +        public static string GetTitleColor(DependencyObject target) => (string)target.GetValue(TitleColorProperty);
 +
@@ -6626,12 +6647,9 @@ index 0000000..3d4facd
 +
 +        private async void ChangeFolderColor_Click(object sender, RoutedEventArgs e)
 +        {
-+            var fromActions = ReferenceEquals(sender, ColorSelectedFolder);
-+            var id = fromActions ? ActiveFolderId :
-+                FolderRowMenu.Target is ListViewItem row && TextList.ItemFromContainer(row) is TypeThatLibraryEntry entry ? entry.Folder?.Id : null;
-+            if (_library.Folders.FirstOrDefault(folder => folder.Id == id) is TextFolder folder)
++            if (GetFolderRowMenuTarget() is TextFolder folder)
 +            {
-+                await ChangeTitleColorAsync(folder.Id, folder.Name, folder.TitleColor, inheritedColor: null, isFolder: true, fromActions: fromActions);
++                await ChangeTitleColorAsync(folder.Id, folder.Name, folder.TitleColor, inheritedColor: null, isFolder: true);
 +            }
 +        }
 +
@@ -6641,11 +6659,11 @@ index 0000000..3d4facd
 +                TextList.ItemFromContainer(row) is TypeThatLibraryEntry { Text: SavedText text })
 +            {
 +                var folderColor = _library.Folders.FirstOrDefault(folder => folder.Id == text.FolderId)?.TitleColor;
-+                await ChangeTitleColorAsync(text.Id, text.Name, text.TitleColor, folderColor, isFolder: false, fromActions: false);
++                await ChangeTitleColorAsync(text.Id, text.Name, text.TitleColor, folderColor, isFolder: false);
 +            }
 +        }
 +
-+        private async Task ChangeTitleColorAsync(Guid id, string name, string ownColor, string inheritedColor, bool isFolder, bool fromActions)
++        private async Task ChangeTitleColorAsync(Guid id, string name, string ownColor, string inheritedColor, bool isFolder)
 +        {
 +            if (!_ready || _saving || _confirmingDiscard)
 +            {
@@ -6728,18 +6746,12 @@ index 0000000..3d4facd
 +            finally
 +            {
 +                SetEditingBusy(false);
-+                RestoreTitleColorFocus(id, isFolder, fromActions);
++                RestoreTitleColorFocus(id, isFolder);
 +            }
 +        }
 +
-+        private void RestoreTitleColorFocus(Guid id, bool isFolder, bool fromActions)
++        private void RestoreTitleColorFocus(Guid id, bool isFolder)
 +        {
-+            if (fromActions)
-+            {
-+                LibraryActionsButton.Focus(FocusState.Programmatic);
-+                return;
-+            }
-+
 +            var entry = TextList.Items.OfType<TypeThatLibraryEntry>().FirstOrDefault(item => (isFolder ? item.Folder?.Id : item.Text?.Id) == id);
 +            if (entry is not null)
 +            {
@@ -6757,10 +6769,10 @@ index 0000000..3d4facd
 +}
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
 new file mode 100644
-index 0000000..6fc2549
+index 0000000..78dd469
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
-@@ -0,0 +1,1242 @@
+@@ -0,0 +1,1232 @@
 +﻿<local:NavigablePage
 +    x:Class="Microsoft.PowerToys.Settings.UI.Views.TypeThatPage"
 +    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -6776,11 +6788,27 @@ index 0000000..6fc2549
 +    Loaded="Page_Loaded"
 +    Unloaded="Page_Unloaded">
 +    <local:NavigablePage.Resources>
-+        <MenuFlyout x:Key="FolderRowMenu">
++        <MenuFlyout x:Key="FolderRowMenu" Opening="FolderRowMenu_Opening">
++            <MenuFlyoutItem
++                x:Uid="TypeThatLibrary_DuplicateFolderCommand"
++                AutomationProperties.AutomationId="TypeThatDuplicateFolder"
++                Click="DuplicateFolder_Click"
++                Icon="{ui:FontIcon Glyph=&#xE8C8;}" />
++            <MenuFlyoutItem
++                x:Uid="TypeThatLibrary_RenameFolderCommand"
++                AutomationProperties.AutomationId="TypeThatRenameFolder"
++                Click="RenameFolder_Click"
++                Icon="{ui:FontIcon Glyph=&#xE70F;}" />
 +            <MenuFlyoutItem
 +                x:Uid="TypeThatLibrary_ChangeFolderColor"
 +                AutomationProperties.AutomationId="TypeThatFolderRowColor"
-+                Click="ChangeFolderColor_Click" />
++                Click="ChangeFolderColor_Click"
++                Icon="{ui:FontIcon Glyph=&#xE790;}" />
++            <MenuFlyoutItem
++                x:Uid="TypeThatLibrary_DeleteFolderCommand"
++                AutomationProperties.AutomationId="TypeThatDeleteFolder"
++                Click="DeleteFolder_Click"
++                Icon="{ui:FontIcon Glyph=&#xE74D;}" />
 +        </MenuFlyout>
 +        <MenuFlyout x:Key="SavedTextRowMenu" Opening="SavedTextRowMenu_Opening">
 +            <MenuFlyoutItem
@@ -7519,7 +7547,7 @@ index 0000000..6fc2549
 +                                    AutomationProperties.AutomationId="TypeThatLibraryActions"
 +                                    IsEnabled="False">
 +                                    <DropDownButton.Flyout>
-+                                        <MenuFlyout Opening="LibraryActions_Opening" Placement="BottomEdgeAlignedRight">
++                                        <MenuFlyout Placement="BottomEdgeAlignedRight">
 +                                            <MenuFlyoutItem
 +                                                x:Uid="TypeThatLibrary_New"
 +                                                AutomationProperties.AutomationId="TypeThatNewText"
@@ -7549,32 +7577,6 @@ index 0000000..6fc2549
 +                                                AutomationProperties.AutomationId="TypeThatExportLibrary"
 +                                                Click="ExportLibrary_Click"
 +                                                Icon="{ui:FontIcon Glyph=&#xE898;}" />
-+                                            <MenuFlyoutSeparator x:Name="SelectedFolderSeparator" Visibility="Collapsed" />
-+                                            <MenuFlyoutItem
-+                                                x:Name="DuplicateSelectedFolder"
-+                                                x:Uid="TypeThatLibrary_DuplicateFolderCommand"
-+                                                AutomationProperties.AutomationId="TypeThatDuplicateFolder"
-+                                                Click="DuplicateFolder_Click"
-+                                                Icon="{ui:FontIcon Glyph=&#xE8C8;}"
-+                                                Visibility="Collapsed" />
-+                                            <MenuFlyoutItem
-+                                                x:Name="RenameSelectedFolder"
-+                                                x:Uid="TypeThatLibrary_RenameFolderCommand"
-+                                                AutomationProperties.AutomationId="TypeThatRenameFolder"
-+                                                Click="RenameFolder_Click"
-+                                                Visibility="Collapsed" />
-+                                            <MenuFlyoutItem
-+                                                x:Name="ColorSelectedFolder"
-+                                                x:Uid="TypeThatLibrary_ChangeActiveFolderColor"
-+                                                AutomationProperties.AutomationId="TypeThatActiveFolderColor"
-+                                                Click="ChangeFolderColor_Click"
-+                                                Visibility="Collapsed" />
-+                                            <MenuFlyoutItem
-+                                                x:Name="DeleteSelectedFolder"
-+                                                x:Uid="TypeThatLibrary_DeleteFolderCommand"
-+                                                AutomationProperties.AutomationId="TypeThatDeleteFolder"
-+                                                Click="DeleteFolder_Click"
-+                                                Visibility="Collapsed" />
 +                                        </MenuFlyout>
 +                                    </DropDownButton.Flyout>
 +                                </DropDownButton>
@@ -8006,10 +8008,10 @@ index 0000000..6fc2549
 \ No newline at end of file
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
 new file mode 100644
-index 0000000..7b7727c
+index 0000000..f3bf461
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
-@@ -0,0 +1,1345 @@
+@@ -0,0 +1,1335 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -8416,16 +8418,6 @@ index 0000000..7b7727c
 +            }
 +        }
 +
-+        private void LibraryActions_Opening(object sender, object args)
-+        {
-+            var visibility = ActiveFolderId.HasValue ? Visibility.Visible : Visibility.Collapsed;
-+            SelectedFolderSeparator.Visibility = visibility;
-+            DuplicateSelectedFolder.Visibility = visibility;
-+            RenameSelectedFolder.Visibility = visibility;
-+            ColorSelectedFolder.Visibility = visibility;
-+            DeleteSelectedFolder.Visibility = visibility;
-+        }
-+
 +        private void SelectText(SavedText text, bool duplicateDraft = false)
 +        {
 +            StopPreview();
@@ -8653,7 +8645,7 @@ index 0000000..7b7727c
 +
 +        private async void RenameFolder_Click(object sender, RoutedEventArgs e)
 +        {
-+            if (ActiveFolderId is Guid id && _library.Folders.FirstOrDefault(item => item.Id == id) is TextFolder folder)
++            if (GetFolderRowMenuTarget() is TextFolder folder)
 +            {
 +                await EditFolderAsync(folder);
 +            }
@@ -8661,7 +8653,7 @@ index 0000000..7b7727c
 +
 +        private async void DuplicateFolder_Click(object sender, RoutedEventArgs e)
 +        {
-+            if (ActiveFolderId is Guid id && _library.Folders.FirstOrDefault(item => item.Id == id) is TextFolder folder)
++            if (GetFolderRowMenuTarget() is TextFolder folder)
 +            {
 +                await EditFolderAsync(folder, duplicate: true);
 +            }
@@ -8777,22 +8769,21 @@ index 0000000..7b7727c
 +                {
 +                    RevealLibraryEntry(FindVisibleFolder(id), focusRow: true);
 +                }
-+                else if (duplicate)
++                else if (folder is not null)
 +                {
-+                    LibraryActionsButton.Focus(FocusState.Programmatic);
++                    RevealLibraryEntry(FindVisibleFolder(folder.Id), focusRow: true);
 +                }
 +            }
 +        }
 +
 +        private async void DeleteFolder_Click(object sender, RoutedEventArgs e)
 +        {
-+            if (_saving || _confirmingDiscard ||
-+                ActiveFolderId is not Guid id ||
-+                _library.Folders.FirstOrDefault(item => item.Id == id) is not TextFolder folder)
++            if (GetFolderRowMenuTarget() is not TextFolder folder)
 +            {
 +                return;
 +            }
 +
++            var id = folder.Id;
 +            SetEditingBusy(true);
 +            try
 +            {
@@ -8831,6 +8822,7 @@ index 0000000..7b7727c
 +            finally
 +            {
 +                SetEditingBusy(false);
++                RevealLibraryEntry(FindVisibleFolder(id), focusRow: true);
 +            }
 +        }
 +
@@ -9356,10 +9348,10 @@ index 0000000..7b7727c
 +    }
 +}
 diff --git a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
-index c7c62a3..b42efbb 100644
+index c7c62a3..9e518da 100644
 --- a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
 +++ b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
-@@ -6989,4 +6989,169 @@ Text uses the current drawing color.</value>
+@@ -6989,4 +6989,168 @@ Text uses the current drawing color.</value>
    <data name="MouseWithoutBorders_PairingUpdateFailed.Message" xml:space="preserve">
      <value>Pairing could not be loaded or updated. Try again.</value>
    </data>
@@ -9462,7 +9454,6 @@ index c7c62a3..b42efbb 100644
 +  <data name="TypeThatLibrary_ImportFolderColorKept" xml:space="preserve"><value>Incoming “{0}” uses existing folder “{1}” and keeps its title color.</value><comment>{0} is the incoming folder name and {1} is the existing folder name.</comment></data>
 +  <data name="TypeThatLibrary_ImportFolderRenamed" xml:space="preserve"><value>Imported “{0}” as “{1}”.</value><comment>{0} and {1} are folder names.</comment></data>
 +  <data name="TypeThatLibrary_ChangeFolderColor.Text" xml:space="preserve"><value>Change folder color…</value></data>
-+  <data name="TypeThatLibrary_ChangeActiveFolderColor.Text" xml:space="preserve"><value>Change folder color…</value></data>
 +  <data name="TypeThatLibrary_ChangeTextColor.Text" xml:space="preserve"><value>Change title color</value></data>
 +  <data name="TypeThatLibrary_EditFolderTitleColor" xml:space="preserve"><value>Folder color</value></data>
 +  <data name="TypeThatLibrary_EditTextTitleColor" xml:space="preserve"><value>Text title color</value></data>
