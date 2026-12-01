@@ -331,7 +331,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             EditorFolderMenu.Items.Clear();
             foreach (var folder in folders)
             {
-                var item = new RadioMenuFlyoutItem { Text = folder.Name, Tag = folder.Id };
+                var item = new ToggleMenuFlyoutItem { Text = folder.Name, Tag = folder.Id };
                 item.Click += EditorFolderChoice_Click;
                 EditorFolderMenu.Items.Add(item);
             }
@@ -346,8 +346,8 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         private void SetEditorFolder(Guid? folderId)
         {
-            RadioMenuFlyoutItem selected = null;
-            foreach (var item in EditorFolderMenu.Items.OfType<RadioMenuFlyoutItem>())
+            ToggleMenuFlyoutItem selected = null;
+            foreach (var item in EditorFolderMenu.Items.OfType<ToggleMenuFlyoutItem>())
             {
                 item.IsChecked = item.Tag is Guid id && id == folderId;
                 if (item.IsChecked)
@@ -1315,9 +1315,12 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         private void EditorFolderChoice_Click(object sender, RoutedEventArgs e)
         {
-            if (sender is RadioMenuFlyoutItem { Tag: Guid folderId } item && EditorFolderMenu.Items.Contains(item))
+            if (sender is ToggleMenuFlyoutItem { Tag: Guid folderId } item && EditorFolderMenu.Items.Contains(item))
             {
                 ChangeEditorFolder(folderId);
+
+                // WinUI toggles before Click; selecting the current folder must not uncheck it.
+                item.IsChecked = _editorFolderId == folderId;
             }
         }
 
