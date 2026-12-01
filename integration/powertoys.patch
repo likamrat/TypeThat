@@ -46,10 +46,10 @@ index 123293e..e38d3b9 100644
  | [ZoomIt](zoomit.md) | Screen zoom and annotation tool |
 diff --git a/doc/devdocs/modules/typethat.md b/doc/devdocs/modules/typethat.md
 new file mode 100644
-index 0000000..8253f60
+index 0000000..2de6484
 --- /dev/null
 +++ b/doc/devdocs/modules/typethat.md
-@@ -0,0 +1,162 @@
+@@ -0,0 +1,164 @@
 +# TypeThat
 +
 +TypeThat types saved text into the active app at a set pace. You keep a library of texts in PowerToys Settings, click into a field in another app, and press a shortcut. TypeThat then types the text one character at a time until it finishes or you stop it.
@@ -99,9 +99,11 @@ index 0000000..8253f60
 +
 +Unsaved edits affect only **Preview typing**. Settings asks before it discards unsaved edits when you switch texts, start a new one or close the window. Drafts are not recovered after a crash or shutdown.
 +
++If saving a new title or changing a text's title or folder would match another saved title in the same folder (including **Unfiled**), TypeThat asks before replacing it. **Cancel** keeps your draft and leaves the library unchanged. **Replace** saves your editor contents, options, and shortcut in place of the matched text. If several texts match, choose a different title.
++
 +### Duplicating a saved text
 +
-+In the Library, right-click a saved text (or focus its row and press <kbd>Shift</kbd>+<kbd>F10</kbd>) and select **Duplicate**. An **Unsaved copy** row appears separately from the original, and **Text name** is ready to edit. The original keeps its keyboard shortcut; the draft starts without one. Select **Save text** to keep the copy.
++In the Library, right-click a saved text (or focus its row and press <kbd>Shift</kbd>+<kbd>F10</kbd>) and select **Duplicate**. An **Unsaved copy** row appears separately from the original, and **Title** is ready to edit. The original keeps its keyboard shortcut; the draft starts without one. Select **Save text** to keep the copy.
 +
 +### Organize saved texts in folders
 +
@@ -109,9 +111,9 @@ index 0000000..8253f60
 +
 +The Library shows folders first, then texts that aren't in a folder. Select a folder or its chevron to expand or collapse its texts inline. The number beside a folder is its saved text count. Select a folder to find **Rename folder** and **Delete folder** in **Actions**. Deleting it returns its texts to the Library without changing their contents, typing options or shortcuts.
 +
-+The search box looks across the Library for folder names and text names or contents. Folder results expand the folder in the Library; text results open the editor. Text results show **Entered in TypeThat** or **From file**, and show the folder name when the text is filed. Importing a whole library preserves the source labels. Clear the search to see your expanded folders again. The quick picker still searches all saved texts.
++The search box looks across the Library for folder names and text titles or contents. Folder results expand the folder in the Library; text results open the editor. Text results show **Entered in TypeThat** or **From file**, and show the folder name when the text is filed. Importing a whole library preserves the source labels. Clear the search to see your expanded folders again. The quick picker still searches all saved texts.
 +
-+To move a saved text, drag its row onto another folder or onto **Drop here to move to Unfiled**, which appears when you drag a text out of a folder. You can also use **Move to folder** from the row menu (right-click or <kbd>Shift</kbd>+<kbd>F10</kbd>). **Duplicate to folder** starts a copy in a different destination.
++To move a saved text, drop it on another folder's header or any row inside that expanded folder. To move it out of a folder, use **Drop here to move to Unfiled**. You can also use **Move to folder** from the row menu (right-click or <kbd>Shift</kbd>+<kbd>F10</kbd>). **Duplicate to folder** starts a copy in a different destination.
 +
 +To copy a whole folder, select it and choose **Actions** > **Duplicate folder…**. The provisional folder appears while you edit its name. Confirm to copy every saved text in the folder, or cancel to remove the provisional row. Unsaved edits are not copied, and the originals keep their shortcuts.
 +
@@ -314,10 +316,10 @@ index 0000000..3c068d1
 +</svg>
 diff --git a/src/modules/TypeThat/Docs/guide.html b/src/modules/TypeThat/Docs/guide.html
 new file mode 100644
-index 0000000..b902727
+index 0000000..87f3421
 --- /dev/null
 +++ b/src/modules/TypeThat/Docs/guide.html
-@@ -0,0 +1,91 @@
+@@ -0,0 +1,92 @@
 +<!DOCTYPE html>
 +<!-- Copyright (c) Microsoft Corporation. The Microsoft Corporation licenses this file to you under the MIT license. -->
 +<!-- User-facing copy of "Using TypeThat" in doc/devdocs/modules/typethat.md. Keep both in sync. -->
@@ -381,15 +383,16 @@ index 0000000..b902727
 +<p>The default is a starting pace, not a speed that represents everyone.</p>
 +<p>Speed counts five characters per word. At 1,000 words per minute with natural pauses off, TypeThat waits 12 milliseconds between characters.</p>
 +<p>Unsaved edits affect only <b>Preview typing</b>. Settings asks before it discards unsaved edits. Drafts are not recovered after a crash or shutdown.</p>
++<p>If saving a new title or changing a text's title or folder would match another saved title in the same folder (including <b>Unfiled</b>), TypeThat asks before replacing it. <b>Cancel</b> keeps your draft and leaves the library unchanged. <b>Replace</b> saves your editor contents, options, and shortcut in place of the matched text. If several texts match, choose a different title.</p>
 +
 +<h2>Duplicating a saved text</h2>
-+<p>In the Library, right-click a saved text (or focus its row and press <kbd>Shift</kbd>+<kbd>F10</kbd>) and select <b>Duplicate</b>. An <b>Unsaved copy</b> row appears separately from the original, and <b>Text name</b> is ready to edit. The original keeps its keyboard shortcut; the draft starts without one. Select <b>Save text</b> to keep the copy.</p>
++<p>In the Library, right-click a saved text (or focus its row and press <kbd>Shift</kbd>+<kbd>F10</kbd>) and select <b>Duplicate</b>. An <b>Unsaved copy</b> row appears separately from the original, and <b>Title</b> is ready to edit. The original keeps its keyboard shortcut; the draft starts without one. Select <b>Save text</b> to keep the copy.</p>
 +
 +<h2>Organize saved texts in folders</h2>
 +<p>Select <b>Actions &gt; New folder</b> to create a folder. To move a text, open it, choose a <b>Folder</b> or <b>Unfiled</b>, and select <b>Save text</b>. New and imported drafts start in the selected folder when you are browsing one.</p>
 +<p>The Library shows folders first, then texts that aren't in a folder. Select a folder or its chevron to expand or collapse its texts inline. The number beside a folder is its saved text count. Select a folder to find <b>Rename folder</b> and <b>Delete folder</b> in <b>Actions</b>. Deleting it returns its texts to the Library without changing their contents, typing options or shortcuts.</p>
-+<p>The search box looks across the Library for folder names and text names or contents. Folder results expand the folder in the Library; text results open the editor. Text results show <b>Entered in TypeThat</b> or <b>From file</b>, and show the folder name when the text is filed. Importing a whole library preserves the source labels. Clear the search to see your expanded folders again. The quick picker still searches all saved texts.</p>
-+<p>To move a saved text, drag its row onto another folder or onto <b>Drop here to move to Unfiled</b>, which appears when you drag a text out of a folder. You can also use <b>Move to folder</b> from the row menu (right-click or <kbd>Shift</kbd>+<kbd>F10</kbd>). <b>Duplicate to folder</b> starts a copy in a different destination.</p>
++<p>The search box looks across the Library for folder names and text titles or contents. Folder results expand the folder in the Library; text results open the editor. Text results show <b>Entered in TypeThat</b> or <b>From file</b>, and show the folder name when the text is filed. Importing a whole library preserves the source labels. Clear the search to see your expanded folders again. The quick picker still searches all saved texts.</p>
++<p>To move a saved text, drop it on another folder's header or any row inside that expanded folder. To move it out of a folder, use <b>Drop here to move to Unfiled</b>. You can also use <b>Move to folder</b> from the row menu (right-click or <kbd>Shift</kbd>+<kbd>F10</kbd>). <b>Duplicate to folder</b> starts a copy in a different destination.</p>
 +<p>To copy a whole folder, select it and choose <b>Actions &gt; Duplicate folder…</b>. The provisional folder appears while you edit its name. Confirm to copy every saved text in the folder, or cancel to remove the provisional row. Unsaved edits are not copied, and the originals keep their shortcuts.</p>
 +
 +<p>Use a folder or text row's menu to change its title color. Choose a color on the wheel or enter a hex value, then select <b>Apply</b>. A text without its own color uses its current folder's color. A custom text color stays with the text when you move or duplicate it; use <b>Use folder color</b> or <b>Use default color</b> to remove it. Only titles in the Settings Library change.</p>
@@ -5102,10 +5105,10 @@ index 29fe1d0..08bf6ea 100644
          /// in the SettingsSerializationContext for Native AOT compatibility.
 diff --git a/src/settings-ui/Settings.UI.UnitTests/ViewModelTests/TypeThatLibraryEntryTests.cs b/src/settings-ui/Settings.UI.UnitTests/ViewModelTests/TypeThatLibraryEntryTests.cs
 new file mode 100644
-index 0000000..adf1112
+index 0000000..90f1157
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI.UnitTests/ViewModelTests/TypeThatLibraryEntryTests.cs
-@@ -0,0 +1,147 @@
+@@ -0,0 +1,167 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -5148,6 +5151,26 @@ index 0000000..adf1112
 +            Assert.IsTrue(contents[2].IsIndented);
 +            Assert.IsNull(contents[2].ParentFolder);
 +            Assert.AreEqual(standalone, contents[3].Text);
++        }
++
++        [TestMethod]
++        public void ExpandedChildAndHeaderShareDropDestinationButFlatTextHitsDoNot()
++        {
++            var folder = new TextFolder(Guid.NewGuid(), "Demo folder");
++            var child = new SavedText(Guid.NewGuid(), "Demo child", "Body") { FolderId = folder.Id };
++            var loose = new SavedText(Guid.NewGuid(), "Demo loose", "Body");
++            var library = new TextLibrary { Folders = [folder], Texts = [child, loose] };
++            var expanded = new HashSet<Guid> { folder.Id };
++
++            var browse = TypeThatLibraryEntry.Browse(library, expanded, string.Empty).Entries;
++            Assert.AreEqual(folder.Id, browse[0].DropFolderId);
++            Assert.AreEqual(folder.Id, browse[1].DropFolderId);
++            Assert.IsNull(browse[2].DropFolderId);
++
++            var search = TypeThatLibraryEntry.Browse(library, expanded, "Demo").Entries;
++            Assert.AreEqual(folder.Id, search[0].DropFolderId);
++            Assert.IsNull(search[1].DropFolderId);
++            Assert.IsNull(search[2].DropFolderId);
 +        }
 +
 +        [TestMethod]
@@ -5933,10 +5956,10 @@ index 6d59687..42e6884 100644
  
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.FolderActions.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.FolderActions.cs
 new file mode 100644
-index 0000000..5063596
+index 0000000..9b8ec49
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.FolderActions.cs
-@@ -0,0 +1,276 @@
+@@ -0,0 +1,275 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -6067,7 +6090,7 @@ index 0000000..5063596
 +            textId = default;
 +            folderId = null;
 +            destination = null;
-+            if (_saving || _confirmingDiscard ||
++            if (_saving || _confirmingDiscard || _refreshing ||
 +                _savedTextDrag is not { } drag ||
 +                !e.DataView.Properties.TryGetValue(SavedTextDragToken, out var token) ||
 +                token is not string value || value != drag.Token)
@@ -6075,18 +6098,16 @@ index 0000000..5063596
 +                return false;
 +            }
 +
-+            if (sender is FrameworkElement { DataContext: TypeThatLibraryEntry { IsFolderTarget: true, Folder: TextFolder folder } })
++            if (!ReferenceEquals(sender, UnfiledDropTarget))
 +            {
-+                folderId = folder.Id;
-+                destination = folder.Name;
-+            }
-+            else if (ReferenceEquals(sender, UnfiledDropTarget))
-+            {
-+                destination = GetString("Unfiled");
-+            }
-+            else
-+            {
-+                return false;
++                if (sender is not FrameworkElement { DataContext: TypeThatLibraryEntry { DropFolderId: Guid id } entry } ||
++                    TextList.ContainerFromItem(entry) is not ListViewItem container ||
++                    !ReferenceEquals(container.ContentTemplateRoot, sender))
++                {
++                    return false;
++                }
++
++                folderId = id;
 +            }
 +
 +            if (FindTextForFolderAction(drag.TextId, folderId) is null)
@@ -6095,6 +6116,7 @@ index 0000000..5063596
 +            }
 +
 +            textId = drag.TextId;
++            destination = GetDestinationName(folderId);
 +            return true;
 +        }
 +
@@ -6685,10 +6707,10 @@ index 0000000..3d4facd
 +}
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
 new file mode 100644
-index 0000000..ed0ac39
+index 0000000..2b6c833
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
-@@ -0,0 +1,1197 @@
+@@ -0,0 +1,1198 @@
 +﻿<local:NavigablePage
 +    x:Class="Microsoft.PowerToys.Settings.UI.Views.TypeThatPage"
 +    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -6726,11 +6748,11 @@ index 0000000..ed0ac39
 +                x:Uid="TypeThatLibrary_DuplicateToFolder"
 +                AutomationProperties.AutomationId="TypeThatDuplicateToFolder"
 +                Icon="{ui:FontIcon Glyph=&#xE8B7;}" />
-+            <MenuFlyoutSeparator />
 +            <MenuFlyoutItem
 +                x:Uid="TypeThatLibrary_ChangeTextColor"
 +                AutomationProperties.AutomationId="TypeThatTextTitleColor"
-+                Click="ChangeTextColor_Click" />
++                Click="ChangeTextColor_Click"
++                Icon="{ui:FontIcon Glyph=&#xE790;}" />
 +        </MenuFlyout>
 +        <!--  Copy of the WinUI 2.6.5 DefaultScrollBarStyle. Applied only to the Text to type and Typing preview fields so their vertical scroll bar always shows the regular full-width bar whenever the text overflows, including when idle, instead of the thin or hidden indicator. Touch input and the disabled state are unchanged.  -->
 +        <Style x:Key="TypeThatExpandedScrollBarStyle" TargetType="ScrollBar">
@@ -7555,7 +7577,7 @@ index 0000000..ed0ac39
 +                                <ListView.ItemContainerStyle>
 +                                    <Style TargetType="ListViewItem">
 +                                        <Setter Property="Margin" Value="8,0" />
-+                                        <Setter Property="Padding" Value="8,6,12,6" />
++                                        <Setter Property="Padding" Value="0" />
 +                                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
 +                                        <Setter Property="VerticalContentAlignment" Value="Stretch" />
 +                                    </Style>
@@ -7563,7 +7585,8 @@ index 0000000..ed0ac39
 +                                <ListView.ItemTemplate>
 +                                    <DataTemplate x:DataType="vm:TypeThatLibraryEntry">
 +                                        <Grid
-+                                            AllowDrop="{x:Bind IsFolderTarget}"
++                                            Padding="8,6,12,6"
++                                            AllowDrop="{x:Bind IsDropTarget}"
 +                                            Background="Transparent"
 +                                            ColumnDefinitions="28,Auto,*,Auto"
 +                                            ColumnSpacing="8"
@@ -7889,10 +7912,10 @@ index 0000000..ed0ac39
 \ No newline at end of file
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
 new file mode 100644
-index 0000000..adee1ef
+index 0000000..7b7727c
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
-@@ -0,0 +1,1286 @@
+@@ -0,0 +1,1345 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -8864,15 +8887,46 @@ index 0000000..adee1ef
 +            {
 +                var text = ReadEditor();
 +                var savingCopy = _isDuplicateDraft;
-+                var candidate = Texts.Where(item => item.Id != text.Id).Append(text).ToArray();
-+                var library = _library with { Texts = candidate };
++                var snapshot = _library;
++                var original = snapshot.Texts.FirstOrDefault(item => item.Id == text.Id);
++                var matches = FindSaveTitleMatches(snapshot, text, original);
++                if (matches.Length > 1)
++                {
++                    Report("SaveTitleAmbiguous", InfoBarSeverity.Warning);
++                    return;
++                }
++
++                var replacement = matches.FirstOrDefault();
++                if (replacement is not null)
++                {
++                    if (!await ConfirmTextReplacementAsync(replacement, original))
++                    {
++                        return;
++                    }
++
++                    var persisted = await _store.LoadAsync();
++                    if (!ReferenceEquals(snapshot, _library) || ReadEditor() != text || snapshot.Version != persisted.Version ||
++                        !snapshot.Texts.SequenceEqual(persisted.Texts) || !snapshot.Folders.SequenceEqual(persisted.Folders))
++                    {
++                        Report("SaveReplacementChanged", InfoBarSeverity.Warning);
++                        return;
++                    }
++
++                    if (original is null)
++                    {
++                        text = text with { Id = replacement.Id };
++                    }
++                }
++
++                var candidate = snapshot.Texts.Where(item => item.Id != text.Id && item.Id != replacement?.Id).Append(text).ToArray();
++                var library = snapshot with { Texts = candidate };
 +                library.Validate();
 +                using (var probe = new TextShortcutRegistry(_window.GetWindowHandle()))
 +                {
 +                    probe.Apply(library with
 +                    {
 +                        Texts = candidate.Where(item => item.Shortcut is not null &&
-+                            !Texts.Any(old => old.Shortcut == item.Shortcut)).ToArray(),
++                            !snapshot.Texts.Any(old => old.Shortcut == item.Shortcut)).ToArray(),
 +                    });
 +                }
 +
@@ -8907,6 +8961,34 @@ index 0000000..adee1ef
 +            {
 +                SetEditingBusy(false);
 +            }
++        }
++
++        private static SavedText[] FindSaveTitleMatches(TextLibrary library, SavedText text, SavedText original)
++        {
++            static bool SameTitleAndFolder(SavedText left, SavedText right) =>
++                left.FolderId == right.FolderId && string.Equals(left.Name.Trim(), right.Name.Trim(), StringComparison.OrdinalIgnoreCase);
++
++            return original is not null && SameTitleAndFolder(original, text)
++                ? []
++                : library.Texts.Where(item => item.Id != text.Id && SameTitleAndFolder(item, text)).Take(2).ToArray();
++        }
++
++        private async Task<bool> ConfirmTextReplacementAsync(SavedText replacement, SavedText original)
++        {
++            var destination = GetDestinationName(replacement.FolderId);
++            var message = original is null
++                ? string.Format(CultureInfo.CurrentCulture, GetString("ReplaceTextDraftMessage"), replacement.Name, destination)
++                : string.Format(CultureInfo.CurrentCulture, GetString("ReplaceTextEditMessage"), replacement.Name, destination, original.Name, GetDestinationName(original.FolderId));
++            var dialog = new ContentDialog
++            {
++                XamlRoot = XamlRoot,
++                Title = GetString("ReplaceTextTitle"),
++                Content = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap },
++                PrimaryButtonText = GetString("ReplaceTextLabel"),
++                CloseButtonText = GetString("Cancel"),
++                DefaultButton = ContentDialogButton.Close,
++            };
++            return await dialog.ShowAsync() == ContentDialogResult.Primary;
 +        }
 +
 +        private void SetEditingBusy(bool busy)
@@ -9180,10 +9262,10 @@ index 0000000..adee1ef
 +    }
 +}
 diff --git a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
-index c7c62a3..a7a4de2 100644
+index c7c62a3..9b81ed1 100644
 --- a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
 +++ b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
-@@ -6989,4 +6989,164 @@ Text uses the current drawing color.</value>
+@@ -6989,4 +6989,170 @@ Text uses the current drawing color.</value>
    <data name="MouseWithoutBorders_PairingUpdateFailed.Message" xml:space="preserve">
      <value>Pairing could not be loaded or updated. Try again.</value>
    </data>
@@ -9227,6 +9309,12 @@ index c7c62a3..a7a4de2 100644
 +  <data name="TypeThatLibrary_DeleteTitle" xml:space="preserve"><value>Delete this saved text?</value></data>
 +  <data name="TypeThatLibrary_DeleteLabel" xml:space="preserve"><value>Delete</value></data>
 +  <data name="TypeThatLibrary_Cancel" xml:space="preserve"><value>Cancel</value></data>
++  <data name="TypeThatLibrary_ReplaceTextTitle" xml:space="preserve"><value>Replace saved text?</value></data>
++  <data name="TypeThatLibrary_ReplaceTextLabel" xml:space="preserve"><value>Replace</value></data>
++  <data name="TypeThatLibrary_ReplaceTextDraftMessage" xml:space="preserve"><value>“{0}” already exists in “{1}”. Replace its text, options, and shortcut with this draft?</value></data>
++  <data name="TypeThatLibrary_ReplaceTextEditMessage" xml:space="preserve"><value>“{0}” in “{1}” will be removed. Your changes to “{2}” from “{3}” will be saved in its place, using the text, options, and shortcut in the editor.</value></data>
++  <data name="TypeThatLibrary_SaveTitleAmbiguous" xml:space="preserve"><value>More than one saved text in this folder has that title. Choose a different title and try again.</value></data>
++  <data name="TypeThatLibrary_SaveReplacementChanged" xml:space="preserve"><value>The text or library changed while you were confirming. Nothing was replaced. Keep a copy of your draft before reopening Settings and trying again.</value></data>
 +  <data name="TypeThatLibrary_Saved" xml:space="preserve"><value>Text saved. Its keyboard shortcut is ready when TypeThat is enabled.</value></data>
 +  <data name="TypeThatLibrary_Deleted" xml:space="preserve"><value>Saved text deleted.</value></data>
 +  <data name="TypeThatLibrary_StopPreview" xml:space="preserve"><value>Stop preview</value></data>
@@ -9239,8 +9327,8 @@ index c7c62a3..a7a4de2 100644
 +  <data name="TypeThatLibrary_EditorManual" xml:space="preserve"><value>Save to use your changes in the picker and shortcuts.</value></data>
 +  <data name="TypeThatLibrary_DuplicateCommand.Text" xml:space="preserve"><value>Duplicate</value></data>
 +  <data name="TypeThatLibrary_DeleteCommand.Text" xml:space="preserve"><value>Delete</value></data>
-+  <data name="TypeThatLibrary_NameCard.Header" xml:space="preserve"><value>Text name</value></data>
-+  <data name="TypeThatLibrary_Name.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Text name</value></data>
++  <data name="TypeThatLibrary_NameCard.Header" xml:space="preserve"><value>Title</value></data>
++  <data name="TypeThatLibrary_Name.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Title</value></data>
 +  <data name="TypeThatLibrary_ContentCard.Header" xml:space="preserve"><value>Text to type</value></data>
 +  <data name="TypeThatLibrary_Content.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Text to type</value></data>
 +  <data name="TypeThatLibrary_TypingOptions.Header" xml:space="preserve"><value>Typing options</value></data>
@@ -9281,7 +9369,7 @@ index c7c62a3..a7a4de2 100644
 +  <data name="TypeThatLibrary_ImportFolderRenamed" xml:space="preserve"><value>Imported “{0}” as “{1}”.</value><comment>{0} and {1} are folder names.</comment></data>
 +  <data name="TypeThatLibrary_ChangeFolderColor.Text" xml:space="preserve"><value>Change folder color…</value></data>
 +  <data name="TypeThatLibrary_ChangeActiveFolderColor.Text" xml:space="preserve"><value>Change folder color…</value></data>
-+  <data name="TypeThatLibrary_ChangeTextColor.Text" xml:space="preserve"><value>Change title color…</value></data>
++  <data name="TypeThatLibrary_ChangeTextColor.Text" xml:space="preserve"><value>Change title color</value></data>
 +  <data name="TypeThatLibrary_EditFolderTitleColor" xml:space="preserve"><value>Folder color</value></data>
 +  <data name="TypeThatLibrary_EditTextTitleColor" xml:space="preserve"><value>Text title color</value></data>
 +  <data name="TypeThatLibrary_TitleColorPickerName" xml:space="preserve"><value>Title color picker</value></data>
@@ -9350,10 +9438,10 @@ index c7c62a3..a7a4de2 100644
  </root>
 diff --git a/src/settings-ui/Settings.UI/ViewModels/TypeThatLibraryEntry.cs b/src/settings-ui/Settings.UI/ViewModels/TypeThatLibraryEntry.cs
 new file mode 100644
-index 0000000..27d81da
+index 0000000..41a9ff3
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/ViewModels/TypeThatLibraryEntry.cs
-@@ -0,0 +1,115 @@
+@@ -0,0 +1,119 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -9399,6 +9487,10 @@ index 0000000..27d81da
 +        public bool IsFolder => Folder is not null;
 +
 +        public bool IsFolderTarget => IsFolder && !IsDraft;
++
++        public Guid? DropFolderId => IsFolderTarget ? Folder.Id : IsIndented ? Text.FolderId : null;
++
++        public bool IsDropTarget => DropFolderId.HasValue;
 +
 +        public bool IsIndented { get; }
 +
