@@ -43,6 +43,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         private readonly HashSet<Guid> _expandedFolders = [];
         private TextLibrary _library = new();
         private Guid? _activeFolderId;
+        private Guid? _editorFolderId;
         private bool _isDuplicateDraft;
         private TextFolder _folderDraft;
         private SavedText _baseline;
@@ -271,7 +272,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 ? _baseline with
                 {
                     Name = string.IsNullOrWhiteSpace(NameBox.Text) ? _baseline.Name : NameBox.Text,
-                    FolderId = SelectedFolderId(EditorFolder),
+                    FolderId = _editorFolderId,
                 }
                 : null;
             var (entries, emptyMessageKey) = TypeThatLibraryEntry.Browse(_library, _expandedFolders, LibrarySearch.Text, draft, _folderDraft);
@@ -317,22 +318,6 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             }
         }
 
-        private static Guid? SelectedFolderId(ComboBox selector) =>
-            (selector.SelectedItem as ComboBoxItem)?.Tag is Guid folderId ? folderId : null;
-
-        private static void SelectFolder(ComboBox selector, Guid? folderId, int defaultIndex)
-        {
-            if (folderId is Guid id &&
-                selector.Items.OfType<ComboBoxItem>().FirstOrDefault(item => item.Tag is Guid itemId && itemId == id) is ComboBoxItem folder)
-            {
-                selector.SelectedItem = folder;
-            }
-            else
-            {
-                selector.SelectedIndex = defaultIndex;
-            }
-        }
-
         private void RefreshFolderOptions(Guid? editorFolderId)
         {
             var folders = _library.Folders.OrderBy(folder => folder.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
@@ -343,9 +328,41 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 _activeFolderId = null;
             }
 
-            var noFolder = new ComboBoxItem { Content = GetString("EditorNoFolder") };
-            EditorFolder.ItemsSource = new[] { noFolder }.Concat(folders.Select(folder => new ComboBoxItem { Content = folder.Name, Tag = folder.Id })).ToArray();
-            SelectFolder(EditorFolder, editorFolderId, defaultIndex: 0);
+            EditorFolderMenu.Items.Clear();
+            foreach (var folder in folders)
+            {
+                var item = new RadioMenuFlyoutItem { Text = folder.Name, Tag = folder.Id };
+                item.Click += EditorFolderChoice_Click;
+                EditorFolderMenu.Items.Add(item);
+            }
+
+            EditorFolderMenu.Items.Add(EditorFolderRemoveSeparator);
+            EditorFolderMenu.Items.Add(EditorFolderRemove);
+            EditorFolder.Visibility = folders.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            EditorFolderEmpty.Visibility = folders.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+            EditorFolderEmpty.Text = GetString("EditorNoFolder");
+            SetEditorFolder(editorFolderId);
+        }
+
+        private void SetEditorFolder(Guid? folderId)
+        {
+            RadioMenuFlyoutItem selected = null;
+            foreach (var item in EditorFolderMenu.Items.OfType<RadioMenuFlyoutItem>())
+            {
+                item.IsChecked = item.Tag is Guid id && id == folderId;
+                if (item.IsChecked)
+                {
+                    selected = item;
+                }
+            }
+
+            _editorFolderId = selected?.Tag is Guid selectedId ? selectedId : null;
+            var label = selected?.Text ?? GetString("EditorNoFolder");
+            EditorFolderLabel.Text = label;
+            AutomationProperties.SetName(EditorFolder, string.Format(CultureInfo.CurrentCulture, GetString("EditorFolderWithValue"), label));
+            var removeVisibility = _editorFolderId.HasValue ? Visibility.Visible : Visibility.Collapsed;
+            EditorFolderRemoveSeparator.Visibility = removeVisibility;
+            EditorFolderRemove.Visibility = removeVisibility;
         }
 
         private void ToggleFolder(Guid id)
@@ -404,7 +421,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             _editingId = text.Id;
             _sourceFileName = text.SourceFileName;
             _baseline = text;
-            SelectFolder(EditorFolder, text.FolderId, defaultIndex: 0);
+            SetEditorFolder(text.FolderId);
             NameBox.Text = text.Name;
             ContentBox.Text = text.Text;
 
@@ -550,7 +567,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 ReadShortcut(),
                 _sourceFileName)
             {
-                FolderId = SelectedFolderId(EditorFolder),
+                FolderId = _editorFolderId,
                 TitleColor = _baseline?.TitleColor,
             };
             text.Validate();
@@ -572,7 +589,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             (NameBox.Text != baseline.Name || ContentBox.Text != _loadedContent ||
             SpeedSlider.Value != baseline.WordsPerMinute || NaturalPausesToggle.IsOn != baseline.NaturalPauses ||
             ReadEditorDelay() != baseline.StartDelayMilliseconds / 1000.0 || ReadShortcut() != baseline.Shortcut ||
-            SelectedFolderId(EditorFolder) != baseline.FolderId ||
+            _editorFolderId != baseline.FolderId ||
             (!Texts.Any(text => text.Id == baseline.Id) && ContentBox.Text.Length > 0));
 
         private async Task<bool> ConfirmDiscardAsync()
@@ -708,7 +725,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 _library = library;
                 _folderDraft = null;
                 completedFolderId = edited.Id;
-                RefreshFolderOptions(SelectedFolderId(EditorFolder));
+                RefreshFolderOptions(_editorFolderId);
                 OpenFolder(edited.Id);
                 ViewModel.NotifyLibraryChanged();
                 Report(duplicate ? "FolderDuplicated" : folder is null ? "FolderCreated" : "FolderRenamed");
@@ -780,7 +797,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                     return;
                 }
 
-                var editorFolderId = SelectedFolderId(EditorFolder);
+                var editorFolderId = _editorFolderId;
                 var library = _library.RemoveFolder(id);
                 await _store.SaveAsync(library);
                 _library = library;
@@ -1296,13 +1313,29 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             }
         }
 
-        private void EditorFolder_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private void EditorFolderChoice_Click(object sender, RoutedEventArgs e)
         {
-            if (_isDuplicateDraft && !_saving)
+            if (sender is RadioMenuFlyoutItem { Tag: Guid folderId } item && EditorFolderMenu.Items.Contains(item))
             {
-                if (SelectedFolderId(EditorFolder) is Guid folderId)
+                ChangeEditorFolder(folderId);
+            }
+        }
+
+        private void EditorFolderRemove_Click(object sender, RoutedEventArgs e) => ChangeEditorFolder(null);
+
+        private void ChangeEditorFolder(Guid? folderId)
+        {
+            if (!_ready || _saving || _confirmingDiscard || _editorFolderId == folderId)
+            {
+                return;
+            }
+
+            SetEditorFolder(folderId);
+            if (_isDuplicateDraft)
+            {
+                if (_editorFolderId is Guid id)
                 {
-                    _expandedFolders.Add(folderId);
+                    _expandedFolders.Add(id);
                 }
 
                 RefreshLibraryEntries();

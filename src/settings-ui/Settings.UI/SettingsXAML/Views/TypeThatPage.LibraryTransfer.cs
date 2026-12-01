@@ -102,7 +102,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 {
                     await _store.SaveAsync(result.Library);
                     committed = true;
-                    var editorFolderId = SelectedFolderId(EditorFolder);
+                    var editorFolderId = _editorFolderId;
                     _library = result.Library;
                     RefreshFolderOptions(editorFolderId);
                     RefreshLibraryEntries();

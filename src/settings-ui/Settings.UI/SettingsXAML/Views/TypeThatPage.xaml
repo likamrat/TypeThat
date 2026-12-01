@@ -1054,11 +1054,30 @@
                                         TextChanged="NameBox_TextChanged" />
                                 </toolkit:SettingsCard>
                                 <toolkit:SettingsCard x:Uid="TypeThatLibrary_FolderCard" HeaderIcon="{ui:FontIcon Glyph=&#xE8B7;}">
-                                    <ComboBox
-                                        x:Name="EditorFolder"
-                                        x:Uid="TypeThatLibrary_EditorFolder"
-                                        AutomationProperties.AutomationId="TypeThatEditorFolder"
-                                        SelectionChanged="EditorFolder_SelectionChanged" />
+                                    <Grid>
+                                        <DropDownButton
+                                            x:Name="EditorFolder"
+                                            AutomationProperties.AutomationId="TypeThatEditorFolder"
+                                            Visibility="Collapsed">
+                                            <DropDownButton.Flyout>
+                                                <MenuFlyout x:Name="EditorFolderMenu" Placement="BottomEdgeAlignedRight">
+                                                    <MenuFlyoutSeparator x:Name="EditorFolderRemoveSeparator" />
+                                                    <MenuFlyoutItem
+                                                        x:Name="EditorFolderRemove"
+                                                        x:Uid="TypeThatLibrary_EditorRemoveFromFolder"
+                                                        Click="EditorFolderRemove_Click" />
+                                                </MenuFlyout>
+                                            </DropDownButton.Flyout>
+                                            <TextBlock
+                                                x:Name="EditorFolderLabel"
+                                                MaxWidth="200"
+                                                TextTrimming="CharacterEllipsis" />
+                                        </DropDownButton>
+                                        <TextBlock
+                                            x:Name="EditorFolderEmpty"
+                                            VerticalAlignment="Center"
+                                            Visibility="Collapsed" />
+                                    </Grid>
                                 </toolkit:SettingsCard>
 
                                 <toolkit:SettingsCard
