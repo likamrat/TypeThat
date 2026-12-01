@@ -46,7 +46,7 @@ index 123293e..e38d3b9 100644
  | [ZoomIt](zoomit.md) | Screen zoom and annotation tool |
 diff --git a/doc/devdocs/modules/typethat.md b/doc/devdocs/modules/typethat.md
 new file mode 100644
-index 0000000..2de6484
+index 0000000..964e4cc
 --- /dev/null
 +++ b/doc/devdocs/modules/typethat.md
 @@ -0,0 +1,164 @@
@@ -113,7 +113,7 @@ index 0000000..2de6484
 +
 +The search box looks across the Library for folder names and text titles or contents. Folder results expand the folder in the Library; text results open the editor. Text results show **Entered in TypeThat** or **From file**, and show the folder name when the text is filed. Importing a whole library preserves the source labels. Clear the search to see your expanded folders again. The quick picker still searches all saved texts.
 +
-+To move a saved text, drop it on another folder's header or any row inside that expanded folder. To move it out of a folder, use **Drop here to move to Unfiled**. You can also use **Move to folder** from the row menu (right-click or <kbd>Shift</kbd>+<kbd>F10</kbd>). **Duplicate to folder** starts a copy in a different destination.
++To move a saved text, drop it on another folder's header or any row inside that expanded folder. To move it out of a folder, drop it on an unfiled text or in the empty space below the Library list. A valid target is outlined while you drag over it. You can also use **Move to folder** from the row menu (right-click or <kbd>Shift</kbd>+<kbd>F10</kbd>). **Duplicate to folder** starts a copy in a different destination.
 +
 +To copy a whole folder, select it and choose **Actions** > **Duplicate folder…**. The provisional folder appears while you edit its name. Confirm to copy every saved text in the folder, or cancel to remove the provisional row. Unsaved edits are not copied, and the originals keep their shortcuts.
 +
@@ -316,7 +316,7 @@ index 0000000..3c068d1
 +</svg>
 diff --git a/src/modules/TypeThat/Docs/guide.html b/src/modules/TypeThat/Docs/guide.html
 new file mode 100644
-index 0000000..87f3421
+index 0000000..1e6cd68
 --- /dev/null
 +++ b/src/modules/TypeThat/Docs/guide.html
 @@ -0,0 +1,92 @@
@@ -392,7 +392,7 @@ index 0000000..87f3421
 +<p>Select <b>Actions &gt; New folder</b> to create a folder. To move a text, open it, choose a <b>Folder</b> or <b>Unfiled</b>, and select <b>Save text</b>. New and imported drafts start in the selected folder when you are browsing one.</p>
 +<p>The Library shows folders first, then texts that aren't in a folder. Select a folder or its chevron to expand or collapse its texts inline. The number beside a folder is its saved text count. Select a folder to find <b>Rename folder</b> and <b>Delete folder</b> in <b>Actions</b>. Deleting it returns its texts to the Library without changing their contents, typing options or shortcuts.</p>
 +<p>The search box looks across the Library for folder names and text titles or contents. Folder results expand the folder in the Library; text results open the editor. Text results show <b>Entered in TypeThat</b> or <b>From file</b>, and show the folder name when the text is filed. Importing a whole library preserves the source labels. Clear the search to see your expanded folders again. The quick picker still searches all saved texts.</p>
-+<p>To move a saved text, drop it on another folder's header or any row inside that expanded folder. To move it out of a folder, use <b>Drop here to move to Unfiled</b>. You can also use <b>Move to folder</b> from the row menu (right-click or <kbd>Shift</kbd>+<kbd>F10</kbd>). <b>Duplicate to folder</b> starts a copy in a different destination.</p>
++<p>To move a saved text, drop it on another folder's header or any row inside that expanded folder. To move it out of a folder, drop it on an unfiled text or in the empty space below the Library list. A valid target is outlined while you drag over it. You can also use <b>Move to folder</b> from the row menu (right-click or <kbd>Shift</kbd>+<kbd>F10</kbd>). <b>Duplicate to folder</b> starts a copy in a different destination.</p>
 +<p>To copy a whole folder, select it and choose <b>Actions &gt; Duplicate folder…</b>. The provisional folder appears while you edit its name. Confirm to copy every saved text in the folder, or cancel to remove the provisional row. Unsaved edits are not copied, and the originals keep their shortcuts.</p>
 +
 +<p>Use a folder or text row's menu to change its title color. Choose a color on the wheel or enter a hex value, then select <b>Apply</b>. A text without its own color uses its current folder's color. A custom text color stays with the text when you move or duplicate it; use <b>Use folder color</b> or <b>Use default color</b> to remove it. Only titles in the Settings Library change.</p>
@@ -5956,10 +5956,10 @@ index 6d59687..42e6884 100644
  
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.FolderActions.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.FolderActions.cs
 new file mode 100644
-index 0000000..9b8ec49
+index 0000000..92e5aca
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.FolderActions.cs
-@@ -0,0 +1,275 @@
+@@ -0,0 +1,325 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -5981,6 +5981,7 @@ index 0000000..9b8ec49
 +        private const string SavedTextDragToken = "PowerToys.TypeThat.SavedTextDragToken";
 +
 +        private (Guid TextId, string Token)? _savedTextDrag;
++        private Grid _highlightedDropTarget;
 +
 +        private void SavedTextRowMenu_Opening(object sender, object args)
 +        {
@@ -6023,6 +6024,7 @@ index 0000000..9b8ec49
 +
 +        private void TextList_DragItemsStarting(object sender, DragItemsStartingEventArgs e)
 +        {
++            SetDropHighlight(null);
 +            _savedTextDrag = null;
 +            if (_saving || _confirmingDiscard || e.Items.Count != 1 || e.Items[0] is not TypeThatLibraryEntry { IsDraft: false, Text: SavedText text })
 +            {
@@ -6042,31 +6044,69 @@ index 0000000..9b8ec49
 +            _savedTextDrag = (text.Id, token);
 +            e.Data.Properties[SavedTextDragToken] = token;
 +            e.Data.RequestedOperation = DataPackageOperation.Move;
-+            UnfiledDropTarget.Visibility = text.FolderId.HasValue ? Visibility.Visible : Visibility.Collapsed;
 +        }
 +
 +        private void TextList_DragItemsCompleted(ListViewBase sender, DragItemsCompletedEventArgs e)
 +        {
 +            _savedTextDrag = null;
-+            UnfiledDropTarget.Visibility = Visibility.Collapsed;
++            SetDropHighlight(null);
 +        }
 +
-+        private void FolderRow_DragOver(object sender, DragEventArgs e)
++        private void LibraryTarget_DragOver(object sender, DragEventArgs e)
 +        {
 +            e.Handled = true;
-+            e.AcceptedOperation = DataPackageOperation.None;
-+            if (TryGetFolderDrop(sender, e, out _, out _, out var destination))
++            var accepted = TryGetFolderDrop(sender, e, out _, out var folderId);
++            e.AcceptedOperation = accepted ? DataPackageOperation.Move : DataPackageOperation.None;
++            e.DragUIOverride.IsGlyphVisible = true;
++            e.DragUIOverride.IsCaptionVisible = accepted;
++            if (accepted)
 +            {
-+                e.AcceptedOperation = DataPackageOperation.Move;
-+                e.DragUIOverride.Caption = FormatFolderAction("MoveToFolderCue", destination);
++                e.DragUIOverride.Caption = FormatFolderAction("MoveToFolderCue", GetDestinationName(folderId));
++            }
++
++            SetDropHighlight(accepted ? sender as Grid : null);
++        }
++
++        private void LibraryTarget_DragLeave(object sender, DragEventArgs e) => ClearDropHighlightFor(sender);
++
++        private void LibraryTarget_Unloaded(object sender, RoutedEventArgs e) => ClearDropHighlightFor(sender);
++
++        private void ClearDropHighlightFor(object sender)
++        {
++            if (ReferenceEquals(sender, _highlightedDropTarget))
++            {
++                SetDropHighlight(null);
 +            }
 +        }
 +
-+        private async void FolderRow_Drop(object sender, DragEventArgs e)
++        private void SetDropHighlight(Grid target)
++        {
++            if (ReferenceEquals(target, _highlightedDropTarget))
++            {
++                return;
++            }
++
++            if (DropCueFor(_highlightedDropTarget) is Border previous)
++            {
++                previous.Visibility = Visibility.Collapsed;
++            }
++
++            _highlightedDropTarget = target;
++            if (DropCueFor(target) is Border next)
++            {
++                next.Visibility = Visibility.Visible;
++            }
++        }
++
++        private Border DropCueFor(Grid target) =>
++            ReferenceEquals(target, UnfiledDropSpace) ? UnfiledDropCue : target?.FindName("RowDropCue") as Border;
++
++        private async void LibraryTarget_Drop(object sender, DragEventArgs e)
 +        {
 +            e.Handled = true;
 +            e.AcceptedOperation = DataPackageOperation.None;
-+            if (!TryGetFolderDrop(sender, e, out var textId, out var folderId, out _))
++            SetDropHighlight(null);
++            if (!TryGetFolderDrop(sender, e, out var textId, out var folderId))
 +            {
 +                return;
 +            }
@@ -6085,29 +6125,40 @@ index 0000000..9b8ec49
 +            }
 +        }
 +
-+        private bool TryGetFolderDrop(object sender, DragEventArgs e, out Guid textId, out Guid? folderId, out string destination)
++        private bool TryGetFolderDrop(object sender, DragEventArgs e, out Guid textId, out Guid? folderId)
 +        {
 +            textId = default;
 +            folderId = null;
-+            destination = null;
 +            if (_saving || _confirmingDiscard || _refreshing ||
 +                _savedTextDrag is not { } drag ||
++                (_editingId == drag.TextId && HasUnsavedChanges()) ||
 +                !e.DataView.Properties.TryGetValue(SavedTextDragToken, out var token) ||
 +                token is not string value || value != drag.Token)
 +            {
 +                return false;
 +            }
 +
-+            if (!ReferenceEquals(sender, UnfiledDropTarget))
++            if (ReferenceEquals(sender, UnfiledDropSpace))
 +            {
-+                if (sender is not FrameworkElement { DataContext: TypeThatLibraryEntry { DropFolderId: Guid id } entry } ||
++                if (IsSearching)
++                {
++                    return false;
++                }
++            }
++            else
++            {
++                if (sender is not Grid { DataContext: TypeThatLibraryEntry entry } ||
 +                    TextList.ContainerFromItem(entry) is not ListViewItem container ||
 +                    !ReferenceEquals(container.ContentTemplateRoot, sender))
 +                {
 +                    return false;
 +                }
 +
-+                folderId = id;
++                folderId = entry.DropFolderId;
++                if (folderId is null && (IsSearching || entry is not { IsDraft: false, Text: { FolderId: null } }))
++                {
++                    return false;
++                }
 +            }
 +
 +            if (FindTextForFolderAction(drag.TextId, folderId) is null)
@@ -6116,7 +6167,6 @@ index 0000000..9b8ec49
 +            }
 +
 +            textId = drag.TextId;
-+            destination = GetDestinationName(folderId);
 +            return true;
 +        }
 +
@@ -6707,10 +6757,10 @@ index 0000000..3d4facd
 +}
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
 new file mode 100644
-index 0000000..c793d35
+index 0000000..6fc2549
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
-@@ -0,0 +1,1230 @@
+@@ -0,0 +1,1242 @@
 +﻿<local:NavigablePage
 +    x:Class="Microsoft.PowerToys.Settings.UI.Views.TypeThatPage"
 +    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -7183,7 +7233,6 @@ index 0000000..c793d35
 +                                <Grid.RowDefinitions>
 +                                    <RowDefinition Height="Auto" />
 +                                    <RowDefinition Height="Auto" />
-+                                    <RowDefinition Height="Auto" />
 +                                    <RowDefinition Height="*" />
 +                                    <RowDefinition Height="Auto" />
 +                                </Grid.RowDefinitions>
@@ -7539,28 +7588,10 @@ index 0000000..c793d35
 +                                IsEnabled="False"
 +                                IsSpellCheckEnabled="False"
 +                                TextChanged="LibrarySearch_TextChanged" />
-+                            <Border
-+                                x:Name="UnfiledDropTarget"
-+                                Grid.Row="2"
-+                                Margin="16,0"
-+                                Padding="8,6"
-+                                AllowDrop="True"
-+                                Background="{ThemeResource ControlFillColorDefaultBrush}"
-+                                BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
-+                                BorderThickness="1"
-+                                CornerRadius="{ThemeResource ControlCornerRadius}"
-+                                DragOver="FolderRow_DragOver"
-+                                Drop="FolderRow_Drop"
-+                                Visibility="Collapsed">
-+                                <TextBlock
-+                                    x:Uid="TypeThatLibrary_UnfiledDropTarget"
-+                                    AutomationProperties.AutomationId="TypeThatUnfiledDropTarget"
-+                                    TextWrapping="Wrap" />
-+                            </Border>
 +                            <ListView
 +                                x:Name="TextList"
 +                                x:Uid="TypeThatLibrary_Entries"
-+                                Grid.Row="3"
++                                Grid.Row="2"
 +                                AutomationProperties.AutomationId="TypeThatTextList"
 +                                CanDragItems="True"
 +                                ContainerContentChanging="TextList_ContainerContentChanging"
@@ -7574,6 +7605,26 @@ index 0000000..c793d35
 +                                ScrollViewer.VerticalScrollBarVisibility="Auto"
 +                                SelectionChanged="TextList_SelectionChanged"
 +                                SingleSelectionFollowsFocus="False">
++                                <ListView.Footer>
++                                    <Grid
++                                        x:Name="UnfiledDropSpace"
++                                        MinHeight="32"
++                                        Margin="8,0"
++                                        AllowDrop="True"
++                                        Background="Transparent"
++                                        DragLeave="LibraryTarget_DragLeave"
++                                        DragOver="LibraryTarget_DragOver"
++                                        Drop="LibraryTarget_Drop"
++                                        Unloaded="LibraryTarget_Unloaded">
++                                        <Border
++                                            x:Name="UnfiledDropCue"
++                                            BorderBrush="{ThemeResource FocusStrokeColorOuterBrush}"
++                                            BorderThickness="2"
++                                            CornerRadius="{ThemeResource ControlCornerRadius}"
++                                            IsHitTestVisible="False"
++                                            Visibility="Collapsed" />
++                                    </Grid>
++                                </ListView.Footer>
 +                                <ListView.ItemContainerStyle>
 +                                    <Style TargetType="ListViewItem">
 +                                        <Setter Property="Margin" Value="8,0" />
@@ -7586,12 +7637,14 @@ index 0000000..c793d35
 +                                    <DataTemplate x:DataType="vm:TypeThatLibraryEntry">
 +                                        <Grid
 +                                            Padding="8,6,12,6"
-+                                            AllowDrop="{x:Bind IsDropTarget}"
++                                            AllowDrop="True"
 +                                            Background="Transparent"
 +                                            ColumnDefinitions="28,Auto,*,Auto"
 +                                            ColumnSpacing="8"
-+                                            DragOver="FolderRow_DragOver"
-+                                            Drop="FolderRow_Drop">
++                                            DragLeave="LibraryTarget_DragLeave"
++                                            DragOver="LibraryTarget_DragOver"
++                                            Drop="LibraryTarget_Drop"
++                                            Unloaded="LibraryTarget_Unloaded">
 +                                            <ToggleButton
 +                                                Width="28"
 +                                                MinWidth="0"
@@ -7679,13 +7732,22 @@ index 0000000..c793d35
 +                                                Style="{ThemeResource CaptionTextBlockStyle}"
 +                                                Text="{x:Bind FolderCountLabel}"
 +                                                Visibility="{x:Bind FolderCountLabel, Converter={StaticResource StringVisibilityConverter}}" />
++                                            <Border
++                                                x:Name="RowDropCue"
++                                                Grid.ColumnSpan="4"
++                                                Margin="-8,-6,-12,-6"
++                                                BorderBrush="{ThemeResource FocusStrokeColorOuterBrush}"
++                                                BorderThickness="2"
++                                                CornerRadius="{ThemeResource ControlCornerRadius}"
++                                                IsHitTestVisible="False"
++                                                Visibility="Collapsed" />
 +                                        </Grid>
 +                                    </DataTemplate>
 +                                </ListView.ItemTemplate>
 +                            </ListView>
 +                            <TextBlock
 +                                x:Name="LibraryEmptyMessage"
-+                                Grid.Row="3"
++                                Grid.Row="2"
 +                                Margin="16,4,16,0"
 +                                AutomationProperties.AutomationId="TypeThatLibraryEmptyMessage"
 +                                AutomationProperties.LiveSetting="Polite"
@@ -9294,10 +9356,10 @@ index 0000000..7b7727c
 +    }
 +}
 diff --git a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
-index c7c62a3..9b81ed1 100644
+index c7c62a3..b42efbb 100644
 --- a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
 +++ b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
-@@ -6989,4 +6989,170 @@ Text uses the current drawing color.</value>
+@@ -6989,4 +6989,169 @@ Text uses the current drawing color.</value>
    <data name="MouseWithoutBorders_PairingUpdateFailed.Message" xml:space="preserve">
      <value>Pairing could not be loaded or updated. Try again.</value>
    </data>
@@ -9451,7 +9513,6 @@ index c7c62a3..9b81ed1 100644
 +  <data name="TypeThatLibrary_PreviewResize.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Resize Typing preview</value></data>
 +  <data name="TypeThatLibrary_PreviewResize.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>Drag, or press the Up and Down arrow keys, to change the height of the Typing preview box.</value></data>
 +  <data name="TypeThatLibrary_PreviewResize.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Drag to resize, or use the Up and Down arrow keys</value></data>
-+  <data name="TypeThatLibrary_UnfiledDropTarget.Text" xml:space="preserve"><value>Drop here to move to Unfiled</value></data>
 +  <data name="TypeThatLibrary_ExpandFolder" xml:space="preserve"><value>Expand {0}</value><comment>{0} is the folder name.</comment></data>
 +  <data name="TypeThatLibrary_CollapseFolder" xml:space="preserve"><value>Collapse {0}</value><comment>{0} is the folder name.</comment></data>
 +  <data name="TypeThatLibrary_EntryDraft" xml:space="preserve"><value>Unsaved copy · {0}</value><comment>{0} describes the folder or text source and may include its parent folder name.</comment></data>
@@ -9470,10 +9531,10 @@ index c7c62a3..9b81ed1 100644
  </root>
 diff --git a/src/settings-ui/Settings.UI/ViewModels/TypeThatLibraryEntry.cs b/src/settings-ui/Settings.UI/ViewModels/TypeThatLibraryEntry.cs
 new file mode 100644
-index 0000000..41a9ff3
+index 0000000..e5a4055
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/ViewModels/TypeThatLibraryEntry.cs
-@@ -0,0 +1,119 @@
+@@ -0,0 +1,117 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -9521,8 +9582,6 @@ index 0000000..41a9ff3
 +        public bool IsFolderTarget => IsFolder && !IsDraft;
 +
 +        public Guid? DropFolderId => IsFolderTarget ? Folder.Id : IsIndented ? Text.FolderId : null;
-+
-+        public bool IsDropTarget => DropFolderId.HasValue;
 +
 +        public bool IsIndented { get; }
 +
