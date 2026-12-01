@@ -8,10 +8,10 @@ Save text in PowerToys Settings, click a field in another app and press a shortc
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/typethat-overview-dark.png">
-  <img src="docs/images/typethat-overview-light.png" alt="Illustration of the TypeThat Library and editor in PowerToys Settings with sample data: folders with colored titles and saved texts on the left, and the selected text open on the right with its title, folder and text to type" width="960">
+  <img src="docs/images/typethat-overview-light.png" alt="The TypeThat Library and editor in PowerToys Settings with sample data: folders with colored titles and saved texts on the left, and the selected text open on the right with its title, folder and text to type" width="960">
 </picture>
 
-<sub>Illustration with sample data.</sub>
+<sub>TypeThat Library and editor with sample data.</sub>
 
 > [!IMPORTANT]
 > TypeThat is a PowerToys module. It is not part of any official PowerToys release and does not run on its own. To try it, build PowerToys from source with TypeThat added. There is no installer and there are no signed binaries.

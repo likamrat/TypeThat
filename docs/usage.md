@@ -9,10 +9,10 @@ TypeThat runs inside a PowerToys build that includes it. See [Build and try Type
 
    <picture>
      <source media="(prefers-color-scheme: dark)" srcset="images/typethat-overview-dark.png">
-     <img src="images/typethat-overview-light.png" alt="Illustration of the Saved texts section with sample data: the Library with the Actions button, a search box, an expanded folder with two colored titles, a collapsed folder and two texts with no folder; the selected text is open in the editor with its title, folder and text to type" width="760">
+     <img src="images/typethat-overview-light.png" alt="The Saved texts section with sample data: the Library with the Actions button, a search box, an expanded folder with two colored titles, a collapsed folder and two texts with no folder; the selected text is open in the editor with its title, folder and text to type" width="760">
    </picture>
 
-   *Illustration with sample data.*
+   *The Library and editor with sample data.*
 3. Adjust the typing speed, natural pauses and delay before typing. Clear the delay to use 0 seconds. Each saved text keeps its own values.
 4. Optionally, assign a keyboard shortcut that types this text directly.
 5. Select **Preview typing** to try the text inside the Settings page. Preview uses what is in the editor when you select it, saved or not, including the delay before typing. Edits made while it plays apply to the next preview. Turning off **Enable TypeThat** stops a running preview and keeps your draft.
@@ -64,10 +64,10 @@ Settings asks before you save a title that another text in the same folder alrea
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/typethat-menus-dark.png">
-  <img src="images/typethat-menus-light.png" alt="Illustration of four TypeThat menus: the Library Actions menu with New text, New folder, Open text file, Import library and Export library; the folder row menu with Duplicate folder, Rename folder, Change folder color and Delete folder; the saved text row menu with Duplicate, Move to folder, Duplicate to folder and Change title color; and the editor Folder menu with a checkmark on the current folder and Remove from folder" width="900">
+  <img src="images/typethat-menus-light.png" alt="Four TypeThat menus: the Library Actions menu with New text, New folder, Open text file, Import library and Export library; the folder row menu with Duplicate folder, Rename folder, Change folder color and Delete folder; the saved text row menu with Duplicate, Move to folder, Duplicate to folder and Change title color; and the editor Folder menu with a checkmark on the current folder and Remove from folder" width="900">
 </picture>
 
-*Illustration of the Library menus.*
+*Library and editor menus.*
 
 The Library lists folders first, then texts with no folder. Select a folder to expand or collapse it; the number beside it counts its saved texts. New texts and opened files start in the folder you last selected, or in the folder of the selected text.
 
@@ -94,10 +94,10 @@ The search box matches folder names and text titles and contents. Selecting a fo
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/typethat-title-color-dark.png">
-  <img src="images/typethat-title-color-light.png" alt="Illustration of the Text title color dialog for a text with a custom orange color: a color ring, a value slider, a hex value and red, green and blue fields, with Apply, Use folder color and Cancel" width="420">
+  <img src="images/typethat-title-color-light.png" alt="The Text title color dialog for a text with a custom orange color: a color ring, a value slider, a hex value and red, green and blue fields, with Apply, Use folder color and Cancel" width="420">
 </picture>
 
-*Illustration of the title color dialog.*
+*Title color dialog.*
 
 Choose **Change folder color…** or **Change title color**, pick a color on the ring or enter a hex value, and select **Apply**. The change is saved right away. A text with no color of its own uses its folder's color, and keeps its own color when you move or duplicate it. To remove a text's own color, open the dialog again and select **Use folder color**, or **Use default color** if its folder has no color. If a color would be hard to read on the current theme, the Library shows a lighter or darker shade of it.
 
