@@ -40,8 +40,8 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         private readonly LibraryStore _store = new(Path.Combine(AppContext.BaseDirectory, "TypeThat.LocalData", "library.json"));
         private readonly PlaybackEngine _engine = new();
-        private TextLibrary _library = new();
         private readonly HashSet<Guid> _expandedFolders = [];
+        private TextLibrary _library = new();
         private Guid? _activeFolderId;
         private bool _isDuplicateDraft;
         private TextFolder _folderDraft;
