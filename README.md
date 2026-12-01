@@ -7,11 +7,11 @@
 Save text in PowerToys Settings, click a field in another app and press a shortcut. TypeThat types the saved text one character at a time, at the speed you choose.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/typethat-settings-dark.png">
-  <img src="docs/images/typethat-settings-light.png" alt="The TypeThat page in PowerToys Settings: a library of six saved texts on the left and the selected text open in the editor, with its name, text, typing options, its own keyboard shortcut and a finished typing preview" width="960">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/typethat-overview-dark.png">
+  <img src="docs/images/typethat-overview-light.png" alt="Illustration of the TypeThat Library and editor in PowerToys Settings with sample data: folders with colored titles and saved texts on the left, and the selected text open on the right with its title, folder and text to type" width="960">
 </picture>
 
-<sub>Sample texts.</sub>
+<sub>Illustration with sample data.</sub>
 
 > [!IMPORTANT]
 > TypeThat is a PowerToys module in development. It is not part of any official PowerToys release and does not run on its own. To try it, build PowerToys from source with TypeThat added. There is no installer and there are no signed binaries.
@@ -44,14 +44,14 @@ To test an existing build, use the [test prompt](docs/development.md#test-with-a
 
 1. Build PowerToys with TypeThat and start it, as described in [Build and try TypeThat](docs/development.md). Back up your PowerToys settings and exit any installed PowerToys first.
 2. Open **PowerToys Settings > Input & Output > TypeThat** and turn on **Enable TypeThat**.
-3. In the Library, select **Actions** > **New text**, enter a name and the text, then select **Save text**.
+3. In the Library, select **Actions** > **New text**, enter a title and the text, then select **Save text**.
 4. Click a text field in another app and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>. Choose the text and press <kbd>Enter</kbd>.
 
 Press <kbd>Esc</kbd> to stop typing.
 
 ## Guides
 
-- [Use TypeThat](docs/usage.md)
+- [Use TypeThat](docs/usage.md): save and type texts, organize them in folders, and move your library to another PC
 - [Known limitations](docs/limitations.md)
 - [Build and try TypeThat](docs/development.md)
 
