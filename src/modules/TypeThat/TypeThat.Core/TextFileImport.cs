@@ -10,6 +10,21 @@ namespace TypeThat.Core
     {
         public const int MaxFileBytes = 1024 * 1024;
 
+        public enum FailureReason
+        {
+            Unreadable,
+            Empty,
+            TooLarge,
+            InvalidEncoding,
+            UnsupportedContent,
+            Link,
+        }
+
+        public sealed class FileReadException(FailureReason reason, Exception? inner = null) : IOException(reason.ToString(), inner)
+        {
+            public FailureReason Reason { get; } = reason;
+        }
+
         /// <summary>
         /// Reads a text file into an unsaved, editable draft without changing the file.
         /// A byte order mark selects UTF-8, UTF-16 or UTF-32; otherwise the file must be UTF-8.
@@ -17,11 +32,23 @@ namespace TypeThat.Core
         /// </summary>
         public static async Task<SavedText> ReadAsync(Stream stream, string fileName, CancellationToken cancellationToken = default)
         {
+            try
+            {
+                return await ReadWithFailureReasonAsync(stream, fileName, cancellationToken).ConfigureAwait(false);
+            }
+            catch (FileReadException exception)
+            {
+                throw new InvalidDataException(exception.Message, exception);
+            }
+        }
+
+        public static async Task<SavedText> ReadWithFailureReasonAsync(Stream stream, string fileName, CancellationToken cancellationToken = default)
+        {
             ArgumentNullException.ThrowIfNull(stream);
             var leaf = Path.GetFileName(fileName);
             if (string.IsNullOrWhiteSpace(leaf))
             {
-                throw new InvalidDataException("The file has no name.");
+                throw new FileReadException(FailureReason.Unreadable);
             }
 
             var bytes = await ReadLimitedAsync(stream, cancellationToken).ConfigureAwait(false);
@@ -33,12 +60,12 @@ namespace TypeThat.Core
             }
             catch (DecoderFallbackException exception)
             {
-                throw new InvalidDataException("The file isn't valid Unicode text.", exception);
+                throw new FileReadException(FailureReason.InvalidEncoding, exception);
             }
 
             if (text.Length == 0)
             {
-                throw new InvalidDataException("The file is empty.");
+                throw new FileReadException(FailureReason.Empty);
             }
 
             var name = Path.GetFileNameWithoutExtension(leaf);
@@ -49,7 +76,7 @@ namespace TypeThat.Core
             }
             catch (ArgumentException exception)
             {
-                throw new InvalidDataException(exception.Message, exception);
+                throw new FileReadException(FailureReason.UnsupportedContent, exception);
             }
 
             return draft;
@@ -64,7 +91,7 @@ namespace TypeThat.Core
             {
                 if (buffer.Length + read > MaxFileBytes)
                 {
-                    throw new InvalidDataException("The file is larger than 1 MB.");
+                    throw new FileReadException(FailureReason.TooLarge);
                 }
 
                 buffer.Write(chunk, 0, read);

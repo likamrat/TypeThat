@@ -135,8 +135,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         private async void ChangeTextColor_Click(object sender, RoutedEventArgs e)
         {
-            if (SavedTextRowMenu.Target is ListViewItem row &&
-                TextList.ItemFromContainer(row) is TypeThatLibraryEntry { Text: SavedText text })
+            if (GetSavedTextRowMenuEntry() is { IsDraft: false, Text: SavedText text })
             {
                 var folderColor = _library.Folders.FirstOrDefault(folder => folder.Id == text.FolderId)?.TitleColor;
                 await ChangeTitleColorAsync(text.Id, text.Name, text.TitleColor, folderColor, isFolder: false);
@@ -208,16 +207,17 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 var library = isFolder
                     ? _library with { Folders = _library.Folders.Select(folder => folder.Id == id ? folder with { TitleColor = color } : folder).ToArray() }
                     : _library with { Texts = Texts.Select(text => text.Id == id ? text with { TitleColor = color } : text).ToArray() };
-                await _store.SaveAsync(library);
-                _library = library;
+                await SaveActiveLibraryAsync(library);
                 if (!isFolder && _baseline?.Id == id)
                 {
                     _baseline = _baseline with { TitleColor = color };
                 }
 
                 RefreshLibraryEntries();
-                ViewModel.NotifyLibraryChanged();
-                Report(color is null ? "TitleColorReset" : "TitleColorUpdated");
+                if (TryNotifyLibraryChanged())
+                {
+                    Report(color is null ? "TitleColorReset" : "TitleColorUpdated");
+                }
             }
             catch (Exception exception) when (IsExpectedError(exception))
             {

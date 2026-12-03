@@ -16,6 +16,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.WinUI;
 using CommunityToolkit.WinUI.Controls;
+using ManagedCommon;
+using Microsoft.PowerToys.Settings.UI.Controls;
 using Microsoft.PowerToys.Settings.UI.Helpers;
 using Microsoft.PowerToys.Settings.UI.Library;
 using Microsoft.PowerToys.Settings.UI.Library.ViewModels.Commands;
@@ -38,13 +40,14 @@ namespace Microsoft.PowerToys.Settings.UI.Views
     {
         private TypeThatViewModel ViewModel { get; }
 
-        private readonly LibraryStore _store = new(Path.Combine(AppContext.BaseDirectory, "TypeThat.LocalData", "library.json"));
+        private readonly ActiveLibraryStore _store = new(Path.Combine(AppContext.BaseDirectory, "TypeThat.LocalData"));
         private readonly PlaybackEngine _engine = new();
         private readonly HashSet<Guid> _expandedFolders = [];
         private TextLibrary _library = new();
         private Guid? _activeFolderId;
         private Guid? _editorFolderId;
-        private bool _isDuplicateDraft;
+        private bool _isTextDraft;
+        private bool _loadingEditor;
         private TextFolder _folderDraft;
         private SavedText _baseline;
         private string _loadedContent;
@@ -74,6 +77,19 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 ShellPage.SendDefaultIPCMessage);
             DataContext = ViewModel;
             InitializeComponent();
+            SetCommandHelp(NewTextButton, "NewTextTip");
+            SetCommandHelp(SaveTextButton, "SaveTextTip");
+            SetCommandHelp(NewFolderMenuItem, "NewFolderTip");
+            SetCommandHelp(AddTextFilesMenuItem, "AddFilesTip");
+            SetCommandHelp(AddFolderOfTextsMenuItem, "AddFolderTip");
+            SetCommandHelp(OneDriveMenuItem, "OneDriveTip");
+            SetCommandHelp(ImportLibraryMenuItem, "ImportBackupTip");
+            SetCommandHelp(ExportLibraryMenuItem, "ExportBackupTip");
+            SpeedSlider.RegisterPropertyChangedCallback(Slider.ValueProperty, (_, _) => EnsureDraftRow());
+            NaturalPausesToggle.RegisterPropertyChangedCallback(ToggleSwitch.IsOnProperty, (_, _) => EnsureDraftRow());
+            DelayBox.RegisterPropertyChangedCallback(NumberBox.ValueProperty, (_, _) => EnsureDraftRow());
+            TextShortcutControl.RegisterPropertyChangedCallback(ShortcutControl.HotkeySettingsProperty, (_, _) => EnsureDraftRow());
+            _libraryPoll.Tick += async (_, _) => await RefreshActiveLibraryAsync();
             NavigationCacheMode = NavigationCacheMode.Required;
             PageControl.PrimaryLinks[0].Command = new ButtonClickCommand(OpenGuide);
             ViewModel.PropertyChanged += ViewModel_PropertyChanged;
@@ -100,7 +116,8 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 }
                 catch (Exception exception) when (exception is Win32Exception or InvalidOperationException or IOException or UnauthorizedAccessException)
                 {
-                    problem = $"{GetString("GuideFailed")} {exception.Message}";
+                    LogDiagnostic(exception);
+                    problem = GetString("GuideFailed");
                 }
             }
 
@@ -117,7 +134,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             }
             catch (Exception exception) when (IsExpectedError(exception))
             {
-                ShowError(exception);
+                ShowError(exception, "GuideUnavailable");
             }
         }
 
@@ -183,6 +200,13 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         private string GetString(string key) => ResourceLoaderInstance.ResourceLoader.GetString("TypeThatLibrary_" + key);
 
+        private void SetCommandHelp(FrameworkElement command, string key)
+        {
+            var help = GetString(key);
+            ToolTipService.SetToolTip(command, help);
+            AutomationProperties.SetHelpText(command, help);
+        }
+
         private void Report(string key, InfoBarSeverity severity = InfoBarSeverity.Informational)
         {
             StatusBar.Message = GetString(key);
@@ -194,16 +218,24 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             exception is IOException or InvalidDataException or UnauthorizedAccessException or JsonException or
                 ArgumentException or InvalidOperationException or Win32Exception or COMException;
 
-        private void ShowError(Exception exception)
+        private static void LogDiagnostic(Exception exception) => Logger.LogError("TypeThat operation failed.", exception);
+
+        private void ShowError(Exception exception, string fallback = "OperationFailed")
         {
-            StatusBar.Severity = InfoBarSeverity.Error;
-            StatusBar.Message = $"{GetString("OperationFailed")} {exception.Message}";
-            StatusBar.IsOpen = true;
+            LogDiagnostic(exception);
+            var message = exception switch
+            {
+                TypeThatProblemException problem => problem.ResourceKey,
+                TextFileImport.FileReadException file => TypeThatTextFileMessages.FailureKey(file.Reason),
+                _ => fallback,
+            };
+            Report(message, InfoBarSeverity.Error);
         }
 
         private async void Page_Loaded(object sender, RoutedEventArgs e)
         {
             ViewModel.OnPageLoaded();
+            _libraryPoll.Start();
 
             if (_window is null)
             {
@@ -219,33 +251,28 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
             try
             {
-                _library = await _store.LoadAsync();
+                var previous = await Task.Run(() => _store.ReadAsync());
                 _ready = true;
-                RefreshFolderOptions(editorFolderId: null);
-                RefreshLibraryEntries();
-                if (TextList.Items.OfType<TypeThatLibraryEntry>().FirstOrDefault(entry => entry.Text is not null) is TypeThatLibraryEntry first)
-                {
-                    SelectText(first.Text);
-                    SetListSelection(first);
-                }
-                else
-                {
-                    BeginNewText();
-                }
+                UpdateLibraryLocation(previous, switchLibrary: true);
             }
             catch (Exception exception) when (IsExpectedError(exception))
             {
-                ShowError(exception);
+                ShowError(exception, "LoadSavedTextsFailed");
             }
 
             SetEditingBusy(false);
         }
 
-        private void Page_Unloaded(object sender, RoutedEventArgs e) => StopPreview();
+        private void Page_Unloaded(object sender, RoutedEventArgs e)
+        {
+            _libraryPoll.Stop();
+            StopPreview();
+        }
 
         private void SettingsWindow_Closed(object sender, WindowEventArgs args)
         {
             StopPreview();
+            _libraryPoll.Stop();
             ViewModel.PropertyChanged -= ViewModel_PropertyChanged;
             ViewModel.Dispose();
             _window.AppWindow.Closing -= SettingsWindow_Closing;
@@ -268,14 +295,15 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         private void RefreshLibraryEntries(Guid? selectFolderId = null)
         {
-            var draft = _isDuplicateDraft
+            var draft = _isTextDraft
                 ? _baseline with
                 {
-                    Name = string.IsNullOrWhiteSpace(NameBox.Text) ? _baseline.Name : NameBox.Text,
+                    Name = EditorRowName,
                     FolderId = _editorFolderId,
                 }
                 : null;
             var (entries, emptyMessageKey) = TypeThatLibraryEntry.Browse(_library, _expandedFolders, LibrarySearch.Text, draft, _folderDraft);
+            entries.FirstOrDefault(entry => entry.Text?.Id == _editingId)?.UpdateName(EditorRowName);
             _refreshing = true;
             try
             {
@@ -414,10 +442,11 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             }
         }
 
-        private void SelectText(SavedText text, bool duplicateDraft = false)
+        private void SelectText(SavedText text, bool textDraft = false)
         {
             StopPreview();
-            _isDuplicateDraft = false;
+            _loadingEditor = true;
+            _isTextDraft = false;
             _editingId = text.Id;
             _sourceFileName = text.SourceFileName;
             _baseline = text;
@@ -440,11 +469,13 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                     (int)shortcut.Key);
             PreviewBox.Text = string.Empty;
             StatusBar.IsOpen = false;
+            EditorCard.Header = GetString(Texts.Any(item => item.Id == text.Id) ? "EditorEditText" : "EditorWriteText");
             EditorCard.HeaderIcon = new FontIcon { Glyph = SourceGlyph(_sourceFileName) };
             EditorDescription.Text = _sourceFileName is null
                 ? GetString("EditorManual")
                 : string.Format(CultureInfo.CurrentCulture, GetString("EditorImported"), _sourceFileName);
-            _isDuplicateDraft = duplicateDraft;
+            _isTextDraft = textDraft;
+            _loadingEditor = false;
         }
 
         public static string SourceGlyph(string sourceFileName) => sourceFileName is null ? "\uE765" : "\uE8A5";
@@ -512,7 +543,6 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 AutomationProperties.SetName(container, entry.Name);
                 AutomationProperties.SetHelpText(container, helpText);
                 container.IsTabStop = true;
-                container.ContextFlyout = entry.IsDraft ? null : entry.IsFolder ? FolderRowMenu : SavedTextRowMenu;
             }
         }
 
@@ -553,13 +583,19 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             var delay = ReadEditorDelay();
             if (!double.IsFinite(delay) || delay < 0 || delay > 10)
             {
-                throw new ArgumentOutOfRangeException(nameof(DelayBox), GetString("InvalidDelay"));
+                throw new TypeThatProblemException(TypeThatProblemException.Kind.InvalidDelay);
             }
 
             var content = ContentBox.Text;
+            var title = NameBox.Text.Trim();
+            if (title.Length == 0)
+            {
+                throw new TypeThatProblemException(TypeThatProblemException.Kind.MissingTitle);
+            }
+
             var text = new SavedText(
                 _editingId ?? Guid.NewGuid(),
-                NameBox.Text.Trim(),
+                title,
                 _baseline is SavedText baseline && content == _loadedContent ? baseline.Text : content,
                 (int)SpeedSlider.Value,
                 checked((int)Math.Round(delay * 1000, MidpointRounding.AwayFromZero)),
@@ -570,19 +606,34 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 FolderId = _editorFolderId,
                 TitleColor = _baseline?.TitleColor,
             };
-            text.Validate();
+            if (text.Text.Length == 0)
+            {
+                throw new TypeThatProblemException(TypeThatProblemException.Kind.MissingText);
+            }
+
+            try
+            {
+                text.Validate();
+            }
+            catch (ArgumentException exception)
+            {
+                throw new TypeThatProblemException(TypeThatProblemException.Kind.InvalidText, exception);
+            }
+
             return text;
         }
 
-        private void BeginNewText()
+        private void BeginNewText(bool showDraft = true)
         {
-            var replacingCopy = _isDuplicateDraft;
             SetListSelection(null);
-            SelectText(new SavedText(Guid.NewGuid(), GetString("NewTextName"), string.Empty) { FolderId = ActiveFolderId });
-            if (replacingCopy)
+            SelectText(new SavedText(Guid.NewGuid(), string.Empty, string.Empty) { FolderId = ActiveFolderId }, textDraft: showDraft);
+            if (showDraft && _editorFolderId is Guid id)
             {
-                RefreshLibraryEntries();
+                _expandedFolders.Add(id);
             }
+
+            RefreshLibraryEntries();
+            RevealLibraryEntry(FindVisibleText(_editingId));
         }
 
         private bool HasUnsavedChanges() => _baseline is SavedText baseline &&
@@ -620,7 +671,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             }
             catch (Exception exception) when (IsExpectedError(exception))
             {
-                ShowError(exception);
+                ShowError(exception, "ConfirmDiscardFailed");
                 return false;
             }
             finally
@@ -634,6 +685,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             if (await ConfirmDiscardAsync())
             {
                 BeginNewText();
+                NameBox.Focus(FocusState.Programmatic);
             }
         }
 
@@ -721,14 +773,15 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                     };
                 }
 
-                await _store.SaveAsync(library);
-                _library = library;
+                await SaveActiveLibraryAsync(library);
                 _folderDraft = null;
                 completedFolderId = edited.Id;
                 RefreshFolderOptions(_editorFolderId);
                 OpenFolder(edited.Id);
-                ViewModel.NotifyLibraryChanged();
-                Report(duplicate ? "FolderDuplicated" : folder is null ? "FolderCreated" : "FolderRenamed");
+                if (TryNotifyLibraryChanged())
+                {
+                    Report(duplicate ? "FolderDuplicated" : folder is null ? "FolderCreated" : "FolderRenamed");
+                }
 
                 void UpdateValidation()
                 {
@@ -750,7 +803,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             }
             catch (Exception exception) when (IsExpectedError(exception))
             {
-                ShowError(exception);
+                ShowError(exception, "SaveFolderFailed");
             }
             finally
             {
@@ -799,8 +852,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
                 var editorFolderId = _editorFolderId;
                 var library = _library.RemoveFolder(id);
-                await _store.SaveAsync(library);
-                _library = library;
+                await SaveActiveLibraryAsync(library);
                 if (_baseline?.FolderId == id)
                 {
                     _baseline = _baseline with { FolderId = null };
@@ -808,71 +860,19 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
                 RefreshFolderOptions(editorFolderId == id ? null : editorFolderId);
                 RefreshLibraryEntries();
-                ViewModel.NotifyLibraryChanged();
-                Report("FolderDeleted");
+                if (TryNotifyLibraryChanged())
+                {
+                    Report("FolderDeleted");
+                }
             }
             catch (Exception exception) when (IsExpectedError(exception))
             {
-                ShowError(exception);
+                ShowError(exception, "DeleteFolderFailed");
             }
             finally
             {
                 SetEditingBusy(false);
                 RevealLibraryEntry(FindVisibleFolder(id), focusRow: true);
-            }
-        }
-
-        private async void ImportFile_Click(object sender, RoutedEventArgs e)
-        {
-            if (!await ConfirmDiscardAsync())
-            {
-                return;
-            }
-
-            string path;
-            try
-            {
-                path = PickLocalFile(
-                    $"{GetString("ImportFilterText")} (*.txt;*.md)\0*.txt;*.md\0{GetString("ImportFilterAll")}\0*.*\0\0",
-                    GetString("ImportTitle"));
-            }
-            catch (Exception exception) when (IsExpectedError(exception))
-            {
-                ShowError(exception);
-                return;
-            }
-
-            if (path is null)
-            {
-                return;
-            }
-
-            SetEditingBusy(true);
-            try
-            {
-                SavedText draft;
-                await using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 4096, useAsync: true))
-                {
-                    draft = await TextFileImport.ReadAsync(stream, path);
-                }
-
-                SetListSelection(null);
-                var replacingCopy = _isDuplicateDraft;
-                SelectText(draft with { FolderId = ActiveFolderId });
-                if (replacingCopy)
-                {
-                    RefreshLibraryEntries();
-                }
-
-                Report("Imported");
-            }
-            catch (Exception exception) when (IsExpectedError(exception))
-            {
-                ShowError(exception);
-            }
-            finally
-            {
-                SetEditingBusy(false);
             }
         }
 
@@ -907,31 +907,14 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             var error = NativeMethods.CommDlgExtendedError();
             return error == 0
                 ? null
-                : throw new InvalidOperationException(string.Format(CultureInfo.CurrentCulture, GetString("ImportDialogFailed"), $"0x{error:X4}"));
-        }
-
-        private async void Duplicate_Click(object sender, RoutedEventArgs e)
-        {
-            try
-            {
-                var source = Texts.FirstOrDefault(item => item.Id == _editingId) ?? ReadEditor();
-                if (await ConfirmDiscardAsync())
-                {
-                    OpenDuplicateDraft(source);
-                }
-            }
-            catch (Exception exception) when (IsExpectedError(exception))
-            {
-                ShowError(exception);
-            }
+                : throw new Win32Exception(error, "The file dialog could not open.");
         }
 
         private async void DuplicateSavedText_Click(object sender, RoutedEventArgs e)
         {
             try
             {
-                if (SavedTextRowMenu.Target is ListViewItem row &&
-                    TextList.ItemFromContainer(row) is TypeThatLibraryEntry { Text: SavedText text } &&
+                if (GetSavedTextRowMenuEntry() is { IsDraft: false, Text: SavedText text } &&
                     await ConfirmDiscardAsync())
                 {
                     OpenDuplicateDraft(text);
@@ -950,7 +933,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 _expandedFolders.Add(folderId);
             }
 
-            SelectText(text.DuplicateAsDraft($"{text.Name} {GetString("CopySuffix")}"), duplicateDraft: true);
+            SelectText(text.DuplicateAsDraft($"{text.Name} {GetString("CopySuffix")}"), textDraft: true);
             RefreshLibraryEntries();
             RevealLibraryEntry(FindVisibleText(_editingId));
             NameBox.Focus(FocusState.Programmatic);
@@ -968,9 +951,9 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             try
             {
                 var text = ReadEditor();
-                var savingCopy = _isDuplicateDraft;
                 var snapshot = _library;
                 var original = snapshot.Texts.FirstOrDefault(item => item.Id == text.Id);
+                var creating = original is null;
                 var matches = FindSaveTitleMatches(snapshot, text, original);
                 if (matches.Length > 1)
                 {
@@ -986,7 +969,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                         return;
                     }
 
-                    var persisted = await _store.LoadAsync();
+                    var persisted = (await Task.Run(() => _store.ReadAsync())).Library;
                     if (!ReferenceEquals(snapshot, _library) || ReadEditor() != text || snapshot.Version != persisted.Version ||
                         !snapshot.Texts.SequenceEqual(persisted.Texts) || !snapshot.Folders.SequenceEqual(persisted.Folders))
                     {
@@ -1002,6 +985,11 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
                 var candidate = snapshot.Texts.Where(item => item.Id != text.Id && item.Id != replacement?.Id).Append(text).ToArray();
                 var library = snapshot with { Texts = candidate };
+                if (text.Shortcut is not null && candidate.Count(item => item.Shortcut == text.Shortcut) > 1)
+                {
+                    throw new TypeThatProblemException(TypeThatProblemException.Kind.ShortcutInUse);
+                }
+
                 library.Validate();
                 using (var probe = new TextShortcutRegistry(_window.GetWindowHandle()))
                 {
@@ -1012,16 +1000,15 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                     });
                 }
 
-                await _store.SaveAsync(library);
-                _library = library;
-                SelectText(text);
-                if (savingCopy && text.FolderId is Guid folderId)
+                await SaveActiveLibraryAsync(library);
+                SelectPersistedText(text);
+                if (creating && text.FolderId is Guid folderId)
                 {
                     _expandedFolders.Add(folderId);
                 }
 
                 RefreshLibraryEntries();
-                if (savingCopy)
+                if (creating)
                 {
                     if (IsSearching && FindVisibleText(text.Id) is null)
                     {
@@ -1032,12 +1019,14 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                     RevealLibraryEntry(FindVisibleText(text.Id));
                 }
 
-                ViewModel.NotifyLibraryChanged();
-                Report("Saved");
+                if (TryNotifyLibraryChanged())
+                {
+                    Report("Saved");
+                }
             }
             catch (Exception exception) when (IsExpectedError(exception))
             {
-                ShowError(exception);
+                ShowError(exception, "SaveTextFailed");
             }
             finally
             {
@@ -1076,15 +1065,20 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         private void SetEditingBusy(bool busy)
         {
             _saving = busy;
-            LibraryActionsButton.IsEnabled = _ready && !busy;
-            EditorPanel.IsEnabled = _ready && !busy;
+            LibraryMenuButton.IsEnabled = _ready && !busy;
+            var editable = _ready && !busy && _locationWritable;
+            EditorPanel.IsEnabled = editable;
+            NewFolderMenuItem.IsEnabled = editable;
+            AddTextFilesMenuItem.IsEnabled = editable;
+            AddFolderOfTextsMenuItem.IsEnabled = editable;
+            ImportLibraryMenuItem.IsEnabled = editable;
             TextList.IsEnabled = _ready && !busy;
             LibrarySearch.IsEnabled = _ready && !busy;
         }
 
-        private async void Delete_Click(object sender, RoutedEventArgs e)
+        private async void DeleteSavedText_Click(object sender, RoutedEventArgs e)
         {
-            if (_saving || _confirmingDiscard)
+            if (GetSavedTextRowMenuEntry() is not TypeThatLibraryEntry entry)
             {
                 return;
             }
@@ -1096,7 +1090,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 {
                     XamlRoot = XamlRoot,
                     Title = GetString("DeleteTitle"),
-                    Content = NameBox.Text,
+                    Content = entry.Name,
                     PrimaryButtonText = GetString("DeleteLabel"),
                     CloseButtonText = GetString("Cancel"),
                     DefaultButton = ContentDialogButton.Close,
@@ -1106,23 +1100,28 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                     return;
                 }
 
-                if (_isDuplicateDraft)
+                if (entry.IsDraft)
                 {
-                    BeginNewText();
+                    BeginNewText(showDraft: false);
                     return;
                 }
 
-                var library = _library with { Texts = Texts.Where(text => text.Id != _editingId).ToArray() };
-                await _store.SaveAsync(library);
-                _library = library;
+                var library = _library with { Texts = Texts.Where(text => text.Id != entry.Text.Id).ToArray() };
+                await SaveActiveLibraryAsync(library);
+                if (_editingId == entry.Text.Id)
+                {
+                    BeginNewText(showDraft: false);
+                }
+
                 RefreshLibraryEntries();
-                BeginNewText();
-                ViewModel.NotifyLibraryChanged();
-                Report("Deleted");
+                if (TryNotifyLibraryChanged())
+                {
+                    Report("Deleted");
+                }
             }
             catch (Exception exception) when (IsExpectedError(exception))
             {
-                ShowError(exception);
+                ShowError(exception, "DeleteTextFailed");
             }
             finally
             {
@@ -1185,7 +1184,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             }
             catch (Exception exception) when (IsExpectedError(exception))
             {
-                ShowError(exception);
+                ShowError(exception, "PreviewFailed");
             }
             finally
             {
@@ -1291,26 +1290,45 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 SetListSelection(entry);
             }
 
-            var replacingCopy = _isDuplicateDraft;
             _activeFolderId = entry.Text.FolderId;
             SelectText(entry.Text);
-            if (replacingCopy)
-            {
-                RefreshLibraryEntries();
-                RevealLibraryEntry(FindVisibleText(entry.Text.Id), focusRow: true);
-            }
+            RefreshLibraryEntries();
+            RevealLibraryEntry(FindVisibleText(entry.Text.Id), focusRow: true);
         }
 
         private void NameBox_TextChanged(object sender, TextChangedEventArgs e)
         {
-            if (_isDuplicateDraft && FindVisibleText(_editingId) is TypeThatLibraryEntry draft)
+            EnsureDraftRow();
+            if (!_loadingEditor && FindVisibleText(_editingId) is TypeThatLibraryEntry draft)
             {
-                draft.UpdateDraftName(NameBox.Text);
+                draft.UpdateName(EditorRowName);
                 if (TextList.ContainerFromItem(draft) is ListViewItem row)
                 {
                     AutomationProperties.SetName(row, draft.Name);
                 }
             }
+        }
+
+        private string EditorRowName => string.IsNullOrWhiteSpace(NameBox.Text) ? GetString("UntitledText") : NameBox.Text;
+
+        private void Editor_TextChanged(object sender, TextChangedEventArgs e) => EnsureDraftRow();
+
+        private void EnsureDraftRow()
+        {
+            if (!_ready || _loadingEditor || _saving || !_locationWritable || _baseline is null ||
+                _isTextDraft || Texts.Any(text => text.Id == _editingId) || !HasUnsavedChanges())
+            {
+                return;
+            }
+
+            _isTextDraft = true;
+            if (_editorFolderId is Guid id)
+            {
+                _expandedFolders.Add(id);
+            }
+
+            RefreshLibraryEntries();
+            RevealLibraryEntry(FindVisibleText(_editingId));
         }
 
         private void EditorFolderChoice_Click(object sender, RoutedEventArgs e)
@@ -1334,7 +1352,8 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             }
 
             SetEditorFolder(folderId);
-            if (_isDuplicateDraft)
+            EnsureDraftRow();
+            if (_isTextDraft)
             {
                 if (_editorFolderId is Guid id)
                 {

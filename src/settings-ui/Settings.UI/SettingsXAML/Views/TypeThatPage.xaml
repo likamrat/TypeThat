@@ -37,6 +37,12 @@
         </MenuFlyout>
         <MenuFlyout x:Key="SavedTextRowMenu" Opening="SavedTextRowMenu_Opening">
             <MenuFlyoutItem
+                x:Uid="TypeThatLibrary_RenameTextCommand"
+                AutomationProperties.AutomationId="TypeThatRenameSavedText"
+                Click="RenameSavedText_Click"
+                Icon="{ui:FontIcon Glyph=&#xE70F;}" />
+            <MenuFlyoutItem
+                x:Name="DuplicateSavedTextMenuItem"
                 x:Uid="TypeThatLibrary_DuplicateCommand"
                 AutomationProperties.AutomationId="TypeThatDuplicateSavedText"
                 Click="DuplicateSavedText_Click"
@@ -52,10 +58,17 @@
                 AutomationProperties.AutomationId="TypeThatDuplicateToFolder"
                 Icon="{ui:FontIcon Glyph=&#xE8B7;}" />
             <MenuFlyoutItem
+                x:Name="TextTitleColorMenuItem"
                 x:Uid="TypeThatLibrary_ChangeTextColor"
                 AutomationProperties.AutomationId="TypeThatTextTitleColor"
                 Click="ChangeTextColor_Click"
                 Icon="{ui:FontIcon Glyph=&#xE790;}" />
+            <MenuFlyoutSeparator />
+            <MenuFlyoutItem
+                x:Uid="TypeThatLibrary_DeleteCommand"
+                AutomationProperties.AutomationId="TypeThatDelete"
+                Click="DeleteSavedText_Click"
+                Icon="{ui:FontIcon Glyph=&#xE74D;}" />
         </MenuFlyout>
         <!--  Copy of the WinUI 2.6.5 DefaultScrollBarStyle. Applied only to the Text to type and Typing preview fields so their vertical scroll bar always shows the regular full-width bar whenever the text overflows, including when idle, instead of the thin or hidden indicator. Touch input and the disabled state are unchanged.  -->
         <Style x:Key="TypeThatExpandedScrollBarStyle" TargetType="ScrollBar">
@@ -486,6 +499,7 @@
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
                                     <RowDefinition Height="*" />
                                     <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
@@ -754,57 +768,104 @@
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
-                            <Grid Margin="16,0" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <Grid
+                                Margin="16,0"
+                                ColumnDefinitions="Auto,*"
+                                ColumnSpacing="8"
+                                RowDefinitions="Auto,Auto,Auto">
                                 <TextBlock
                                     x:Uid="TypeThatLibrary_Heading"
+                                    Margin="4,0,0,0"
                                     VerticalAlignment="Center"
                                     AutomationProperties.HeadingLevel="Level2"
-                                    Style="{ThemeResource SubtitleTextBlockStyle}"
-                                    TextWrapping="Wrap" />
+                                    Style="{ThemeResource SubtitleTextBlockStyle}" />
                                 <DropDownButton
-                                    x:Name="LibraryActionsButton"
-                                    x:Uid="TypeThatLibrary_ActionsMenu"
+                                    x:Name="LibraryMenuButton"
+                                    x:Uid="TypeThatLibrary_Actions"
                                     Grid.Column="1"
-                                    VerticalAlignment="Center"
-                                    AutomationProperties.AutomationId="TypeThatLibraryActions"
+                                    MinHeight="36"
+                                    Padding="8,2"
+                                    HorizontalAlignment="Right"
+                                    AutomationProperties.AutomationId="TypeThatLibraryMenu"
+                                    Background="Transparent"
+                                    BorderBrush="Transparent"
                                     IsEnabled="False">
                                     <DropDownButton.Flyout>
-                                        <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                        <MenuFlyout Placement="BottomEdgeAlignedRight" Opening="LibraryMenu_Opening">
                                             <MenuFlyoutItem
-                                                x:Uid="TypeThatLibrary_New"
-                                                AutomationProperties.AutomationId="TypeThatNewText"
-                                                Click="NewText_Click"
-                                                Icon="{ui:FontIcon Glyph=&#xE710;}"
-                                                IsEnabled="{x:Bind ViewModel.IsEnabled, Mode=OneWay}" />
-                                            <MenuFlyoutItem
+                                                x:Name="NewFolderMenuItem"
                                                 x:Uid="TypeThatLibrary_NewFolderCommand"
                                                 AutomationProperties.AutomationId="TypeThatNewFolder"
                                                 Click="NewFolder_Click"
-                                                Icon="{ui:FontIcon Glyph=&#xE8F4;}"
-                                                IsEnabled="{x:Bind ViewModel.IsEnabled, Mode=OneWay}" />
+                                                Icon="{ui:FontIcon Glyph=&#xE8F4;}" />
                                             <MenuFlyoutItem
-                                                x:Uid="TypeThatLibrary_Import"
-                                                AutomationProperties.AutomationId="TypeThatImportFile"
-                                                Click="ImportFile_Click"
-                                                Icon="{ui:FontIcon Glyph=&#xE8E5;}"
-                                                IsEnabled="{x:Bind ViewModel.IsEnabled, Mode=OneWay}" />
-                                            <MenuFlyoutSeparator />
+                                                x:Name="AddTextFilesMenuItem"
+                                                x:Uid="TypeThatLibrary_AddTextFiles"
+                                                AutomationProperties.AutomationId="TypeThatAddTextFiles"
+                                                Click="AddTextFiles_Click"
+                                                Icon="{ui:FontIcon Glyph=&#xE8E5;}" />
                                             <MenuFlyoutItem
-                                                x:Uid="TypeThatLibrary_ImportLibrary"
-                                                AutomationProperties.AutomationId="TypeThatImportLibrary"
-                                                Click="ImportLibrary_Click"
-                                                Icon="{ui:FontIcon Glyph=&#xE8B5;}" />
+                                                x:Name="AddFolderOfTextsMenuItem"
+                                                x:Uid="TypeThatLibrary_AddFolderOfTexts"
+                                                AutomationProperties.AutomationId="TypeThatAddFolderOfTexts"
+                                                Click="AddFolderOfTexts_Click"
+                                                Icon="{ui:FontIcon Glyph=&#xE8F4;}" />
                                             <MenuFlyoutItem
-                                                x:Uid="TypeThatLibrary_ExportLibrary"
-                                                AutomationProperties.AutomationId="TypeThatExportLibrary"
-                                                Click="ExportLibrary_Click"
-                                                Icon="{ui:FontIcon Glyph=&#xE898;}" />
+                                                x:Name="OneDriveMenuItem"
+                                                x:Uid="TypeThatLibrary_OneDrive"
+                                                AutomationProperties.AutomationId="TypeThatOneDrive"
+                                                Click="OneDrive_Click"
+                                                Icon="{ui:FontIcon Glyph=&#xE753;}"
+                                                Visibility="Collapsed" />
+                                            <MenuFlyoutSubItem
+                                                x:Uid="TypeThatLibrary_TransferMenu"
+                                                AutomationProperties.AutomationId="TypeThatLibraryTransferMenu"
+                                                Icon="{ui:FontIcon Glyph=&#xE8B5;}">
+                                                <MenuFlyoutItem
+                                                    x:Name="ImportLibraryMenuItem"
+                                                    x:Uid="TypeThatLibrary_ImportLibrary"
+                                                    AutomationProperties.AutomationId="TypeThatImportLibrary"
+                                                    Click="ImportLibrary_Click"
+                                                    Icon="{ui:FontIcon Glyph=&#xE8B5;}" />
+                                                <MenuFlyoutItem
+                                                    x:Name="ExportLibraryMenuItem"
+                                                    x:Uid="TypeThatLibrary_ExportLibrary"
+                                                    AutomationProperties.AutomationId="TypeThatExportLibrary"
+                                                    Click="ExportLibrary_Click"
+                                                    Icon="{ui:FontIcon Glyph=&#xE898;}" />
+                                            </MenuFlyoutSubItem>
                                         </MenuFlyout>
                                     </DropDownButton.Flyout>
                                 </DropDownButton>
+                                <Grid
+                                    x:Name="SharedLocation"
+                                    Grid.Row="1"
+                                    Grid.ColumnSpan="2"
+                                    Margin="4,0,0,0"
+                                    ColumnDefinitions="Auto,*"
+                                    ColumnSpacing="6"
+                                    Visibility="Collapsed">
+                                    <ContentPresenter x:Name="LibraryLocationIcon" VerticalAlignment="Center" />
+                                    <TextBlock
+                                        x:Name="LibraryLocationName"
+                                        Grid.Column="1"
+                                        VerticalAlignment="Center"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Style="{ThemeResource CaptionTextBlockStyle}"
+                                        TextTrimming="CharacterEllipsis" />
+                                </Grid>
+                                <TextBlock
+                                    x:Name="LibraryLocationStatus"
+                                    Grid.Row="2"
+                                    Grid.ColumnSpan="2"
+                                    Margin="0,4,0,0"
+                                    AutomationProperties.LiveSetting="Polite"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Style="{ThemeResource CaptionTextBlockStyle}"
+                                    TextWrapping="Wrap"
+                                    Visibility="Collapsed" />
                             </Grid>
                             <TextBox
                                 x:Name="LibrarySearch"
@@ -814,7 +875,22 @@
                                 AutomationProperties.AutomationId="TypeThatLibrarySearch"
                                 IsEnabled="False"
                                 IsSpellCheckEnabled="False"
-                                TextChanged="LibrarySearch_TextChanged" />
+                                TextChanged="LibrarySearch_TextChanged">
+                                <TextBox.Resources>
+                                    <ResourceDictionary>
+                                        <ResourceDictionary.ThemeDictionaries>
+                                            <ResourceDictionary x:Key="Default">
+                                                <StaticResource x:Key="TextControlBorderBrush" ResourceKey="ControlStrokeColorDefaultBrush" />
+                                                <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="ControlStrokeColorDefaultBrush" />
+                                            </ResourceDictionary>
+                                            <ResourceDictionary x:Key="HighContrast">
+                                                <StaticResource x:Key="TextControlBorderBrush" ResourceKey="SystemControlForegroundBaseMediumBrush" />
+                                                <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="SystemControlHighlightBaseMediumHighBrush" />
+                                            </ResourceDictionary>
+                                        </ResourceDictionary.ThemeDictionaries>
+                                    </ResourceDictionary>
+                                </TextBox.Resources>
+                            </TextBox>
                             <ListView
                                 x:Name="TextList"
                                 x:Uid="TypeThatLibrary_Entries"
@@ -822,6 +898,7 @@
                                 AutomationProperties.AutomationId="TypeThatTextList"
                                 CanDragItems="True"
                                 ContainerContentChanging="TextList_ContainerContentChanging"
+                                ContextRequested="TextList_ContextRequested"
                                 DragItemsCompleted="TextList_DragItemsCompleted"
                                 DragItemsStarting="TextList_DragItemsStarting"
                                 IsEnabled="False"
@@ -991,242 +1068,301 @@
                             IsEnabled="False"
                             IsTabStop="False"
                             SizeChanged="EditorPanel_SizeChanged">
-                            <StackPanel Spacing="{StaticResource SettingsCardSpacing}">
-                                <toolkit:SettingsCard
-                                    x:Name="EditorCard"
-                                    x:Uid="TypeThatLibrary_EditorCard"
-                                    HeaderIcon="{ui:FontIcon Glyph=&#xE70F;}">
-                                    <toolkit:SettingsCard.Description>
-                                        <!--  One line keeps the header height stable when switching texts; the full text stays available on hover and to assistive technology.  -->
-                                        <TextBlock
-                                            x:Name="EditorDescription"
-                                            MaxLines="1"
-                                            TextTrimming="CharacterEllipsis"
-                                            TextWrapping="NoWrap">
-                                            <ToolTipService.ToolTip>
-                                                <ToolTip IsEnabled="{Binding IsTextTrimmed, ElementName=EditorDescription, Mode=OneWay}">
-                                                    <TextBlock Text="{x:Bind EditorDescription.Text, Mode=OneWay}" TextWrapping="Wrap" />
-                                                </ToolTip>
-                                            </ToolTipService.ToolTip>
-                                        </TextBlock>
-                                    </toolkit:SettingsCard.Description>
-                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                            <Border
+                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                BorderThickness="1"
+                                CornerRadius="{ThemeResource ControlCornerRadius}">
+                                <Border.Resources>
+                                    <SolidColorBrush x:Key="SettingsCardBackground" Color="Transparent" />
+                                    <Thickness x:Key="ExpanderHeaderBorderThickness">0,1,0,0</Thickness>
+                                    <Thickness x:Key="ExpanderContentDownBorderThickness">0</Thickness>
+                                </Border.Resources>
+                                <StackPanel>
+                                    <toolkit:SettingsCard
+                                        x:Name="EditorCard"
+                                        Background="Transparent"
+                                        BorderThickness="0"
+                                        CornerRadius="0"
+                                        HeaderIcon="{ui:FontIcon Glyph=&#xE70F;}">
+                                        <toolkit:SettingsCard.Description>
+                                            <!--  One line keeps the header height stable when switching texts; the full text stays available on hover and to assistive technology.  -->
+                                            <TextBlock
+                                                x:Name="EditorDescription"
+                                                MaxLines="1"
+                                                TextTrimming="CharacterEllipsis"
+                                                TextWrapping="NoWrap">
+                                                <ToolTipService.ToolTip>
+                                                    <ToolTip IsEnabled="{Binding IsTextTrimmed, ElementName=EditorDescription, Mode=OneWay}">
+                                                        <TextBlock Text="{x:Bind EditorDescription.Text, Mode=OneWay}" TextWrapping="Wrap" />
+                                                    </ToolTip>
+                                                </ToolTipService.ToolTip>
+                                            </TextBlock>
+                                        </toolkit:SettingsCard.Description>
+                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                            <Button
+                                                x:Name="NewTextButton"
+                                                x:Uid="TypeThatLibrary_New"
+                                                AutomationProperties.AutomationId="TypeThatNewText"
+                                                Click="NewText_Click" />
+                                        </StackPanel>
+                                    </toolkit:SettingsCard>
+
+                                    <toolkit:SettingsCard
+                                        x:Uid="TypeThatLibrary_NameCard"
+                                        Background="Transparent"
+                                        BorderThickness="0,1,0,0"
+                                        CornerRadius="0"
+                                        HeaderIcon="{ui:FontIcon Glyph=&#xE8AC;}">
+                                        <TextBox
+                                            x:Name="NameBox"
+                                            x:Uid="TypeThatLibrary_Name"
+                                            MinWidth="{StaticResource SettingActionControlMinWidth}"
+                                            AutomationProperties.AutomationId="TypeThatName"
+                                            TextChanged="NameBox_TextChanged">
+                                            <TextBox.Resources>
+                                                <ResourceDictionary>
+                                                    <ResourceDictionary.ThemeDictionaries>
+                                                        <ResourceDictionary x:Key="Default">
+                                                            <StaticResource x:Key="TextControlBorderBrush" ResourceKey="ControlStrokeColorDefaultBrush" />
+                                                            <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="ControlStrokeColorDefaultBrush" />
+                                                        </ResourceDictionary>
+                                                        <ResourceDictionary x:Key="HighContrast">
+                                                            <StaticResource x:Key="TextControlBorderBrush" ResourceKey="SystemControlForegroundBaseMediumBrush" />
+                                                            <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="SystemControlHighlightBaseMediumHighBrush" />
+                                                        </ResourceDictionary>
+                                                    </ResourceDictionary.ThemeDictionaries>
+                                                </ResourceDictionary>
+                                            </TextBox.Resources>
+                                        </TextBox>
+                                    </toolkit:SettingsCard>
+                                    <toolkit:SettingsCard
+                                        x:Uid="TypeThatLibrary_FolderCard"
+                                        Background="Transparent"
+                                        BorderThickness="0,1,0,0"
+                                        CornerRadius="0"
+                                        HeaderIcon="{ui:FontIcon Glyph=&#xE8B7;}">
+                                        <Grid>
+                                            <DropDownButton
+                                                x:Name="EditorFolder"
+                                                AutomationProperties.AutomationId="TypeThatEditorFolder"
+                                                Visibility="Collapsed">
+                                                <DropDownButton.Flyout>
+                                                    <MenuFlyout x:Name="EditorFolderMenu" Placement="BottomEdgeAlignedRight">
+                                                        <MenuFlyoutSeparator x:Name="EditorFolderRemoveSeparator" />
+                                                        <MenuFlyoutItem
+                                                            x:Name="EditorFolderRemove"
+                                                            x:Uid="TypeThatLibrary_EditorRemoveFromFolder"
+                                                            Click="EditorFolderRemove_Click" />
+                                                    </MenuFlyout>
+                                                </DropDownButton.Flyout>
+                                                <TextBlock
+                                                    x:Name="EditorFolderLabel"
+                                                    MaxWidth="200"
+                                                    TextTrimming="CharacterEllipsis" />
+                                            </DropDownButton>
+                                            <TextBlock
+                                                x:Name="EditorFolderEmpty"
+                                                VerticalAlignment="Center"
+                                                Visibility="Collapsed" />
+                                        </Grid>
+                                    </toolkit:SettingsCard>
+
+                                    <toolkit:SettingsCard
+                                        x:Uid="TypeThatLibrary_ContentCard"
+                                        HorizontalContentAlignment="Stretch"
+                                        Background="Transparent"
+                                        BorderThickness="0,1,0,0"
+                                        ContentAlignment="Vertical"
+                                        CornerRadius="0"
+                                        HeaderIcon="{ui:FontIcon Glyph=&#xE8D2;}">
+                                        <StackPanel>
+                                            <TextBox
+                                                x:Name="ContentBox"
+                                                x:Uid="TypeThatLibrary_Content"
+                                                Height="180"
+                                                MinHeight="96"
+                                                MaxHeight="600"
+                                                AcceptsReturn="True"
+                                                AutomationProperties.AutomationId="TypeThatContent"
+                                                ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                                TextChanged="Editor_TextChanged"
+                                                TextWrapping="Wrap">
+                                                <TextBox.Resources>
+                                                    <ResourceDictionary>
+                                                        <ResourceDictionary.ThemeDictionaries>
+                                                            <ResourceDictionary x:Key="Default">
+                                                                <StaticResource x:Key="TextControlBorderBrush" ResourceKey="ControlStrokeColorDefaultBrush" />
+                                                                <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="ControlStrokeColorDefaultBrush" />
+                                                            </ResourceDictionary>
+                                                            <ResourceDictionary x:Key="HighContrast">
+                                                                <StaticResource x:Key="TextControlBorderBrush" ResourceKey="SystemControlForegroundBaseMediumBrush" />
+                                                                <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="SystemControlHighlightBaseMediumHighBrush" />
+                                                            </ResourceDictionary>
+                                                        </ResourceDictionary.ThemeDictionaries>
+                                                        <Style BasedOn="{StaticResource TypeThatExpandedScrollBarStyle}" TargetType="ScrollBar" />
+                                                    </ResourceDictionary>
+                                                </TextBox.Resources>
+                                            </TextBox>
+                                            <toolkit:ContentSizer
+                                                x:Name="ContentResizeHandle"
+                                                x:Uid="TypeThatLibrary_ContentResize"
+                                                Height="16"
+                                                Margin="0,4,0,0"
+                                                AutomationProperties.AutomationId="TypeThatContentResize"
+                                                KeyDown="ResizeHandle_KeyDown"
+                                                KeyboardIncrement="12"
+                                                ManipulationDelta="ResizeHandle_ManipulationDelta"
+                                                ManipulationStarted="ResizeHandle_ManipulationStarted"
+                                                Orientation="Horizontal"
+                                                TargetControl="{x:Bind ContentBox}" />
+                                            <InfoBar
+                                                x:Uid="TypeThat_InternalNotice"
+                                                Margin="0,8,0,0"
+                                                IsClosable="False"
+                                                IsOpen="True" />
+                                            <HyperlinkButton
+                                                x:Uid="TypeThatLibrary_TypingLimitsLink"
+                                                Padding="0,4"
+                                                AutomationProperties.AutomationId="TypeThatTypingLimitsGuide"
+                                                Click="TypingLimitsGuide_Click" />
+                                        </StackPanel>
+                                    </toolkit:SettingsCard>
+
+                                    <toolkit:SettingsExpander
+                                        x:Uid="TypeThatLibrary_TypingOptions"
+                                        CornerRadius="0"
+                                        HeaderIcon="{ui:FontIcon Glyph=&#xE916;}"
+                                        IsExpanded="True">
+                                        <toolkit:SettingsExpander.Items>
+                                            <toolkit:SettingsCard x:Uid="TypeThatLibrary_Speed">
+                                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                                    <TextBlock
+                                                        MinWidth="28"
+                                                        VerticalAlignment="Center"
+                                                        AutomationProperties.AutomationId="TypeThatSpeedValue"
+                                                        Text="{x:Bind SpeedSlider.Value, Mode=OneWay}"
+                                                        TextAlignment="Right" />
+                                                    <Slider
+                                                        x:Name="SpeedSlider"
+                                                        MinWidth="{StaticResource SettingActionControlMinWidth}"
+                                                        VerticalAlignment="Center"
+                                                        AutomationProperties.AutomationId="TypeThatSpeed"
+                                                        AutomationProperties.Name="Typing speed"
+                                                        Maximum="{x:Bind core:SavedText.MaxWordsPerMinute}"
+                                                        Minimum="20"
+                                                        StepFrequency="1"
+                                                        Value="{x:Bind core:SavedText.DefaultWordsPerMinute}" />
+                                                </StackPanel>
+                                            </toolkit:SettingsCard>
+                                            <toolkit:SettingsCard x:Uid="TypeThatLibrary_Pauses">
+                                                <ToggleSwitch
+                                                    x:Name="NaturalPausesToggle"
+                                                    x:Uid="ToggleSwitch"
+                                                    AutomationProperties.AutomationId="TypeThatNaturalPauses"
+                                                    AutomationProperties.Name="Natural pauses"
+                                                    IsOn="True" />
+                                            </toolkit:SettingsCard>
+                                            <toolkit:SettingsCard x:Uid="TypeThatLibrary_Delay">
+                                                <NumberBox
+                                                    x:Name="DelayBox"
+                                                    MinWidth="{StaticResource SettingActionControlMinWidth}"
+                                                    AutomationProperties.AutomationId="TypeThatStartDelay"
+                                                    AutomationProperties.Name="Seconds before typing starts"
+                                                    Maximum="10"
+                                                    Minimum="0"
+                                                    SpinButtonPlacementMode="Compact"
+                                                    Value="2"
+                                                    ValueChanged="DelayBox_ValueChanged" />
+                                            </toolkit:SettingsCard>
+                                        </toolkit:SettingsExpander.Items>
+                                    </toolkit:SettingsExpander>
+
+                                    <toolkit:SettingsCard
+                                        x:Uid="TypeThatLibrary_KeyboardShortcut"
+                                        Background="Transparent"
+                                        BorderThickness="0,1,0,0"
+                                        CornerRadius="0"
+                                        HeaderIcon="{ui:FontIcon Glyph=&#xEDA7;}">
+                                        <controls:ShortcutControl
+                                            x:Name="TextShortcutControl"
+                                            x:Uid="TypeThatLibrary_ShortcutControl"
+                                            AllowDisable="True"
+                                            AutomationProperties.AutomationId="TypeThatTextShortcut"
+                                            Enabled="True"
+                                            IgnoreConflict="True" />
+                                    </toolkit:SettingsCard>
+
+                                    <toolkit:SettingsExpander
+                                        x:Uid="TypeThatLibrary_PreviewExpander"
+                                        CornerRadius="0"
+                                        HeaderIcon="{ui:FontIcon Glyph=&#xE768;}"
+                                        IsExpanded="True">
                                         <Button
+                                            x:Name="PreviewButton"
+                                            x:Uid="TypeThatLibrary_PreviewButton"
+                                            AutomationProperties.AutomationId="TypeThatPreview"
+                                            Click="Preview_Click" />
+                                        <toolkit:SettingsExpander.Items>
+                                            <toolkit:SettingsCard HorizontalContentAlignment="Stretch" ContentAlignment="Vertical">
+                                                <StackPanel>
+                                                    <TextBox
+                                                        x:Name="PreviewBox"
+                                                        x:Uid="TypeThatLibrary_Preview"
+                                                        Height="96"
+                                                        MinHeight="60"
+                                                        MaxHeight="600"
+                                                        AcceptsReturn="True"
+                                                        AutomationProperties.AutomationId="TypeThatPreviewOutput"
+                                                        IsReadOnly="True"
+                                                        ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                                        TextWrapping="Wrap">
+                                                        <TextBox.Resources>
+                                                            <ResourceDictionary>
+                                                                <ResourceDictionary.ThemeDictionaries>
+                                                                    <ResourceDictionary x:Key="Default">
+                                                                        <StaticResource x:Key="TextControlBorderBrush" ResourceKey="ControlStrokeColorDefaultBrush" />
+                                                                        <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="ControlStrokeColorDefaultBrush" />
+                                                                    </ResourceDictionary>
+                                                                    <ResourceDictionary x:Key="HighContrast">
+                                                                        <StaticResource x:Key="TextControlBorderBrush" ResourceKey="SystemControlForegroundBaseMediumBrush" />
+                                                                        <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="SystemControlHighlightBaseMediumHighBrush" />
+                                                                    </ResourceDictionary>
+                                                                </ResourceDictionary.ThemeDictionaries>
+                                                                <Style BasedOn="{StaticResource TypeThatExpandedScrollBarStyle}" TargetType="ScrollBar" />
+                                                            </ResourceDictionary>
+                                                        </TextBox.Resources>
+                                                    </TextBox>
+                                                    <toolkit:ContentSizer
+                                                        x:Name="PreviewResizeHandle"
+                                                        x:Uid="TypeThatLibrary_PreviewResize"
+                                                        Height="16"
+                                                        Margin="0,4,0,0"
+                                                        AutomationProperties.AutomationId="TypeThatPreviewResize"
+                                                        KeyDown="ResizeHandle_KeyDown"
+                                                        KeyboardIncrement="12"
+                                                        ManipulationDelta="ResizeHandle_ManipulationDelta"
+                                                        ManipulationStarted="ResizeHandle_ManipulationStarted"
+                                                        Orientation="Horizontal"
+                                                        TargetControl="{x:Bind PreviewBox}" />
+                                                </StackPanel>
+                                            </toolkit:SettingsCard>
+                                        </toolkit:SettingsExpander.Items>
+                                    </toolkit:SettingsExpander>
+                                    <Grid
+                                        Padding="16"
+                                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                        BorderThickness="0,1,0,0">
+                                        <Button
+                                            x:Name="SaveTextButton"
                                             x:Uid="TypeThatLibrary_Save"
+                                            HorizontalAlignment="Right"
                                             AutomationProperties.AutomationId="TypeThatSave"
                                             Click="Save_Click"
                                             Style="{ThemeResource AccentButtonStyle}" />
-                                        <Button
-                                            x:Uid="More_Options_Button"
-                                            Width="40"
-                                            Height="36"
-                                            Content="&#xE712;"
-                                            FontFamily="{ThemeResource SymbolThemeFontFamily}"
-                                            Style="{StaticResource SubtleButtonStyle}">
-                                            <Button.Flyout>
-                                                <MenuFlyout>
-                                                    <MenuFlyoutItem
-                                                        x:Uid="TypeThatLibrary_DuplicateCommand"
-                                                        AutomationProperties.AutomationId="TypeThatDuplicate"
-                                                        Click="Duplicate_Click"
-                                                        Icon="{ui:FontIcon Glyph=&#xE8C8;}" />
-                                                    <MenuFlyoutSeparator />
-                                                    <MenuFlyoutItem
-                                                        x:Uid="TypeThatLibrary_DeleteCommand"
-                                                        AutomationProperties.AutomationId="TypeThatDelete"
-                                                        Click="Delete_Click"
-                                                        Icon="{ui:FontIcon Glyph=&#xE74D;}" />
-                                                </MenuFlyout>
-                                            </Button.Flyout>
-                                            <ToolTipService.ToolTip>
-                                                <TextBlock x:Uid="More_Options_ButtonTooltip" />
-                                            </ToolTipService.ToolTip>
-                                        </Button>
-                                    </StackPanel>
-                                </toolkit:SettingsCard>
-
-                                <toolkit:SettingsCard x:Uid="TypeThatLibrary_NameCard" HeaderIcon="{ui:FontIcon Glyph=&#xE8AC;}">
-                                    <TextBox
-                                        x:Name="NameBox"
-                                        x:Uid="TypeThatLibrary_Name"
-                                        MinWidth="{StaticResource SettingActionControlMinWidth}"
-                                        AutomationProperties.AutomationId="TypeThatName"
-                                        TextChanged="NameBox_TextChanged" />
-                                </toolkit:SettingsCard>
-                                <toolkit:SettingsCard x:Uid="TypeThatLibrary_FolderCard" HeaderIcon="{ui:FontIcon Glyph=&#xE8B7;}">
-                                    <Grid>
-                                        <DropDownButton
-                                            x:Name="EditorFolder"
-                                            AutomationProperties.AutomationId="TypeThatEditorFolder"
-                                            Visibility="Collapsed">
-                                            <DropDownButton.Flyout>
-                                                <MenuFlyout x:Name="EditorFolderMenu" Placement="BottomEdgeAlignedRight">
-                                                    <MenuFlyoutSeparator x:Name="EditorFolderRemoveSeparator" />
-                                                    <MenuFlyoutItem
-                                                        x:Name="EditorFolderRemove"
-                                                        x:Uid="TypeThatLibrary_EditorRemoveFromFolder"
-                                                        Click="EditorFolderRemove_Click" />
-                                                </MenuFlyout>
-                                            </DropDownButton.Flyout>
-                                            <TextBlock
-                                                x:Name="EditorFolderLabel"
-                                                MaxWidth="200"
-                                                TextTrimming="CharacterEllipsis" />
-                                        </DropDownButton>
-                                        <TextBlock
-                                            x:Name="EditorFolderEmpty"
-                                            VerticalAlignment="Center"
-                                            Visibility="Collapsed" />
                                     </Grid>
-                                </toolkit:SettingsCard>
-
-                                <toolkit:SettingsCard
-                                    x:Uid="TypeThatLibrary_ContentCard"
-                                    HorizontalContentAlignment="Stretch"
-                                    ContentAlignment="Vertical"
-                                    HeaderIcon="{ui:FontIcon Glyph=&#xE8D2;}">
-                                    <StackPanel>
-                                        <TextBox
-                                            x:Name="ContentBox"
-                                            x:Uid="TypeThatLibrary_Content"
-                                            Height="180"
-                                            MinHeight="96"
-                                            MaxHeight="600"
-                                            AcceptsReturn="True"
-                                            AutomationProperties.AutomationId="TypeThatContent"
-                                            ScrollViewer.VerticalScrollBarVisibility="Auto"
-                                            TextWrapping="Wrap">
-                                            <TextBox.Resources>
-                                                <Style BasedOn="{StaticResource TypeThatExpandedScrollBarStyle}" TargetType="ScrollBar" />
-                                            </TextBox.Resources>
-                                        </TextBox>
-                                        <toolkit:ContentSizer
-                                            x:Name="ContentResizeHandle"
-                                            x:Uid="TypeThatLibrary_ContentResize"
-                                            Height="16"
-                                            Margin="0,4,0,0"
-                                            AutomationProperties.AutomationId="TypeThatContentResize"
-                                            KeyDown="ResizeHandle_KeyDown"
-                                            KeyboardIncrement="12"
-                                            ManipulationDelta="ResizeHandle_ManipulationDelta"
-                                            ManipulationStarted="ResizeHandle_ManipulationStarted"
-                                            Orientation="Horizontal"
-                                            TargetControl="{x:Bind ContentBox}" />
-                                        <InfoBar
-                                            x:Uid="TypeThat_InternalNotice"
-                                            Margin="0,8,0,0"
-                                            IsClosable="False"
-                                            IsOpen="True" />
-                                        <HyperlinkButton
-                                            x:Uid="TypeThatLibrary_TypingLimitsLink"
-                                            Padding="0,4"
-                                            AutomationProperties.AutomationId="TypeThatTypingLimitsGuide"
-                                            Click="TypingLimitsGuide_Click" />
-                                    </StackPanel>
-                                </toolkit:SettingsCard>
-
-                                <toolkit:SettingsExpander
-                                    x:Uid="TypeThatLibrary_TypingOptions"
-                                    HeaderIcon="{ui:FontIcon Glyph=&#xE916;}"
-                                    IsExpanded="True">
-                                    <toolkit:SettingsExpander.Items>
-                                        <toolkit:SettingsCard x:Uid="TypeThatLibrary_Speed">
-                                            <StackPanel Orientation="Horizontal" Spacing="12">
-                                                <TextBlock
-                                                    MinWidth="28"
-                                                    VerticalAlignment="Center"
-                                                    AutomationProperties.AutomationId="TypeThatSpeedValue"
-                                                    Text="{x:Bind SpeedSlider.Value, Mode=OneWay}"
-                                                    TextAlignment="Right" />
-                                                <Slider
-                                                    x:Name="SpeedSlider"
-                                                    MinWidth="{StaticResource SettingActionControlMinWidth}"
-                                                    VerticalAlignment="Center"
-                                                    AutomationProperties.AutomationId="TypeThatSpeed"
-                                                    AutomationProperties.Name="Typing speed"
-                                                    Maximum="{x:Bind core:SavedText.MaxWordsPerMinute}"
-                                                    Minimum="20"
-                                                    StepFrequency="1"
-                                                    Value="{x:Bind core:SavedText.DefaultWordsPerMinute}" />
-                                            </StackPanel>
-                                        </toolkit:SettingsCard>
-                                        <toolkit:SettingsCard x:Uid="TypeThatLibrary_Pauses">
-                                            <ToggleSwitch
-                                                x:Name="NaturalPausesToggle"
-                                                x:Uid="ToggleSwitch"
-                                                AutomationProperties.AutomationId="TypeThatNaturalPauses"
-                                                AutomationProperties.Name="Natural pauses"
-                                                IsOn="True" />
-                                        </toolkit:SettingsCard>
-                                        <toolkit:SettingsCard x:Uid="TypeThatLibrary_Delay">
-                                            <NumberBox
-                                                x:Name="DelayBox"
-                                                MinWidth="{StaticResource SettingActionControlMinWidth}"
-                                                AutomationProperties.AutomationId="TypeThatStartDelay"
-                                                AutomationProperties.Name="Seconds before typing starts"
-                                                Maximum="10"
-                                                Minimum="0"
-                                                SpinButtonPlacementMode="Compact"
-                                                Value="2"
-                                                ValueChanged="DelayBox_ValueChanged" />
-                                        </toolkit:SettingsCard>
-                                    </toolkit:SettingsExpander.Items>
-                                </toolkit:SettingsExpander>
-
-                                <toolkit:SettingsCard x:Uid="TypeThatLibrary_KeyboardShortcut" HeaderIcon="{ui:FontIcon Glyph=&#xEDA7;}">
-                                    <controls:ShortcutControl
-                                        x:Name="TextShortcutControl"
-                                        x:Uid="TypeThatLibrary_ShortcutControl"
-                                        AllowDisable="True"
-                                        AutomationProperties.AutomationId="TypeThatTextShortcut"
-                                        Enabled="True"
-                                        IgnoreConflict="True" />
-                                </toolkit:SettingsCard>
-
-                                <toolkit:SettingsExpander
-                                    x:Uid="TypeThatLibrary_PreviewExpander"
-                                    HeaderIcon="{ui:FontIcon Glyph=&#xE768;}"
-                                    IsExpanded="True">
-                                    <Button
-                                        x:Name="PreviewButton"
-                                        x:Uid="TypeThatLibrary_PreviewButton"
-                                        AutomationProperties.AutomationId="TypeThatPreview"
-                                        Click="Preview_Click" />
-                                    <toolkit:SettingsExpander.Items>
-                                        <toolkit:SettingsCard HorizontalContentAlignment="Stretch" ContentAlignment="Vertical">
-                                            <StackPanel>
-                                                <TextBox
-                                                    x:Name="PreviewBox"
-                                                    x:Uid="TypeThatLibrary_Preview"
-                                                    Height="96"
-                                                    MinHeight="60"
-                                                    MaxHeight="600"
-                                                    AcceptsReturn="True"
-                                                    AutomationProperties.AutomationId="TypeThatPreviewOutput"
-                                                    IsReadOnly="True"
-                                                    ScrollViewer.VerticalScrollBarVisibility="Auto"
-                                                    TextWrapping="Wrap">
-                                                    <TextBox.Resources>
-                                                        <Style BasedOn="{StaticResource TypeThatExpandedScrollBarStyle}" TargetType="ScrollBar" />
-                                                    </TextBox.Resources>
-                                                </TextBox>
-                                                <toolkit:ContentSizer
-                                                    x:Name="PreviewResizeHandle"
-                                                    x:Uid="TypeThatLibrary_PreviewResize"
-                                                    Height="16"
-                                                    Margin="0,4,0,0"
-                                                    AutomationProperties.AutomationId="TypeThatPreviewResize"
-                                                    KeyDown="ResizeHandle_KeyDown"
-                                                    KeyboardIncrement="12"
-                                                    ManipulationDelta="ResizeHandle_ManipulationDelta"
-                                                    ManipulationStarted="ResizeHandle_ManipulationStarted"
-                                                    Orientation="Horizontal"
-                                                    TargetControl="{x:Bind PreviewBox}" />
-                                            </StackPanel>
-                                        </toolkit:SettingsCard>
-                                    </toolkit:SettingsExpander.Items>
-                                </toolkit:SettingsExpander>
-                            </StackPanel>
+                                </StackPanel>
+                            </Border>
                         </ContentControl>
                     </Grid>
                 </ContentControl>

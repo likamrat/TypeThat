@@ -49,13 +49,13 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 var path = PickLocalFile(LibraryFileFilter, GetString("ExportLibraryTitle"), export: true);
                 if (path is not null)
                 {
-                    await TextLibraryBundle.ExportAsync(path, await _store.LoadAsync());
+                    await TextLibraryBundle.ExportAsync(path, (await Task.Run(() => _store.ReadAsync())).Library);
                     Report("LibraryExported");
                 }
             }
             catch (Exception exception) when (IsExpectedError(exception))
             {
-                ShowError(exception);
+                ShowError(exception, "ExportBackupFailed");
             }
             finally
             {
@@ -86,7 +86,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                     incoming = await TextLibraryBundle.ReadAsync(stream);
                 }
 
-                var destination = await _store.LoadAsync();
+                var destination = _library;
                 var active = ViewModel.ActivationShortcut;
                 var picker = active is null || active.Code == 0 ? null : new TextShortcut(
                     (active.Alt ? 1u : 0u) | (active.Ctrl ? 2u : 0u) | (active.Shift ? 4u : 0u) | (active.Win ? 8u : 0u),
@@ -100,21 +100,12 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 var refreshFailed = false;
                 if (result.AddedTexts != 0 || result.AddedFolders != 0)
                 {
-                    await _store.SaveAsync(result.Library);
+                    await SaveActiveLibraryAsync(result.Library);
                     committed = true;
                     var editorFolderId = _editorFolderId;
-                    _library = result.Library;
                     RefreshFolderOptions(editorFolderId);
                     RefreshLibraryEntries();
-                    try
-                    {
-                        ViewModel.NotifyLibraryChanged();
-                    }
-                    catch (InvalidOperationException)
-                    {
-                        refreshFailed = true;
-                        Report("ImportRefreshFailed", InfoBarSeverity.Warning);
-                    }
+                    refreshFailed = !TryNotifyLibraryChanged();
                 }
 
                 await ShowLibraryImportResultAsync(result, refreshFailed);
@@ -123,13 +114,12 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             {
                 if (committed)
                 {
-                    StatusBar.Severity = InfoBarSeverity.Warning;
-                    StatusBar.Message = FormatTransferMessage("ImportPostSaveFailed", exception.Message);
-                    StatusBar.IsOpen = true;
+                    LogDiagnostic(exception);
+                    Report("ImportPostSaveFailed", InfoBarSeverity.Warning);
                 }
                 else
                 {
-                    ShowError(exception);
+                    ShowError(exception, "ImportBackupFailed");
                 }
             }
             finally
@@ -141,8 +131,16 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         private async Task ShowLibraryImportResultAsync(TextLibraryMerge.Result result, bool refreshFailed)
         {
             const int MaxDetails = 10;
-            var message = new StringBuilder(FormatTransferMessage(
-                "ImportLibrarySummary", result.AddedTexts, result.AddedFolders, result.AlreadyPresent, result.ConflictCopies));
+            var message = new StringBuilder();
+            if (result.AddedTexts == 0 && result.AddedFolders == 0)
+            {
+                message.Append(GetString("BackupNothingAdded"));
+            }
+
+            AppendCount(result.AddedTexts, "BackupAddedOneText", "BackupAddedTexts");
+            AppendCount(result.AddedFolders, "BackupAddedOneFolder", "BackupAddedFolders");
+            AppendCount(result.AlreadyPresent, "BackupOneTextPresent", "BackupTextsPresent");
+            AppendCount(result.ConflictCopies, "BackupOneConflictCopy", "BackupConflictCopies");
             if (refreshFailed)
             {
                 message.AppendLine().AppendLine().Append(GetString("ImportRefreshFailed"));
@@ -150,21 +148,27 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
             if (result.ClearedShortcuts.Count != 0)
             {
-                message.AppendLine().AppendLine().Append(FormatTransferMessage("ImportShortcutsCleared", result.ClearedShortcuts.Count));
+                message.AppendLine();
+                AppendCount(result.ClearedShortcuts.Count, "BackupOneShortcutCleared", "ImportShortcutsCleared");
                 foreach (var conflict in result.ClearedShortcuts.Take(MaxDetails))
                 {
                     message.AppendLine().Append(FormatTransferMessage("ImportShortcutDetail", TransferDisplayName(conflict.Name), conflict.Shortcut));
                 }
+
+                AppendCount(Math.Max(0, result.ClearedShortcuts.Count - MaxDetails), "BackupOneMoreShortcut", "BackupMoreShortcuts");
             }
 
             if (result.FolderChanges.Count != 0)
             {
-                message.AppendLine().AppendLine().Append(FormatTransferMessage("ImportFoldersAdjusted", result.FolderChanges.Count));
+                message.AppendLine();
+                AppendCount(result.FolderChanges.Count, "BackupOneFolderAdjusted", "ImportFoldersAdjusted");
                 foreach (var change in result.FolderChanges.Take(MaxDetails))
                 {
                     var key = change.KeptExistingColor ? "ImportFolderColorKept" : change.KeptExisting ? "ImportFolderKept" : "ImportFolderRenamed";
                     message.AppendLine().Append(FormatTransferMessage(key, change.IncomingName, change.DestinationName));
                 }
+
+                AppendCount(Math.Max(0, result.FolderChanges.Count - MaxDetails), "BackupOneMoreFolder", "BackupMoreFolders");
             }
 
             await new ContentDialog
@@ -179,6 +183,21 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 CloseButtonText = GetString("Close"),
                 DefaultButton = ContentDialogButton.Close,
             }.ShowAsync();
+
+            void AppendCount(int count, string singular, string plural)
+            {
+                if (count < 1)
+                {
+                    return;
+                }
+
+                if (message.Length > 0)
+                {
+                    message.AppendLine();
+                }
+
+                message.Append(count == 1 ? GetString(singular) : FormatTransferMessage(plural, count));
+            }
         }
 
         private string FormatTransferMessage(string key, params object[] arguments) =>

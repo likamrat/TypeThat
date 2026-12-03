@@ -29,11 +29,11 @@
 <h2>Get started</h2>
 <ol>
   <li>Open <b>PowerToys Settings &gt; Input &amp; Output &gt; TypeThat</b> and turn on <b>Enable TypeThat</b>.</li>
-  <li>In the Library, select <b>Actions &gt; New text</b>, then enter a title and the text to type. Or select <b>Actions &gt; Open text file…</b> to start from a text file.</li>
+  <li>Enter a title and the text to type in the editor. To start another text, select <b>New text</b> at the top of the editor. To change a saved text, select it in <b>Saved texts</b>. A new text appears in the list marked <b>Unsaved</b>, and its title follows the editor until you save.</li>
   <li>Adjust the typing speed, natural pauses and delay before typing. Clear the delay to use 0 seconds. Each saved text keeps its own values.</li>
   <li>Optionally, assign a keyboard shortcut that types this text directly.</li>
   <li>Select <b>Preview typing</b> to try the text inside the Settings page. Preview uses what is in the editor when you select it, saved or not, including the delay before typing. Edits made while it plays apply to the next preview. Turning off <b>Enable TypeThat</b> stops a running preview and keeps your draft.</li>
-  <li>Select <b>Save text</b>. The picker and saved-text shortcuts use only saved texts and values.</li>
+  <li>Select <b>Save text</b> at the bottom of the editor. The picker and saved-text shortcuts use only saved texts and values.</li>
   <li>In another app, click a text field and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>. Search the picker by name or content, choose a text and press <kbd>Enter</kbd> or select <b>Type selected text</b>. Or press that text's own shortcut to skip the picker.</li>
 </ol>
 
@@ -48,7 +48,7 @@
   <li>Line breaks only in fields TypeThat recognizes as multiline. Terminals, Visual Studio Code and other fields are treated as single-line, and a text with line breaks is refused before the first character.</li>
   <li>No tabs. Tabs move focus between controls, so a text that contains one is refused. Replace tabs with spaces.</li>
 </ul>
-<p>TypeThat refuses administrator windows, password fields, and read-only or disabled fields. It never falls back to pasting, does not read or write the clipboard, and has no macros or sync.</p>
+<p>TypeThat refuses administrator windows, password fields, and read-only or disabled fields. It never falls back to pasting, does not read or write the clipboard, and has no macros.</p>
 
 <h2>Settings</h2>
 <table>
@@ -63,32 +63,35 @@
 <p>Speed counts five characters per word. At 1,000 words per minute with natural pauses off, TypeThat waits 12 milliseconds between characters.</p>
 <p>Unsaved edits affect only <b>Preview typing</b>. Settings asks before it discards unsaved edits. Drafts are not recovered after a crash or shutdown.</p>
 <p>Settings asks before you save a title that another text in the same folder already uses. Titles match regardless of case and surrounding spaces, and texts with no folder are compared with each other. <b>Replace</b> saves your editor contents, options and shortcut in place of the other text. <b>Cancel</b> keeps your draft and changes nothing. If more than one text already has that title, choose a different one.</p>
-
-<h2>Organize the Library</h2>
-<p>The Library lists folders first, then texts with no folder. Select a folder to expand or collapse it; the number beside it counts its saved texts. New texts and opened files start in the folder you last selected, or in the folder of the selected text.</p>
-<p>Select <b>Actions &gt; New folder</b> to create a folder. Folder names can be up to 80 characters, and two folders can't share a name, regardless of case.</p>
+<h2>Organize saved texts</h2>
+<p><b>Saved texts</b> lists folders first, then texts with no folder. Select a folder to expand or collapse it; the number beside it counts its saved texts. A new text starts in the folder you last selected, or in the folder of the selected text.</p>
+<p>Choose <b>Actions &gt; New empty folder</b> to create a folder. Folder names can be up to 80 characters, and two folders can't share a name, regardless of case.</p>
 <p>To file a text, open the <b>Folder</b> menu in the editor. The current folder has a checkmark. Choose another folder, or choose <b>Remove from folder</b>, then select <b>Save text</b>. A text with no folder shows <b>No folder</b>.</p>
 <p>You can also drag a text onto a folder, or onto any text inside an expanded folder. To take it out of a folder, drop it on a text with no folder or on the empty space below the list. Valid targets are outlined while you drag. A text with unsaved edits can't be dragged; save it first, or use <b>Move to folder</b>, which asks before discarding the edits.</p>
 <p>Right-click a text, or select it and press <kbd>Shift</kbd>+<kbd>F10</kbd>, for these commands:</p>
 <ul>
-  <li><b>Duplicate</b> adds an <b>Unsaved copy</b> row with its title ready to edit. Select <b>Save text</b> to keep it.</li>
+  <li><b>Rename</b> saves the new title right away, keeping any other unsaved edits in the editor. It won't accept a title another text in the same folder already uses. For an unsaved text, it changes only the draft.</li>
+  <li><b>Duplicate</b> adds an unsaved copy with its title ready to edit. Select <b>Save text</b> to keep it.</li>
   <li><b>Move to folder</b> moves the text right away.</li>
   <li><b>Duplicate to folder</b> starts an unsaved copy in the folder you choose.</li>
-  <li><b>Change title color</b> sets the color of its title in the Library.</li>
+  <li><b>Change title color</b> sets the color of its title in <b>Saved texts</b>.</li>
+  <li><b>Delete</b> asks before removing the text. For an unsaved text, it discards the draft.</li>
 </ul>
+<p>Each command applies to the row you right-clicked, even when a different text is open in the editor. Title changes you type in the editor show in the list right away and are saved when you select <b>Save text</b>.</p>
 <p>Right-click a folder for <b>Duplicate folder…</b>, <b>Rename folder</b>, <b>Change folder color…</b> and <b>Delete folder</b>. <b>Duplicate folder…</b> asks for a name, then copies every saved text in the folder; unsaved edits aren't copied. Deleting a folder moves its texts to Unfiled, the list of texts with no folder, and keeps their contents, options and shortcuts. Copies of texts never take the original's keyboard shortcut.</p>
-
 <h3>Search</h3>
 <p>The search box matches folder names and text titles and contents. Selecting a folder result clears the search and opens the folder. Text results show where the text came from (<b>Entered in TypeThat</b> or <b>From file</b>) and its folder. Folders and title colors appear only in Settings; the quick picker lists every saved text.</p>
-
 <h3>Title colors</h3>
-<p>Choose <b>Change folder color…</b> or <b>Change title color</b>, pick a color on the ring or enter a hex value, and select <b>Apply</b>. The change is saved right away. A text with no color of its own uses its folder's color, and keeps its own color when you move or duplicate it. To remove a text's own color, open the dialog again and select <b>Use folder color</b>, or <b>Use default color</b> if its folder has no color. If a color would be hard to read on the current theme, the Library shows a lighter or darker shade of it.</p>
-
-<h2>Importing a file</h2>
-<p><b>Open text file…</b> reads a file of up to 1 MB. The file must be UTF-8 unless it starts with a UTF-8, UTF-16 or UTF-32 byte order mark. The text opens as an unsaved draft. Select <b>Save text</b> to keep it. TypeThat stores a copy, so later changes to the file are not picked up. It keeps only the file name, not the folder path. An icon in the list shows which texts were imported.</p>
-
-<h2>Move your library to another PC</h2>
-<p>Select <b>Actions &gt; Export library…</b>, read the notice and choose a new file name. TypeThat doesn't overwrite an existing file. On the other PC, select <b>Actions &gt; Import library…</b> and choose the <code>.typethat</code> file.</p>
+<p>Choose <b>Change folder color…</b> or <b>Change title color</b>, pick a color on the ring or enter a hex value, and select <b>Apply</b>. The change is saved right away. A text with no color of its own uses its folder's color, and keeps its own color when you move or duplicate it. To remove a text's own color, open the dialog again and select <b>Use folder color</b>, or <b>Use default color</b> if its folder has no color. If a color would be hard to read on the current theme, <b>Saved texts</b> shows a lighter or darker shade of it.</p>
+<h2>Add text files</h2>
+<p>Choose <b>Actions &gt; Add files</b> and select one or more <code>.txt</code> or <code>.md</code> files. Each file becomes a saved text with no folder, titled with the file name without its extension.</p>
+<p>Choose <b>Actions &gt; Add folder</b> to add the <code>.txt</code> and <code>.md</code> files directly inside a folder. TypeThat creates a folder with the same name and puts the texts in it. Subfolders and other file types are skipped; add each subfolder separately.</p>
+<p>The texts are saved right away. If a title is already used in the same place, the new text gets a number, such as "Notes (2)". If the folder name is taken, the new folder gets "(copy)". Existing texts and folders are never replaced. When it finishes, Settings reports what it added and which files it skipped.</p>
+<p>Each file can be up to 1 MB (1,048,576 bytes) and must be UTF-8 unless it starts with a UTF-8, UTF-16 or UTF-32 byte order mark. Empty files and links are skipped. One batch can hold up to 10,000 files. TypeThat copies the text once and keeps the file name, not its location, so later changes to the file aren't picked up. An icon in the list marks texts that came from a file.</p>
+<h2>Find files in OneDrive</h2>
+<p>If Windows has a OneDrive folder on this PC, <b>Actions &gt; OneDrive</b> opens it in File Explorer, so you can find the files to add with <b>Add files</b> or <b>Add folder</b>. Opening it doesn't add files or move your saved texts, which stay where they are.</p>
+<h2>Back up or move your library</h2>
+<p>Choose <b>Actions &gt; Backups &gt; Export backup</b>, read the notice and choose a new file name. TypeThat doesn't overwrite an existing file. To restore it or move it to another PC, choose <b>Actions &gt; Backups &gt; Import backup</b> and select the <code>.typethat</code> file.</p>
 <p>The file isn't encrypted, so anyone who can open it can read your texts. It holds your saved texts with their typing options and shortcuts, all folders (including empty ones) and title colors. It leaves out unsaved edits and the picker shortcut. One export holds up to 10,000 texts and 10,000 folders, and up to 64 MB.</p>
 <p>Import adds to your library and never replaces or deletes a text. When it finishes, it shows what it added and changed:</p>
 <ul>
@@ -97,7 +100,8 @@
   <li>A shortcut already used by another text, by the picker or by another app is left unassigned.</li>
   <li>A folder you already have keeps its current name and color. A new folder whose name is taken gets a number, such as "Notes (2)".</li>
 </ul>
-<p><b>Import library…</b> reads only <code>.typethat</code> exports. To add a single text file, use <b>Open text file…</b>.</p>
+<p><b>Import backup</b> reads only <code>.typethat</code> backups. To add plain text files, use <b>Add files</b> or <b>Add folder</b>.</p>
+
 <h2>Limitations</h2>
 <ul>
   <li>Stopping is best effort. TypeThat cannot recall a character Windows has already accepted, so one queued character can still reach a newly focused field.</li>

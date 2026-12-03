@@ -70,13 +70,13 @@ namespace TypeThat.Core
 
             if (text.Contains('\t'))
             {
-                throw new InvalidOperationException("Tabs are not supported for destination typing because they can move focus. Replace tabs with spaces.");
+                throw new TypeThatProblemException(TypeThatProblemException.Kind.Tabs);
             }
 
             if ((destination == TextDestinationKind.SingleLine || destination == TextDestinationKind.Terminal) &&
                 (text.Contains('\r') || text.Contains('\n') || text.Contains('\u2028') || text.Contains('\u2029')))
             {
-                throw new InvalidOperationException("This destination accepts single-line text only. Nothing has been typed.");
+                throw new TypeThatProblemException(TypeThatProblemException.Kind.SingleLineOnly);
             }
         }
     }

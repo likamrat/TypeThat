@@ -7,11 +7,11 @@ Status: not part of any PowerToys release. TypeThat has no installer, signing, G
 ## Using TypeThat
 
 1. Open **PowerToys Settings > Input & Output > TypeThat** and turn on **Enable TypeThat**.
-2. In the Library, select **Actions** > **New text**, then enter a title and the text to type. Or select **Actions** > **Open text file…** to start from a text file.
+2. Enter a title and the text to type in the editor. To start another text, select **New text** at the top of the editor. To change a saved text, select it in **Saved texts**. A new text appears in the list marked **Unsaved**, and its title follows the editor until you save.
 3. Adjust the typing speed, natural pauses and delay before typing. Clear the delay to use 0 seconds. Each saved text keeps its own values.
 4. Optionally, assign a keyboard shortcut that types this text directly.
 5. Select **Preview typing** to try the text inside the Settings page. Preview uses what is in the editor when you select it, saved or not, including the delay before typing. Edits made while it plays apply to the next preview. Turning off **Enable TypeThat** stops a running preview and keeps your draft.
-6. Select **Save text**. The picker and saved-text shortcuts use only saved texts and values.
+6. Select **Save text** at the bottom of the editor. The picker and saved-text shortcuts use only saved texts and values.
 7. In another app, click a text field and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>. Search the picker by name or content, choose a text and press <kbd>Enter</kbd> or select **Type selected text**. Or press that text's own shortcut to skip the picker.
 
 The picker follows the PowerToys theme. Its **PowerToys Settings** button opens the TypeThat page.
@@ -29,7 +29,7 @@ Saved-text shortcuts keep working after Settings closes and after PowerToys rest
 - Line breaks only in fields TypeThat recognizes as multiline: native Windows multiline edit controls (sent as <kbd>Enter</kbd>) and web text boxes that declare themselves multiline (sent as <kbd>Shift</kbd>+<kbd>Enter</kbd>). Terminals, Visual Studio Code and any other field are treated as single-line, and a text with line breaks is refused before the first character.
 - No tabs. Tabs move focus between controls, so a text that contains one is refused. Replace tabs with spaces.
 
-TypeThat refuses administrator windows, password fields, and read-only or disabled fields. It never falls back to pasting, does not read or write the clipboard, and has no macros or sync.
+TypeThat refuses administrator windows, password fields, and read-only or disabled fields. It never falls back to pasting, does not read or write the clipboard, and has no macros.
 
 ### Settings
 
@@ -49,11 +49,11 @@ Unsaved edits affect only **Preview typing**. Settings asks before it discards u
 
 Settings asks before you save a title that another text in the same folder already uses. Titles match regardless of case and surrounding spaces, and texts with no folder are compared with each other. **Replace** saves your editor contents, options and shortcut in place of the other text. **Cancel** keeps your draft and changes nothing. If more than one text already has that title, choose a different one.
 
-### Organize the Library
+### Organize saved texts
 
-The Library lists folders first, then texts with no folder. Select a folder to expand or collapse it; the number beside it counts its saved texts. New texts and opened files start in the folder you last selected, or in the folder of the selected text.
+**Saved texts** lists folders first, then texts with no folder. Select a folder to expand or collapse it; the number beside it counts its saved texts. A new text starts in the folder you last selected, or in the folder of the selected text.
 
-Select **Actions** > **New folder** to create a folder. Folder names can be up to 80 characters, and two folders can't share a name, regardless of case.
+Choose **Actions** > **New empty folder** to create a folder. Folder names can be up to 80 characters, and two folders can't share a name, regardless of case.
 
 To file a text, open the **Folder** menu in the editor. The current folder has a checkmark. Choose another folder, or choose **Remove from folder**, then select **Save text**. A text with no folder shows **No folder**.
 
@@ -61,10 +61,14 @@ You can also drag a text onto a folder, or onto any text inside an expanded fold
 
 Right-click a text, or select it and press <kbd>Shift</kbd>+<kbd>F10</kbd>, for these commands:
 
-- **Duplicate** adds an **Unsaved copy** row with its title ready to edit. Select **Save text** to keep it.
+- **Rename** saves the new title right away, keeping any other unsaved edits in the editor. It won't accept a title another text in the same folder already uses. For an unsaved text, it changes only the draft.
+- **Duplicate** adds an unsaved copy with its title ready to edit. Select **Save text** to keep it.
 - **Move to folder** moves the text right away.
 - **Duplicate to folder** starts an unsaved copy in the folder you choose.
-- **Change title color** sets the color of its title in the Library.
+- **Change title color** sets the color of its title in **Saved texts**.
+- **Delete** asks before removing the text. For an unsaved text, it discards the draft.
+
+Each command applies to the row you right-clicked, even when a different text is open in the editor. Title changes you type in the editor show in the list right away and are saved when you select **Save text**.
 
 Right-click a folder for **Duplicate folder…**, **Rename folder**, **Change folder color…** and **Delete folder**. **Duplicate folder…** asks for a name, then copies every saved text in the folder; unsaved edits aren't copied. Deleting a folder moves its texts to Unfiled, the list of texts with no folder, and keeps their contents, options and shortcuts. Copies of texts never take the original's keyboard shortcut.
 
@@ -74,15 +78,25 @@ The search box matches folder names and text titles and contents. Selecting a fo
 
 #### Title colors
 
-Choose **Change folder color…** or **Change title color**, pick a color on the ring or enter a hex value, and select **Apply**. The change is saved right away. A text with no color of its own uses its folder's color, and keeps its own color when you move or duplicate it. To remove a text's own color, open the dialog again and select **Use folder color**, or **Use default color** if its folder has no color. If a color would be hard to read on the current theme, the Library shows a lighter or darker shade of it.
+Choose **Change folder color…** or **Change title color**, pick a color on the ring or enter a hex value, and select **Apply**. The change is saved right away. A text with no color of its own uses its folder's color, and keeps its own color when you move or duplicate it. To remove a text's own color, open the dialog again and select **Use folder color**, or **Use default color** if its folder has no color. If a color would be hard to read on the current theme, **Saved texts** shows a lighter or darker shade of it.
 
-### Importing a file
+### Add text files
 
-**Open text file…** reads a file of up to 1 MB (1,048,576 bytes). The file must be UTF-8 unless it starts with a UTF-8, UTF-16 or UTF-32 byte order mark. The text opens as an unsaved draft. Select **Save text** to keep it. TypeThat stores a copy, so later changes to the file are not picked up. It keeps only the file name, not the folder path, to show where the text came from. An icon in the list marks texts as typed or imported, and edits and duplicates keep that marker.
+Choose **Actions** > **Add files** and select one or more `.txt` or `.md` files. Each file becomes a saved text with no folder, titled with the file name without its extension.
 
-### Move your library to another PC
+Choose **Actions** > **Add folder** to add the `.txt` and `.md` files directly inside a folder. TypeThat creates a folder with the same name and puts the texts in it. Subfolders and other file types are skipped; add each subfolder separately.
 
-Select **Actions** > **Export library…**, read the notice and choose a new file name. TypeThat doesn't overwrite an existing file. On the other PC, select **Actions** > **Import library…** and choose the `.typethat` file.
+The texts are saved right away. If a title is already used in the same place, the new text gets a number, such as "Notes (2)". If the folder name is taken, the new folder gets "(copy)". Existing texts and folders are never replaced. When it finishes, Settings reports what it added and which files it skipped.
+
+Each file can be up to 1 MB (1,048,576 bytes) and must be UTF-8 unless it starts with a UTF-8, UTF-16 or UTF-32 byte order mark. Empty files and links are skipped. One batch can hold up to 10,000 files. TypeThat copies the text once and keeps the file name, not its location, so later changes to the file aren't picked up. An icon in the list marks texts that came from a file.
+
+### Find files in OneDrive
+
+If Windows has a OneDrive folder on this PC, **Actions** > **OneDrive** opens it in File Explorer, so you can find the files to add with **Add files** or **Add folder**. Opening it doesn't add files or move your saved texts, which stay where they are.
+
+### Back up or move your library
+
+Choose **Actions** > **Backups** > **Export backup**, read the notice and choose a new file name. TypeThat doesn't overwrite an existing file. To restore it or move it to another PC, choose **Actions** > **Backups** > **Import backup** and select the `.typethat` file.
 
 The file isn't encrypted, so anyone who can open it can read your texts. It holds your saved texts with their typing options and shortcuts, all folders (including empty ones) and title colors. It leaves out unsaved edits and the picker shortcut. One export holds up to 10,000 texts and 10,000 folders, and up to 64 MB.
 
@@ -93,12 +107,13 @@ Import adds to your library and never replaces or deletes a text. When it finish
 - A shortcut already used by another text, by the picker or by another app is left unassigned.
 - A folder you already have keeps its current name and color. A new folder whose name is taken gets a number, such as "Notes (2)".
 
-**Import library…** reads only `.typethat` exports. To add a single text file, use **Open text file…**.
+**Import backup** reads only `.typethat` backups. To add plain text files, use **Add files** or **Add folder**.
+
 ### Known limitations
 
 - Stopping is best effort. TypeThat checks the window, the focused field and your input between characters, but it cannot recall a character Windows has already accepted, so one queued character can still reach a newly focused field.
 - What a typed key does is up to the destination app. Code editors may add indentation or closing brackets, and some fields treat <kbd>Enter</kbd> as submit.
-- The library is a plain JSON file. Don't store passwords or secrets in it.
+- The local and shared libraries are unencrypted. Don't store passwords or secrets in TypeThat.
 - The first change you save writes the library as format version 3. TypeThat builds that read only versions 1 and 2 can't open it.
 
 ## Architecture
@@ -107,17 +122,17 @@ Import adds to your library and never replaces or deletes a text. When it finish
 |---|---|---|
 | Module interface (C++) | [`TypeThatModuleInterface`](/src/modules/TypeThat/TypeThatModuleInterface/dllmain.cpp) | Runner module. Registers the picker shortcut through `GetHotkeyEx`, starts the app on demand, forwards events and opens Settings. Disabled by default. |
 | App (WinUI 3) | [`TypeThat.UI`](/src/modules/TypeThat/TypeThat.UI) | `WinUI3Apps\PowerToys.TypeThat.exe`. Background broker and quick picker. Registers saved-text shortcuts with `RegisterHotKey`. |
-| Core | [`TypeThat.Core`](/src/modules/TypeThat/TypeThat.Core) | Library model, folders and validation, atomic `LibraryStore`, `TextLibraryBundle` (`.typethat` export and import) and `TextLibraryMerge`, `PlaybackEngine` pacing, `DestinationInputPolicy`, `TextFileImport`. No Win32 dependencies. |
+| Core | [`TypeThat.Core`](/src/modules/TypeThat/TypeThat.Core) | Library model, folders and validation, `ActiveLibraryStore` and shared publications, `TextLibraryBundle` (`.typethat` export and import) and `TextLibraryMerge`, `PlaybackEngine` pacing, `DestinationInputPolicy`, `TextFileImport`. No Win32 dependencies. |
 | Windows input | [`TypeThat.Windows`](/src/modules/TypeThat/TypeThat.Windows) | `WindowsPlaybackTarget` (UI Automation capture and checks, `SendInput`), `InputInterruptionMonitor`, `TextShortcutRegistry`. |
-| Settings | [`TypeThatPage.xaml`](/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml), [`TypeThatViewModel.cs`](/src/settings-ui/Settings.UI/ViewModels/TypeThatViewModel.cs), [`TypeThatSettings.cs`](/src/settings-ui/Settings.UI.Library/TypeThatSettings.cs) | Library browser and editor (`TypeThatPage.FolderActions.cs`, `TypeThatPage.TitleColors.cs`, `TypeThatPage.LibraryTransfer.cs`, `TypeThatLibraryEntry.cs`), preview and picker shortcut. Edits `library.json` directly through `TypeThat.Core`. |
+| Settings | [`TypeThatPage.xaml`](/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml), [`TypeThatViewModel.cs`](/src/settings-ui/Settings.UI/ViewModels/TypeThatViewModel.cs), [`TypeThatSettings.cs`](/src/settings-ui/Settings.UI.Library/TypeThatSettings.cs) | Saved texts list and editor, **Add files** and **Add folder** pickers, OneDrive folder lookup, backups, preview and picker shortcut. |
 
 Runner and Settings registration: `knownModules` in [`main.cpp`](https://github.com/microsoft/PowerToys/blob/main/src/runner/main.cpp), the `--open-settings=TypeThat` route in [`settings_window.cpp`](https://github.com/microsoft/PowerToys/blob/main/src/runner/settings_window.cpp), `ModuleType.TypeThat`, the Input & Output navigation item and the Quick Access entry.
 
 ### Process flow
 
 1. The picker shortcut makes the module signal `Local\PowerToys.TypeThat.ShowPicker`. If the app is not running (single-instance mutex `Local\PowerToys.TypeThat.Internal`), the module starts it non-elevated with `--background`, then forwards the request as `Local\PowerToys.TypeThat.App.ShowPicker`.
-2. If any saved text has a shortcut, enabling the module starts the app in the background so those shortcuts are registered. Otherwise no TypeThat process runs until first use.
-3. After a save, Settings sends the `LibraryChanged` custom action. The module signals `Local\PowerToys.TypeThat.App.LibraryChanged`, and the app reloads the library and re-registers shortcuts.
+2. If the shared library is active or any local text has a shortcut, enabling the module starts the app in the background. Otherwise no TypeThat process runs until first use.
+3. After a save or library switch, Settings sends the `LibraryChanged` custom action. The module signals `Local\PowerToys.TypeThat.App.LibraryChanged`, and the app reloads the active library and its shortcuts. The app also checks for shared changes while it runs.
 4. Disabling the module or exiting Runner signals `Local\PowerToys.TypeThat.Shutdown`.
 
 ### Typing pipeline
@@ -132,6 +147,8 @@ Runner and Settings registration: `knownModules` in [`main.cpp`](https://github.
 
 - `%LOCALAPPDATA%\Microsoft\PowerToys\TypeThat\settings.json` holds only `activation_shortcut`.
 - Saved texts live in `library.json` under `WinUI3Apps\TypeThat.LocalData\` next to the binaries, with `errors.log` for unhandled app exceptions. Version 3 stores `Texts[]` and `Folders[]`. Texts refer to folders by stable ID; no ID means Unfiled. Texts and folders can have an optional `TitleColor` (`#RRGGBB`). Unknown members are rejected. Versions 1 and 2 load without changing the file and are written as version 3 on the next save. Builds that read only versions 1 and 2 can't open a version 3 file. This is a development location; see [Upstream contribution requirements](#upstream-contribution-requirements). The app accepts `--data-directory <path>` to use another folder.
+- The connected folder, active selection, verified shared copy and device shortcuts are stored in `connected-library.json` beside the local library. A local file lease coordinates Settings and the picker; no cross-PC file lock is assumed. Settings has no command to connect a folder; only `ActiveLibraryStoreTests` call `ActiveLibraryStore.ConnectAsync`.
+- `.typethat-library-v1` in the selected folder holds immutable publications. Causal predecessors and observed publication IDs catch known reordering or missing data. Cleanup preserves metadata and still-live payloads before removing obsolete contents. Metadata, including deletion markers, does not contain titles, saved texts or shortcuts. A fresh reader cannot detect an independent publication that has never been delivered.
 - A library export (`.typethat`) is JSON of the form `{ "Format": "TypeThat.Library", "Version": 1, "Library": { ... } }`. `TextLibraryBundle` validates the whole file and limits it to 64 MB, 10,000 texts and 10,000 folders. `TextLibraryMerge` adds incoming texts by ID, gives changed texts a derived ID so a repeated import adds nothing new, and drops shortcuts that are taken or can't be registered.
 
 ## Build and test
@@ -154,10 +171,10 @@ If a build fails, look for `build.debug.x64.errors.log` or `build.debug.arm64.er
 
 Tests run with `vstest.console.exe` (from a Visual Studio Developer PowerShell), not `dotnet test`. Build each test project from its folder first.
 
-- `src\modules\TypeThat\TypeThat.UnitTests` covers destination policy, input encoding, storage, library export and merge, pacing, cancellation and shortcuts. From the repository root, run `vstest.console.exe "$Platform\Debug\tests\TypeThat.UnitTests\TypeThat.UnitTests.dll"`.
-- `src\settings-ui\Settings.UI.UnitTests` holds the TypeThat view model and Library entry tests and the settings serialization round trip. Run `vstest.console.exe "Debug\$Platform\tests\SettingsTests\net11.0-windows10.0.26100.0\Settings.UI.UnitTests.dll" /TestCaseFilter:"FullyQualifiedName~TypeThat"`.
+- `src\modules\TypeThat\TypeThat.UnitTests` covers destination policy, input encoding, storage, shared folders, backups and merge, adding text files, pacing, cancellation and shortcuts. From the repository root, run `vstest.console.exe "$Platform\Debug\tests\TypeThat.UnitTests\TypeThat.UnitTests.dll"`.
+- `src\settings-ui\Settings.UI.UnitTests` holds the TypeThat view model, Saved texts entry and OneDrive folder lookup tests and the settings serialization round trip. Run `vstest.console.exe "Debug\$Platform\tests\SettingsTests\net11.0-windows10.0.26100.0\Settings.UI.UnitTests.dll" /TestCaseFilter:"FullyQualifiedName~TypeThat"`.
 
-`TypeThat.FuzzTests` contains library, library export and text-file import fuzz targets plus a local smoke test. It is not registered with OneFuzz.
+`TypeThat.FuzzTests` contains library, backup and text-file import fuzz targets plus a local smoke test. It is not registered with OneFuzz.
 
 ### Debugging
 

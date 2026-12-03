@@ -35,12 +35,12 @@ namespace TypeThat.Windows
             var window = NativeMethods.GetForegroundWindow();
             if (window == 0 || NativeMethods.GetWindowThreadProcessId(window, out var processId) == 0)
             {
-                throw new InvalidOperationException("No foreground destination is available.");
+                throw new TypeThatProblemException(TypeThatProblemException.Kind.NoTextField);
             }
 
             if (processId == Environment.ProcessId)
             {
-                throw new InvalidOperationException("Click a destination field, then open TypeThat using its shortcut.");
+                throw new TypeThatProblemException(TypeThatProblemException.Kind.NoTextField);
             }
 
             using var process = Process.GetProcessById((int)processId);
@@ -55,7 +55,7 @@ namespace TypeThat.Windows
                         new AndCondition(
                             new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Text),
                             new PropertyCondition(AutomationElement.ClassNameProperty, DestinationInputPolicy.WindowsTerminalTextControlClass)))))
-                ?? throw new InvalidOperationException("The destination does not expose a focused text field.");
+                ?? throw new TypeThatProblemException(TypeThatProblemException.Kind.NoTextField);
             var providerProcessId = element.Current.ProcessId;
             string providerProcessName;
             using (var providerProcess = Process.GetProcessById(providerProcessId))
@@ -78,7 +78,7 @@ namespace TypeThat.Windows
 
             if (NativeMethods.GetForegroundWindow() != window)
             {
-                throw new InvalidOperationException("The destination window changed before it could be captured.");
+                throw new TypeThatProblemException(TypeThatProblemException.Kind.DestinationChanged);
             }
 
             var processName = process.ProcessName;
@@ -184,18 +184,18 @@ namespace TypeThat.Windows
             var properties = element.Current;
             if (properties.ProcessId != processId || properties.IsPassword || !properties.IsEnabled || !properties.IsKeyboardFocusable)
             {
-                throw new InvalidOperationException("This destination is not an available, non-password text field.");
+                throw new TypeThatProblemException(TypeThatProblemException.Kind.NoTextField);
             }
 
             if (properties.ControlType != ControlType.Edit && properties.ControlType != ControlType.Document &&
                 !(properties.ControlType == ControlType.Text && DestinationInputPolicy.IsWindowsTerminalTextControl(providerProcessName, properties.ClassName)))
             {
-                throw new InvalidOperationException("Click an editable text field before opening TypeThat.");
+                throw new TypeThatProblemException(TypeThatProblemException.Kind.NoTextField);
             }
 
             if (element.TryGetCurrentPattern(ValuePattern.Pattern, out var pattern) && ((ValuePattern)pattern).Current.IsReadOnly)
             {
-                throw new InvalidOperationException("The destination text field is read-only.");
+                throw new TypeThatProblemException(TypeThatProblemException.Kind.ReadOnly);
             }
         }
 
@@ -213,7 +213,7 @@ namespace TypeThat.Windows
                 current = TreeWalker.ControlViewWalker.GetParent(current);
             }
 
-            throw new InvalidOperationException("The focused field does not belong to the destination window.");
+            throw new TypeThatProblemException(TypeThatProblemException.Kind.DestinationChanged);
         }
 
         private static TextDestinationKind ClassifyDestination(string processName, AutomationElement element, string windowClass)
@@ -266,7 +266,7 @@ namespace TypeThat.Windows
 
                 if (elevated != 0)
                 {
-                    throw new InvalidOperationException("TypeThat does not type into administrator windows.");
+                    throw new TypeThatProblemException(TypeThatProblemException.Kind.AdministratorWindow);
                 }
             }
         }
@@ -277,7 +277,7 @@ namespace TypeThat.Windows
 
             if (NativeMethods.GetForegroundWindow() != _window)
             {
-                throw new InvalidOperationException("The destination window changed. Typing stopped.");
+                throw new TypeThatProblemException(TypeThatProblemException.Kind.DestinationChanged);
             }
 
             if (NativeMethods.GetWindowThreadProcessId(_window, out var processId) == 0 || processId != _processId)
@@ -285,12 +285,12 @@ namespace TypeThat.Windows
                 throw new OperationCanceledException("The destination window's owner changed.");
             }
 
-            var element = AutomationElement.FocusedElement ?? throw new InvalidOperationException("The destination field lost focus.");
+            var element = AutomationElement.FocusedElement ?? throw new TypeThatProblemException(TypeThatProblemException.Kind.DestinationChanged);
             ValidateElement(element, _providerProcessId, _providerProcessName);
             if (!element.GetRuntimeId().AsSpan().SequenceEqual(_runtimeId) ||
                 NativeMethods.GetForegroundWindow() != _window)
             {
-                throw new InvalidOperationException("The destination field changed. Typing stopped.");
+                throw new TypeThatProblemException(TypeThatProblemException.Kind.DestinationChanged);
             }
 
             // The UI Automation calls above can block, so check again for input that arrived meanwhile.

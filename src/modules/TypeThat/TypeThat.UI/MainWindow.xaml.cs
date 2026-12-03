@@ -23,15 +23,18 @@ namespace TypeThat.UI
     [SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable", Justification = "The native window owns its lifetime; Window_Closed releases the message hook and cancels playback.")]
     public sealed partial class MainWindow : WindowEx
     {
-        private readonly LibraryStore _store;
+        private readonly ActiveLibraryStore _store;
         private static readonly ResourceLoader SharedResources = new();
         private readonly ResourceLoader _resources = new();
         private readonly PlaybackEngine _engine = new();
         private readonly WindowMessageHook _messageHook;
         private readonly TextShortcutRegistry _shortcuts;
         private readonly DispatcherTimer _interruptTimer = new() { Interval = TimeSpan.FromMilliseconds(25) };
+        private readonly DispatcherTimer _libraryTimer = new() { Interval = TimeSpan.FromSeconds(5) };
         private readonly bool _background;
         private SavedText[] _texts = [];
+        private ActiveLibraryStore.PlaybackLibrary? _library;
+        private Task<bool>? _reload;
         private WindowsPlaybackTarget? _target;
         private CancellationTokenSource? _playback;
         private InputInterruptionMonitor? _interruption;
@@ -39,12 +42,13 @@ namespace TypeThat.UI
         private bool _hotkeyRegistered;
         private bool _closed;
         private bool _shutdownRequested;
+        private bool _refreshingSharedLibrary;
 
         public MainWindow(string dataDirectory, bool background)
         {
             InitializeComponent();
             _background = background;
-            _store = new LibraryStore(Path.Combine(dataDirectory, "library.json"));
+            _store = new ActiveLibraryStore(dataDirectory);
             Title = GetString("InternalTitle");
             AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "TypeThat.ico"));
             ExtendsContentIntoTitleBar = true;
@@ -63,9 +67,9 @@ namespace TypeThat.UI
                 {
                     OpenPicker();
                 }
-                else if (_shortcuts.Find((int)id) is SavedText text)
+                else if (_shortcuts.Find((int)id) is not null)
                 {
-                    ActivateTextShortcut(text);
+                    ActivateTextShortcut((int)id);
                 }
 
                 return true;
@@ -77,6 +81,7 @@ namespace TypeThat.UI
                     _playback?.Cancel();
                 }
             };
+            _libraryTimer.Tick += async (_, _) => await RefreshSharedLibraryAsync();
             AppWindow.Closing += (_, args) =>
             {
                 if (!_shutdownRequested)
@@ -106,47 +111,143 @@ namespace TypeThat.UI
             exception is IOException or InvalidDataException or UnauthorizedAccessException or JsonException or ArgumentException or
                 InvalidOperationException or Win32Exception or ElementNotAvailableException or COMException;
 
-        private void ShowError(Exception exception)
+        private void ShowError(Exception exception, string fallback)
         {
-            StatusBar.Severity = InfoBarSeverity.Error;
-            StatusBar.Message = $"{GetString("OperationFailed")} {exception.Message}";
-            StatusBar.IsOpen = true;
+            ((App)Application.Current).LogError(exception);
+            Report(exception is TypeThatProblemException problem ? problem.ResourceKey : fallback, InfoBarSeverity.Error);
         }
 
         public async Task InitializeAsync()
         {
             await ReloadLibraryAsync();
+            _libraryTimer.Start();
             if (_ready && !_background)
             {
-                WindowsPlaybackTarget.RegisterPickerShortcut(this.GetWindowHandle());
-                _hotkeyRegistered = true;
+                try
+                {
+                    WindowsPlaybackTarget.RegisterPickerShortcut(this.GetWindowHandle());
+                    _hotkeyRegistered = true;
+                }
+                catch (Win32Exception exception)
+                {
+                    ShowError(exception, exception.NativeErrorCode == 1409 ? "PickerShortcutInUse" : "PickerShortcutFailed");
+                }
             }
         }
 
-        public async Task ReloadLibraryAsync()
+        public async Task ReloadLibraryAsync() => await EnsureLibraryAsync();
+
+        private async Task RefreshSharedLibraryAsync()
         {
+            if (_refreshingSharedLibrary || _closed)
+            {
+                return;
+            }
+
+            _refreshingSharedLibrary = true;
             try
             {
-                var library = await _store.LoadAsync();
-                _shortcuts.Apply(library);
-                _texts = library.Texts;
-                _ready = true;
-                RefreshTexts();
+                if (_library?.IsShared == true)
+                {
+                    await Task.Run(() => _store.ReadAsync());
+                }
+
+                if (!_closed)
+                {
+                    await EnsureLibraryAsync();
+                }
             }
             catch (Exception exception) when (IsExpectedError(exception))
             {
-                ShowError(exception);
+                if (!_closed)
+                {
+                    ShowError(exception, "LoadTextsFailed");
+                }
+            }
+            finally
+            {
+                _refreshingSharedLibrary = false;
             }
         }
 
-        private void RefreshTexts()
+        private async Task<bool> EnsureLibraryAsync()
         {
-            PickerList.ItemsSource = _texts.Where(text =>
+            var read = _reload ??= LoadActiveLibraryAsync();
+            try
+            {
+                return await read;
+            }
+            finally
+            {
+                if (ReferenceEquals(_reload, read))
+                {
+                    _reload = null;
+                }
+            }
+        }
+
+        private async Task<bool> LoadActiveLibraryAsync()
+        {
+            try
+            {
+                var previous = _library;
+                var next = await Task.Run(() => _store.ReadForPlaybackAsync());
+                if (_closed)
+                {
+                    return false;
+                }
+
+                if (previous is not null && !previous.IsSameSelection(next))
+                {
+                    _playback?.Cancel();
+                    _shortcuts.Apply(new TextLibrary());
+                }
+
+                if (previous is null || !_ready || !previous.IsSameSelection(next) || !_texts.SequenceEqual(next.Library.Texts))
+                {
+                    var selected = (PickerList.SelectedItem as SavedText)?.Id;
+                    _shortcuts.Apply(next.Library);
+                    _texts = next.Library.Texts;
+                    RefreshTexts(selected);
+                }
+
+                _library = next;
+                _ready = true;
+                return true;
+            }
+            catch (Exception exception) when (IsExpectedError(exception))
+            {
+                if (!_closed)
+                {
+                    _ready = false;
+                    _texts = [];
+                    PickerList.ItemsSource = null;
+                    try
+                    {
+                        _shortcuts.Apply(new TextLibrary());
+                    }
+                    catch (Win32Exception registrationError)
+                    {
+                        ShowError(new AggregateException(exception, registrationError), "LoadTextsFailed");
+                        return false;
+                    }
+
+                    ShowError(exception, "LoadTextsFailed");
+                }
+
+                return false;
+            }
+        }
+
+        private void RefreshTexts(Guid? selected = null)
+        {
+            var visible = _texts.Where(text =>
                 text.Name.Contains(PickerSearch.Text, StringComparison.CurrentCultureIgnoreCase) ||
                 text.Text.Contains(PickerSearch.Text, StringComparison.CurrentCultureIgnoreCase)).ToArray();
-            if (PickerList.Items.Count > 0)
+            PickerList.ItemsSource = visible;
+            if (visible.Length > 0)
             {
-                PickerList.SelectedIndex = 0;
+                PickerList.SelectedItem = visible.FirstOrDefault(text => text.Id == selected) ?? visible[0];
             }
         }
 
@@ -186,9 +287,9 @@ namespace TypeThat.UI
             };
         }
 
-        public void OpenPicker()
+        public async void OpenPicker()
         {
-            if (!_ready || _playback is not null)
+            if (_playback is not null)
             {
                 Report("Busy", InfoBarSeverity.Warning);
                 return;
@@ -198,6 +299,17 @@ namespace TypeThat.UI
             {
                 _target = null;
                 _target = WindowsPlaybackTarget.Capture();
+                if (!await EnsureLibraryAsync() || _closed || _playback is not null)
+                {
+                    if (!_closed)
+                    {
+                        this.Show();
+                        Activate();
+                    }
+
+                    return;
+                }
+
                 ApplyTheme();
                 PickerSearch.Text = string.Empty;
                 RefreshTexts();
@@ -208,7 +320,7 @@ namespace TypeThat.UI
             }
             catch (Exception exception) when (IsExpectedError(exception))
             {
-                ShowError(exception);
+                ShowError(exception, "OpenPickerFailed");
                 this.Show();
                 Activate();
             }
@@ -220,16 +332,36 @@ namespace TypeThat.UI
         // awaited before the interruption monitor starts, so that key's own key-up is not treated as user input.
         private async void TypeSelectedText(uint activationKey)
         {
-            if (PickerList.SelectedItem is not SavedText text || _target is null || _playback is not null)
+            if (_playback is not null)
+            {
+                Report("Busy", InfoBarSeverity.Warning);
+                return;
+            }
+
+            if (_target is null)
+            {
+                Report("ProblemNoTextField", InfoBarSeverity.Warning);
+                return;
+            }
+
+            if (PickerList.SelectedItem is not SavedText text)
             {
                 Report("ChooseText", InfoBarSeverity.Warning);
                 return;
             }
 
-            await TypeTextAsync(text, activationKey);
+            var selection = _library;
+            if (await EnsureLibraryAsync() && _playback is null && _library is not null && selection?.IsSameSelection(_library) == true && _texts.Contains(text))
+            {
+                await TypeTextAsync(text, activationKey);
+            }
+            else if (_ready)
+            {
+                Report("SelectionChanged", InfoBarSeverity.Warning);
+            }
         }
 
-        private async void ActivateTextShortcut(SavedText text)
+        private async void ActivateTextShortcut(int id)
         {
             if (_playback is not null)
             {
@@ -239,12 +371,16 @@ namespace TypeThat.UI
 
             try
             {
-                _target = WindowsPlaybackTarget.Capture();
-                await TypeTextAsync(text, text.Shortcut?.Key ?? 0);
+                var target = WindowsPlaybackTarget.Capture();
+                if (await EnsureLibraryAsync() && _playback is null && _shortcuts.Find(id) is SavedText text)
+                {
+                    _target = target;
+                    await TypeTextAsync(text, text.Shortcut?.Key ?? 0);
+                }
             }
             catch (Exception exception) when (IsExpectedError(exception))
             {
-                ShowError(exception);
+                ShowError(exception, "TypingFailed");
                 this.Show();
                 Activate();
             }
@@ -256,11 +392,11 @@ namespace TypeThat.UI
             {
                 using var cancellation = new CancellationTokenSource();
                 _playback = cancellation;
-                var target = _target ?? throw new InvalidOperationException("The destination is unavailable.");
+                var target = _target ?? throw new TypeThatProblemException(TypeThatProblemException.Kind.NoTextField);
                 this.Hide();
                 if (!target.Restore())
                 {
-                    throw new InvalidOperationException("The original destination could not be restored.");
+                    throw new TypeThatProblemException(TypeThatProblemException.Kind.DestinationChanged);
                 }
 
                 // Give the restored window up to a second to refocus the captured field; if it doesn't, the strict
@@ -274,7 +410,7 @@ namespace TypeThat.UI
                 {
                     if (attempt == 100)
                     {
-                        throw new InvalidOperationException("Release the activation shortcut before typing.");
+                        throw new TypeThatProblemException(TypeThatProblemException.Kind.ReleaseShortcut);
                     }
 
                     await Task.Delay(20, cancellation.Token);
@@ -293,7 +429,7 @@ namespace TypeThat.UI
             }
             catch (Exception exception) when (IsExpectedError(exception))
             {
-                ShowError(exception);
+                ShowError(exception, "TypingFailed");
                 this.Show();
                 Activate();
             }
@@ -325,7 +461,7 @@ namespace TypeThat.UI
             }
             catch (Exception exception) when (IsExpectedError(exception))
             {
-                ShowError(exception);
+                ShowError(exception, "OpenSettingsFailed");
                 this.Show();
                 Activate();
             }
@@ -371,6 +507,7 @@ namespace TypeThat.UI
             _closed = true;
             _playback?.Cancel();
             _interruptTimer.Stop();
+            _libraryTimer.Stop();
             _interruption?.Dispose();
             _interruption = null;
             _messageHook.Dispose();

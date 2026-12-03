@@ -2,6 +2,7 @@
 // The Microsoft Corporation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -17,6 +18,7 @@ namespace TypeThat.UI
         private readonly List<RegisteredWaitHandle> _waits = [];
         private MainWindow? _window;
         private Mutex? _instance;
+        private string? _errorLog;
 
         public App()
         {
@@ -65,12 +67,8 @@ namespace TypeThat.UI
             }
 
             Directory.CreateDirectory(directory);
-            UnhandledException += (_, exception) =>
-            {
-                File.AppendAllText(
-                    Path.Combine(directory, "errors.log"),
-                    $"{DateTimeOffset.UtcNow:O} {exception.Exception.GetType().FullName} 0x{exception.Exception.HResult:X8}{Environment.NewLine}{exception.Exception.StackTrace}{Environment.NewLine}");
-            };
+            _errorLog = Path.Combine(directory, "errors.log");
+            UnhandledException += (_, exception) => LogError(exception.Exception);
             _window = new MainWindow(directory, background);
             await _window.InitializeAsync();
             var dispatcher = _window.DispatcherQueue;
@@ -101,6 +99,26 @@ namespace TypeThat.UI
             else if (!background)
             {
                 _window.Activate();
+            }
+        }
+
+        internal void LogError(Exception exception)
+        {
+            var diagnostic = $"{DateTimeOffset.UtcNow:O} {exception.GetType().FullName} 0x{exception.HResult:X8}{Environment.NewLine}{exception.StackTrace}{Environment.NewLine}";
+            try
+            {
+                if (_errorLog is string path)
+                {
+                    File.AppendAllText(path, diagnostic);
+                }
+                else
+                {
+                    Trace.TraceError(diagnostic);
+                }
+            }
+            catch (Exception logError) when (logError is IOException or UnauthorizedAccessException)
+            {
+                Trace.TraceError($"{diagnostic}{logError.GetType().Name} 0x{logError.HResult:X8}");
             }
         }
 

@@ -45,7 +45,9 @@ namespace TypeThat.Windows
                     var id = _nextId++;
                     if (!TryRegister(shortcut, id))
                     {
-                        throw new Win32Exception(Marshal.GetLastPInvokeError(), $"The shortcut {shortcut} is already in use.");
+                        var error = Marshal.GetLastPInvokeError();
+                        var diagnostic = new Win32Exception(error, $"Could not register {shortcut}.");
+                        throw error == 1409 ? new TypeThatProblemException(TypeThatProblemException.Kind.ShortcutInUse, diagnostic) : diagnostic;
                     }
 
                     added.Add(shortcut, id);

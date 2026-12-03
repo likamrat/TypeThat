@@ -9,11 +9,25 @@
   <data name="PickerSearch.PlaceholderText" xml:space="preserve"><value>Find a saved text</value></data>
   <data name="TypeButton.Content" xml:space="preserve"><value>Type selected text</value></data>
   <data name="ManageButton.Content" xml:space="preserve"><value>PowerToys Settings</value></data>
-  <data name="OperationFailed" xml:space="preserve"><value>TypeThat could not complete this action.</value></data>
+  <data name="LoadTextsFailed" xml:space="preserve"><value>Couldn’t load your saved texts. Open TypeThat in PowerToys Settings and check the current location.</value></data>
+  <data name="OpenPickerFailed" xml:space="preserve"><value>Couldn’t open the text picker. Click an editable text field and try again.</value></data>
+  <data name="TypingFailed" xml:space="preserve"><value>TypeThat couldn’t finish typing. Check what’s already in the field before trying again.</value></data>
+  <data name="OpenSettingsFailed" xml:space="preserve"><value>Couldn’t open PowerToys Settings. Open it from the PowerToys tray icon instead.</value></data>
+  <data name="PickerShortcutInUse" xml:space="preserve"><value>Ctrl+Alt+T is already in use. Close the app using it and reopen TypeThat.</value></data>
+  <data name="PickerShortcutFailed" xml:space="preserve"><value>Couldn’t register the picker shortcut. Close and reopen TypeThat.</value></data>
+  <data name="ProblemShortcutInUse" xml:space="preserve"><value>A saved text’s shortcut is already in use. Change or clear it in TypeThat Settings.</value></data>
+  <data name="ProblemTabs" xml:space="preserve"><value>Tabs can move focus. Replace them with spaces and try again. Nothing was typed.</value></data>
+  <data name="ProblemSingleLineOnly" xml:space="preserve"><value>This field only accepts one line. Choose a multiline field or remove the line breaks. Nothing was typed.</value></data>
+  <data name="ProblemNoTextField" xml:space="preserve"><value>Click an editable field that isn’t a password field, then open TypeThat again.</value></data>
+  <data name="ProblemReadOnly" xml:space="preserve"><value>This field is read-only. Choose an editable field and open TypeThat again.</value></data>
+  <data name="ProblemAdministratorWindow" xml:space="preserve"><value>TypeThat can’t type into an app running as administrator. Choose another app or reopen it without administrator permissions.</value></data>
+  <data name="ProblemDestinationChanged" xml:space="preserve"><value>TypeThat lost the original text field. Check what’s already typed, then click the field before trying again.</value></data>
+  <data name="ProblemReleaseShortcut" xml:space="preserve"><value>Release the shortcut keys before trying again. Nothing was typed.</value></data>
   <data name="Stopped" xml:space="preserve"><value>Typing stopped. Already typed text was not removed.</value></data>
   <data name="Finished" xml:space="preserve"><value>Typing finished. No final Enter was added.</value></data>
   <data name="Busy" xml:space="preserve"><value>TypeThat is loading or already typing.</value></data>
-  <data name="ChooseText" xml:space="preserve"><value>Click the field where you want to type, then use the keyboard shortcut to open this picker.</value></data>
+  <data name="ChooseText" xml:space="preserve"><value>Select a saved text to type.</value></data>
+  <data name="SelectionChanged" xml:space="preserve"><value>Your saved texts changed. Select a text again before typing.</value></data>
   <data name="SourceManual" xml:space="preserve"><value>Entered in TypeThat</value></data>
   <data name="SourceImported" xml:space="preserve"><value>Imported from {0}</value><comment>{0} is the name of the file the text was imported from.</comment></data>
   <data name="ManageButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Manage saved texts in PowerToys Settings</value></data>

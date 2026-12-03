@@ -105,7 +105,15 @@ namespace Microsoft.PowerToys.Settings.UI.ViewModels
 
         public void UpdateDraftName(string name)
         {
-            if (IsDraft && !string.IsNullOrWhiteSpace(name) && _name != name)
+            if (IsDraft)
+            {
+                UpdateName(name);
+            }
+        }
+
+        public void UpdateName(string name)
+        {
+            if (_name != name)
             {
                 _name = name;
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Name)));

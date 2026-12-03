@@ -6,9 +6,12 @@ using System;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
+using CommunityToolkit.WinUI;
 using Microsoft.PowerToys.Settings.UI.ViewModels;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Input;
 using TypeThat.Core;
 using Windows.ApplicationModel.DataTransfer;
 
@@ -21,6 +24,36 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         private (Guid TextId, string Token)? _savedTextDrag;
         private Grid _highlightedDropTarget;
         private TypeThatLibraryEntry _folderMenuEntry;
+        private TypeThatLibraryEntry _textMenuEntry;
+
+        private void TextList_ContextRequested(UIElement sender, ContextRequestedEventArgs args)
+        {
+            var source = args.OriginalSource as FrameworkElement;
+            var row = source as ListViewItem ?? source?.FindAscendant<ListViewItem>();
+            if (row is null || TextList.ItemFromContainer(row) is not TypeThatLibraryEntry entry ||
+                (entry.IsFolder && !entry.IsFolderTarget))
+            {
+                return;
+            }
+
+            var menu = entry.IsFolder ? FolderRowMenu : SavedTextRowMenu;
+            if (args.TryGetPosition(row, out var position))
+            {
+                menu.ShowAt(row, new FlyoutShowOptions { Position = position });
+            }
+            else
+            {
+                menu.ShowAt(row);
+            }
+
+            args.Handled = true;
+        }
+
+        private TypeThatLibraryEntry GetSavedTextRowMenuEntry() =>
+            _ready && _locationWritable && !_saving && !_confirmingDiscard && !_refreshing &&
+            SavedTextRowMenu.Target is ListViewItem row &&
+            TextList.ItemFromContainer(row) is TypeThatLibraryEntry { Text: not null } entry &&
+            ReferenceEquals(entry, _textMenuEntry) ? entry : null;
 
         private MenuFlyout FolderRowMenu => (MenuFlyout)Resources["FolderRowMenu"];
 
@@ -29,7 +62,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             TextList.ItemFromContainer(row) is TypeThatLibraryEntry { IsFolderTarget: true } entry ? entry : null;
 
         private TextFolder GetFolderRowMenuTarget() =>
-            _ready && !_saving && !_confirmingDiscard && !_refreshing &&
+            _ready && _locationWritable && !_saving && !_confirmingDiscard && !_refreshing &&
             _folderMenuEntry is TypeThatLibraryEntry entry && ReferenceEquals(GetFolderRowMenuEntry(), entry)
                 ? _library.Folders.FirstOrDefault(folder => folder.Id == entry.Folder.Id)
                 : null;
@@ -46,12 +79,21 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         private void SavedTextRowMenu_Opening(object sender, object args)
         {
+            _textMenuEntry = SavedTextRowMenu.Target is ListViewItem target
+                ? TextList.ItemFromContainer(target) as TypeThatLibraryEntry : null;
+            var entry = GetSavedTextRowMenuEntry();
+            foreach (var item in SavedTextRowMenu.Items)
+            {
+                item.IsEnabled = entry is not null;
+            }
+
+            DuplicateSavedTextMenuItem.IsEnabled = entry is { IsDraft: false };
+            TextTitleColorMenuItem.IsEnabled = entry is { IsDraft: false };
+
             MoveSavedTextMenu.Items.Clear();
             DuplicateToFolderMenu.Items.Clear();
 
-            if (!_saving && !_confirmingDiscard &&
-                SavedTextRowMenu.Target is ListViewItem row &&
-                TextList.ItemFromContainer(row) is TypeThatLibraryEntry { Text: SavedText source })
+            if (entry is { IsDraft: false, Text: SavedText source })
             {
                 if (source.FolderId.HasValue)
                 {
@@ -80,6 +122,86 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 var duplicate = new MenuFlyoutItem { Text = label };
                 duplicate.Click += async (_, _) => await DuplicateSavedTextToFolderAsync(textId, folderId);
                 DuplicateToFolderMenu.Items.Add(duplicate);
+            }
+        }
+
+        private async void RenameSavedText_Click(object sender, RoutedEventArgs e)
+        {
+            if (GetSavedTextRowMenuEntry() is not TypeThatLibraryEntry entry)
+            {
+                return;
+            }
+
+            SetEditingBusy(true);
+            try
+            {
+                var nameBox = new TextBox { Header = GetString("TextTitleLabel"), Text = entry.Name };
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(nameBox, GetString("RenameTextTitle"));
+                var message = new TextBlock { TextWrapping = TextWrapping.Wrap };
+                var dialog = new ContentDialog
+                {
+                    XamlRoot = XamlRoot,
+                    Title = GetString("RenameTextTitle"),
+                    Content = new StackPanel { Spacing = 8, Children = { nameBox, message } },
+                    PrimaryButtonText = GetString("RenameFolderLabel"),
+                    CloseButtonText = GetString("Cancel"),
+                    DefaultButton = ContentDialogButton.Primary,
+                };
+                nameBox.TextChanged += (_, _) => ValidateName();
+                dialog.Opened += (_, _) =>
+                {
+                    nameBox.Focus(FocusState.Programmatic);
+                    nameBox.SelectAll();
+                };
+                ValidateName();
+                if (await dialog.ShowAsync() != ContentDialogResult.Primary)
+                {
+                    return;
+                }
+
+                var name = nameBox.Text.Trim();
+                if (!entry.IsDraft)
+                {
+                    var edited = entry.Text with { Name = name };
+                    await SaveActiveLibraryAsync(_library with
+                    {
+                        Texts = Texts.Select(text => text.Id == edited.Id ? edited : text).ToArray(),
+                    });
+                    if (_baseline?.Id == edited.Id)
+                    {
+                        _baseline = _baseline with { Name = name };
+                    }
+                }
+
+                if (_editingId == entry.Text.Id)
+                {
+                    NameBox.Text = name;
+                }
+
+                RefreshLibraryEntries();
+                if (!entry.IsDraft)
+                {
+                    TryNotifyLibraryChanged();
+                }
+
+                void ValidateName()
+                {
+                    var name = nameBox.Text.Trim();
+                    var inUse = Texts.Any(text => text.Id != entry.Text.Id && text.FolderId == entry.Text.FolderId &&
+                        string.Equals(text.Name.Trim(), name, StringComparison.OrdinalIgnoreCase));
+                    message.Text = inUse ? GetString("TextNameInUse") : string.Empty;
+                    message.Visibility = inUse ? Visibility.Visible : Visibility.Collapsed;
+                    dialog.IsPrimaryButtonEnabled = name.Length > 0 && !inUse;
+                }
+            }
+            catch (Exception exception) when (IsExpectedError(exception))
+            {
+                ShowError(exception, "SaveTextFailed");
+            }
+            finally
+            {
+                SetEditingBusy(false);
+                RevealLibraryEntry(FindVisibleText(entry.Text.Id), focusRow: true);
             }
         }
 
@@ -270,9 +392,8 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 {
                     var moved = source with { FolderId = folderId };
                     var library = _library with { Texts = Texts.Select(text => text.Id == textId ? moved : text).ToArray() };
-                    await _store.SaveAsync(library);
+                    await SaveActiveLibraryAsync(library);
                     committed = true;
-                    _library = library;
 
                     if (_editingId == textId)
                     {
@@ -282,12 +403,14 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                             _expandedFolders.Add(id);
                         }
 
-                        SelectText(moved);
+                        SelectPersistedText(moved);
                     }
 
                     RefreshLibraryEntries();
-                    ViewModel.NotifyLibraryChanged();
-                    ShowFolderActionMessage("TextMovedToFolder", GetDestinationName(folderId));
+                    if (TryNotifyLibraryChanged())
+                    {
+                        ShowFolderActionMessage("TextMovedToFolder", GetDestinationName(folderId));
+                    }
                 }
                 finally
                 {
@@ -298,7 +421,8 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             {
                 if (committed)
                 {
-                    ShowFolderActionMessage("MovePostSaveFailed", exception.Message, InfoBarSeverity.Warning);
+                    LogDiagnostic(exception);
+                    Report("MovePostSaveFailed", InfoBarSeverity.Warning);
                 }
                 else
                 {

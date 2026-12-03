@@ -8,10 +8,10 @@ Save text in PowerToys Settings, click a field in another app and press a shortc
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/typethat-overview-dark.png">
-  <img src="docs/images/typethat-overview-light.png" alt="The TypeThat Library and editor in PowerToys Settings with sample data: folders with colored titles and saved texts on the left, and the selected text open on the right with its title, folder and text to type" width="960">
+  <img src="docs/images/typethat-overview-light.png" alt="The TypeThat page in PowerToys Settings with sample data: Saved texts with folders and colored titles on the left, and the selected text open in the editor on the right with its title, folder and text to type" width="960">
 </picture>
 
-<sub>TypeThat Library and editor with sample data.</sub>
+<sub>Saved texts and the editor, with sample data.</sub>
 
 > [!IMPORTANT]
 > TypeThat is a PowerToys module. It is not part of any official PowerToys release and does not run on its own. To try it, build PowerToys from source with TypeThat added. There is no installer and there are no signed binaries.
@@ -44,14 +44,14 @@ To test an existing build, use the [test prompt](docs/development.md#test-with-a
 
 1. Build PowerToys with TypeThat and start it, as described in [Build and try TypeThat](docs/development.md). Back up your PowerToys settings and exit any installed PowerToys first.
 2. Open **PowerToys Settings > Input & Output > TypeThat** and turn on **Enable TypeThat**.
-3. In the Library, select **Actions** > **New text**, enter a title and the text, then select **Save text**.
+3. Enter a title and the text in the editor, then select **Save text**.
 4. Click a text field in another app and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>. Choose the text and press <kbd>Enter</kbd>.
 
 Press <kbd>Esc</kbd> to stop typing.
 
 ## Guides
 
-- [Use TypeThat](docs/usage.md): save and type texts, organize them in folders, and move your library to another PC
+- [Use TypeThat](docs/usage.md): save and type texts, organize them in folders, add text files and back up your library
 - [Known limitations](docs/limitations.md)
 - [Build and try TypeThat](docs/development.md)
 

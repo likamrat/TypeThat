@@ -102,7 +102,7 @@ On failure, look for `build.debug.x64.errors.log` or `build.debug.arm64.errors.l
 Then try TypeThat:
 
 1. Go to **Input & Output > TypeThat** and turn on **Enable TypeThat**.
-2. Select **Actions** > **New text**. Enter a title and two short lines of text, then select **Save text**. To try opening a file instead, use **Actions** > **Open text file…** with a small `.txt` file, then select **Save text**.
+2. Enter a title and two short lines of text in the editor, then select **Save text**. To try adding a file instead, choose **Actions** > **Add files** and select a small `.txt` file.
 3. Under **Typing options**, choose a speed from 20 to 1,000 words per minute. Then select **Preview typing**. The text types into the preview box after the 2-second delay.
 4. Open Notepad and click in an empty document. Press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>, choose your text and press <kbd>Enter</kbd>. After the delay, TypeThat types it into Notepad. Use a scratch document, not one with anything sensitive.
 5. Start it again and press <kbd>Esc</kbd> partway through. Typing stops.
@@ -146,9 +146,9 @@ Paths are relative to the PowerToys tree.
 |---|---|---|
 | Module interface (C++) | `src\modules\TypeThat\TypeThatModuleInterface` | Runner module. Registers the picker shortcut, starts the app on demand and opens Settings. Disabled by default. |
 | App (WinUI 3) | `src\modules\TypeThat\TypeThat.UI` | `WinUI3Apps\PowerToys.TypeThat.exe`. Background broker and quick picker. Registers per-text shortcuts. |
-| Core | `src\modules\TypeThat\TypeThat.Core` | Library model, folders and storage, library export and import, pacing, destination rules, file import. No Win32 dependencies. |
+| Core | `src\modules\TypeThat\TypeThat.Core` | Library model, folders and storage, backups, pacing, destination rules, text file import. No Win32 dependencies. |
 | Windows input | `src\modules\TypeThat\TypeThat.Windows` | UI Automation destination checks, `SendInput` typing, interruption hooks. |
-| Settings | `src\settings-ui\...\TypeThatPage.xaml`, `TypeThatViewModel.cs`, `TypeThatSettings.cs` | Library with folders, editor, title colors, library export and import, preview and picker shortcut. |
+| Settings | `src\settings-ui\...\TypeThatPage.xaml`, `TypeThatViewModel.cs`, `TypeThatSettings.cs` | Saved texts with folders, editor, title colors, backups, adding text files, preview and picker shortcut. |
 
 The integration patch adds TypeThat to Runner's module list, the Settings navigation and routing, Quick Access and the solution file, along with the TypeThat source.
 
@@ -156,15 +156,15 @@ The integration patch adds TypeThat to Runner's module list, the Settings naviga
 
 Build each test project from its folder with `build.ps1` without `/p:BuildTests=false`. Run these commands from the PowerToys root in the same Developer PowerShell:
 
-- `src\modules\TypeThat\TypeThat.UnitTests`: destination rules, input encoding, storage, library export and merge, pacing, cancellation and shortcuts. Run `vstest.console.exe "$Platform\Debug\tests\TypeThat.UnitTests\TypeThat.UnitTests.dll"`.
-- `src\settings-ui\Settings.UI.UnitTests`: view model and Library entry tests and the settings round trip. Run `vstest.console.exe "Debug\$Platform\tests\SettingsTests\net11.0-windows10.0.26100.0\Settings.UI.UnitTests.dll" /TestCaseFilter:"FullyQualifiedName~TypeThat"`.
-- `src\modules\TypeThat\TypeThat.FuzzTests`: library, library export and file-import fuzz targets with a local smoke test. Run `vstest.console.exe "$Platform\Debug\tests\TypeThat.FuzzTests\TypeThat.FuzzTests.dll"`.
+- `src\modules\TypeThat\TypeThat.UnitTests`: destination rules, input encoding, storage, backups and merge, adding text files, pacing, cancellation and shortcuts. Run `vstest.console.exe "$Platform\Debug\tests\TypeThat.UnitTests\TypeThat.UnitTests.dll"`.
+- `src\settings-ui\Settings.UI.UnitTests`: view model, Saved texts entry and OneDrive folder lookup tests and the settings round trip. Run `vstest.console.exe "Debug\$Platform\tests\SettingsTests\net11.0-windows10.0.26100.0\Settings.UI.UnitTests.dll" /TestCaseFilter:"FullyQualifiedName~TypeThat"`.
+- `src\modules\TypeThat\TypeThat.FuzzTests`: library, backup and file-import fuzz targets with a local smoke test. Run `vstest.console.exe "$Platform\Debug\tests\TypeThat.FuzzTests\TypeThat.FuzzTests.dll"`.
 
 Typing tests take over the keyboard and the foreground window. Run them in a virtual machine or on an isolated desktop, not on one you are working on.
 
 For a library/editor smoke test, save two scratch texts with different names, contents and typing options. Make the second text multiline. Edit it without saving, then search for the first text so the second row is hidden. Select the first row and choose **Keep editing**; the draft should stay open and no row should be selected. Select the first row again and choose **Discard changes**; the editor should show the first text and its options. Save an edit to the first text, reopen Settings, and confirm only that text changed. Switch away from the unchanged multiline text and confirm no discard prompt appears.
 
-To check library export, export to a new `.typethat` file and import it back into the same library. The results should report every text as already present and add nothing.
+To check backups, choose **Actions** > **Backups** > **Export backup**, then import that file back into the same library with **Import backup**. The results should report every text as already present and add nothing.
 
 ## Debug
 

@@ -5,24 +5,25 @@ TypeThat runs inside a PowerToys build that includes it. See [Build and try Type
 ## Type a saved text
 
 1. Open **PowerToys Settings > Input & Output > TypeThat** and turn on **Enable TypeThat**.
-2. In the Library, select **Actions** > **New text**, then enter a title and the text to type. Or select **Actions** > **Open text file…** to start from a text file.
+2. Enter a title and the text to type in the editor. To start another text, select **New text** at the top of the editor. To change a saved text, select it in **Saved texts**. A new text appears in the list marked **Unsaved**, and its title follows the editor until you save.
 
    <picture>
      <source media="(prefers-color-scheme: dark)" srcset="images/typethat-overview-dark.png">
-     <img src="images/typethat-overview-light.png" alt="The Saved texts section with sample data: the Library with the Actions button, a search box, an expanded folder with two colored titles, a collapsed folder and two texts with no folder; the selected text is open in the editor with its title, folder and text to type" width="760">
+     <img src="images/typethat-overview-light.png" alt="The Saved texts section with sample data: the Actions menu button, a search box, an expanded folder with two colored titles, a collapsed folder and two texts with no folder; the selected text is open in the editor with New text, Title, Folder and Text to type" width="760">
    </picture>
 
-   *The Library and editor with sample data.*
+   *Saved texts and the editor, with sample data.*
+
 3. Adjust the typing speed, natural pauses and delay before typing. Clear the delay to use 0 seconds. Each saved text keeps its own values.
 4. Optionally, assign a keyboard shortcut that types this text directly.
 5. Select **Preview typing** to try the text inside the Settings page. Preview uses what is in the editor when you select it, saved or not, including the delay before typing. Edits made while it plays apply to the next preview. Turning off **Enable TypeThat** stops a running preview and keeps your draft.
 
    <picture>
      <source media="(prefers-color-scheme: dark)" srcset="images/typethat-options-dark.png">
-     <img src="images/typethat-options-light.png" alt="Typing options for the selected text: typing speed at 50 words per minute, natural pauses on and a 2-second delay, its own keyboard shortcut Ctrl+Alt+1, and the typing preview with the Preview typing button" width="540">
+     <img src="images/typethat-options-light.png" alt="The lower part of the editor: typing options with speed at 50 words per minute, natural pauses on and a 2-second delay, the keyboard shortcut Ctrl+Alt+1 for this text, the typing preview with its Preview typing button, and Save text at the bottom" width="540">
    </picture>
 
-6. Select **Save text**. The picker and saved-text shortcuts use only saved texts and values.
+6. Select **Save text** at the bottom of the editor. The picker and saved-text shortcuts use only saved texts and values.
 7. In another app, click a text field and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>. Search the picker by name or content, choose a text and press <kbd>Enter</kbd> or select **Type selected text**. Or press that text's own shortcut to skip the picker.
 
 The picker follows the PowerToys theme. Its **PowerToys Settings** button opens the TypeThat page.
@@ -40,7 +41,7 @@ Saved-text shortcuts keep working after Settings closes and after PowerToys rest
 - Line breaks only in fields TypeThat recognizes as multiline: native Windows multiline edit controls (sent as <kbd>Enter</kbd>) and web text boxes that declare themselves multiline (sent as <kbd>Shift</kbd>+<kbd>Enter</kbd>). Terminals, Visual Studio Code and any other field are treated as single-line, and a text with line breaks is refused before the first character.
 - No tabs. Tabs move focus between controls, so a text that contains one is refused. Replace tabs with spaces.
 
-TypeThat refuses administrator windows, password fields, and read-only or disabled fields. It never falls back to pasting, does not read or write the clipboard, and has no macros or sync.
+TypeThat refuses administrator windows, password fields, and read-only or disabled fields. It never falls back to pasting, does not read or write the clipboard, and has no macros.
 
 ## Settings
 
@@ -60,18 +61,18 @@ Unsaved edits affect only **Preview typing**. Settings asks before it discards u
 
 Settings asks before you save a title that another text in the same folder already uses. Titles match regardless of case and surrounding spaces, and texts with no folder are compared with each other. **Replace** saves your editor contents, options and shortcut in place of the other text. **Cancel** keeps your draft and changes nothing. If more than one text already has that title, choose a different one.
 
-## Organize the Library
+## Organize saved texts
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/typethat-menus-dark.png">
-  <img src="images/typethat-menus-light.png" alt="Four TypeThat menus: the Library Actions menu with New text, New folder, Open text file, Import library and Export library; the folder row menu with Duplicate folder, Rename folder, Change folder color and Delete folder; the saved text row menu with Duplicate, Move to folder, Duplicate to folder and Change title color; and the editor Folder menu with a checkmark on the current folder and Remove from folder" width="900">
+  <img src="images/typethat-menus-light.png" alt="Four TypeThat menus: the Actions menu with New empty folder, Add files, Add folder, OneDrive and Backups, which holds Import backup and Export backup; the folder row menu with Duplicate folder, Rename folder, Change folder color and Delete folder; the saved text row menu with Rename, Duplicate, Move to folder, Duplicate to folder, Change title color and Delete; and the editor Folder menu with a checkmark on the current folder and Remove from folder" width="900">
 </picture>
 
-*Library and editor menus.*
+*The Actions menu, the folder and text row menus, and the editor Folder menu.*
 
-The Library lists folders first, then texts with no folder. Select a folder to expand or collapse it; the number beside it counts its saved texts. New texts and opened files start in the folder you last selected, or in the folder of the selected text.
+**Saved texts** lists folders first, then texts with no folder. Select a folder to expand or collapse it; the number beside it counts its saved texts. A new text starts in the folder you last selected, or in the folder of the selected text.
 
-Select **Actions** > **New folder** to create a folder. Folder names can be up to 80 characters, and two folders can't share a name, regardless of case.
+Choose **Actions** > **New empty folder** to create a folder. Folder names can be up to 80 characters, and two folders can't share a name, regardless of case.
 
 To file a text, open the **Folder** menu in the editor. The current folder has a checkmark. Choose another folder, or choose **Remove from folder**, then select **Save text**. A text with no folder shows **No folder**.
 
@@ -79,10 +80,14 @@ You can also drag a text onto a folder, or onto any text inside an expanded fold
 
 Right-click a text, or select it and press <kbd>Shift</kbd>+<kbd>F10</kbd>, for these commands:
 
-- **Duplicate** adds an **Unsaved copy** row with its title ready to edit. Select **Save text** to keep it.
+- **Rename** saves the new title right away, keeping any other unsaved edits in the editor. It won't accept a title another text in the same folder already uses. For an unsaved text, it changes only the draft.
+- **Duplicate** adds an unsaved copy with its title ready to edit. Select **Save text** to keep it.
 - **Move to folder** moves the text right away.
 - **Duplicate to folder** starts an unsaved copy in the folder you choose.
-- **Change title color** sets the color of its title in the Library.
+- **Change title color** sets the color of its title in **Saved texts**.
+- **Delete** asks before removing the text. For an unsaved text, it discards the draft.
+
+Each command applies to the row you right-clicked, even when a different text is open in the editor. Title changes you type in the editor show in the list right away and are saved when you select **Save text**.
 
 Right-click a folder for **Duplicate folder…**, **Rename folder**, **Change folder color…** and **Delete folder**. **Duplicate folder…** asks for a name, then copies every saved text in the folder; unsaved edits aren't copied. Deleting a folder moves its texts to Unfiled, the list of texts with no folder, and keeps their contents, options and shortcuts. Copies of texts never take the original's keyboard shortcut.
 
@@ -99,15 +104,25 @@ The search box matches folder names and text titles and contents. Selecting a fo
 
 *Title color dialog.*
 
-Choose **Change folder color…** or **Change title color**, pick a color on the ring or enter a hex value, and select **Apply**. The change is saved right away. A text with no color of its own uses its folder's color, and keeps its own color when you move or duplicate it. To remove a text's own color, open the dialog again and select **Use folder color**, or **Use default color** if its folder has no color. If a color would be hard to read on the current theme, the Library shows a lighter or darker shade of it.
+Choose **Change folder color…** or **Change title color**, pick a color on the ring or enter a hex value, and select **Apply**. The change is saved right away. A text with no color of its own uses its folder's color, and keeps its own color when you move or duplicate it. To remove a text's own color, open the dialog again and select **Use folder color**, or **Use default color** if its folder has no color. If a color would be hard to read on the current theme, **Saved texts** shows a lighter or darker shade of it.
 
-## Import a file
+## Add text files
 
-**Open text file…** reads a file of up to 1 MB (1,048,576 bytes). The file must be UTF-8 unless it starts with a UTF-8, UTF-16 or UTF-32 byte order mark. The text opens as an unsaved draft. Select **Save text** to keep it. TypeThat stores a copy, so later changes to the file are not picked up. It keeps only the file name, not the folder path, to show where the text came from. An icon in the list marks texts as typed or imported, and edits and duplicates keep that marker.
+Choose **Actions** > **Add files** and select one or more `.txt` or `.md` files. Each file becomes a saved text with no folder, titled with the file name without its extension.
 
-## Move your library to another PC
+Choose **Actions** > **Add folder** to add the `.txt` and `.md` files directly inside a folder. TypeThat creates a folder with the same name and puts the texts in it. Subfolders and other file types are skipped; add each subfolder separately.
 
-Select **Actions** > **Export library…**, read the notice and choose a new file name. TypeThat doesn't overwrite an existing file. On the other PC, select **Actions** > **Import library…** and choose the `.typethat` file.
+The texts are saved right away. If a title is already used in the same place, the new text gets a number, such as "Notes (2)". If the folder name is taken, the new folder gets "(copy)". Existing texts and folders are never replaced. When it finishes, Settings reports what it added and which files it skipped.
+
+Each file can be up to 1 MB (1,048,576 bytes) and must be UTF-8 unless it starts with a UTF-8, UTF-16 or UTF-32 byte order mark. Empty files and links are skipped. One batch can hold up to 10,000 files. TypeThat copies the text once and keeps the file name, not its location, so later changes to the file aren't picked up. An icon in the list marks texts that came from a file.
+
+## Find files in OneDrive
+
+If Windows has a OneDrive folder on this PC, **Actions** > **OneDrive** opens it in File Explorer, so you can find the files to add with **Add files** or **Add folder**. Opening it doesn't add files or move your saved texts, which stay where they are.
+
+## Back up or move your library
+
+Choose **Actions** > **Backups** > **Export backup**, read the notice and choose a new file name. TypeThat doesn't overwrite an existing file. To restore it or move it to another PC, choose **Actions** > **Backups** > **Import backup** and select the `.typethat` file.
 
 The file isn't encrypted, so anyone who can open it can read your texts. It holds your saved texts with their typing options and shortcuts, all folders (including empty ones) and title colors. It leaves out unsaved edits and the picker shortcut. One export holds up to 10,000 texts and 10,000 folders, and up to 64 MB.
 
@@ -118,5 +133,6 @@ Import adds to your library and never replaces or deletes a text. When it finish
 - A shortcut already used by another text, by the picker or by another app is left unassigned.
 - A folder you already have keeps its current name and color. A new folder whose name is taken gets a number, such as "Notes (2)".
 
-**Import library…** reads only `.typethat` exports. To add a single text file, use **Open text file…**.
+**Import backup** reads only `.typethat` backups. To add plain text files, use **Add files** or **Add folder**.
+
 Before you rely on TypeThat, read [Known limitations](limitations.md).
