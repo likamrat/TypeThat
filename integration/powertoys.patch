@@ -46,10 +46,10 @@ index 123293e..e38d3b9 100644
  | [ZoomIt](zoomit.md) | Screen zoom and annotation tool |
 diff --git a/doc/devdocs/modules/typethat.md b/doc/devdocs/modules/typethat.md
 new file mode 100644
-index 0000000..d577271
+index 0000000..fd9627f
 --- /dev/null
 +++ b/doc/devdocs/modules/typethat.md
-@@ -0,0 +1,199 @@
+@@ -0,0 +1,215 @@
 +# TypeThat
 +
 +TypeThat types saved text into the active app at a set pace. You keep a library of texts in PowerToys Settings, click into a field in another app, and press a shortcut. TypeThat then types the text one character at a time until it finishes or you stop it.
@@ -60,17 +60,31 @@ index 0000000..d577271
 +
 +1. Open **PowerToys Settings > Input & Output > TypeThat** and turn on **Enable TypeThat**.
 +2. Enter a title and the text to type in the editor. To start another text, select **New text** at the top of the editor. To change a saved text, select it in **Saved texts**. A new text appears in the list marked **Unsaved**, and its title follows the editor until you save.
-+3. Adjust the typing speed, natural pauses and delay before typing. Clear the delay to use 0 seconds. Each saved text keeps its own values.
-+4. Optionally, assign a keyboard shortcut that types this text directly.
-+5. Select **Preview typing** to try the text inside the Settings page. Preview uses what is in the editor when you select it, saved or not, including the delay before typing. Edits made while it plays apply to the next preview. Turning off **Enable TypeThat** stops a running preview and keeps your draft.
++3. Adjust the typing speed, natural pauses and delay before typing. Clear the delay to use 0 seconds. Each saved text keeps its own values. The line under **Typing options** shows about how long typing takes, including the delay, and updates as you edit.
++4. Optionally, assign a keyboard shortcut that types this text directly. If the picker, another saved text, another PowerToys utility, Windows or another app already uses it, Settings says which one under the shortcut. Of these, you can save only a shortcut that another PowerToys utility uses, and that utility might act on it instead.
++5. Select **Preview typing** to try the text inside the Settings page. Preview uses what is in the editor when you select it, saved or not, including the delay before typing. Edits made while it plays apply when you resume it or start it again. You can also pause the preview, as described below. Turning off **Enable TypeThat** stops a running preview and keeps your draft. When a preview finishes, the status bar shows how long it took, and **Typing preview** keeps that time under its name until you start another preview or change the text or its options. Compare it with the estimate under **Typing options**.
 +6. Select **Save text** at the bottom of the editor. The picker and saved-text shortcuts use only saved texts and values.
 +7. In another app, click a text field and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>. Search the picker by name or content, choose a text and press <kbd>Enter</kbd> or select **Type selected text**. Or press that text's own shortcut to skip the picker.
 +
++Settings reports results in a bar below **Saved texts** and the editor. When an action finishes, such as saving a text, its confirmation closes after about 5 seconds unless you point at it or move focus to it. Warnings and errors stay until you close them.
++
 +The picker follows the PowerToys theme. Its **PowerToys Settings** button opens the TypeThat page.
++
++The picker lists pinned texts first, in the order you pinned them, then the 5 texts you used last, then the rest in library order. To pin a text, right-click it in the picker, or select it and press <kbd>Shift</kbd>+<kbd>F10</kbd>, and choose **Pin to top**. A pin icon marks it until you choose **Unpin from top**. Each time TypeThat types a text, from the picker, with its own shortcut or by resuming it, the text moves to the top of the recent texts, even if you stop or pause it partway. Search keeps the same order.
++
++The first nine texts in the picker show a number. Press that number to type the text right away. This works while the search box is empty or a text in the list has focus. Once you type in the search box, numbers go into the search.
++
++Pins and recent texts are kept for this PC in `picker.json`, next to `library.json`. Backups don't include them. Deleting a text removes it from both lists, and copies of a text start unpinned.
 +
 +To see more of a long text, drag the grip under **Text to type** or **Typing preview**, or press <kbd>Tab</kbd> to reach it and use the <kbd>Up</kbd> and <kbd>Down</kbd> arrow keys. Each box stops at a maximum height, and longer text scrolls. The sizes reset when you reopen Settings.
 +
-+To stop typing, press <kbd>Esc</kbd>, press any other key, click or scroll the mouse, or switch to another window or field.
++To stop typing, press <kbd>Esc</kbd>. Pressing any other key, clicking or scrolling the mouse, or switching to another window or field pauses typing instead. That key or click still reaches the app.
++
++To resume, click the field to continue in and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>. The picker shows **Typing paused** above the list, with how many characters were typed. Each tab counts as four characters. Select **Resume**, or press the paused text's own shortcut instead of opening the picker. TypeThat checks the field as it does before any text, waits the delay before typing, then types the rest. Choosing a text in the picker starts it from the beginning.
++
++TypeThat remembers one paused text until you press <kbd>Esc</kbd>, start a text from the beginning, close the **Typing paused** bar, change that text's content or exit PowerToys.
++
++To try pausing before you type into another app, use **Preview typing** in Settings. While the preview plays, press <kbd>Space</kbd>, select **Pause preview**, click the preview box or press another key in it. <kbd>Space</kbd> pauses and resumes the preview wherever focus is in the **Typing preview** card, including on its buttons. <kbd>Tab</kbd> and modifier keys such as <kbd>Shift</kbd> don't pause it, so you can still move focus with the keyboard. Pausing before any text appears stops the preview. **Resume preview** waits the delay, then types the rest after the last character shown. To stop, select **Stop preview** or press <kbd>Esc</kbd> anywhere in the card. While the preview plays or is paused, the card lists these keys under its name. If you change **Text to type** after the preview starts, it can't resume, and the next preview starts from the beginning. The finished time leaves out the time the preview was paused, counted until typing continues after the delay, and says how long that was.
 +
 +Saved-text shortcuts keep working after Settings closes and after PowerToys restarts, as long as the module is enabled.
 +
@@ -79,7 +93,7 @@ index 0000000..d577271
 +- Plain Unicode text. Fonts, colors and syntax highlighting come from the app you type into.
 +- No final <kbd>Enter</kbd> is added. What any typed key does in the destination app is up to that app.
 +- Line breaks only in fields TypeThat recognizes as multiline: native Windows multiline edit controls (sent as <kbd>Enter</kbd>) and web text boxes that declare themselves multiline (sent as <kbd>Shift</kbd>+<kbd>Enter</kbd>). Terminals, Visual Studio Code and any other field are treated as single-line, and a text with line breaks is refused before the first character.
-+- No tabs. Tabs move focus between controls, so a text that contains one is refused. Replace tabs with spaces.
++- Tabs are typed as four spaces. A <kbd>Tab</kbd> key press moves focus between controls in most apps, so TypeThat never types one.
 +
 +TypeThat refuses administrator windows, password fields, and read-only or disabled fields. It never falls back to pasting, does not read or write the clipboard, and has no macros.
 +
@@ -91,11 +105,11 @@ index 0000000..d577271
 +| Typing speed (per text) | 50 words per minute | 20 to 1,000 |
 +| Natural pauses (per text) | On | Varies each delay by ±25% and pauses longer after `. , ! ?` and line breaks |
 +| Delay before typing (per text) | 2 seconds | 0 to 10 seconds |
-+| Keyboard shortcut for this text (optional) | None | <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd> plus a letter, number or F1 to F24. One text per shortcut. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> is reserved |
++| Keyboard shortcut for this text (optional) | None | <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd> plus a letter, number or F1 to F24. One text per shortcut. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> and the picker shortcut are reserved |
 +
 +The 50-word-per-minute default is rounded from [a large keyboard-transcription study](https://userinterfaces.aalto.fi/136Mkeystrokes/) that reported a mean of 51.56. It is a starting pace, not a speed that represents everyone.
 +
-+Speed counts five characters per word. At 1,000 words per minute with natural pauses off, TypeThat waits 12 milliseconds between characters.
++Speed counts five characters per word. At 1,000 words per minute with natural pauses off, TypeThat waits 12 milliseconds between characters. The time shown under **Typing options** uses the same pace and the average length of natural pauses, so a run can take a little more or less time.
 +
 +Unsaved edits affect only **Preview typing**. Settings asks before it discards unsaved edits when you switch texts, start a new one or close the window. Drafts are not recovered after a crash or shutdown.
 +
@@ -126,7 +140,7 @@ index 0000000..d577271
 +
 +#### Search
 +
-+The search box matches folder names and text titles and contents. Selecting a folder result clears the search and opens the folder. Text results show where the text came from (**Entered in TypeThat** or **From file**) and its folder. Folders and title colors appear only in Settings; the quick picker lists every saved text.
++The search box matches folder names and text titles and contents. Selecting a folder result clears the search and opens the folder. Text results show where the text came from (**Entered in TypeThat** or **From file**) and its folder. Folders and title colors appear only in Settings; the quick picker lists every saved text, with pinned and recent texts first.
 +
 +#### Title colors
 +
@@ -150,7 +164,7 @@ index 0000000..d577271
 +
 +Choose **Actions** > **Backups** > **Export backup**, read the notice and choose a new file name. TypeThat doesn't overwrite an existing file. To restore it or move it to another PC, choose **Actions** > **Backups** > **Import backup** and select the `.typethat` file.
 +
-+The file isn't encrypted, so anyone who can open it can read your texts. It holds your saved texts with their typing options and shortcuts, all folders (including empty ones) and title colors. It leaves out unsaved edits and the picker shortcut. One export holds up to 10,000 texts and 10,000 folders, and up to 64 MB.
++The file isn't encrypted, so anyone who can open it can read your texts. It holds your saved texts with their typing options and shortcuts, all folders (including empty ones) and title colors. It leaves out unsaved edits, the picker shortcut and the picker's pinned and recent texts. One export holds up to 10,000 texts and 10,000 folders, and up to 64 MB.
 +
 +Import adds to your library and never replaces or deletes a text. When it finishes, it shows what it added and changed:
 +
@@ -163,7 +177,7 @@ index 0000000..d577271
 +
 +### Known limitations
 +
-+- Stopping is best effort. TypeThat checks the window, the focused field and your input between characters, but it cannot recall a character Windows has already accepted, so one queued character can still reach a newly focused field.
++- Stopping and pausing are best effort. TypeThat checks the window, the focused field and your input between characters, but it cannot recall a character Windows has already accepted, so one queued character can still reach a newly focused field.
 +- What a typed key does is up to the destination app. Code editors may add indentation or closing brackets, and some fields treat <kbd>Enter</kbd> as submit.
 +- The local and shared libraries are unencrypted. Don't store passwords or secrets in TypeThat.
 +- The first change you save writes the library as format version 3. TypeThat builds that read only versions 1 and 2 can't open it.
@@ -174,7 +188,7 @@ index 0000000..d577271
 +|---|---|---|
 +| Module interface (C++) | [`TypeThatModuleInterface`](/src/modules/TypeThat/TypeThatModuleInterface/dllmain.cpp) | Runner module. Registers the picker shortcut through `GetHotkeyEx`, starts the app on demand, forwards events and opens Settings. Disabled by default. |
 +| App (WinUI 3) | [`TypeThat.UI`](/src/modules/TypeThat/TypeThat.UI) | `WinUI3Apps\PowerToys.TypeThat.exe`. Background broker and quick picker. Registers saved-text shortcuts with `RegisterHotKey`. |
-+| Core | [`TypeThat.Core`](/src/modules/TypeThat/TypeThat.Core) | Library model, folders and validation, `ActiveLibraryStore` and shared publications, `TextLibraryBundle` (`.typethat` export and import) and `TextLibraryMerge`, `PlaybackEngine` pacing, `DestinationInputPolicy`, `TextFileImport`. No Win32 dependencies. |
++| Core | [`TypeThat.Core`](/src/modules/TypeThat/TypeThat.Core) | Library model, folders and validation, `ActiveLibraryStore` and shared publications, `TextLibraryBundle` (`.typethat` export and import) and `TextLibraryMerge`, `PlaybackEngine` pacing, `TypingPlan` (tabs typed as spaces and the time estimate), `TypingTimer` (preview time without pauses), `TextShortcutConflict`, `DestinationInputPolicy`, `TextFileImport`. No Win32 dependencies. |
 +| Windows input | [`TypeThat.Windows`](/src/modules/TypeThat/TypeThat.Windows) | `WindowsPlaybackTarget` (UI Automation capture and checks, `SendInput`), `InputInterruptionMonitor`, `TextShortcutRegistry`. |
 +| Settings | [`TypeThatPage.xaml`](/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml), [`TypeThatViewModel.cs`](/src/settings-ui/Settings.UI/ViewModels/TypeThatViewModel.cs), [`TypeThatSettings.cs`](/src/settings-ui/Settings.UI.Library/TypeThatSettings.cs) | Saved texts list and editor, **Add files** and **Add folder** pickers, OneDrive folder lookup, backups, preview and picker shortcut. |
 +
@@ -192,13 +206,15 @@ index 0000000..d577271
 +1. When the app handles a picker request or a saved-text shortcut, capture the foreground window and its focused UI Automation `Edit` or `Document` element. The one exception is Windows Terminal's input control, which is accepted as a `Text` element only when its class is exactly `TermControl` and its provider is the `WindowsTerminal` process; no other `Text` element is accepted, here or in the per-character checks. This happens when the request is handled, not at the physical key press. On a cold start, the app launches first, so the foreground can change in between. Reject TypeThat's own windows, elevated processes, password, disabled or read-only fields, and providers in another session. Classify the destination as terminal, multiline editor, multiline web prompt or single-line.
 +2. After a text is chosen, restore the destination window. Some apps, such as Windows Terminal, give keyboard focus back to the field a moment later, so check up to 50 times, 20 ms apart, until the same captured field (same window and runtime ID) is focused again. No other field is adopted; if focus doesn't return, the validation in step 3 stops with an error. Then wait for the shortcut keys to be released.
 +3. Validate the whole text against the destination, then wait for the start delay.
-+4. For each text element (one user-perceived character): confirm the same window, owner process and focused element runtime ID; stop on <kbd>Esc</kbd> or any user input seen by the low-level keyboard and mouse hooks; then send it with `SendInput`. TypeThat tags its own input so the hooks ignore it.
++4. For each text element (one user-perceived character): confirm the same window, owner process and focused element runtime ID; stop on <kbd>Esc</kbd>, and pause on any other user input seen by the low-level keyboard and mouse hooks or when the window or field changes; then send it with `SendInput`. TypeThat tags its own input so the hooks ignore it.
 +5. If Windows accepts only part of a `SendInput` batch, release any keys the accepted part left down and stop without retrying. Input Windows already accepted is not retracted.
++6. A pause keeps the text ID, its content and the number of text elements typed, in memory only. Resuming from the picker or the text's shortcut runs steps 1 to 4 again for the field focused at that moment, validates only the rest of the text and skips the typed elements. Positions count elements of the text as typed, with each tab already turned into four spaces. A change to the text's content, a switched library, <kbd>Esc</kbd> or starting any text from the beginning discards the pause.
 +
 +### Settings and data
 +
 +- `%LOCALAPPDATA%\Microsoft\PowerToys\TypeThat\settings.json` holds only `activation_shortcut`.
 +- Saved texts live in `library.json` under `WinUI3Apps\TypeThat.LocalData\` next to the binaries, with `errors.log` for unhandled app exceptions. Version 3 stores `Texts[]` and `Folders[]`. Texts refer to folders by stable ID; no ID means Unfiled. Texts and folders can have an optional `TitleColor` (`#RRGGBB`). Unknown members are rejected. Versions 1 and 2 load without changing the file and are written as version 3 on the next save. Builds that read only versions 1 and 2 can't open a version 3 file. This is a development location; see [Upstream contribution requirements](#upstream-contribution-requirements). The app accepts `--data-directory <path>` to use another folder.
++- `picker.json` beside the local library holds the picker's `Pinned` and `Recent` text IDs (`PickerState`). Only the app writes it. It belongs to the PC, so it isn't part of the library format, exports or a shared library. A missing or damaged file loads as empty, and the app drops IDs of texts that no longer exist when it loads the library.
 +- The connected folder, active selection, verified shared copy and device shortcuts are stored in `connected-library.json` beside the local library. A local file lease coordinates Settings and the picker; no cross-PC file lock is assumed. Settings has no command to connect a folder; only `ActiveLibraryStoreTests` call `ActiveLibraryStore.ConnectAsync`.
 +- `.typethat-library-v1` in the selected folder holds immutable publications. Causal predecessors and observed publication IDs catch known reordering or missing data. Cleanup preserves metadata and still-live payloads before removing obsolete contents. Metadata, including deletion markers, does not contain titles, saved texts or shortcuts. A fresh reader cannot detect an independent publication that has never been delivered.
 +- A library export (`.typethat`) is JSON of the form `{ "Format": "TypeThat.Library", "Version": 1, "Library": { ... } }`. `TextLibraryBundle` validates the whole file and limits it to 64 MB, 10,000 texts and 10,000 folders. `TextLibraryMerge` adds incoming texts by ID, gives changed texts a derived ID so a repeated import adds nothing new, and drops shortcuts that are taken or can't be registered.
@@ -223,7 +239,7 @@ index 0000000..d577271
 +
 +Tests run with `vstest.console.exe` (from a Visual Studio Developer PowerShell), not `dotnet test`. Build each test project from its folder first.
 +
-+- `src\modules\TypeThat\TypeThat.UnitTests` covers destination policy, input encoding, storage, shared folders, backups and merge, adding text files, pacing, cancellation and shortcuts. From the repository root, run `vstest.console.exe "$Platform\Debug\tests\TypeThat.UnitTests\TypeThat.UnitTests.dll"`.
++- `src\modules\TypeThat\TypeThat.UnitTests` covers destination policy, input encoding, storage, shared folders, backups and merge, adding text files, picker order, pacing, pausing and resuming, preview timing, cancellation and shortcuts. From the repository root, run `vstest.console.exe "$Platform\Debug\tests\TypeThat.UnitTests\TypeThat.UnitTests.dll"`.
 +- `src\settings-ui\Settings.UI.UnitTests` holds the TypeThat view model, Saved texts entry and OneDrive folder lookup tests and the settings serialization round trip. Run `vstest.console.exe "Debug\$Platform\tests\SettingsTests\net11.0-windows10.0.26100.0\Settings.UI.UnitTests.dll" /TestCaseFilter:"FullyQualifiedName~TypeThat"`.
 +
 +`TypeThat.FuzzTests` contains library, backup and text-file import fuzz targets plus a local smoke test. It is not registered with OneFuzz.
@@ -243,7 +259,7 @@ index 0000000..d577271
 +- Move the library and `errors.log` to a per-user folder such as `%LOCALAPPDATA%\Microsoft\PowerToys\TypeThat\`. The install folder is not writable for standard users.
 +- Group Policy: `ModuleGpoHelper` returns `Unavailable` for TypeThat and there is no ADMX policy. See [GPO](https://github.com/microsoft/PowerToys/blob/main/doc/devdocs/processes/gpo.md).
 +- Installer and signing: no WiX component or ESRP signing entries. See [Installer](https://github.com/microsoft/PowerToys/blob/main/doc/devdocs/core/installer.md).
-+- [Shortcut conflict detection](https://github.com/microsoft/PowerToys/blob/main/doc/devdocs/core/settings/settings-implementation.md#shortcut-conflict-detection): `TypeThatViewModel` reports the picker shortcut, but saved-text shortcuts are registered by the app with `RegisterHotKey` and are not in the conflict list.
++- [Shortcut conflict detection](https://github.com/microsoft/PowerToys/blob/main/doc/devdocs/core/settings/settings-implementation.md#shortcut-conflict-detection): `TypeThatViewModel` reports the picker shortcut. Saved-text shortcuts are registered by the app with `RegisterHotKey` and are not in the conflict list. The Settings editor checks them itself against the picker, other texts and `RegisterHotKey`, and sends `check_hotkey_conflict` to Runner to find other utilities that use them.
 +- A `UITest.Next` suite ([UI tests](https://github.com/microsoft/PowerToys/blob/main/doc/devdocs/development/ui-tests.md)).
 +- `OneFuzzConfig.json` for the fuzz project ([Fuzzing tests](https://github.com/microsoft/PowerToys/blob/main/doc/devdocs/tools/fuzzingtesting.md#step-3-configure-onefuzzconfigjson)).
 +- An out-of-box experience (OOBE) page, plus module icon and images from the design team.
@@ -351,10 +367,10 @@ index 0000000..3c068d1
 +</svg>
 diff --git a/src/modules/TypeThat/Docs/guide.html b/src/modules/TypeThat/Docs/guide.html
 new file mode 100644
-index 0000000..531586e
+index 0000000..d2f225d
 --- /dev/null
 +++ b/src/modules/TypeThat/Docs/guide.html
-@@ -0,0 +1,112 @@
+@@ -0,0 +1,120 @@
 +<!DOCTYPE html>
 +<!-- Copyright (c) Microsoft Corporation. The Microsoft Corporation licenses this file to you under the MIT license. -->
 +<!-- User-facing copy of "Using TypeThat" in doc/devdocs/modules/typethat.md. Keep both in sync. -->
@@ -387,15 +403,23 @@ index 0000000..531586e
 +<ol>
 +  <li>Open <b>PowerToys Settings &gt; Input &amp; Output &gt; TypeThat</b> and turn on <b>Enable TypeThat</b>.</li>
 +  <li>Enter a title and the text to type in the editor. To start another text, select <b>New text</b> at the top of the editor. To change a saved text, select it in <b>Saved texts</b>. A new text appears in the list marked <b>Unsaved</b>, and its title follows the editor until you save.</li>
-+  <li>Adjust the typing speed, natural pauses and delay before typing. Clear the delay to use 0 seconds. Each saved text keeps its own values.</li>
-+  <li>Optionally, assign a keyboard shortcut that types this text directly.</li>
-+  <li>Select <b>Preview typing</b> to try the text inside the Settings page. Preview uses what is in the editor when you select it, saved or not, including the delay before typing. Edits made while it plays apply to the next preview. Turning off <b>Enable TypeThat</b> stops a running preview and keeps your draft.</li>
++  <li>Adjust the typing speed, natural pauses and delay before typing. Clear the delay to use 0 seconds. Each saved text keeps its own values. The line under <b>Typing options</b> shows about how long typing takes, including the delay, and updates as you edit.</li>
++  <li>Optionally, assign a keyboard shortcut that types this text directly. If the picker, another saved text, another PowerToys utility, Windows or another app already uses it, Settings says which one under the shortcut. Of these, you can save only a shortcut that another PowerToys utility uses, and that utility might act on it instead.</li>
++  <li>Select <b>Preview typing</b> to try the text inside the Settings page. Preview uses what is in the editor when you select it, saved or not, including the delay before typing. Edits made while it plays apply when you resume it or start it again. You can also pause the preview, as described below. Turning off <b>Enable TypeThat</b> stops a running preview and keeps your draft. When a preview finishes, the status bar shows how long it took, and <b>Typing preview</b> keeps that time under its name until you start another preview or change the text or its options. Compare it with the estimate under <b>Typing options</b>.</li>
 +  <li>Select <b>Save text</b> at the bottom of the editor. The picker and saved-text shortcuts use only saved texts and values.</li>
 +  <li>In another app, click a text field and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>. Search the picker by name or content, choose a text and press <kbd>Enter</kbd> or select <b>Type selected text</b>. Or press that text's own shortcut to skip the picker.</li>
 +</ol>
 +
++<p>Settings reports results in a bar below <b>Saved texts</b> and the editor. When an action finishes, such as saving a text, its confirmation closes after about 5 seconds unless you point at it or move focus to it. Warnings and errors stay until you close them.</p>
++<p>The picker follows the PowerToys theme. Its <b>PowerToys Settings</b> button opens the TypeThat page.</p>
++<p>The picker lists pinned texts first, in the order you pinned them, then the 5 texts you used last, then the rest in library order. To pin a text, right-click it in the picker, or select it and press <kbd>Shift</kbd>+<kbd>F10</kbd>, and choose <b>Pin to top</b>. A pin icon marks it until you choose <b>Unpin from top</b>. Each time TypeThat types a text, from the picker, with its own shortcut or by resuming it, the text moves to the top of the recent texts, even if you stop or pause it partway. Search keeps the same order.</p>
++<p>The first nine texts in the picker show a number. Press that number to type the text right away. This works while the search box is empty or a text in the list has focus. Once you type in the search box, numbers go into the search.</p>
++<p>Pins and recent texts are kept for this PC in <code>picker.json</code>, next to <code>library.json</code>. Backups don't include them. Deleting a text removes it from both lists, and copies of a text start unpinned.</p>
 +<p>To see more of a long text, drag the grip under <b>Text to type</b> or <b>Typing preview</b>, or press <kbd>Tab</kbd> to reach it and use the <kbd>Up</kbd> and <kbd>Down</kbd> arrow keys. Each box stops at a maximum height, and longer text scrolls. The sizes reset when you reopen Settings.</p>
-+<p>To stop typing, press <kbd>Esc</kbd>, press any other key, click or scroll the mouse, or switch to another window or field.</p>
++<p>To stop typing, press <kbd>Esc</kbd>. Pressing any other key, clicking or scrolling the mouse, or switching to another window or field pauses typing instead. That key or click still reaches the app.</p>
++<p>To resume, click the field to continue in and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>. The picker shows <b>Typing paused</b> above the list, with how many characters were typed. Each tab counts as four characters. Select <b>Resume</b>, or press the paused text's own shortcut instead of opening the picker. TypeThat checks the field as it does before any text, waits the delay before typing, then types the rest. Choosing a text in the picker starts it from the beginning.</p>
++<p>TypeThat remembers one paused text until you press <kbd>Esc</kbd>, start a text from the beginning, close the <b>Typing paused</b> bar, change that text's content or exit PowerToys.</p>
++<p>To try pausing before you type into another app, use <b>Preview typing</b> in Settings. While the preview plays, press <kbd>Space</kbd>, select <b>Pause preview</b>, click the preview box or press another key in it. <kbd>Space</kbd> pauses and resumes the preview wherever focus is in the <b>Typing preview</b> card, including on its buttons. <kbd>Tab</kbd> and modifier keys such as <kbd>Shift</kbd> don't pause it, so you can still move focus with the keyboard. Pausing before any text appears stops the preview. <b>Resume preview</b> waits the delay, then types the rest after the last character shown. To stop, select <b>Stop preview</b> or press <kbd>Esc</kbd> anywhere in the card. While the preview plays or is paused, the card lists these keys under its name. If you change <b>Text to type</b> after the preview starts, it can't resume, and the next preview starts from the beginning. The finished time leaves out the time the preview was paused, counted until typing continues after the delay, and says how long that was.</p>
 +<p>Saved-text shortcuts keep working after Settings closes and after PowerToys restarts, as long as TypeThat is enabled.</p>
 +
 +<h2 id="what-gets-typed">What gets typed</h2>
@@ -403,7 +427,7 @@ index 0000000..531586e
 +  <li>Plain Unicode text. Fonts, colors and syntax highlighting come from the app you type into.</li>
 +  <li>No final <kbd>Enter</kbd> is added. What any typed key does in the destination app is up to that app.</li>
 +  <li>Line breaks only in fields TypeThat recognizes as multiline. Terminals, Visual Studio Code and other fields are treated as single-line, and a text with line breaks is refused before the first character.</li>
-+  <li>No tabs. Tabs move focus between controls, so a text that contains one is refused. Replace tabs with spaces.</li>
++  <li>Tabs are typed as four spaces. A <kbd>Tab</kbd> key press moves focus between controls in most apps, so TypeThat never types one.</li>
 +</ul>
 +<p>TypeThat refuses administrator windows, password fields, and read-only or disabled fields. It never falls back to pasting, does not read or write the clipboard, and has no macros.</p>
 +
@@ -414,11 +438,11 @@ index 0000000..531586e
 +  <tr><td>Typing speed (per text)</td><td>50 words per minute</td><td>20 to 1,000</td></tr>
 +  <tr><td>Natural pauses (per text)</td><td>On</td><td>Varies each delay by up to 25% and pauses longer after <code>. , ! ?</code> and line breaks</td></tr>
 +  <tr><td>Delay before typing (per text)</td><td>2 seconds</td><td>0 to 10 seconds</td></tr>
-+  <tr><td>Keyboard shortcut for this text (optional)</td><td>None</td><td><kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd> plus a letter, number or F1 to F24. One text per shortcut. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> is reserved</td></tr>
++  <tr><td>Keyboard shortcut for this text (optional)</td><td>None</td><td><kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd> plus a letter, number or F1 to F24. One text per shortcut. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> and the picker shortcut are reserved</td></tr>
 +</table>
 +<p>The default is a starting pace, not a speed that represents everyone.</p>
-+<p>Speed counts five characters per word. At 1,000 words per minute with natural pauses off, TypeThat waits 12 milliseconds between characters.</p>
-+<p>Unsaved edits affect only <b>Preview typing</b>. Settings asks before it discards unsaved edits. Drafts are not recovered after a crash or shutdown.</p>
++<p>Speed counts five characters per word. At 1,000 words per minute with natural pauses off, TypeThat waits 12 milliseconds between characters. The time shown under <b>Typing options</b> uses the same pace and the average length of natural pauses, so a run can take a little more or less time.</p>
++<p>Unsaved edits affect only <b>Preview typing</b>. Settings asks before it discards unsaved edits when you switch texts, start a new one or close the window. Drafts are not recovered after a crash or shutdown.</p>
 +<p>Settings asks before you save a title that another text in the same folder already uses. Titles match regardless of case and surrounding spaces, and texts with no folder are compared with each other. <b>Replace</b> saves your editor contents, options and shortcut in place of the other text. <b>Cancel</b> keeps your draft and changes nothing. If more than one text already has that title, choose a different one.</p>
 +<h2>Organize saved texts</h2>
 +<p><b>Saved texts</b> lists folders first, then texts with no folder. Select a folder to expand or collapse it; the number beside it counts its saved texts. A new text starts in the folder you last selected, or in the folder of the selected text.</p>
@@ -437,7 +461,7 @@ index 0000000..531586e
 +<p>Each command applies to the row you right-clicked, even when a different text is open in the editor. Title changes you type in the editor show in the list right away and are saved when you select <b>Save text</b>.</p>
 +<p>Right-click a folder for <b>Duplicate folder…</b>, <b>Rename folder</b>, <b>Change folder color…</b> and <b>Delete folder</b>. <b>Duplicate folder…</b> asks for a name, then copies every saved text in the folder; unsaved edits aren't copied. Deleting a folder moves its texts to Unfiled, the list of texts with no folder, and keeps their contents, options and shortcuts. Copies of texts never take the original's keyboard shortcut.</p>
 +<h3>Search</h3>
-+<p>The search box matches folder names and text titles and contents. Selecting a folder result clears the search and opens the folder. Text results show where the text came from (<b>Entered in TypeThat</b> or <b>From file</b>) and its folder. Folders and title colors appear only in Settings; the quick picker lists every saved text.</p>
++<p>The search box matches folder names and text titles and contents. Selecting a folder result clears the search and opens the folder. Text results show where the text came from (<b>Entered in TypeThat</b> or <b>From file</b>) and its folder. Folders and title colors appear only in Settings; the quick picker lists every saved text, with pinned and recent texts first.</p>
 +<h3>Title colors</h3>
 +<p>Choose <b>Change folder color…</b> or <b>Change title color</b>, pick a color on the ring or enter a hex value, and select <b>Apply</b>. The change is saved right away. A text with no color of its own uses its folder's color, and keeps its own color when you move or duplicate it. To remove a text's own color, open the dialog again and select <b>Use folder color</b>, or <b>Use default color</b> if its folder has no color. If a color would be hard to read on the current theme, <b>Saved texts</b> shows a lighter or darker shade of it.</p>
 +<h2>Add text files</h2>
@@ -449,7 +473,7 @@ index 0000000..531586e
 +<p>If Windows has a OneDrive folder on this PC, <b>Actions &gt; OneDrive</b> opens it in File Explorer, so you can find the files to add with <b>Add files</b> or <b>Add folder</b>. Opening it doesn't add files or move your saved texts, which stay where they are.</p>
 +<h2>Back up or move your library</h2>
 +<p>Choose <b>Actions &gt; Backups &gt; Export backup</b>, read the notice and choose a new file name. TypeThat doesn't overwrite an existing file. To restore it or move it to another PC, choose <b>Actions &gt; Backups &gt; Import backup</b> and select the <code>.typethat</code> file.</p>
-+<p>The file isn't encrypted, so anyone who can open it can read your texts. It holds your saved texts with their typing options and shortcuts, all folders (including empty ones) and title colors. It leaves out unsaved edits and the picker shortcut. One export holds up to 10,000 texts and 10,000 folders, and up to 64 MB.</p>
++<p>The file isn't encrypted, so anyone who can open it can read your texts. It holds your saved texts with their typing options and shortcuts, all folders (including empty ones) and title colors. It leaves out unsaved edits, the picker shortcut and the picker's pinned and recent texts. One export holds up to 10,000 texts and 10,000 folders, and up to 64 MB.</p>
 +<p>Import adds to your library and never replaces or deletes a text. When it finishes, it shows what it added and changed:</p>
 +<ul>
 +  <li>Texts you already have are skipped, so importing the same file again adds nothing.</li>
@@ -461,7 +485,7 @@ index 0000000..531586e
 +
 +<h2>Limitations</h2>
 +<ul>
-+  <li>Stopping is best effort. TypeThat cannot recall a character Windows has already accepted, so one queued character can still reach a newly focused field.</li>
++  <li>Stopping and pausing are best effort. TypeThat cannot recall a character Windows has already accepted, so one queued character can still reach a newly focused field.</li>
 +  <li>Saved texts are stored as plain JSON. Don't store passwords or secrets in TypeThat.</li>
 +  <li>The first change you save writes the library as format version 3. TypeThat builds that read only versions 1 and 2 can't open it.</li>
 +</ul>
@@ -1171,12 +1195,145 @@ index 0000000..a54dcaa
 +        }
 +    }
 +}
+diff --git a/src/modules/TypeThat/TypeThat.Core/PausedTyping.cs b/src/modules/TypeThat/TypeThat.Core/PausedTyping.cs
+new file mode 100644
+index 0000000..8822f86
+--- /dev/null
++++ b/src/modules/TypeThat/TypeThat.Core/PausedTyping.cs
+@@ -0,0 +1,26 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++using System.Globalization;
++
++namespace TypeThat.Core
++{
++    // Where typing of a saved text was interrupted. Kept in memory only.
++    // TypedElements counts elements of the typed text, in which each tab is already spaces.
++    public sealed record PausedTyping(Guid TextId, string Text, int TypedElements)
++    {
++        public int TotalElements => new StringInfo(TypingPlan.GetTypedText(Text)).LengthInTextElements;
++
++        public static PausedTyping? After(SavedText text, int typedElements)
++        {
++            ArgumentNullException.ThrowIfNull(text);
++            var paused = new PausedTyping(text.Id, text.Text, typedElements);
++            return typedElements > 0 && typedElements < paused.TotalElements ? paused : null;
++        }
++
++        // Resuming is safe only while the saved text's content is unchanged; other edits, such as speed, apply.
++        public bool CanResume(SavedText? current) =>
++            current is not null && current.Id == TextId && string.Equals(current.Text, Text, StringComparison.Ordinal);
++    }
++}
+diff --git a/src/modules/TypeThat/TypeThat.Core/PickerState.cs b/src/modules/TypeThat/TypeThat.Core/PickerState.cs
+new file mode 100644
+index 0000000..f4f1099
+--- /dev/null
++++ b/src/modules/TypeThat/TypeThat.Core/PickerState.cs
+@@ -0,0 +1,95 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++using System.Text.Json;
++using System.Text.Json.Serialization;
++
++namespace TypeThat.Core
++{
++    // Picker pins and recent use belong to this PC, like the picker shortcut, so they stay out of the library,
++    // its backups and shared libraries.
++    public sealed record PickerState
++    {
++        public const int RecentCount = 5;
++
++        public const int NumberedCount = 9;
++
++        private const int MaxPinned = 10_000;
++
++        // Extra history keeps the recent list full when some recent texts are also pinned.
++        private const int MaxRecent = 20;
++
++        private static readonly JsonSerializerOptions Options = new() { WriteIndented = true, MaxDepth = 4 };
++
++        [JsonRequired]
++        public Guid[] Pinned { get; init; } = [];
++
++        [JsonRequired]
++        public Guid[] Recent { get; init; } = [];
++
++        public bool IsPinned(Guid id) => Pinned.Contains(id);
++
++        public PickerState Pin(Guid id) => IsPinned(id) ? this : this with { Pinned = [.. Pinned, id] };
++
++        public PickerState Unpin(Guid id) => this with { Pinned = Pinned.Where(pinned => pinned != id).ToArray() };
++
++        public PickerState RecordUse(Guid id) => this with { Recent = [id, .. Recent.Where(recent => recent != id).Take(MaxRecent - 1)] };
++
++        // Drops texts that were deleted or belong to a library that is no longer selected.
++        public PickerState Prune(IEnumerable<SavedText> texts)
++        {
++            var ids = texts.Select(text => text.Id).ToHashSet();
++            return this with { Pinned = Pinned.Where(ids.Contains).ToArray(), Recent = Recent.Where(ids.Contains).ToArray() };
++        }
++
++        // Pinned texts first in the order they were pinned, then recently used texts, then the rest in library order.
++        public IEnumerable<SavedText> Arrange(IEnumerable<SavedText> texts)
++        {
++            var list = texts.ToArray();
++            var byId = list.ToDictionary(text => text.Id);
++            var pinned = Pinned.Distinct().Where(byId.ContainsKey).Select(id => byId[id]).ToArray();
++            var recent = Recent.Distinct().Where(id => byId.ContainsKey(id) && !IsPinned(id)).Take(RecentCount).Select(id => byId[id]).ToArray();
++            var listed = pinned.Concat(recent).Select(text => text.Id).ToHashSet();
++            return [.. pinned, .. recent, .. list.Where(text => !listed.Contains(text.Id))];
++        }
++
++        public static PickerState Load(string path)
++        {
++            try
++            {
++                using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
++                var state = JsonSerializer.Deserialize<PickerState>(stream, Options);
++                return state is null || state.Pinned is null || state.Recent is null
++                    ? new PickerState()
++                    : state with { Pinned = state.Pinned.Distinct().Take(MaxPinned).ToArray(), Recent = state.Recent.Distinct().Take(MaxRecent).ToArray() };
++            }
++            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
++            {
++                // A missing or damaged file only loses picker order; the saved texts are unaffected.
++                return new PickerState();
++            }
++        }
++
++        public void Save(string path)
++        {
++            var directory = Path.GetDirectoryName(Path.GetFullPath(path))!;
++            Directory.CreateDirectory(directory);
++            var temporaryPath = Path.Combine(directory, $".{Path.GetFileName(path)}.{Guid.NewGuid():N}.tmp");
++            try
++            {
++                using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
++                {
++                    JsonSerializer.Serialize(stream, this with { Pinned = Pinned.Take(MaxPinned).ToArray() }, Options);
++                    stream.Flush(flushToDisk: true);
++                }
++
++                File.Move(temporaryPath, path, overwrite: true);
++            }
++            finally
++            {
++                File.Delete(temporaryPath);
++            }
++        }
++    }
++}
 diff --git a/src/modules/TypeThat/TypeThat.Core/PlaybackEngine.cs b/src/modules/TypeThat/TypeThat.Core/PlaybackEngine.cs
 new file mode 100644
-index 0000000..b20b7e8
+index 0000000..a24a23b
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Core/PlaybackEngine.cs
-@@ -0,0 +1,79 @@
+@@ -0,0 +1,92 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -1204,11 +1361,21 @@ index 0000000..b20b7e8
 +            _nextRandom = nextRandom;
 +        }
 +
-+        public async Task PlayAsync(SavedText text, IPlaybackOutput output, CancellationToken cancellationToken = default)
++        public Task PlayAsync(SavedText text, IPlaybackOutput output, CancellationToken cancellationToken = default) =>
++            PlayAsync(text, output, new PlaybackProgress(), cancellationToken);
++
++        // Starts after progress.TypedElements text elements and advances it after each element the output accepts,
++        // so a stopped run can be resumed where it left off.
++        public async Task PlayAsync(SavedText text, IPlaybackOutput output, PlaybackProgress progress, CancellationToken cancellationToken = default)
 +        {
 +            ArgumentNullException.ThrowIfNull(text);
 +            ArgumentNullException.ThrowIfNull(output);
++            ArgumentNullException.ThrowIfNull(progress);
 +            text.Validate();
++            var typed = TypingPlan.GetTypedText(text.Text);
++            var starts = StringInfo.ParseCombiningCharacters(typed);
++            ArgumentOutOfRangeException.ThrowIfNegative(progress.TypedElements);
++            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(progress.TypedElements, starts.Length);
 +            cancellationToken.ThrowIfCancellationRequested();
 +
 +            if (Interlocked.CompareExchange(ref _isPlaying, 1, 0) != 0)
@@ -1218,25 +1385,27 @@ index 0000000..b20b7e8
 +
 +            try
 +            {
-+                output.ValidateTarget(text.Text);
++                var remaining = typed[starts[progress.TypedElements]..];
++                output.ValidateTarget(remaining);
 +                if (text.StartDelayMilliseconds > 0)
 +                {
 +                    await _delay(TimeSpan.FromMilliseconds(text.StartDelayMilliseconds), cancellationToken).ConfigureAwait(false);
 +                }
 +
-+                var elements = StringInfo.GetTextElementEnumerator(text.Text);
++                var characterMilliseconds = TypingPlan.GetCharacterMilliseconds(text.WordsPerMinute);
++                var elements = StringInfo.GetTextElementEnumerator(remaining);
 +                string? previous = null;
 +                while (elements.MoveNext())
 +                {
 +                    if (previous is not null)
 +                    {
-+                        var milliseconds = 60000.0 / (text.WordsPerMinute * 5);
++                        var milliseconds = characterMilliseconds;
 +                        if (text.NaturalPauses)
 +                        {
 +                            milliseconds *= 0.75 + (_nextRandom() * 0.5);
-+                            if (previous is "." or "," or "!" or "?" or "\r" or "\n" or "\r\n")
++                            if (TypingPlan.PausesAfter(previous))
 +                            {
-+                                milliseconds += 120000.0 / (text.WordsPerMinute * 5);
++                                milliseconds += 2 * characterMilliseconds;
 +                            }
 +                        }
 +
@@ -1246,6 +1415,7 @@ index 0000000..b20b7e8
 +                    cancellationToken.ThrowIfCancellationRequested();
 +                    var element = elements.GetTextElement();
 +                    output.WriteTextElement(element);
++                    progress.TypedElements++;
 +                    previous = element;
 +                }
 +            }
@@ -1254,6 +1424,24 @@ index 0000000..b20b7e8
 +                Volatile.Write(ref _isPlaying, 0);
 +            }
 +        }
++    }
++}
+diff --git a/src/modules/TypeThat/TypeThat.Core/PlaybackProgress.cs b/src/modules/TypeThat/TypeThat.Core/PlaybackProgress.cs
+new file mode 100644
+index 0000000..36f6145
+--- /dev/null
++++ b/src/modules/TypeThat/TypeThat.Core/PlaybackProgress.cs
+@@ -0,0 +1,12 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++namespace TypeThat.Core
++{
++    // Counts text elements (user-perceived characters) of a saved text that the destination has accepted.
++    public sealed class PlaybackProgress
++    {
++        public int TypedElements { get; set; }
 +    }
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Core/SavedText.cs b/src/modules/TypeThat/TypeThat.Core/SavedText.cs
@@ -2992,6 +3180,61 @@ index 0000000..e08a350
 +        }
 +    }
 +}
+diff --git a/src/modules/TypeThat/TypeThat.Core/TextShortcutConflict.cs b/src/modules/TypeThat/TypeThat.Core/TextShortcutConflict.cs
+new file mode 100644
+index 0000000..0a9eebb
+--- /dev/null
++++ b/src/modules/TypeThat/TypeThat.Core/TextShortcutConflict.cs
+@@ -0,0 +1,49 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++namespace TypeThat.Core
++{
++    public sealed record TextShortcutConflict(TextShortcutConflict.Kind Source, string? TextName = null)
++    {
++        public enum Kind
++        {
++            Picker,
++            Text,
++            PowerToys,
++            Windows,
++        }
++
++        /// <summary>
++        /// Finds what already uses a text's shortcut, in the order the user is most likely to fix it.
++        /// </summary>
++        /// <param name="texts">Saved texts. A saved shortcut is registered by the TypeThat app, so Windows is asked only about others.</param>
++        /// <param name="textId">The text being edited, which may keep its own saved shortcut.</param>
++        /// <param name="shortcut">The shortcut to check.</param>
++        /// <param name="picker">The picker shortcut, or null when it is turned off.</param>
++        /// <param name="isAvailable">Asks Windows whether the shortcut can be registered.</param>
++        public static TextShortcutConflict? Find(
++            IEnumerable<SavedText> texts,
++            Guid? textId,
++            TextShortcut shortcut,
++            TextShortcut? picker,
++            Func<TextShortcut, bool> isAvailable)
++        {
++            ArgumentNullException.ThrowIfNull(texts);
++            ArgumentNullException.ThrowIfNull(shortcut);
++            ArgumentNullException.ThrowIfNull(isAvailable);
++            if (shortcut == picker)
++            {
++                return new(Kind.Picker);
++            }
++
++            var saved = texts.Where(text => text.Shortcut == shortcut).ToArray();
++            if (saved.FirstOrDefault(text => text.Id != textId) is SavedText other)
++            {
++                return new(Kind.Text, other.Name);
++            }
++
++            return saved.Length == 0 && !isAvailable(shortcut) ? new(Kind.Windows) : null;
++        }
++    }
++}
 diff --git a/src/modules/TypeThat/TypeThat.Core/TypeThat.Core.csproj b/src/modules/TypeThat/TypeThat.Core/TypeThat.Core.csproj
 new file mode 100644
 index 0000000..92e0e31
@@ -3066,6 +3309,137 @@ index 0000000..be41c77
 +        public Kind Problem { get; } = problem;
 +
 +        public string ResourceKey => $"Problem{Problem}";
++    }
++}
+diff --git a/src/modules/TypeThat/TypeThat.Core/TypingPlan.cs b/src/modules/TypeThat/TypeThat.Core/TypingPlan.cs
+new file mode 100644
+index 0000000..d08e5a2
+--- /dev/null
++++ b/src/modules/TypeThat/TypeThat.Core/TypingPlan.cs
+@@ -0,0 +1,54 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++using System.Globalization;
++
++namespace TypeThat.Core
++{
++    public static class TypingPlan
++    {
++        public const int SpacesPerTab = 4;
++
++        public const int CharactersPerWord = 5;
++
++        private static readonly string TabSpaces = new(' ', SpacesPerTab);
++
++        // A typed Tab key moves focus in most apps, so each tab is typed as spaces.
++        public static string GetTypedText(string text)
++        {
++            ArgumentNullException.ThrowIfNull(text);
++            return text.Replace("\t", TabSpaces, StringComparison.Ordinal);
++        }
++
++        public static double GetCharacterMilliseconds(int wordsPerMinute) => 60000.0 / (wordsPerMinute * CharactersPerWord);
++
++        public static bool PausesAfter(string? textElement) => textElement is "." or "," or "!" or "?" or "\r" or "\n" or "\r\n";
++
++        // Natural pauses vary each delay by ±25% around the same average, so the estimate uses that average.
++        public static TimeSpan EstimateTypingTime(string text, int wordsPerMinute, bool naturalPauses)
++        {
++            ArgumentNullException.ThrowIfNull(text);
++            ArgumentOutOfRangeException.ThrowIfLessThan(wordsPerMinute, 1);
++            var elements = StringInfo.GetTextElementEnumerator(GetTypedText(text));
++            var gaps = 0L;
++            var pauses = 0L;
++            string? previous = null;
++            while (elements.MoveNext())
++            {
++                if (previous is not null)
++                {
++                    gaps++;
++                    if (naturalPauses && PausesAfter(previous))
++                    {
++                        pauses++;
++                    }
++                }
++
++                previous = elements.GetTextElement();
++            }
++
++            return TimeSpan.FromMilliseconds((gaps + (2 * pauses)) * GetCharacterMilliseconds(wordsPerMinute));
++        }
++    }
++}
+diff --git a/src/modules/TypeThat/TypeThat.Core/TypingTimer.cs b/src/modules/TypeThat/TypeThat.Core/TypingTimer.cs
+new file mode 100644
+index 0000000..c7e50c9
+--- /dev/null
++++ b/src/modules/TypeThat/TypeThat.Core/TypingTimer.cs
+@@ -0,0 +1,65 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++namespace TypeThat.Core
++{
++    // Measures how long a typing run took and how long it was paused. A pause lasts from Pause until typing continues,
++    // so it includes the delay before resumed typing. Typing time includes the start delay once and compares with the
++    // estimate, and typing time plus paused time is the whole run.
++    public sealed class TypingTimer(TimeProvider timeProvider)
++    {
++        private long _startedAt;
++        private long? _pausedAt;
++        private TimeSpan _paused;
++
++        public TypingTimer()
++            : this(TimeProvider.System)
++        {
++        }
++
++        public bool IsRunning { get; private set; }
++
++        public void Start()
++        {
++            _startedAt = timeProvider.GetTimestamp();
++            _pausedAt = null;
++            _paused = TimeSpan.Zero;
++            IsRunning = true;
++        }
++
++        // Pausing again before typing continues, for example during the delay after resuming, extends the same pause.
++        public void Pause()
++        {
++            if (IsRunning && _pausedAt is null)
++            {
++                _pausedAt = timeProvider.GetTimestamp();
++            }
++        }
++
++        // Typing picks up again, after the start delay or the delay that follows resuming.
++        public void Continue()
++        {
++            if (_pausedAt is long pausedAt)
++            {
++                _paused += timeProvider.GetElapsedTime(pausedAt);
++                _pausedAt = null;
++            }
++        }
++
++        public void Stop() => IsRunning = false;
++
++        // Returns the time spent typing, including the start delay, and the time spent paused, or null if the timer isn't running.
++        public (TimeSpan Typing, TimeSpan Paused)? Finish()
++        {
++            if (!IsRunning)
++            {
++                return null;
++            }
++
++            Continue();
++            IsRunning = false;
++            return (timeProvider.GetElapsedTime(_startedAt) - _paused, _paused);
++        }
 +    }
 +}
 diff --git a/src/modules/TypeThat/TypeThat.FuzzTests/FuzzSmokeTests.cs b/src/modules/TypeThat/TypeThat.FuzzTests/FuzzSmokeTests.cs
@@ -3418,15 +3792,14 @@ index 0000000..0eab079
 +}
 diff --git a/src/modules/TypeThat/TypeThat.UI/MainWindow.xaml b/src/modules/TypeThat/TypeThat.UI/MainWindow.xaml
 new file mode 100644
-index 0000000..6f0f725
+index 0000000..bb80d5d
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UI/MainWindow.xaml
-@@ -0,0 +1,99 @@
-+﻿<winuiex:WindowEx
+@@ -0,0 +1,137 @@
++<winuiex:WindowEx
 +    x:Class="TypeThat.UI.MainWindow"
 +    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 +    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-+    xmlns:core="using:TypeThat.Core"
 +    xmlns:local="using:TypeThat.UI"
 +    xmlns:winuiex="using:WinUIEx"
 +    Width="440"
@@ -3439,6 +3812,7 @@ index 0000000..6f0f725
 +    <Grid x:Name="RootGrid">
 +        <Grid.RowDefinitions>
 +            <RowDefinition Height="Auto" />
++            <RowDefinition Height="Auto" />
 +            <RowDefinition Height="*" />
 +            <RowDefinition Height="Auto" />
 +        </Grid.RowDefinitions>
@@ -3447,8 +3821,25 @@ index 0000000..6f0f725
 +                <BitmapIconSource ShowAsMonochrome="False" UriSource="ms-appx:///Assets/TypeThat.png" />
 +            </TitleBar.IconSource>
 +        </TitleBar>
-+        <Grid
++        <InfoBar
++            x:Name="PausedBar"
++            x:Uid="PausedBar"
 +            Grid.Row="1"
++            Margin="16,8,16,0"
++            AutomationProperties.AutomationId="TypeThatPaused"
++            CloseButtonClick="PausedBar_CloseButtonClick"
++            IsClosable="True"
++            IsOpen="False"
++            Severity="Informational">
++            <InfoBar.ActionButton>
++                <Button
++                    x:Uid="ResumeButton"
++                    AutomationProperties.AutomationId="TypeThatResume"
++                    Click="Resume_Click" />
++            </InfoBar.ActionButton>
++        </InfoBar>
++        <Grid
++            Grid.Row="2"
 +            Padding="16"
 +            RowSpacing="12">
 +            <Grid.RowDefinitions>
@@ -3461,39 +3852,60 @@ index 0000000..6f0f725
 +                x:Uid="PickerSearch"
 +                AutomationProperties.AutomationId="TypeThatPickerSearch"
 +                KeyDown="PickerList_KeyDown"
++                PreviewKeyDown="PickerSearch_PreviewKeyDown"
 +                TextChanged="PickerSearch_TextChanged" />
 +            <ListView
 +                x:Name="PickerList"
 +                Grid.Row="1"
 +                AutomationProperties.AutomationId="TypeThatPickerList"
-+                ContainerContentChanging="PickerList_ContainerContentChanging"
-+                KeyDown="PickerList_KeyDown">
++                ContainerContentChanging="PickerList_ContainerContentChanging">
 +                <ListView.ItemTemplate>
-+                    <DataTemplate x:DataType="core:SavedText">
++                    <DataTemplate x:DataType="local:PickerItem">
 +                        <Grid Padding="0,8" ColumnSpacing="12">
 +                            <Grid.ColumnDefinitions>
 +                                <ColumnDefinition Width="Auto" />
 +                                <ColumnDefinition Width="*" />
++                                <ColumnDefinition Width="Auto" />
++                                <ColumnDefinition Width="Auto" />
 +                            </Grid.ColumnDefinitions>
 +                            <FontIcon
 +                                VerticalAlignment="Center"
 +                                AutomationProperties.AccessibilityView="Raw"
 +                                FontSize="16"
 +                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-+                                Glyph="{x:Bind local:MainWindow.SourceGlyph(SourceFileName)}"
-+                                ToolTipService.ToolTip="{x:Bind local:MainWindow.SourceDescription(SourceFileName)}" />
++                                Glyph="{x:Bind local:MainWindow.SourceGlyph(Text.SourceFileName)}"
++                                ToolTipService.ToolTip="{x:Bind local:MainWindow.SourceDescription(Text.SourceFileName)}" />
 +                            <TextBlock
 +                                x:Name="NameText"
 +                                Grid.Column="1"
 +                                VerticalAlignment="Center"
-+                                Text="{x:Bind Name}"
++                                Text="{x:Bind Text.Name}"
 +                                TextTrimming="CharacterEllipsis">
 +                                <ToolTipService.ToolTip>
 +                                    <ToolTip IsEnabled="{Binding IsTextTrimmed, ElementName=NameText, Mode=OneWay}">
-+                                        <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
++                                        <TextBlock Text="{x:Bind Text.Name}" TextWrapping="Wrap" />
 +                                    </ToolTip>
 +                                </ToolTipService.ToolTip>
 +                            </TextBlock>
++                            <FontIcon
++                                x:Uid="PinnedIcon"
++                                Grid.Column="2"
++                                VerticalAlignment="Center"
++                                AutomationProperties.AccessibilityView="Raw"
++                                FontSize="14"
++                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
++                                Glyph="&#xE718;"
++                                Visibility="{x:Bind PinVisibility}" />
++                            <TextBlock
++                                Grid.Column="3"
++                                MinWidth="8"
++                                VerticalAlignment="Center"
++                                AutomationProperties.AccessibilityView="Raw"
++                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
++                                Style="{ThemeResource CaptionTextBlockStyle}"
++                                Text="{x:Bind Number}"
++                                TextAlignment="Right"
++                                ToolTipService.ToolTip="{x:Bind local:MainWindow.NumberTip(Number)}" />
 +                        </Grid>
 +                    </DataTemplate>
 +                </ListView.ItemTemplate>
@@ -3515,7 +3927,7 @@ index 0000000..6f0f725
 +        </Grid>
 +        <InfoBar
 +            x:Name="StatusBar"
-+            Grid.Row="2"
++            Grid.Row="3"
 +            AutomationProperties.AutomationId="TypeThatStatus"
 +            IsClosable="True"
 +            IsOpen="False" />
@@ -3523,10 +3935,10 @@ index 0000000..6f0f725
 +</winuiex:WindowEx>
 diff --git a/src/modules/TypeThat/TypeThat.UI/MainWindow.xaml.cs b/src/modules/TypeThat/TypeThat.UI/MainWindow.xaml.cs
 new file mode 100644
-index 0000000..2140100
+index 0000000..6e4ab6b
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UI/MainWindow.xaml.cs
-@@ -0,0 +1,521 @@
+@@ -0,0 +1,759 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -3561,12 +3973,19 @@ index 0000000..2140100
 +        private readonly DispatcherTimer _interruptTimer = new() { Interval = TimeSpan.FromMilliseconds(25) };
 +        private readonly DispatcherTimer _libraryTimer = new() { Interval = TimeSpan.FromSeconds(5) };
 +        private readonly bool _background;
++        private readonly string _pickerStatePath;
++        private readonly MenuFlyout _itemMenu = new();
++        private readonly MenuFlyoutItem _pinItem = new() { Icon = new FontIcon() };
++        private PickerState _pickerState;
++        private PickerItem? _menuItem;
 +        private SavedText[] _texts = [];
 +        private ActiveLibraryStore.PlaybackLibrary? _library;
 +        private Task<bool>? _reload;
 +        private WindowsPlaybackTarget? _target;
 +        private CancellationTokenSource? _playback;
 +        private InputInterruptionMonitor? _interruption;
++        private PausedTyping? _paused;
++        private bool _stopRequested;
 +        private bool _ready;
 +        private bool _hotkeyRegistered;
 +        private bool _closed;
@@ -3578,6 +3997,15 @@ index 0000000..2140100
 +            InitializeComponent();
 +            _background = background;
 +            _store = new ActiveLibraryStore(dataDirectory);
++            _pickerStatePath = Path.Combine(dataDirectory, "picker.json");
++            _pickerState = PickerState.Load(_pickerStatePath);
++            Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(_pinItem, "TypeThatPin");
++            _pinItem.Click += PinItem_Click;
++            _itemMenu.Items.Add(_pinItem);
++            _itemMenu.Opening += ItemMenu_Opening;
++
++            // List items consume Enter before it bubbles, so the list also needs events that are already handled.
++            PickerList.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler(PickerList_KeyDown), handledEventsToo: true);
 +            Title = GetString("InternalTitle");
 +            AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "TypeThat.ico"));
 +            ExtendsContentIntoTitleBar = true;
@@ -3728,16 +4156,26 @@ index 0000000..2140100
 +
 +                if (previous is not null && !previous.IsSameSelection(next))
 +                {
++                    _stopRequested = true;
++                    _paused = null;
 +                    _playback?.Cancel();
 +                    _shortcuts.Apply(new TextLibrary());
 +                }
 +
 +                if (previous is null || !_ready || !previous.IsSameSelection(next) || !_texts.SequenceEqual(next.Library.Texts))
 +                {
-+                    var selected = (PickerList.SelectedItem as SavedText)?.Id;
++                    var selected = (PickerList.SelectedItem as PickerItem)?.Text.Id;
 +                    _shortcuts.Apply(next.Library);
 +                    _texts = next.Library.Texts;
++                    var pruned = _pickerState.Prune(_texts);
++                    if (pruned.Pinned.Length != _pickerState.Pinned.Length || pruned.Recent.Length != _pickerState.Recent.Length)
++                    {
++                        _pickerState = pruned;
++                        SavePickerState(reportFailure: false);
++                    }
++
 +                    RefreshTexts(selected);
++                    RefreshPaused();
 +                }
 +
 +                _library = next;
@@ -3770,13 +4208,100 @@ index 0000000..2140100
 +
 +        private void RefreshTexts(Guid? selected = null)
 +        {
-+            var visible = _texts.Where(text =>
++            var visible = _pickerState.Arrange(_texts).Where(text =>
 +                text.Name.Contains(PickerSearch.Text, StringComparison.CurrentCultureIgnoreCase) ||
-+                text.Text.Contains(PickerSearch.Text, StringComparison.CurrentCultureIgnoreCase)).ToArray();
++                text.Text.Contains(PickerSearch.Text, StringComparison.CurrentCultureIgnoreCase))
++                .Select((text, index) => new PickerItem(
++                    text,
++                    index < PickerState.NumberedCount ? (index + 1).ToString(System.Globalization.CultureInfo.CurrentCulture) : string.Empty,
++                    _pickerState.IsPinned(text.Id)))
++                .ToArray();
 +            PickerList.ItemsSource = visible;
 +            if (visible.Length > 0)
 +            {
-+                PickerList.SelectedItem = visible.FirstOrDefault(text => text.Id == selected) ?? visible[0];
++                PickerList.SelectedItem = visible.FirstOrDefault(item => item.Text.Id == selected) ?? visible[0];
++            }
++        }
++
++        private void SavePickerState(bool reportFailure)
++        {
++            try
++            {
++                _pickerState.Save(_pickerStatePath);
++            }
++            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
++            {
++                if (reportFailure)
++                {
++                    ShowError(exception, "PinFailed");
++                }
++                else
++                {
++                    ((App)Application.Current).LogError(exception);
++                }
++            }
++        }
++
++        private void RecordUse(SavedText text)
++        {
++            if (!_closed)
++            {
++                _pickerState = _pickerState.RecordUse(text.Id);
++                SavePickerState(reportFailure: false);
++            }
++        }
++
++        private void ItemMenu_Opening(object? sender, object e)
++        {
++            _menuItem = PickerList.ItemFromContainer(_itemMenu.Target) as PickerItem;
++            var pinned = _menuItem?.IsPinned == true;
++            _pinItem.Text = GetString(pinned ? "UnpinMenuItem" : "PinMenuItem");
++            ((FontIcon)_pinItem.Icon).Glyph = pinned ? "\uE77A" : "\uE718";
++        }
++
++        private void PinItem_Click(object sender, RoutedEventArgs e)
++        {
++            if (_menuItem is not { } item || !_ready)
++            {
++                return;
++            }
++
++            _pickerState = item.IsPinned ? _pickerState.Unpin(item.Text.Id) : _pickerState.Pin(item.Text.Id);
++            SavePickerState(reportFailure: true);
++            RefreshTexts(item.Text.Id);
++            PickerList.UpdateLayout();
++            (PickerList.ContainerFromItem(PickerList.SelectedItem) as ListViewItem)?.Focus(FocusState.Keyboard);
++        }
++
++        // Digits 1 to 9 type the text with that number. In the search box they do so only while it is empty, so a
++        // search can still contain digits after its first character.
++        private bool TryTypeNumber(global::Windows.System.VirtualKey key)
++        {
++            var index = key switch
++            {
++                >= global::Windows.System.VirtualKey.Number1 and <= global::Windows.System.VirtualKey.Number9 => key - global::Windows.System.VirtualKey.Number1,
++                >= global::Windows.System.VirtualKey.NumberPad1 and <= global::Windows.System.VirtualKey.NumberPad9 => key - global::Windows.System.VirtualKey.NumberPad1,
++                _ => -1,
++            };
++            if (index < 0 || PickerList.ItemsSource is not PickerItem[] items || index >= items.Length || IsModifierDown())
++            {
++                return false;
++            }
++
++            PickerList.SelectedItem = items[index];
++            TypeSelectedText((uint)key);
++            return true;
++        }
++
++        private static bool IsModifierDown() =>
++            new[] { global::Windows.System.VirtualKey.Shift, global::Windows.System.VirtualKey.Control, global::Windows.System.VirtualKey.Menu, global::Windows.System.VirtualKey.LeftWindows, global::Windows.System.VirtualKey.RightWindows }
++                .Any(modifier => Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(modifier).HasFlag(global::Windows.UI.Core.CoreVirtualKeyStates.Down));
++
++        private void PickerSearch_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
++        {
++            if (PickerSearch.Text.Length == 0 && TryTypeNumber(e.Key))
++            {
++                e.Handled = true;
 +            }
 +        }
 +
@@ -3786,13 +4311,21 @@ index 0000000..2140100
 +            ? SharedResources.GetString("SourceManual")
 +            : string.Format(System.Globalization.CultureInfo.CurrentCulture, SharedResources.GetString("SourceImported"), sourceFileName);
 +
++        // The number is the key that types the row's text; rows after the ninth have none.
++        public static string? NumberTip(string number) => number.Length == 0
++            ? null
++            : string.Format(System.Globalization.CultureInfo.CurrentCulture, SharedResources.GetString("TypeNumberTip"), number);
++
 +        // Templated items otherwise expose the record's ToString() to assistive technology.
 +        private void PickerList_ContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
 +        {
-+            if (!args.InRecycleQueue && args.Item is SavedText text)
++            if (!args.InRecycleQueue && args.Item is PickerItem item)
 +            {
-+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(args.ItemContainer, text.Name);
-+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetHelpText(args.ItemContainer, SourceDescription(text.SourceFileName));
++                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(args.ItemContainer, item.Text.Name);
++                Microsoft.UI.Xaml.Automation.AutomationProperties.SetHelpText(args.ItemContainer, SourceDescription(item.Text.SourceFileName));
++                Microsoft.UI.Xaml.Automation.AutomationProperties.SetAcceleratorKey(args.ItemContainer, item.Number);
++                Microsoft.UI.Xaml.Automation.AutomationProperties.SetItemStatus(args.ItemContainer, item.IsPinned ? GetString("PinnedStatus") : string.Empty);
++                args.ItemContainer.ContextFlyout = _itemMenu;
 +            }
 +        }
 +
@@ -3842,9 +4375,14 @@ index 0000000..2140100
 +                ApplyTheme();
 +                PickerSearch.Text = string.Empty;
 +                RefreshTexts();
++                RefreshPaused();
 +                StatusBar.IsOpen = false;
 +                this.Show();
 +                Activate();
++
++                // On a cold start Runner received the shortcut and this process starts after the keys were released,
++                // so Windows' foreground lock can keep the picker behind the destination app.
++                ManagedCommon.WindowHelpers.BringToForeground(this.GetWindowHandle());
 +                PickerSearch.Focus(FocusState.Programmatic);
 +            }
 +            catch (Exception exception) when (IsExpectedError(exception))
@@ -3856,6 +4394,69 @@ index 0000000..2140100
 +        }
 +
 +        private void Type_Click(object sender, RoutedEventArgs e) => TypeSelectedText(0);
++
++        // Shows the paused text above the list, and forgets it once its content changed or it was deleted.
++        private void RefreshPaused()
++        {
++            var text = _paused is null ? null : _texts.FirstOrDefault(item => item.Id == _paused.TextId);
++            if (_paused?.CanResume(text) == false)
++            {
++                _paused = null;
++            }
++
++            PausedBar.IsOpen = _paused is not null;
++            if (_paused is not null && text is not null)
++            {
++                PausedBar.Message = string.Format(System.Globalization.CultureInfo.CurrentCulture, GetString("PausedMessage"), text.Name, _paused.TypedElements, _paused.TotalElements);
++            }
++        }
++
++        private void PausedBar_CloseButtonClick(InfoBar sender, object args)
++        {
++            _paused = null;
++        }
++
++        private async void Resume_Click(object sender, RoutedEventArgs e)
++        {
++            if (_playback is not null)
++            {
++                Report("Busy", InfoBarSeverity.Warning);
++                return;
++            }
++
++            if (_target is null)
++            {
++                Report("ProblemNoTextField", InfoBarSeverity.Warning);
++                return;
++            }
++
++            var paused = _paused;
++            var selection = _library;
++            if (paused is null)
++            {
++                RefreshPaused();
++                return;
++            }
++
++            if (await EnsureLibraryAsync() && _playback is null && _library is not null && selection?.IsSameSelection(_library) == true)
++            {
++                var text = _texts.FirstOrDefault(item => item.Id == paused.TextId);
++                if (ReferenceEquals(_paused, paused) && paused.CanResume(text))
++                {
++                    // A keyboard-activated button clicks on Enter key-down, so wait for its release.
++                    await TypeTextAsync(text!, (uint)global::Windows.System.VirtualKey.Enter, paused.TypedElements);
++                }
++                else
++                {
++                    RefreshPaused();
++                    Report("PausedTextChanged", InfoBarSeverity.Warning);
++                }
++            }
++            else if (_ready)
++            {
++                Report("SelectionChanged", InfoBarSeverity.Warning);
++            }
++        }
 +
 +        // activationKey is the key that started typing (Enter in the picker, none for the button). Its release is
 +        // awaited before the interruption monitor starts, so that key's own key-up is not treated as user input.
@@ -3873,7 +4474,7 @@ index 0000000..2140100
 +                return;
 +            }
 +
-+            if (PickerList.SelectedItem is not SavedText text)
++            if (PickerList.SelectedItem is not PickerItem { Text: var text })
 +            {
 +                Report("ChooseText", InfoBarSeverity.Warning);
 +                return;
@@ -3904,7 +4505,10 @@ index 0000000..2140100
 +                if (await EnsureLibraryAsync() && _playback is null && _shortcuts.Find(id) is SavedText text)
 +                {
 +                    _target = target;
-+                    await TypeTextAsync(text, text.Shortcut?.Key ?? 0);
++
++                    // The shortcut of a paused text resumes it; any other text starts from the beginning.
++                    var resumeFrom = _paused is { } paused && paused.CanResume(text) ? paused.TypedElements : 0;
++                    await TypeTextAsync(text, text.Shortcut?.Key ?? 0, resumeFrom);
 +                }
 +            }
 +            catch (Exception exception) when (IsExpectedError(exception))
@@ -3915,8 +4519,17 @@ index 0000000..2140100
 +            }
 +        }
 +
-+        private async Task TypeTextAsync(SavedText text, uint activationKey)
++        // resumeFrom is the number of text elements already typed by a paused run of the same text, or 0 to start over.
++        private async Task TypeTextAsync(SavedText text, uint activationKey, int resumeFrom = 0)
 +        {
++            var progress = new PlaybackProgress { TypedElements = resumeFrom };
++            if (resumeFrom == 0)
++            {
++                _paused = null;
++            }
++
++            _stopRequested = false;
++            var started = false;
 +            try
 +            {
 +                using var cancellation = new CancellationTokenSource();
@@ -3949,15 +4562,41 @@ index 0000000..2140100
 +                _interruption = interruption;
 +                target.MonitorInterruption(interruption);
 +                _interruptTimer.Start();
-+                await Task.Run(() => _engine.PlayAsync(text, target, cancellation.Token), cancellation.Token);
++                started = true;
++                await Task.Run(() => _engine.PlayAsync(text, target, progress, cancellation.Token), cancellation.Token);
++                _paused = null;
++                RecordUse(text);
 +                Report("Finished");
++            }
++            catch (Exception exception) when (IsPause(exception, progress, resumeFrom))
++            {
++                // Input or a focus change pauses typing; keep the position so the text can resume there.
++                _paused = PausedTyping.After(text, progress.TypedElements);
++                if (started)
++                {
++                    RecordUse(text);
++                }
++
++                Report(_paused is null ? "Stopped" : "Paused");
 +            }
 +            catch (OperationCanceledException)
 +            {
++                _paused = null;
++                if (started)
++                {
++                    RecordUse(text);
++                }
++
 +                Report("Stopped");
 +            }
 +            catch (Exception exception) when (IsExpectedError(exception))
 +            {
++                // A refused resume keeps its position; a failure after typing more can't be resumed reliably.
++                if (progress.TypedElements != resumeFrom)
++                {
++                    _paused = null;
++                }
++
 +                ShowError(exception, "TypingFailed");
 +                this.Show();
 +                Activate();
@@ -3967,12 +4606,19 @@ index 0000000..2140100
 +                if (!_closed)
 +                {
 +                    _interruptTimer.Stop();
++                    RefreshPaused();
 +                }
 +
 +                _interruption = null;
 +                _playback = null;
 +            }
 +        }
++
++        // Escape and a switched library stop typing for good. Other input, or focus leaving the field once this run has
++        // typed something, only pauses it.
++        private bool IsPause(Exception exception, PlaybackProgress progress, int resumeFrom) =>
++            !_stopRequested && _interruption?.StopRequested != true &&
++            (exception is OperationCanceledException || (exception is TypeThatProblemException && progress.TypedElements > resumeFrom));
 +
 +        private void Manage_Click(object sender, RoutedEventArgs e) => ShowEditor();
 +
@@ -4009,6 +4655,10 @@ index 0000000..2140100
 +                e.Handled = true;
 +                PickerList.Focus(FocusState.Keyboard);
 +                PickerList.SelectedIndex = 0;
++            }
++            else if (ReferenceEquals(sender, PickerList) && TryTypeNumber(e.Key))
++            {
++                e.Handled = true;
 +            }
 +            else if (e.Key == global::Windows.System.VirtualKey.Enter)
 +            {
@@ -4048,12 +4698,33 @@ index 0000000..2140100
 +        }
 +    }
 +}
+diff --git a/src/modules/TypeThat/TypeThat.UI/PickerItem.cs b/src/modules/TypeThat/TypeThat.UI/PickerItem.cs
+new file mode 100644
+index 0000000..b38af51
+--- /dev/null
++++ b/src/modules/TypeThat/TypeThat.UI/PickerItem.cs
+@@ -0,0 +1,15 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++using Microsoft.UI.Xaml;
++using TypeThat.Core;
++
++namespace TypeThat.UI
++{
++    // One row in the picker list. Number is the 1 to 9 key that types the text, or empty after the ninth row.
++    public sealed record PickerItem(SavedText Text, string Number, bool IsPinned)
++    {
++        public Visibility PinVisibility => IsPinned ? Visibility.Visible : Visibility.Collapsed;
++    }
++}
 diff --git a/src/modules/TypeThat/TypeThat.UI/Strings/en-us/Resources.resw b/src/modules/TypeThat/TypeThat.UI/Strings/en-us/Resources.resw
 new file mode 100644
-index 0000000..82143af
+index 0000000..1a646be
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UI/Strings/en-us/Resources.resw
-@@ -0,0 +1,34 @@
+@@ -0,0 +1,47 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<root>
 +  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
@@ -4064,6 +4735,9 @@ index 0000000..82143af
 +  <data name="InternalTitle" xml:space="preserve"><value>PowerToys TypeThat text picker</value></data>
 +  <data name="PickerSearch.PlaceholderText" xml:space="preserve"><value>Find a saved text</value></data>
 +  <data name="TypeButton.Content" xml:space="preserve"><value>Type selected text</value></data>
++  <data name="TypeButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Type selected text (Enter)</value><comment>Enter is the keyboard key.</comment></data>
++  <data name="TypeButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.AcceleratorKey" xml:space="preserve"><value>Enter</value><comment>The Enter key, as named on keyboards.</comment></data>
++  <data name="TypeNumberTip" xml:space="preserve"><value>Type this text ({0})</value><comment>{0} is the number key, 1 to 9, that types this text.</comment></data>
 +  <data name="ManageButton.Content" xml:space="preserve"><value>PowerToys Settings</value></data>
 +  <data name="LoadTextsFailed" xml:space="preserve"><value>Couldn’t load your saved texts. Open TypeThat in PowerToys Settings and check the current location.</value></data>
 +  <data name="OpenPickerFailed" xml:space="preserve"><value>Couldn’t open the text picker. Click an editable text field and try again.</value></data>
@@ -4080,6 +4754,11 @@ index 0000000..82143af
 +  <data name="ProblemDestinationChanged" xml:space="preserve"><value>TypeThat lost the original text field. Check what’s already typed, then click the field before trying again.</value></data>
 +  <data name="ProblemReleaseShortcut" xml:space="preserve"><value>Release the shortcut keys before trying again. Nothing was typed.</value></data>
 +  <data name="Stopped" xml:space="preserve"><value>Typing stopped. Already typed text was not removed.</value></data>
++  <data name="Paused" xml:space="preserve"><value>Typing paused. To resume, open the picker or press the text’s shortcut.</value></data>
++  <data name="PausedBar.Title" xml:space="preserve"><value>Typing paused</value></data>
++  <data name="PausedMessage" xml:space="preserve"><value>{1} of {2} characters of “{0}” typed. Resume types the rest into the field you opened the picker from.</value><comment>{0} is the saved text title. {1} is the number of characters typed and {2} the total.</comment></data>
++  <data name="ResumeButton.Content" xml:space="preserve"><value>Resume</value></data>
++  <data name="PausedTextChanged" xml:space="preserve"><value>The paused text was changed or deleted, so it can’t resume. Choose it to type it from the start.</value></data>
 +  <data name="Finished" xml:space="preserve"><value>Typing finished. No final Enter was added.</value></data>
 +  <data name="Busy" xml:space="preserve"><value>TypeThat is loading or already typing.</value></data>
 +  <data name="ChooseText" xml:space="preserve"><value>Select a saved text to type.</value></data>
@@ -4087,6 +4766,11 @@ index 0000000..82143af
 +  <data name="SourceManual" xml:space="preserve"><value>Entered in TypeThat</value></data>
 +  <data name="SourceImported" xml:space="preserve"><value>Imported from {0}</value><comment>{0} is the name of the file the text was imported from.</comment></data>
 +  <data name="ManageButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Manage saved texts in PowerToys Settings</value></data>
++  <data name="PinMenuItem" xml:space="preserve"><value>Pin to top</value></data>
++  <data name="UnpinMenuItem" xml:space="preserve"><value>Unpin from top</value></data>
++  <data name="PinnedStatus" xml:space="preserve"><value>Pinned</value></data>
++  <data name="PinnedIcon.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Pinned</value></data>
++  <data name="PinFailed" xml:space="preserve"><value>Couldn’t save your pinned texts. Try again.</value></data>
 +</root>
 diff --git a/src/modules/TypeThat/TypeThat.UI/TypeThat.UI.csproj b/src/modules/TypeThat/TypeThat.UI/TypeThat.UI.csproj
 new file mode 100644
@@ -4975,12 +5659,115 @@ index 0000000..04a61f0
 +        private LibraryStore Store() => new(Path.Combine(_directory, "library.json"));
 +    }
 +}
+diff --git a/src/modules/TypeThat/TypeThat.UnitTests/PickerStateTests.cs b/src/modules/TypeThat/TypeThat.UnitTests/PickerStateTests.cs
+new file mode 100644
+index 0000000..c40df44
+--- /dev/null
++++ b/src/modules/TypeThat/TypeThat.UnitTests/PickerStateTests.cs
+@@ -0,0 +1,97 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++using Microsoft.VisualStudio.TestTools.UnitTesting;
++using TypeThat.Core;
++
++namespace TypeThat.UnitTests
++{
++    [TestClass]
++    public sealed class PickerStateTests
++    {
++        private static readonly int[] PinnedRecentRestOrder = [5, 2, 4, 7, 0, 1, 3, 6, 8];
++        private static readonly int[] PinnedAndFiveRecent = [6, 3, 0, 1, 2, 4];
++        private static readonly string[] OnlyStateFile = ["picker.json"];
++
++        private static SavedText[] Texts(int count) =>
++            Enumerable.Range(1, count).Select(index => new SavedText(Guid.NewGuid(), $"Text {index}", "Hello")).ToArray();
++
++        [TestMethod]
++        public void PinnedTextsComeFirstThenRecentThenTheRestInLibraryOrder()
++        {
++            var texts = Texts(9);
++            var state = new PickerState()
++                .Pin(texts[5].Id)
++                .Pin(texts[2].Id)
++                .RecordUse(texts[7].Id)
++                .RecordUse(texts[2].Id)
++                .RecordUse(texts[4].Id);
++
++            var order = state.Arrange(texts).Select(text => Array.IndexOf(texts, text)).ToArray();
++
++            // Pins keep the order they were pinned; a recent text that is pinned is listed only once.
++            CollectionAssert.AreEqual(PinnedRecentRestOrder, order);
++        }
++
++        [TestMethod]
++        public void RecentListShowsTheLastFiveUnpinnedTexts()
++        {
++            var texts = Texts(8);
++            var state = new PickerState().Pin(texts[6].Id);
++            foreach (var text in texts.Reverse())
++            {
++                state = state.RecordUse(text.Id);
++            }
++
++            state = state.RecordUse(texts[3].Id);
++            var arranged = state.Arrange(texts).Take(1 + PickerState.RecentCount).Select(text => Array.IndexOf(texts, text));
++
++            CollectionAssert.AreEqual(PinnedAndFiveRecent, arranged.ToArray());
++        }
++
++        [TestMethod]
++        public void UnpinAndPruneDropDeletedTextsAndCopiesDoNotInheritPins()
++        {
++            var texts = Texts(3);
++            var state = new PickerState().Pin(texts[0].Id).Pin(texts[1].Id).RecordUse(texts[1].Id).RecordUse(texts[2].Id);
++            var copy = texts[0].DuplicateAsDraft("Copy");
++
++            state = state.Unpin(texts[0].Id).Prune([texts[0], texts[2], copy]);
++
++            CollectionAssert.AreEqual(Array.Empty<Guid>(), state.Pinned);
++            CollectionAssert.AreEqual(new[] { texts[2].Id }, state.Recent);
++            Assert.IsFalse(state.IsPinned(copy.Id));
++        }
++
++        [TestMethod]
++        public void SaveAndLoadRoundTripAndDamagedFilesLoadEmpty()
++        {
++            var directory = Path.Combine(Path.GetTempPath(), "TypeThat.Tests", Guid.NewGuid().ToString("N"));
++            var path = Path.Combine(directory, "picker.json");
++            try
++            {
++                Assert.AreEqual(0, PickerState.Load(path).Pinned.Length);
++                var texts = Texts(2);
++                new PickerState().Pin(texts[0].Id).RecordUse(texts[1].Id).Save(path);
++
++                var loaded = PickerState.Load(path);
++                CollectionAssert.AreEqual(new[] { texts[0].Id }, loaded.Pinned);
++                CollectionAssert.AreEqual(new[] { texts[1].Id }, loaded.Recent);
++                CollectionAssert.AreEqual(OnlyStateFile, Directory.GetFiles(directory).Select(Path.GetFileName).ToArray());
++
++                File.WriteAllText(path, "{ \"Pinned\": [");
++                Assert.AreEqual(0, PickerState.Load(path).Pinned.Length);
++                File.WriteAllText(path, "{ \"Pinned\": null, \"Recent\": [] }");
++                Assert.AreEqual(0, PickerState.Load(path).Pinned.Length);
++            }
++            finally
++            {
++                if (Directory.Exists(directory))
++                {
++                    Directory.Delete(directory, recursive: true);
++                }
++            }
++        }
++    }
++}
 diff --git a/src/modules/TypeThat/TypeThat.UnitTests/PlaybackTests.cs b/src/modules/TypeThat/TypeThat.UnitTests/PlaybackTests.cs
 new file mode 100644
-index 0000000..e248786
+index 0000000..4307a67
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UnitTests/PlaybackTests.cs
-@@ -0,0 +1,200 @@
+@@ -0,0 +1,315 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -5143,6 +5930,44 @@ index 0000000..e248786
 +        }
 +
 +        [TestMethod]
++        public async Task TabsAreTypedAsSpacesAndTheTargetChecksTheTypedText()
++        {
++            var output = new RecordingOutput();
++            await FastEngine().PlayAsync(CreateText("if (x)\r\n\treturn;\t// done"), output);
++
++            Assert.AreEqual("if (x)\r\n    return;    // done", string.Concat(output.Elements));
++            Assert.AreEqual("if (x)\r\n    return;    // done", output.ValidatedText);
++        }
++
++        [TestMethod]
++        [DataRow(true)]
++        [DataRow(false)]
++        public async Task EstimateMatchesTheAverageTypingDelays(bool naturalPauses)
++        {
++            var delays = new List<TimeSpan>();
++            var engine = new PlaybackEngine(
++                (delay, _) =>
++                {
++                    delays.Add(delay);
++                    return Task.CompletedTask;
++                },
++                () => 0.5);
++            var text = CreateText("Hi, there!\r\n\tA\U0001F469\u200D\U0001F4BB.") with { WordsPerMinute = 73, NaturalPauses = naturalPauses };
++
++            await engine.PlayAsync(text, new RecordingOutput());
++
++            var expected = TimeSpan.FromTicks(delays.Sum(delay => delay.Ticks));
++            var estimate = TypingPlan.EstimateTypingTime(text.Text, text.WordsPerMinute, text.NaturalPauses);
++            Assert.AreEqual(expected.TotalMilliseconds, estimate.TotalMilliseconds, 1);
++        }
++
++        [TestMethod]
++        public void EstimateOfASingleCharacterIsZero()
++        {
++            Assert.AreEqual(TimeSpan.Zero, TypingPlan.EstimateTypingTime("a", 50, true));
++        }
++
++        [TestMethod]
 +        public async Task InvalidUnicodeAndControlCharactersNeverReachOutput()
 +        {
 +            var output = new RecordingOutput();
@@ -5155,6 +5980,80 @@ index 0000000..e248786
 +            Assert.IsEmpty(output.Elements);
 +        }
 +
++        [TestMethod]
++        public async Task InterruptedPlaybackResumesAfterTheTypedTextElements()
++        {
++            var text = CreateText("ab\r\ne\u0301z") with { StartDelayMilliseconds = 500 };
++            var output = new RecordingOutput { FailAfter = 3 };
++            var progress = new PlaybackProgress();
++            var engine = FastEngine();
++
++            await Assert.ThrowsAsync<InvalidOperationException>(() => engine.PlayAsync(text, output, progress));
++            Assert.AreEqual(3, progress.TypedElements);
++
++            var resumed = new RecordingOutput();
++            var delays = new List<TimeSpan>();
++            await new PlaybackEngine(
++                (delay, _) =>
++                {
++                    delays.Add(delay);
++                    return Task.CompletedTask;
++                },
++                () => 0.5).PlayAsync(text, resumed, progress);
++
++            Assert.AreEqual("e\u0301z", resumed.ValidatedText);
++            Assert.AreEqual("e\u0301z", string.Concat(resumed.Elements));
++            Assert.AreEqual(2, resumed.Elements.Count);
++            Assert.AreEqual(5, progress.TypedElements);
++            Assert.AreEqual(TimeSpan.FromMilliseconds(500), delays[0]);
++        }
++
++        [TestMethod]
++        public async Task InterruptedPlaybackInsideATabResumesInItsSpaces()
++        {
++            var text = CreateText("a\tb");
++            var progress = new PlaybackProgress();
++            var engine = FastEngine();
++
++            await Assert.ThrowsAsync<InvalidOperationException>(() => engine.PlayAsync(text, new RecordingOutput { FailAfter = 3 }, progress));
++            var paused = PausedTyping.After(text, progress.TypedElements)!;
++            Assert.AreEqual(6, paused.TotalElements);
++
++            var resumed = new RecordingOutput();
++            await engine.PlayAsync(text, resumed, new PlaybackProgress { TypedElements = paused.TypedElements });
++
++            Assert.AreEqual("  b", resumed.ValidatedText);
++            Assert.AreEqual("  b", string.Concat(resumed.Elements));
++            Assert.IsNull(PausedTyping.After(text, 6));
++        }
++
++        [TestMethod]
++        [DataRow(-1)]
++        [DataRow(3)]
++        public async Task ResumePositionMustBeInsideTheText(int typedElements)
++        {
++            var output = new RecordingOutput();
++
++            await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => FastEngine().PlayAsync(CreateText("abc"), output, new PlaybackProgress { TypedElements = typedElements }));
++
++            Assert.IsNull(output.ValidatedText);
++        }
++
++        [TestMethod]
++        public void PausedTypingResumesOnlyUnchangedPartlyTypedContent()
++        {
++            var text = CreateText("abc");
++
++            Assert.IsNull(PausedTyping.After(text, 0));
++            Assert.IsNull(PausedTyping.After(text, 3));
++            var paused = PausedTyping.After(text, 2)!;
++            Assert.AreEqual(3, paused.TotalElements);
++            Assert.IsTrue(paused.CanResume(text with { Name = "Renamed", WordsPerMinute = 90 }));
++            Assert.IsFalse(paused.CanResume(text with { Text = "abd" }));
++            Assert.IsFalse(paused.CanResume(text with { Id = Guid.NewGuid() }));
++            Assert.IsFalse(paused.CanResume(null));
++        }
++
 +        private static PlaybackEngine FastEngine() => new((_, _) => Task.CompletedTask, () => 0.5);
 +
 +        private static SavedText CreateText(string text) => new(Guid.NewGuid(), "Demo", text, StartDelayMilliseconds: 0);
@@ -5165,8 +6064,11 @@ index 0000000..e248786
 +
 +            public int FailAfter { get; set; } = int.MaxValue;
 +
++            public string? ValidatedText { get; private set; }
++
 +            public void ValidateTarget(string text)
 +            {
++                ValidatedText = text;
 +            }
 +
 +            public void WriteTextElement(string textElement)
@@ -5568,10 +6470,10 @@ index 0000000..05b670f
 +}
 diff --git a/src/modules/TypeThat/TypeThat.UnitTests/TextShortcutTests.cs b/src/modules/TypeThat/TypeThat.UnitTests/TextShortcutTests.cs
 new file mode 100644
-index 0000000..f2a7f2d
+index 0000000..0b09ca2
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UnitTests/TextShortcutTests.cs
-@@ -0,0 +1,49 @@
+@@ -0,0 +1,71 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -5619,6 +6521,28 @@ index 0000000..f2a7f2d
 +
 +            Assert.AreEqual("Ctrl + Shift + F12", shortcut.ToString());
 +        }
++
++        [TestMethod]
++        public void ConflictNamesThePickerOrTheOtherTextBeforeAskingWindows()
++        {
++            var shortcut = new TextShortcut(3, 0x31);
++            var own = new SavedText(Guid.NewGuid(), "Own", "hello", Shortcut: shortcut);
++            var other = new SavedText(Guid.NewGuid(), "Greeting", "hi", Shortcut: shortcut);
++            Func<TextShortcut, bool> unavailable = _ => throw new AssertFailedException("Windows must not be asked.");
++
++            Assert.AreEqual(new TextShortcutConflict(TextShortcutConflict.Kind.Picker), TextShortcutConflict.Find([other], own.Id, shortcut, shortcut, unavailable));
++            Assert.AreEqual(new TextShortcutConflict(TextShortcutConflict.Kind.Text, "Greeting"), TextShortcutConflict.Find([own, other], own.Id, shortcut, null, unavailable));
++            Assert.IsNull(TextShortcutConflict.Find([own], own.Id, shortcut, new TextShortcut(3, 0x54), unavailable));
++        }
++
++        [TestMethod]
++        public void ConflictAsksWindowsOnlyAboutShortcutsNoTextHasSaved()
++        {
++            var shortcut = new TextShortcut(9, 0x70);
++
++            Assert.AreEqual(new TextShortcutConflict(TextShortcutConflict.Kind.Windows), TextShortcutConflict.Find([], null, shortcut, null, _ => false));
++            Assert.IsNull(TextShortcutConflict.Find([], null, shortcut, null, _ => true));
++        }
 +    }
 +}
 diff --git a/src/modules/TypeThat/TypeThat.UnitTests/TypeThat.UnitTests.csproj b/src/modules/TypeThat/TypeThat.UnitTests/TypeThat.UnitTests.csproj
@@ -5643,12 +6567,139 @@ index 0000000..2568b7f
 +    <ProjectReference Include="..\TypeThat.Windows\TypeThat.Windows.csproj" />
 +  </ItemGroup>
 +</Project>
+diff --git a/src/modules/TypeThat/TypeThat.UnitTests/TypingTimerTests.cs b/src/modules/TypeThat/TypeThat.UnitTests/TypingTimerTests.cs
+new file mode 100644
+index 0000000..76a76c8
+--- /dev/null
++++ b/src/modules/TypeThat/TypeThat.UnitTests/TypingTimerTests.cs
+@@ -0,0 +1,121 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++using Microsoft.VisualStudio.TestTools.UnitTesting;
++using TypeThat.Core;
++
++namespace TypeThat.UnitTests
++{
++    [TestClass]
++    public sealed class TypingTimerTests
++    {
++        private static readonly (TimeSpan, TimeSpan) TwentyTwoTyping = (TimeSpan.FromSeconds(22), TimeSpan.Zero);
++
++        [TestMethod]
++        public void WithoutPausesAllTimeIsTyping()
++        {
++            var clock = new ManualClock();
++            var timer = new TypingTimer(clock);
++            timer.Start();
++            clock.Advance(2);
++            timer.Continue();
++            clock.Advance(20);
++
++            Assert.AreEqual(TwentyTwoTyping, timer.Finish());
++        }
++
++        [TestMethod]
++        public void APauseLastsUntilTypingContinuesAfterTheDelay()
++        {
++            var clock = new ManualClock();
++            var timer = new TypingTimer(clock);
++            timer.Start();
++            clock.Advance(10);
++            timer.Pause();
++            clock.Advance(8);
++
++            // Resume preview waits the 2-second delay again before typing continues.
++            clock.Advance(2);
++            timer.Continue();
++            clock.Advance(12);
++
++            Assert.AreEqual((TimeSpan.FromSeconds(22), TimeSpan.FromSeconds(10)), timer.Finish());
++        }
++
++        [TestMethod]
++        public void PausesAddUp()
++        {
++            var clock = new ManualClock();
++            var timer = new TypingTimer(clock);
++            timer.Start();
++            clock.Advance(6);
++            timer.Pause();
++            clock.Advance(5 + 2);
++            timer.Continue();
++            clock.Advance(7);
++            timer.Pause();
++            clock.Advance(10 + 2);
++            timer.Continue();
++            clock.Advance(9);
++
++            Assert.AreEqual((TimeSpan.FromSeconds(22), TimeSpan.FromSeconds(19)), timer.Finish());
++        }
++
++        [TestMethod]
++        public void PausingDuringTheDelayAfterResumingExtendsThePause()
++        {
++            var clock = new ManualClock();
++            var timer = new TypingTimer(clock);
++            timer.Start();
++            clock.Advance(5);
++            timer.Pause();
++            clock.Advance(4);
++            timer.Pause();
++            clock.Advance(3);
++            timer.Continue();
++            clock.Advance(17);
++
++            Assert.AreEqual(TwentyTwoTyping with { Item2 = TimeSpan.FromSeconds(7) }, timer.Finish());
++        }
++
++        [TestMethod]
++        public void AStoppedRunHasNoResult()
++        {
++            var clock = new ManualClock();
++            var timer = new TypingTimer(clock);
++            timer.Start();
++            clock.Advance(3);
++            timer.Pause();
++            timer.Stop();
++
++            Assert.IsNull(timer.Finish());
++            Assert.IsFalse(timer.IsRunning);
++        }
++
++        [TestMethod]
++        public void StartingAgainClearsEarlierPauses()
++        {
++            var clock = new ManualClock();
++            var timer = new TypingTimer(clock);
++            timer.Start();
++            timer.Pause();
++            clock.Advance(9);
++            timer.Start();
++            clock.Advance(22);
++
++            Assert.AreEqual(TwentyTwoTyping, timer.Finish());
++        }
++
++        private sealed class ManualClock : TimeProvider
++        {
++            private long _ticks;
++
++            public override long TimestampFrequency => TimeSpan.TicksPerSecond;
++
++            public override long GetTimestamp() => _ticks;
++
++            public void Advance(int seconds) => _ticks += TimeSpan.FromSeconds(seconds).Ticks;
++        }
++    }
++}
 diff --git a/src/modules/TypeThat/TypeThat.Windows/InputInterruptionMonitor.cs b/src/modules/TypeThat/TypeThat.Windows/InputInterruptionMonitor.cs
 new file mode 100644
-index 0000000..6f3d7e2
+index 0000000..bd1058e
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Windows/InputInterruptionMonitor.cs
-@@ -0,0 +1,82 @@
+@@ -0,0 +1,97 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -5665,6 +6716,7 @@ index 0000000..6f3d7e2
 +        private nint _keyboardHook;
 +        private nint _mouseHook;
 +        private int _interrupted;
++        private int _stopRequested;
 +
 +        public InputInterruptionMonitor()
 +        {
@@ -5686,6 +6738,15 @@ index 0000000..6f3d7e2
 +        }
 +
 +        public bool Interrupted => Volatile.Read(ref _interrupted) != 0;
++
++        // Escape stops typing for good; any other input only pauses it.
++        public bool StopRequested => Volatile.Read(ref _stopRequested) != 0;
++
++        internal void RequestStop()
++        {
++            Interlocked.Exchange(ref _stopRequested, 1);
++            Interlocked.Exchange(ref _interrupted, 1);
++        }
 +
 +        private delegate nint HookProcedure(int code, nint message, nint data);
 +
@@ -5712,8 +6773,13 @@ index 0000000..6f3d7e2
 +
 +        private nint KeyboardCallback(int code, nint message, nint data)
 +        {
-+            if (code >= 0 && Marshal.PtrToStructure<NativeMethods.KeyboardHookData>(data).ExtraInfo != NativeMethods.InputTag)
++            if (code >= 0 && Marshal.PtrToStructure<NativeMethods.KeyboardHookData>(data) is var key && key.ExtraInfo != NativeMethods.InputTag)
 +            {
++                if (key.VirtualKey == 0x1B)
++                {
++                    RequestStop();
++                }
++
 +                Interlocked.Exchange(ref _interrupted, 1);
 +            }
 +
@@ -6115,10 +7181,10 @@ index 0000000..bf3a6e8
 +</Project>
 diff --git a/src/modules/TypeThat/TypeThat.Windows/WindowsPlaybackTarget.cs b/src/modules/TypeThat/TypeThat.Windows/WindowsPlaybackTarget.cs
 new file mode 100644
-index 0000000..a0319f9
+index 0000000..02c6f12
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Windows/WindowsPlaybackTarget.cs
-@@ -0,0 +1,338 @@
+@@ -0,0 +1,339 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -6259,6 +7325,7 @@ index 0000000..a0319f9
 +            CheckCurrentTarget();
 +            if ((NativeMethods.GetAsyncKeyState(0x1B) & 0x8000) != 0)
 +            {
++                _monitor?.RequestStop();
 +                throw new OperationCanceledException("Typing stopped with Escape.");
 +            }
 +
@@ -8348,10 +9415,10 @@ index 6d59687..42e6884 100644
  
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.FolderActions.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.FolderActions.cs
 new file mode 100644
-index 0000000..f7c696f
+index 0000000..96a64c3
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.FolderActions.cs
-@@ -0,0 +1,472 @@
+@@ -0,0 +1,465 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -8763,7 +9830,7 @@ index 0000000..f7c696f
 +                    RefreshLibraryEntries();
 +                    if (TryNotifyLibraryChanged())
 +                    {
-+                        ShowFolderActionMessage("TextMovedToFolder", GetDestinationName(folderId));
++                        ShowStatus(FormatFolderAction("TextMovedToFolder", GetDestinationName(folderId)), InfoBarSeverity.Success, dismiss: true);
 +                    }
 +                }
 +                finally
@@ -8796,7 +9863,7 @@ index 0000000..f7c696f
 +                    FindTextForFolderAction(textId, folderId) is SavedText source)
 +                {
 +                    OpenDuplicateDraft(source with { FolderId = folderId });
-+                    ShowFolderActionMessage("DuplicateDraftInFolder", GetDestinationName(folderId));
++                    ShowStatus(FormatFolderAction("DuplicateDraftInFolder", GetDestinationName(folderId)), InfoBarSeverity.Informational, dismiss: false);
 +                }
 +            }
 +            catch (Exception exception) when (IsExpectedError(exception))
@@ -8815,13 +9882,6 @@ index 0000000..f7c696f
 +
 +        private string FormatFolderAction(string key, string value) =>
 +            string.Format(CultureInfo.CurrentCulture, GetString(key), value);
-+
-+        private void ShowFolderActionMessage(string key, string value, InfoBarSeverity severity = InfoBarSeverity.Informational)
-+        {
-+            StatusBar.Message = FormatFolderAction(key, value);
-+            StatusBar.Severity = severity;
-+            StatusBar.IsOpen = true;
-+        }
 +    }
 +}
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.LibraryLocations.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.LibraryLocations.cs
@@ -9093,7 +10153,7 @@ index 0000000..490b085
 +}
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.LibraryTransfer.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.LibraryTransfer.cs
 new file mode 100644
-index 0000000..4d591db
+index 0000000..361b70c
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.LibraryTransfer.cs
 @@ -0,0 +1,217 @@
@@ -9149,7 +10209,7 @@ index 0000000..4d591db
 +                if (path is not null)
 +                {
 +                    await TextLibraryBundle.ExportAsync(path, (await Task.Run(() => _store.ReadAsync())).Library);
-+                    Report("LibraryExported");
++                    Confirm("LibraryExported");
 +                }
 +            }
 +            catch (Exception exception) when (IsExpectedError(exception))
@@ -9316,10 +10376,10 @@ index 0000000..4d591db
 +}
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.TextFileImport.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.TextFileImport.cs
 new file mode 100644
-index 0000000..08cd587
+index 0000000..3a1d024
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.TextFileImport.cs
-@@ -0,0 +1,126 @@
+@@ -0,0 +1,125 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -9425,9 +10485,8 @@ index 0000000..08cd587
 +            var (title, body) = TypeThatTextFileMessages.Format(result, fromFolder, refreshFailed, GetString);
 +            if (result.Renamed == 0 && result.InvalidFiles == 0 && result.OtherFiles == 0 && result.Subfolders == 0 && !refreshFailed)
 +            {
-+                StatusBar.Message = string.IsNullOrEmpty(body) ? title : $"{title}. {body}";
-+                StatusBar.Severity = result.Added == 0 ? InfoBarSeverity.Warning : InfoBarSeverity.Success;
-+                StatusBar.IsOpen = true;
++                var added = result.Added != 0;
++                ShowStatus(string.IsNullOrEmpty(body) ? title : $"{title}. {body}", added ? InfoBarSeverity.Success : InfoBarSeverity.Warning, dismiss: added);
 +                return;
 +            }
 +
@@ -9448,7 +10507,7 @@ index 0000000..08cd587
 +}
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.TitleColors.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.TitleColors.cs
 new file mode 100644
-index 0000000..a0ef0e1
+index 0000000..5322cda
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.TitleColors.cs
 @@ -0,0 +1,249 @@
@@ -9670,7 +10729,7 @@ index 0000000..a0ef0e1
 +                RefreshLibraryEntries();
 +                if (TryNotifyLibraryChanged())
 +                {
-+                    Report(color is null ? "TitleColorReset" : "TitleColorUpdated");
++                    Confirm(color is null ? "TitleColorReset" : "TitleColorUpdated");
 +                }
 +            }
 +            catch (Exception exception) when (IsExpectedError(exception))
@@ -9701,13 +10760,218 @@ index 0000000..a0ef0e1
 +        }
 +    }
 +}
+diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.TypingDetails.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.TypingDetails.cs
+new file mode 100644
+index 0000000..429ffd0
+--- /dev/null
++++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.TypingDetails.cs
+@@ -0,0 +1,199 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++using System;
++using System.ComponentModel;
++using System.Globalization;
++using System.Linq;
++using Microsoft.PowerToys.Settings.UI.Helpers;
++using Microsoft.PowerToys.Settings.UI.Library;
++using Microsoft.PowerToys.Settings.UI.Library.HotkeyConflicts;
++using Microsoft.UI.Xaml.Controls;
++using TypeThat.Core;
++using TypeThat.Windows;
++using WinUIEx;
++
++namespace Microsoft.PowerToys.Settings.UI.Views
++{
++    public sealed partial class TypeThatPage
++    {
++        private int _shortcutCheck;
++        private object _shortcutDescription;
++        private object _typingOptionsDescription;
++
++        private static TextShortcut ToTextShortcut(HotkeySettings shortcut) => shortcut is null || shortcut.Code == 0
++            ? null
++            : new TextShortcut(
++                (shortcut.Alt ? 1u : 0) | (shortcut.Ctrl ? 2u : 0) | (shortcut.Shift ? 4u : 0) | (shortcut.Win ? 8u : 0),
++                checked((uint)shortcut.Code));
++
++        private static bool IsOtherUtility(ModuleHotkeyData conflict) =>
++            !string.IsNullOrEmpty(conflict.ModuleName) &&
++            !string.Equals(conflict.ModuleName, "System", StringComparison.OrdinalIgnoreCase) &&
++            !string.Equals(conflict.ModuleName, TypeThatSettings.ModuleName, StringComparison.OrdinalIgnoreCase);
++
++        // The estimate replaces the expander's description, where PowerToys shows a setting's current state. Without text,
++        // the original description returns.
++        private void UpdateTypingEstimate()
++        {
++            var content = ContentBox.Text;
++            _typingOptionsDescription ??= TypingOptionsExpander.Description;
++            if (content.Length == 0)
++            {
++                TypingOptionsExpander.Description = _typingOptionsDescription;
++                return;
++            }
++
++            var delay = DelayBox.Value;
++            delay = double.IsFinite(delay) ? Math.Clamp(delay, 0, 10) : 0;
++            var speed = (int)Math.Clamp(SpeedSlider.Value, 20, SavedText.MaxWordsPerMinute);
++            var total = TypingPlan.EstimateTypingTime(content, speed, NaturalPausesToggle.IsOn) + TimeSpan.FromSeconds(delay);
++            TypingOptionsExpander.Description = delay > 0
++                ? string.Format(CultureInfo.CurrentCulture, GetString("TypingEstimateWithDelay"), FormatDuration(total), delay)
++                : string.Format(CultureInfo.CurrentCulture, GetString("TypingEstimate"), FormatDuration(total));
++        }
++
++        // A finished preview reports its time in the status bar and keeps it in the preview card's description until the
++        // next preview or an edit, so it can be compared with the estimate after the message fades.
++        private void ShowPreviewFinished(TimeSpan typing, TimeSpan paused)
++        {
++            var time = FormatPreviewTime(typing, paused);
++            ShowStatus(string.Format(CultureInfo.CurrentCulture, GetString("PreviewFinished"), time), InfoBarSeverity.Success, dismiss: true);
++            ShowLastPreviewTime(string.Format(CultureInfo.CurrentCulture, GetString("LastPreview"), time));
++        }
++
++        private void ShowLastPreviewTime(string message)
++        {
++            _lastPreviewTime = message;
++            UpdatePreviewDescription();
++        }
++
++        // While a preview plays or is paused, the card's description shows its keys instead of the last time.
++        private void UpdatePreviewDescription()
++        {
++            _previewDescription ??= PreviewExpander.Description;
++            PreviewExpander.Description = _preview is not null || _pausedPreview is not null
++                ? GetString("PreviewKeys")
++                : _lastPreviewTime ?? _previewDescription;
++        }
++
++        private string FormatPreviewTime(TimeSpan typing, TimeSpan paused)
++        {
++            var hasDelay = _previewDelaySeconds > 0;
++            var hasPause = paused.TotalSeconds >= 0.5;
++            return (hasDelay, hasPause) switch
++            {
++                (true, true) => string.Format(CultureInfo.CurrentCulture, GetString("PreviewTimeWithDelayAndPause"), FormatDuration(typing), _previewDelaySeconds, FormatDuration(paused)),
++                (true, false) => string.Format(CultureInfo.CurrentCulture, GetString("PreviewTimeWithDelay"), FormatDuration(typing), _previewDelaySeconds),
++                (false, true) => string.Format(CultureInfo.CurrentCulture, GetString("PreviewTimeWithPause"), FormatDuration(typing), FormatDuration(paused)),
++                _ => FormatDuration(typing),
++            };
++        }
++
++        private string FormatDuration(TimeSpan duration)
++        {
++            var seconds = Math.Max(1, (long)Math.Round(duration.TotalSeconds, MidpointRounding.AwayFromZero));
++            if (seconds < 60)
++            {
++                return FormatUnit(seconds, "Second");
++            }
++
++            if (seconds < 3600)
++            {
++                return seconds % 60 == 0
++                    ? FormatUnit(seconds / 60, "Minute")
++                    : string.Format(CultureInfo.CurrentCulture, GetString("DurationPair"), FormatUnit(seconds / 60, "Minute"), FormatUnit(seconds % 60, "Second"));
++            }
++
++            var minutes = (seconds + 30) / 60;
++            return minutes % 60 == 0
++                ? FormatUnit(minutes / 60, "Hour")
++                : string.Format(CultureInfo.CurrentCulture, GetString("DurationPair"), FormatUnit(minutes / 60, "Hour"), FormatUnit(minutes % 60, "Minute"));
++        }
++
++        private string FormatUnit(long count, string unit) =>
++            string.Format(CultureInfo.CurrentCulture, GetString("Duration" + unit + (count == 1 ? string.Empty : "s")), count);
++
++        // Text shortcuts are registered by the TypeThat app rather than PowerToys Runner, so Runner's conflict
++        // detection doesn't know them. Check the picker, other texts and Windows here, and ask Runner about
++        // shortcuts that other PowerToys utilities use.
++        private void UpdateShortcutConflict()
++        {
++            var check = ++_shortcutCheck;
++            TextShortcut shortcut;
++            try
++            {
++                shortcut = ReadShortcut();
++            }
++            catch (OverflowException)
++            {
++                shortcut = null;
++            }
++
++            if (shortcut is null)
++            {
++                ShowShortcutConflict(null);
++                return;
++            }
++
++            TextShortcutConflict conflict = null;
++            try
++            {
++                conflict = TextShortcutConflict.Find(Texts, _editingId, shortcut, ToTextShortcut(ViewModel.ActivationShortcut), IsShortcutAvailable);
++            }
++            catch (Exception exception) when (exception is ArgumentException or Win32Exception or OverflowException)
++            {
++                LogDiagnostic(exception);
++            }
++
++            ShowShortcutConflict(conflict);
++            if (conflict?.Source is TextShortcutConflict.Kind.Picker or TextShortcutConflict.Kind.Text)
++            {
++                return;
++            }
++
++            var settings = TextShortcutControl.HotkeySettings;
++            HotkeyConflictHelper.CheckHotkeyConflict(
++                new HotkeySettings(settings.Win, settings.Ctrl, settings.Alt, settings.Shift, settings.Code),
++                ShellPage.SendDefaultIPCMessage,
++                (hasConflict, response) => DispatcherQueue.TryEnqueue(() =>
++                {
++                    if (check == _shortcutCheck && hasConflict && response.AllConflicts.Any(IsOtherUtility))
++                    {
++                        ShowShortcutConflict(new TextShortcutConflict(TextShortcutConflict.Kind.PowerToys));
++                    }
++                }));
++        }
++
++        private bool IsShortcutAvailable(TextShortcut shortcut)
++        {
++            if (_window is null)
++            {
++                return true;
++            }
++
++            using var probe = new TextShortcutRegistry(_window.GetWindowHandle());
++            return probe.IsAvailable(shortcut);
++        }
++
++        private void ShowShortcutConflict(TextShortcutConflict conflict)
++        {
++            var message = conflict?.Source switch
++            {
++                TextShortcutConflict.Kind.Picker => GetString("ShortcutUsedByPicker"),
++                TextShortcutConflict.Kind.Text => string.Format(CultureInfo.CurrentCulture, GetString("ShortcutUsedByText"), conflict.TextName),
++                TextShortcutConflict.Kind.PowerToys => GetString("ShortcutUsedByUtility"),
++                TextShortcutConflict.Kind.Windows => GetString("ShortcutUsedByWindows"),
++                _ => null,
++            };
++            _shortcutDescription ??= TextShortcutCard.Description;
++            TextShortcutCard.Description = message ?? _shortcutDescription;
++            if (TextShortcutControl.HotkeySettings is HotkeySettings settings)
++            {
++                settings.ConflictDescription = message;
++                settings.HasConflict = message is not null;
++            }
++        }
++    }
++}
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
 new file mode 100644
-index 0000000..0b7e1cb
+index 0000000..34b537d
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
-@@ -0,0 +1,1387 @@
-+﻿<local:NavigablePage
+@@ -0,0 +1,1422 @@
++<local:NavigablePage
 +    x:Class="Microsoft.PowerToys.Settings.UI.Views.TypeThatPage"
 +    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 +    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -10669,6 +11933,7 @@ index 0000000..0b7e1cb
 +                                                BorderThickness="0"
 +                                                Click="FolderToggle_Click"
 +                                                IsChecked="{x:Bind IsExpanded}"
++                                                ToolTipService.ToolTip="{x:Bind views:TypeThatPage.FolderToggleName(Name, IsExpanded)}"
 +                                                Visibility="{x:Bind views:TypeThatPage.FolderToggleVisibility(IsFolderTarget)}">
 +                                                <ToggleButton.Resources>
 +                                                    <ResourceDictionary>
@@ -10730,12 +11995,18 @@ index 0000000..0b7e1cb
 +                                                    </ToolTipService.ToolTip>
 +                                                </TextBlock>
 +                                                <TextBlock
++                                                    x:Name="SubtitleText"
 +                                                    AutomationProperties.AccessibilityView="Raw"
 +                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
 +                                                    Style="{ThemeResource CaptionTextBlockStyle}"
 +                                                    Text="{x:Bind views:TypeThatPage.LibraryEntrySubtitle(Folder, Text, ParentFolder, IsDraft)}"
-+                                                    TextTrimming="CharacterEllipsis"
-+                                                    ToolTipService.ToolTip="{x:Bind views:TypeThatPage.LibraryEntrySubtitle(Folder, Text, ParentFolder, IsDraft)}" />
++                                                    TextTrimming="CharacterEllipsis">
++                                                    <ToolTipService.ToolTip>
++                                                        <ToolTip IsEnabled="{Binding IsTextTrimmed, ElementName=SubtitleText, Mode=OneWay}">
++                                                            <TextBlock Text="{x:Bind views:TypeThatPage.LibraryEntrySubtitle(Folder, Text, ParentFolder, IsDraft)}" TextWrapping="Wrap" />
++                                                        </ToolTip>
++                                                    </ToolTipService.ToolTip>
++                                                </TextBlock>
 +                                            </StackPanel>
 +                                            <TextBlock
 +                                                Grid.Column="3"
@@ -10868,7 +12139,13 @@ index 0000000..0b7e1cb
 +                                                <TextBlock
 +                                                    x:Name="EditorFolderLabel"
 +                                                    MaxWidth="200"
-+                                                    TextTrimming="CharacterEllipsis" />
++                                                    TextTrimming="CharacterEllipsis">
++                                                    <ToolTipService.ToolTip>
++                                                        <ToolTip IsEnabled="{Binding IsTextTrimmed, ElementName=EditorFolderLabel, Mode=OneWay}">
++                                                            <TextBlock Text="{x:Bind EditorFolderLabel.Text, Mode=OneWay}" TextWrapping="Wrap" />
++                                                        </ToolTip>
++                                                    </ToolTipService.ToolTip>
++                                                </TextBlock>
 +                                            </DropDownButton>
 +                                            <TextBlock
 +                                                x:Name="EditorFolderEmpty"
@@ -10939,7 +12216,9 @@ index 0000000..0b7e1cb
 +                                    </toolkit:SettingsCard>
 +
 +                                    <toolkit:SettingsExpander
++                                        x:Name="TypingOptionsExpander"
 +                                        x:Uid="TypeThatLibrary_TypingOptions"
++                                        AutomationProperties.AutomationId="TypeThatTypingOptions"
 +                                        CornerRadius="0"
 +                                        HeaderIcon="{ui:FontIcon Glyph=&#xE916;}"
 +                                        IsExpanded="True">
@@ -10988,6 +12267,7 @@ index 0000000..0b7e1cb
 +                                    </toolkit:SettingsExpander>
 +
 +                                    <toolkit:SettingsCard
++                                        x:Name="TextShortcutCard"
 +                                        x:Uid="TypeThatLibrary_KeyboardShortcut"
 +                                        Background="Transparent"
 +                                        BorderThickness="0,1,0,0"
@@ -10998,20 +12278,39 @@ index 0000000..0b7e1cb
 +                                            x:Uid="TypeThatLibrary_ShortcutControl"
 +                                            AllowDisable="True"
 +                                            AutomationProperties.AutomationId="TypeThatTextShortcut"
-+                                            Enabled="True"
-+                                            IgnoreConflict="True" />
++                                            Enabled="True" />
 +                                    </toolkit:SettingsCard>
 +
 +                                    <toolkit:SettingsExpander
++                                        x:Name="PreviewExpander"
 +                                        x:Uid="TypeThatLibrary_PreviewExpander"
 +                                        CornerRadius="0"
 +                                        HeaderIcon="{ui:FontIcon Glyph=&#xE768;}"
-+                                        IsExpanded="True">
-+                                        <Button
-+                                            x:Name="PreviewButton"
-+                                            x:Uid="TypeThatLibrary_PreviewButton"
-+                                            AutomationProperties.AutomationId="TypeThatPreview"
-+                                            Click="Preview_Click" />
++                                        IsExpanded="True"
++                                        PreviewKeyDown="PreviewCard_PreviewKeyDown"
++                                        PreviewKeyUp="PreviewCard_PreviewKeyUp">
++                                        <StackPanel Orientation="Horizontal" Spacing="8">
++                                            <Button
++                                                x:Name="PausePreviewButton"
++                                                AutomationProperties.AutomationId="TypeThatPausePreview"
++                                                Click="PausePreview_Click"
++                                                Style="{StaticResource AccentButtonStyle}"
++                                                Visibility="Collapsed">
++                                                <StackPanel Orientation="Horizontal" Spacing="8">
++                                                    <FontIcon x:Name="PausePreviewGlyph" FontSize="16" />
++                                                    <TextBlock x:Name="PausePreviewText" />
++                                                </StackPanel>
++                                            </Button>
++                                            <Button
++                                                x:Name="PreviewButton"
++                                                AutomationProperties.AutomationId="TypeThatPreview"
++                                                Click="Preview_Click">
++                                                <StackPanel Orientation="Horizontal" Spacing="8">
++                                                    <FontIcon x:Name="PreviewButtonGlyph" FontSize="16" Glyph="&#xE71A;" />
++                                                    <TextBlock x:Name="PreviewButtonText" />
++                                                </StackPanel>
++                                            </Button>
++                                        </StackPanel>
 +                                        <toolkit:SettingsExpander.Items>
 +                                            <toolkit:SettingsCard HorizontalContentAlignment="Stretch" ContentAlignment="Vertical">
 +                                                <StackPanel>
@@ -11097,10 +12396,10 @@ index 0000000..0b7e1cb
 \ No newline at end of file
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
 new file mode 100644
-index 0000000..c43c0f1
+index 0000000..c33bc87
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
-@@ -0,0 +1,1383 @@
+@@ -0,0 +1,1699 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -11131,6 +12430,7 @@ index 0000000..c43c0f1
 +using Microsoft.UI.Xaml.Automation.Peers;
 +using Microsoft.UI.Xaml.Controls;
 +using Microsoft.UI.Xaml.Input;
++using Microsoft.UI.Xaml.Media;
 +using Microsoft.UI.Xaml.Navigation;
 +using TypeThat.Core;
 +using TypeThat.Windows;
@@ -11141,10 +12441,15 @@ index 0000000..c43c0f1
 +    [SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable", Justification = "Settings window lifetime releases event subscriptions; preview cancellation is owned by its async operation.")]
 +    public sealed partial class TypeThatPage : NavigablePage, IRefreshablePage
 +    {
++        private static readonly TimeSpan StatusDisplayTime = TimeSpan.FromSeconds(5);
++        private static readonly TimeSpan StatusFadeTime = TimeSpan.FromMilliseconds(300);
++
 +        private TypeThatViewModel ViewModel { get; }
 +
 +        private readonly ActiveLibraryStore _store = new(Path.Combine(AppContext.BaseDirectory, "TypeThat.LocalData"));
++        private readonly DispatcherTimer _statusTimer = new() { Interval = StatusDisplayTime };
 +        private readonly PlaybackEngine _engine = new();
++        private readonly TypingTimer _previewTimer = new();
 +        private readonly HashSet<Guid> _expandedFolders = [];
 +        private TextLibrary _library = new();
 +        private Guid? _activeFolderId;
@@ -11158,6 +12463,12 @@ index 0000000..c43c0f1
 +        private string _sourceFileName;
 +        private CancellationTokenSource _preview;
 +        private int _previewGeneration;
++        private bool _pausePreviewRequested;
++        private bool _previewSpaceDown;
++        private PausedTyping _pausedPreview;
++        private double _previewDelaySeconds;
++        private object _previewDescription;
++        private string _lastPreviewTime;
 +        private bool _ready;
 +        private double _resizeStartHeight;
 +        private bool _refreshing;
@@ -11165,6 +12476,8 @@ index 0000000..c43c0f1
 +        private bool _confirmingDiscard;
 +        private bool _allowClose;
 +        private MainWindow _window;
++        private bool _statusFading;
++        private bool _pointerOverStatus;
 +
 +        private SavedText[] Texts => _library.Texts;
 +
@@ -11188,11 +12501,30 @@ index 0000000..c43c0f1
 +            SetCommandHelp(OneDriveMenuItem, "OneDriveTip");
 +            SetCommandHelp(ImportLibraryMenuItem, "ImportBackupTip");
 +            SetCommandHelp(ExportLibraryMenuItem, "ExportBackupTip");
-+            SpeedSlider.RegisterPropertyChangedCallback(Slider.ValueProperty, (_, _) => EnsureDraftRow());
-+            NaturalPausesToggle.RegisterPropertyChangedCallback(ToggleSwitch.IsOnProperty, (_, _) => EnsureDraftRow());
-+            DelayBox.RegisterPropertyChangedCallback(NumberBox.ValueProperty, (_, _) => EnsureDraftRow());
-+            TextShortcutControl.RegisterPropertyChangedCallback(ShortcutControl.HotkeySettingsProperty, (_, _) => EnsureDraftRow());
++            SpeedSlider.RegisterPropertyChangedCallback(Slider.ValueProperty, (_, _) => EditorOptionChanged());
++            NaturalPausesToggle.RegisterPropertyChangedCallback(ToggleSwitch.IsOnProperty, (_, _) => EditorOptionChanged());
++            DelayBox.RegisterPropertyChangedCallback(NumberBox.ValueProperty, (_, _) => EditorOptionChanged());
++
++            // The read-only preview handles its own pointer and key input, so listen to handled events too.
++            PreviewBox.AddHandler(PointerPressedEvent, new PointerEventHandler(PreviewBox_PointerPressed), handledEventsToo: true);
++            PreviewBox.AddHandler(KeyDownEvent, new KeyEventHandler(PreviewBox_KeyDown), handledEventsToo: true);
++            UpdatePreviewButtons();
++            TextShortcutControl.RegisterPropertyChangedCallback(ShortcutControl.HotkeySettingsProperty, (_, _) =>
++            {
++                EnsureDraftRow();
++                UpdateShortcutConflict();
++            });
 +            _libraryPoll.Tick += async (_, _) => await RefreshActiveLibraryAsync();
++            _statusTimer.Tick += StatusTimer_Tick;
++            StatusBar.PointerEntered += (_, _) => _pointerOverStatus = true;
++            StatusBar.PointerExited += (_, _) => _pointerOverStatus = false;
++            StatusBar.PointerCanceled += (_, _) => _pointerOverStatus = false;
++            StatusBar.CloseButtonClick += (_, _) => ResetStatusTimer();
++            if (new global::Windows.UI.ViewManagement.UISettings().AnimationsEnabled)
++            {
++                StatusBar.OpacityTransition = new ScalarTransition { Duration = StatusFadeTime };
++            }
++
 +            NavigationCacheMode = NavigationCacheMode.Required;
 +            PageControl.PrimaryLinks[0].Command = new ButtonClickCommand(OpenGuide);
 +            ViewModel.PropertyChanged += ViewModel_PropertyChanged;
@@ -11246,6 +12578,10 @@ index 0000000..c43c0f1
 +            if (e.PropertyName == nameof(TypeThatViewModel.IsEnabled) && !ViewModel.IsEnabled)
 +            {
 +                StopPreview();
++            }
++            else if (e.PropertyName == nameof(TypeThatViewModel.ActivationShortcut))
++            {
++                UpdateShortcutConflict();
 +            }
 +        }
 +
@@ -11310,11 +12646,74 @@ index 0000000..c43c0f1
 +            AutomationProperties.SetHelpText(command, help);
 +        }
 +
-+        private void Report(string key, InfoBarSeverity severity = InfoBarSeverity.Informational)
++        private void Report(string key, InfoBarSeverity severity = InfoBarSeverity.Informational) =>
++            ShowStatus(GetString(key), severity, dismiss: false);
++
++        // A confirmation that an action finished is shown as Success and fades out on its own.
++        private void Confirm(string key) => ShowStatus(GetString(key), InfoBarSeverity.Success, dismiss: true);
++
++        private void ShowStatus(string message, InfoBarSeverity severity, bool dismiss)
 +        {
-+            StatusBar.Message = GetString(key);
++            ResetStatusTimer();
++
++            // Reopening makes screen readers announce the new message even when the bar is already open.
++            StatusBar.IsOpen = false;
++            StatusBar.Opacity = 1;
++            StatusBar.Message = message;
 +            StatusBar.Severity = severity;
 +            StatusBar.IsOpen = true;
++            if (dismiss)
++            {
++                _statusTimer.Start();
++            }
++        }
++
++        private void HideStatus()
++        {
++            ResetStatusTimer();
++            StatusBar.IsOpen = false;
++            StatusBar.Opacity = 1;
++        }
++
++        private void ResetStatusTimer()
++        {
++            _statusTimer.Stop();
++            _statusFading = false;
++            _statusTimer.Interval = StatusDisplayTime;
++        }
++
++        private void StatusTimer_Tick(object sender, object e)
++        {
++            if (_statusFading)
++            {
++                HideStatus();
++                return;
++            }
++
++            // Keep the message while the user points at it or has focus on its close button.
++            if (_pointerOverStatus || IsFocusInStatus())
++            {
++                return;
++            }
++
++            _statusFading = true;
++            StatusBar.Opacity = 0;
++            _statusTimer.Interval = StatusFadeTime;
++        }
++
++        private bool IsFocusInStatus()
++        {
++            for (var element = XamlRoot is null ? null : FocusManager.GetFocusedElement(XamlRoot) as DependencyObject;
++                element is not null;
++                element = VisualTreeHelper.GetParent(element))
++            {
++                if (element == StatusBar)
++                {
++                    return true;
++                }
++            }
++
++            return false;
 +        }
 +
 +        private static bool IsExpectedError(Exception exception) =>
@@ -11571,7 +12970,7 @@ index 0000000..c43c0f1
 +                    (shortcut.Modifiers & 4) != 0,
 +                    (int)shortcut.Key);
 +            PreviewBox.Text = string.Empty;
-+            StatusBar.IsOpen = false;
++            HideStatus();
 +            EditorCard.Header = GetString(Texts.Any(item => item.Id == text.Id) ? "EditorEditText" : "EditorWriteText");
 +            EditorCard.HeaderIcon = new FontIcon { Glyph = SourceGlyph(_sourceFileName) };
 +            EditorDescription.Text = _sourceFileName is null
@@ -11579,6 +12978,9 @@ index 0000000..c43c0f1
 +                : string.Format(CultureInfo.CurrentCulture, GetString("EditorImported"), _sourceFileName);
 +            _isTextDraft = textDraft;
 +            _loadingEditor = false;
++            UpdateTypingEstimate();
++            ShowLastPreviewTime(null);
++            UpdateShortcutConflict();
 +        }
 +
 +        public static string SourceGlyph(string sourceFileName) => sourceFileName is null ? "\uE765" : "\uE8A5";
@@ -11649,18 +13051,7 @@ index 0000000..c43c0f1
 +            }
 +        }
 +
-+        private TextShortcut ReadShortcut()
-+        {
-+            var shortcut = TextShortcutControl.HotkeySettings;
-+            if (shortcut is null || shortcut.Code == 0)
-+            {
-+                return null;
-+            }
-+
-+            return new TextShortcut(
-+                (shortcut.Alt ? 1u : 0) | (shortcut.Ctrl ? 2u : 0) | (shortcut.Shift ? 4u : 0) | (shortcut.Win ? 8u : 0),
-+                checked((uint)shortcut.Code));
-+        }
++        private TextShortcut ReadShortcut() => ToTextShortcut(TextShortcutControl.HotkeySettings);
 +
 +        private void DelayBox_ValueChanged(NumberBox sender, NumberBoxValueChangedEventArgs args)
 +        {
@@ -11883,7 +13274,7 @@ index 0000000..c43c0f1
 +                OpenFolder(edited.Id);
 +                if (TryNotifyLibraryChanged())
 +                {
-+                    Report(duplicate ? "FolderDuplicated" : folder is null ? "FolderCreated" : "FolderRenamed");
++                    Confirm(duplicate ? "FolderDuplicated" : folder is null ? "FolderCreated" : "FolderRenamed");
 +                }
 +
 +                void UpdateValidation()
@@ -11965,7 +13356,7 @@ index 0000000..c43c0f1
 +                RefreshLibraryEntries();
 +                if (TryNotifyLibraryChanged())
 +                {
-+                    Report("FolderDeleted");
++                    Confirm("FolderDeleted");
 +                }
 +            }
 +            catch (Exception exception) when (IsExpectedError(exception))
@@ -12088,7 +13479,8 @@ index 0000000..c43c0f1
 +
 +                var candidate = snapshot.Texts.Where(item => item.Id != text.Id && item.Id != replacement?.Id).Append(text).ToArray();
 +                var library = snapshot with { Texts = candidate };
-+                if (text.Shortcut is not null && candidate.Count(item => item.Shortcut == text.Shortcut) > 1)
++                if (text.Shortcut is not null && (candidate.Count(item => item.Shortcut == text.Shortcut) > 1 ||
++                    text.Shortcut == ToTextShortcut(ViewModel.ActivationShortcut)))
 +                {
 +                    throw new TypeThatProblemException(TypeThatProblemException.Kind.ShortcutInUse);
 +                }
@@ -12124,7 +13516,7 @@ index 0000000..c43c0f1
 +
 +                if (TryNotifyLibraryChanged())
 +                {
-+                    Report("Saved");
++                    Confirm("Saved");
 +                }
 +            }
 +            catch (Exception exception) when (IsExpectedError(exception))
@@ -12219,7 +13611,7 @@ index 0000000..c43c0f1
 +                RefreshLibraryEntries();
 +                if (TryNotifyLibraryChanged())
 +                {
-+                    Report("Deleted");
++                    Confirm("Deleted");
 +                }
 +            }
 +            catch (Exception exception) when (IsExpectedError(exception))
@@ -12232,14 +13624,89 @@ index 0000000..c43c0f1
 +            }
 +        }
 +
-+        private async void Preview_Click(object sender, RoutedEventArgs e)
++        private void Preview_Click(object sender, RoutedEventArgs e)
 +        {
 +            if (_preview is not null)
 +            {
 +                StopPreview();
++            }
++            else if (_pausedPreview is not null)
++            {
++                StopPreview();
++                Confirm("Stopped");
++            }
++            else
++            {
++                PlayPreview(resumeFrom: 0);
++            }
++        }
++
++        private void PausePreview_Click(object sender, RoutedEventArgs e)
++        {
++            if (_preview is not null)
++            {
++                PausePreview();
++            }
++            else if (_pausedPreview is not null)
++            {
++                PlayPreview(_pausedPreview.TypedElements);
++            }
++        }
++
++        // Clicking the preview pauses it and other keys pressed in it pause it. Tab and modifier keys are ignored so keyboard
++        // users can still move focus. Space and Esc are handled for the whole card.
++        private void PreviewBox_PointerPressed(object sender, PointerRoutedEventArgs e) => PausePreview();
++
++        private void PreviewBox_KeyDown(object sender, KeyRoutedEventArgs e)
++        {
++            if (e.Key is not (global::Windows.System.VirtualKey.Space or global::Windows.System.VirtualKey.Escape or
++                global::Windows.System.VirtualKey.Tab or global::Windows.System.VirtualKey.Shift or
++                global::Windows.System.VirtualKey.Control or global::Windows.System.VirtualKey.Menu or
++                global::Windows.System.VirtualKey.LeftWindows or global::Windows.System.VirtualKey.RightWindows))
++            {
++                PausePreview();
++            }
++        }
++
++        // While a preview plays or is paused, Space pauses and resumes it and Esc stops it wherever focus is in the preview
++        // card. Handling them before the buttons see them keeps Space on Stop preview from stopping the preview, or on
++        // Preview typing from starting it over.
++        private void PreviewCard_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
++        {
++            if (_preview is null && _pausedPreview is null)
++            {
 +                return;
 +            }
 +
++            if (e.Key == global::Windows.System.VirtualKey.Space)
++            {
++                e.Handled = true;
++                if (!e.KeyStatus.WasKeyDown)
++                {
++                    _previewSpaceDown = true;
++                    PausePreview_Click(sender, e);
++                }
++            }
++            else if (e.Key == global::Windows.System.VirtualKey.Escape)
++            {
++                e.Handled = true;
++                Preview_Click(sender, e);
++            }
++        }
++
++        private void PreviewCard_PreviewKeyUp(object sender, KeyRoutedEventArgs e)
++        {
++            if (e.Key == global::Windows.System.VirtualKey.Space && _previewSpaceDown)
++            {
++                _previewSpaceDown = false;
++                e.Handled = true;
++            }
++        }
++
++        // resumeFrom is the number of text elements a paused preview of the same content already typed, or 0 to start over.
++        // Like typing into another app, resuming waits the start delay again and applies edits other than the content.
++        private async void PlayPreview(int resumeFrom)
++        {
 +            SavedText text;
 +            try
 +            {
@@ -12251,13 +13718,40 @@ index 0000000..c43c0f1
 +                return;
 +            }
 +
++            if (resumeFrom > 0 && !string.Equals(text.Text, _pausedPreview?.Text, StringComparison.Ordinal))
++            {
++                resumeFrom = 0;
++            }
++
++            if (StatusBar.IsOpen && StatusBar.Message == GetString("PreviewPaused"))
++            {
++                HideStatus();
++            }
++
++            if (resumeFrom == 0)
++            {
++                _previewTimer.Start();
++                _previewDelaySeconds = text.StartDelayMilliseconds / 1000.0;
++                ShowLastPreviewTime(null);
++            }
++
 +            using var cancellation = new CancellationTokenSource();
 +            _preview = cancellation;
++            _pausedPreview = null;
++            _pausePreviewRequested = false;
++            var progress = new PlaybackProgress { TypedElements = resumeFrom };
 +            var generation = ++_previewGeneration;
 +            var dispatcher = DispatcherQueue;
 +            var placeholder = PreviewBox.PlaceholderText;
-+            PreviewBox.Text = string.Empty;
-+            PreviewButton.Content = GetString("StopPreview");
++            PreviewBox.Text = TypedPart(text.Text, resumeFrom);
++            UpdatePreviewButtons();
++
++            // The button that started the preview now stops it, so move focus to Pause preview, where Enter matches Space.
++            if (PreviewButton.FocusState is not FocusState.Unfocused and var focus)
++            {
++                PausePreviewButton.Focus(focus);
++            }
++
 +            var output = new PreviewOutput(element =>
 +            {
 +                if (!dispatcher.TryEnqueue(() =>
@@ -12274,15 +13768,32 @@ index 0000000..c43c0f1
 +
 +            try
 +            {
-+                await CountDownPreviewAsync(text.StartDelayMilliseconds, cancellation.Token);
++                await CountDownPreviewAsync(text.StartDelayMilliseconds, resuming: resumeFrom > 0, cancellation.Token);
 +                PreviewBox.PlaceholderText = placeholder;
-+                await _engine.PlayAsync(text with { StartDelayMilliseconds = 0 }, output, cancellation.Token);
++                _previewTimer.Continue();
++                await _engine.PlayAsync(text with { StartDelayMilliseconds = 0 }, output, progress, cancellation.Token);
++                if (_previewGeneration == generation && _previewTimer.Finish() is { } time && IsLoaded)
++                {
++                    ShowPreviewFinished(time.Typing, time.Paused);
++                }
 +            }
 +            catch (OperationCanceledException)
 +            {
++                if (_pausePreviewRequested && _previewGeneration == generation)
++                {
++                    _pausedPreview = PausedTyping.After(text, progress.TypedElements);
++                }
++
 +                if (IsLoaded)
 +                {
-+                    Report("Stopped");
++                    if (_pausedPreview is null)
++                    {
++                        Confirm("Stopped");
++                    }
++                    else
++                    {
++                        Report("PreviewPaused");
++                    }
 +                }
 +            }
 +            catch (Exception exception) when (IsExpectedError(exception))
@@ -12293,24 +13804,111 @@ index 0000000..c43c0f1
 +            {
 +                _preview = null;
 +                PreviewBox.PlaceholderText = placeholder;
-+                PreviewButton.Content = GetString("PreviewLabel");
++                UpdatePreviewButtons();
 +            }
 +        }
 +
-+        private async Task CountDownPreviewAsync(int delayMilliseconds, CancellationToken cancellationToken)
++        // The preview shows tabs as the spaces they are typed as, so a resumed preview starts from that converted text.
++        private static string TypedPart(string text, int typedElements)
 +        {
++            if (typedElements == 0)
++            {
++                return string.Empty;
++            }
++
++            var typed = TypingPlan.GetTypedText(text);
++            return typed[..StringInfo.ParseCombiningCharacters(typed)[typedElements]];
++        }
++
++        private async Task CountDownPreviewAsync(int delayMilliseconds, bool resuming, CancellationToken cancellationToken)
++        {
++            // A resumed preview already shows text, which hides the placeholder, so the countdown goes to the status bar.
++            // It opens once and then only updates, so screen readers announce it once.
++            string shown = null;
 +            var elapsed = Stopwatch.StartNew();
 +            while (delayMilliseconds - elapsed.ElapsedMilliseconds is var remaining && remaining > 0)
 +            {
-+                PreviewBox.PlaceholderText = string.Format(CultureInfo.CurrentCulture, GetString("StartsIn"), Math.Ceiling(remaining / 1000.0));
++                var message = string.Format(CultureInfo.CurrentCulture, GetString(resuming ? "ResumesIn" : "StartsIn"), Math.Ceiling(remaining / 1000.0));
++                if (!resuming)
++                {
++                    PreviewBox.PlaceholderText = message;
++                }
++                else if (shown is null)
++                {
++                    ShowStatus(message, InfoBarSeverity.Informational, dismiss: false);
++                }
++                else if (StatusBar.Message == shown)
++                {
++                    StatusBar.Message = message;
++                }
++
++                shown = resuming ? message : null;
 +                await Task.Delay(TimeSpan.FromMilliseconds(Math.Min(remaining, 250)), cancellationToken);
++            }
++
++            if (shown is not null && StatusBar.Message == shown)
++            {
++                HideStatus();
 +            }
 +        }
 +
++        // Stops a running or paused preview for good.
 +        private void StopPreview()
 +        {
 +            ++_previewGeneration;
++            _pausePreviewRequested = false;
++            _pausedPreview = null;
++            _previewTimer.Stop();
 +            _preview?.Cancel();
++            UpdatePreviewButtons();
++        }
++
++        private void PausePreview()
++        {
++            if (_preview is not null)
++            {
++                _previewTimer.Pause();
++                _pausePreviewRequested = true;
++                _preview.Cancel();
++            }
++        }
++
++        private void UpdatePreviewButtons()
++        {
++            var active = _preview is not null || _pausedPreview is not null;
++            var label = GetString(active ? "StopPreview" : "PreviewLabel");
++            PreviewButtonText.Text = label;
++            PreviewButtonGlyph.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
++            AutomationProperties.SetName(PreviewButton, label);
++            AutomationProperties.SetAcceleratorKey(PreviewButton, active ? GetString("EscKey") : null);
++            ToolTipService.SetToolTip(PreviewButton, active ? GetString("StopPreviewTip") : null);
++            var keys = active ? GetString("PreviewKeys") : null;
++            AutomationProperties.SetHelpText(PreviewButton, keys);
++            AutomationProperties.SetHelpText(PausePreviewButton, keys);
++            AutomationProperties.SetHelpText(PreviewBox, keys);
++            if (active)
++            {
++                var playing = _preview is not null;
++                var pauseLabel = GetString(playing ? "PausePreview" : "ResumePreview");
++                PausePreviewText.Text = pauseLabel;
++                PausePreviewGlyph.Glyph = playing ? "\uE769" : "\uE768";
++                AutomationProperties.SetName(PausePreviewButton, pauseLabel);
++                AutomationProperties.SetAcceleratorKey(PausePreviewButton, GetString("SpaceKey"));
++                ToolTipService.SetToolTip(PausePreviewButton, GetString(playing ? "PausePreviewTip" : "ResumePreviewTip"));
++                PausePreviewButton.Visibility = Visibility.Visible;
++            }
++            else if (PausePreviewButton.Visibility == Visibility.Visible)
++            {
++                // Keep keyboard focus on the card when the button that had it goes away.
++                var hadFocus = PausePreviewButton.FocusState != FocusState.Unfocused;
++                PausePreviewButton.Visibility = Visibility.Collapsed;
++                if (hadFocus)
++                {
++                    PreviewButton.Focus(FocusState.Programmatic);
++                }
++            }
++
++            UpdatePreviewDescription();
 +        }
 +
 +        private void TextList_KeyDown(object sender, KeyRoutedEventArgs e)
@@ -12414,7 +14012,24 @@ index 0000000..c43c0f1
 +
 +        private string EditorRowName => string.IsNullOrWhiteSpace(NameBox.Text) ? GetString("UntitledText") : NameBox.Text;
 +
-+        private void Editor_TextChanged(object sender, TextChangedEventArgs e) => EnsureDraftRow();
++        // Like a paused text in the picker, a paused preview can't resume once its content changes.
++        private void Editor_TextChanged(object sender, TextChangedEventArgs e)
++        {
++            if (_pausedPreview is not null)
++            {
++                _pausedPreview = null;
++                UpdatePreviewButtons();
++            }
++
++            EditorOptionChanged();
++        }
++
++        private void EditorOptionChanged()
++        {
++            EnsureDraftRow();
++            UpdateTypingEstimate();
++            ShowLastPreviewTime(null);
++        }
 +
 +        private void EnsureDraftRow()
 +        {
@@ -12485,10 +14100,16 @@ index 0000000..c43c0f1
 +    }
 +}
 diff --git a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
-index c7c62a3..3ae874d 100644
+index c7c62a3..f1e4a00 100644
 --- a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
 +++ b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
-@@ -6989,4 +6989,245 @@ Text uses the current drawing color.</value>
+@@ -1,4 +1,4 @@
+-﻿<?xml version="1.0" encoding="utf-8"?>
++<?xml version="1.0" encoding="utf-8"?>
+ <root>
+   <!--
+     Microsoft ResX Schema
+@@ -6989,4 +6989,272 @@ Text uses the current drawing color.</value>
    <data name="MouseWithoutBorders_PairingUpdateFailed.Message" xml:space="preserve">
      <value>Pairing could not be loaded or updated. Try again.</value>
    </data>
@@ -12499,7 +14120,7 @@ index c7c62a3..3ae874d 100644
 +  <data name="TypeThat_ActivationGroup.Header" xml:space="preserve"><value>Activation</value></data>
 +  <data name="TypeThat_ActivationShortcut.Header" xml:space="preserve"><value>Keyboard shortcut to open the text picker</value></data>
 +  <data name="TypeThat_ActivationShortcut.Description" xml:space="preserve"><value>Open the saved text picker in the app you are using.</value></data>
-+  <data name="TypeThat_InternalNotice.Message" xml:space="preserve"><value>Multiline typing is limited to recognized text fields. Terminals and unknown fields stay single-line. Press Escape or change the destination to stop. No final Enter is added.</value></data>
++  <data name="TypeThat_InternalNotice.Message" xml:space="preserve"><value>Multiline typing is limited to recognized text fields. Terminals and unknown fields stay single-line. Tabs are typed as four spaces. Press Escape or change the destination to stop. No final Enter is added.</value></data>
 +  <data name="TypeThatLibrary_TypingLimitsLink.Content" xml:space="preserve"><value>Learn more about typing limits</value></data>
 +  <data name="TypeThat_PickerShortcutControl.Header" xml:space="preserve"><value>Keyboard shortcut to open the text picker</value></data>
 +  <data name="TypeThat_PickerShortcutControl.CaptureDescription" xml:space="preserve"><value>Press Ctrl, Alt, or Windows with another key to open the text picker.</value></data>
@@ -12519,21 +14140,20 @@ index c7c62a3..3ae874d 100644
 +  <data name="TypeThatLibrary_Delay.Description" xml:space="preserve"><value>Seconds to prepare the destination before typing starts.</value></data>
 +  <data name="TypeThatLibrary_Preview.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Typing preview</value></data>
 +  <data name="TypeThatLibrary_Preview.PlaceholderText" xml:space="preserve"><value>Preview appears here</value></data>
-+  <data name="TypeThatLibrary_PreviewButton.Content" xml:space="preserve"><value>Preview typing</value></data>
 +  <data name="TypeThatLibrary_Save.Content" xml:space="preserve"><value>Save text</value></data>
 +  <data name="TypeThatLibrary_UntitledText" xml:space="preserve"><value>New text</value></data>
 +  <data name="TypeThatLibrary_TextTitleLabel" xml:space="preserve"><value>Title</value></data>
 +  <data name="TypeThatLibrary_RenameTextCommand.Text" xml:space="preserve"><value>Rename</value></data>
 +  <data name="TypeThatLibrary_RenameTextTitle" xml:space="preserve"><value>Rename text</value></data>
 +  <data name="TypeThatLibrary_TextNameInUse" xml:space="preserve"><value>A text with this title already exists in this folder. Choose a different title, or use Save text in the editor to review replacing it.</value></data>
-+  <data name="TypeThatLibrary_ImportBackupTip" xml:space="preserve"><value>Import a .typethat backup into this library. Existing texts are kept.</value></data>
-+  <data name="TypeThatLibrary_ExportBackupTip" xml:space="preserve"><value>Export this library to a .typethat backup file. Your texts stay in this library.</value></data>
-+  <data name="TypeThatLibrary_NewTextTip" xml:space="preserve"><value>Start a blank text without changing your saved texts.</value></data>
-+  <data name="TypeThatLibrary_SaveTextTip" xml:space="preserve"><value>Add a new text or update the selected saved text.</value></data>
-+  <data name="TypeThatLibrary_NewFolderTip" xml:space="preserve"><value>Create an empty folder to organize your saved texts.</value></data>
-+  <data name="TypeThatLibrary_AddFilesTip" xml:space="preserve"><value>Browse for .txt or .md files to add once. The originals stay unchanged.</value></data>
-+  <data name="TypeThatLibrary_AddFolderTip" xml:space="preserve"><value>Add the .txt or .md files directly inside a folder. Subfolders aren’t added.</value></data>
-+  <data name="TypeThatLibrary_OneDriveTip" xml:space="preserve"><value>Browse your local OneDrive folder in File Explorer. Saved texts stay where they are.</value></data>
++  <data name="TypeThatLibrary_ImportBackupTip" xml:space="preserve"><value>Import a .typethat backup into this library and keep the existing texts</value></data>
++  <data name="TypeThatLibrary_ExportBackupTip" xml:space="preserve"><value>Export a copy of this library to a .typethat backup file</value></data>
++  <data name="TypeThatLibrary_NewTextTip" xml:space="preserve"><value>Start a blank text without changing your saved texts</value></data>
++  <data name="TypeThatLibrary_SaveTextTip" xml:space="preserve"><value>Add a new text or update the selected saved text</value></data>
++  <data name="TypeThatLibrary_NewFolderTip" xml:space="preserve"><value>Create an empty folder to organize your saved texts</value></data>
++  <data name="TypeThatLibrary_AddFilesTip" xml:space="preserve"><value>Add copies of .txt or .md files without changing the originals</value></data>
++  <data name="TypeThatLibrary_AddFolderTip" xml:space="preserve"><value>Add the .txt or .md files directly inside a folder, not its subfolders</value></data>
++  <data name="TypeThatLibrary_OneDriveTip" xml:space="preserve"><value>Open your local OneDrive folder in File Explorer without moving your saved texts</value></data>
 +  <data name="TypeThatLibrary_CopySuffix" xml:space="preserve"><value>(copy)</value></data>
 +  <data name="TypeThatLibrary_ProblemInvalidDelay" xml:space="preserve"><value>Enter a delay between 0 and 10 seconds.</value></data>
 +  <data name="TypeThatLibrary_ProblemMissingTitle" xml:space="preserve"><value>Enter a title for this text.</value></data>
@@ -12575,6 +14195,16 @@ index c7c62a3..3ae874d 100644
 +  <data name="TypeThatLibrary_StopPreview" xml:space="preserve"><value>Stop preview</value></data>
 +  <data name="TypeThatLibrary_PreviewLabel" xml:space="preserve"><value>Preview typing</value></data>
 +  <data name="TypeThatLibrary_Stopped" xml:space="preserve"><value>Preview stopped.</value></data>
++  <data name="TypeThatLibrary_PausePreview" xml:space="preserve"><value>Pause preview</value></data>
++  <data name="TypeThatLibrary_ResumePreview" xml:space="preserve"><value>Resume preview</value></data>
++  <data name="TypeThatLibrary_PreviewPaused" xml:space="preserve"><value>Preview paused. Press Space or select Resume preview to type the rest.</value></data>
++  <data name="TypeThatLibrary_PreviewKeys" xml:space="preserve"><value>Press Space to pause or resume, or Esc to stop.</value><comment>Shown while a typing preview plays or is paused. Space and Esc are keyboard keys.</comment></data>
++  <data name="TypeThatLibrary_PausePreviewTip" xml:space="preserve"><value>Pause preview (Space)</value><comment>Space is the keyboard key.</comment></data>
++  <data name="TypeThatLibrary_ResumePreviewTip" xml:space="preserve"><value>Resume preview (Space)</value><comment>Space is the keyboard key.</comment></data>
++  <data name="TypeThatLibrary_StopPreviewTip" xml:space="preserve"><value>Stop preview (Esc)</value><comment>Esc is the keyboard key.</comment></data>
++  <data name="TypeThatLibrary_SpaceKey" xml:space="preserve"><value>Space</value><comment>The Spacebar, as named on keyboards.</comment></data>
++  <data name="TypeThatLibrary_EscKey" xml:space="preserve"><value>Esc</value><comment>The Escape key, as named on keyboards.</comment></data>
++  <data name="TypeThatLibrary_ResumesIn" xml:space="preserve"><value>Preview resumes in {0} s…</value><comment>{0} is the number of seconds remaining before a paused preview continues typing.</comment></data>
 +  <data name="TypeThatLibrary_Search.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Search folder names, text names, or text contents</value></data>
 +  <data name="TypeThatLibrary_Heading.Text" xml:space="preserve"><value>Saved texts</value></data>
 +  <data name="TypeThatLibrary_Entries.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Saved texts and folders</value></data>
@@ -12714,10 +14344,10 @@ index c7c62a3..3ae874d 100644
 +  <data name="Attribution_TypeThat.Text" xml:space="preserve"><value>Lior Kamrat's TypeThat</value></data>
 +  <data name="TypeThatLibrary_ContentResize.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Resize Text to type</value></data>
 +  <data name="TypeThatLibrary_ContentResize.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>Drag, or press the Up and Down arrow keys, to change the height of the Text to type box.</value></data>
-+  <data name="TypeThatLibrary_ContentResize.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Drag to resize, or use the Up and Down arrow keys</value></data>
++  <data name="TypeThatLibrary_ContentResize.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Drag to resize (Up and Down arrow keys)</value></data>
 +  <data name="TypeThatLibrary_PreviewResize.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Resize Typing preview</value></data>
 +  <data name="TypeThatLibrary_PreviewResize.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>Drag, or press the Up and Down arrow keys, to change the height of the Typing preview box.</value></data>
-+  <data name="TypeThatLibrary_PreviewResize.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Drag to resize, or use the Up and Down arrow keys</value></data>
++  <data name="TypeThatLibrary_PreviewResize.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Drag to resize (Up and Down arrow keys)</value></data>
 +  <data name="TypeThatLibrary_ExpandFolder" xml:space="preserve"><value>Expand {0}</value><comment>{0} is the folder name.</comment></data>
 +  <data name="TypeThatLibrary_CollapseFolder" xml:space="preserve"><value>Collapse {0}</value><comment>{0} is the folder name.</comment></data>
 +  <data name="TypeThatLibrary_EntryDraft" xml:space="preserve"><value>Unsaved · {0}</value><comment>{0} describes the folder or text source and may include its parent folder name.</comment></data>
@@ -12733,6 +14363,24 @@ index c7c62a3..3ae874d 100644
 +  <data name="TypeThatLibrary_DuplicateDraftInFolder" xml:space="preserve"><value>Select Save text to add this copy to {0}.</value><comment>{0} is the destination folder name or Unfiled.</comment></data>
 +  <data name="TypeThatLibrary_FinishEditingBeforeMove" xml:space="preserve"><value>Save this text before dragging it, or use Move to folder to discard its unsaved edits.</value></data>
 +  <data name="TypeThatLibrary_MovePostSaveFailed" xml:space="preserve"><value>The text was moved, but TypeThat couldn’t refresh the list. Reopen TypeThat Settings to see it.</value></data>
++  <data name="TypeThatLibrary_TypingEstimate" xml:space="preserve"><value>Typing takes about {0}.</value><comment>{0} is a duration, such as 45 seconds or 2 minutes and 10 seconds.</comment></data>
++  <data name="TypeThatLibrary_TypingEstimateWithDelay" xml:space="preserve"><value>Typing takes about {0}, including the {1:0.#}-second delay.</value><comment>{0} is a duration, such as 45 seconds or 2 minutes and 10 seconds. {1} is the delay before typing in seconds.</comment></data>
++  <data name="TypeThatLibrary_DurationSecond" xml:space="preserve"><value>{0} second</value><comment>{0} is 1.</comment></data>
++  <data name="TypeThatLibrary_DurationSeconds" xml:space="preserve"><value>{0} seconds</value><comment>{0} is a number of seconds other than 1.</comment></data>
++  <data name="TypeThatLibrary_DurationMinute" xml:space="preserve"><value>{0} minute</value><comment>{0} is 1.</comment></data>
++  <data name="TypeThatLibrary_DurationMinutes" xml:space="preserve"><value>{0} minutes</value><comment>{0} is a number of minutes other than 1.</comment></data>
++  <data name="TypeThatLibrary_DurationPair" xml:space="preserve"><value>{0} and {1}</value><comment>{0} is a number of minutes or hours and {1} a number of seconds or minutes, such as 2 minutes and 10 seconds.</comment></data>
++  <data name="TypeThatLibrary_DurationHour" xml:space="preserve"><value>{0} hour</value><comment>{0} is 1.</comment></data>
++  <data name="TypeThatLibrary_DurationHours" xml:space="preserve"><value>{0} hours</value><comment>{0} is a number of hours other than 1.</comment></data>
++  <data name="TypeThatLibrary_PreviewFinished" xml:space="preserve"><value>Preview finished in {0}.</value><comment>{0} is the time the preview took, such as 22 seconds, including the 2-second delay.</comment></data>
++  <data name="TypeThatLibrary_LastPreview" xml:space="preserve"><value>Last preview took {0}.</value><comment>{0} is the time the preview took, such as 22 seconds, including the 2-second delay.</comment></data>
++  <data name="TypeThatLibrary_PreviewTimeWithDelay" xml:space="preserve"><value>{0}, including the {1:0.#}-second delay</value><comment>{0} is a duration, such as 22 seconds. {1} is the delay before typing in seconds.</comment></data>
++  <data name="TypeThatLibrary_PreviewTimeWithPause" xml:space="preserve"><value>{0}, not counting {1} paused</value><comment>{0} is the time spent typing and {1} the time the preview was paused, both durations such as 22 seconds.</comment></data>
++  <data name="TypeThatLibrary_PreviewTimeWithDelayAndPause" xml:space="preserve"><value>{0}, including the {1:0.#}-second delay and not counting {2} paused</value><comment>{0} is the time spent typing, {1} the delay before typing in seconds and {2} the time the preview was paused. {0} and {2} are durations such as 22 seconds.</comment></data>
++  <data name="TypeThatLibrary_ShortcutUsedByPicker" xml:space="preserve"><value>The text picker already uses this shortcut. Choose another shortcut or clear it.</value></data>
++  <data name="TypeThatLibrary_ShortcutUsedByText" xml:space="preserve"><value>“{0}” already uses this shortcut. Choose another shortcut or clear it.</value><comment>{0} is a saved text name.</comment></data>
++  <data name="TypeThatLibrary_ShortcutUsedByUtility" xml:space="preserve"><value>Another PowerToys utility already uses this shortcut, so it might not type this text. Choose another shortcut or clear it.</value></data>
++  <data name="TypeThatLibrary_ShortcutUsedByWindows" xml:space="preserve"><value>Windows or another app already uses this shortcut. Choose another shortcut or clear it.</value></data>
  </root>
 diff --git a/src/settings-ui/Settings.UI/ViewModels/TypeThatLibraryEntry.cs b/src/settings-ui/Settings.UI/ViewModels/TypeThatLibraryEntry.cs
 new file mode 100644

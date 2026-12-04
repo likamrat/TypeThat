@@ -14,23 +14,37 @@ TypeThat runs inside a PowerToys build that includes it. See [Build and try Type
 
    *Saved texts and the editor, with sample data.*
 
-3. Adjust the typing speed, natural pauses and delay before typing. Clear the delay to use 0 seconds. Each saved text keeps its own values.
-4. Optionally, assign a keyboard shortcut that types this text directly.
-5. Select **Preview typing** to try the text inside the Settings page. Preview uses what is in the editor when you select it, saved or not, including the delay before typing. Edits made while it plays apply to the next preview. Turning off **Enable TypeThat** stops a running preview and keeps your draft.
+3. Adjust the typing speed, natural pauses and delay before typing. Clear the delay to use 0 seconds. Each saved text keeps its own values. The line under **Typing options** shows about how long typing takes, including the delay, and updates as you edit.
+4. Optionally, assign a keyboard shortcut that types this text directly. If the picker, another saved text, another PowerToys utility, Windows or another app already uses it, Settings says which one under the shortcut. Of these, you can save only a shortcut that another PowerToys utility uses, and that utility might act on it instead.
+5. Select **Preview typing** to try the text inside the Settings page. Preview uses what is in the editor when you select it, saved or not, including the delay before typing. Edits made while it plays apply when you resume it or start it again. You can also pause the preview, as described below. Turning off **Enable TypeThat** stops a running preview and keeps your draft. When a preview finishes, the status bar shows how long it took, and **Typing preview** keeps that time under its name until you start another preview or change the text or its options. Compare it with the estimate under **Typing options**.
 
    <picture>
      <source media="(prefers-color-scheme: dark)" srcset="images/typethat-options-dark.png">
-     <img src="images/typethat-options-light.png" alt="The lower part of the editor: typing options with speed at 50 words per minute, natural pauses on and a 2-second delay, the keyboard shortcut Ctrl+Alt+1 for this text, the typing preview with its Preview typing button, and Save text at the bottom" width="540">
+     <img src="images/typethat-options-light.png" alt="The lower part of the editor: typing options with speed at 50 words per minute, natural pauses on, a 2-second delay, the line "Typing takes about 36 seconds, including the 2-second delay." under Typing options, the keyboard shortcut Ctrl+Alt+1 for this text, the typing preview with its Preview typing button, and Save text at the bottom" width="540">
    </picture>
 
 6. Select **Save text** at the bottom of the editor. The picker and saved-text shortcuts use only saved texts and values.
 7. In another app, click a text field and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>. Search the picker by name or content, choose a text and press <kbd>Enter</kbd> or select **Type selected text**. Or press that text's own shortcut to skip the picker.
 
+Settings reports results in a bar below **Saved texts** and the editor. When an action finishes, such as saving a text, its confirmation closes after about 5 seconds unless you point at it or move focus to it. Warnings and errors stay until you close them.
+
 The picker follows the PowerToys theme. Its **PowerToys Settings** button opens the TypeThat page.
+
+The picker lists pinned texts first, in the order you pinned them, then the 5 texts you used last, then the rest in library order. To pin a text, right-click it in the picker, or select it and press <kbd>Shift</kbd>+<kbd>F10</kbd>, and choose **Pin to top**. A pin icon marks it until you choose **Unpin from top**. Each time TypeThat types a text, from the picker, with its own shortcut or by resuming it, the text moves to the top of the recent texts, even if you stop or pause it partway. Search keeps the same order.
+
+The first nine texts in the picker show a number. Press that number to type the text right away. This works while the search box is empty or a text in the list has focus. Once you type in the search box, numbers go into the search.
+
+Pins and recent texts are kept for this PC in `picker.json`, next to `library.json`. Backups don't include them. Deleting a text removes it from both lists, and copies of a text start unpinned.
 
 To see more of a long text, drag the grip under **Text to type** or **Typing preview**, or press <kbd>Tab</kbd> to reach it and use the <kbd>Up</kbd> and <kbd>Down</kbd> arrow keys. Each box stops at a maximum height, and longer text scrolls. The sizes reset when you reopen Settings.
 
-To stop typing, press <kbd>Esc</kbd>, press any other key, click or scroll the mouse, or switch to another window or field.
+To stop typing, press <kbd>Esc</kbd>. Pressing any other key, clicking or scrolling the mouse, or switching to another window or field pauses typing instead. That key or click still reaches the app.
+
+To resume, click the field to continue in and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>. The picker shows **Typing paused** above the list, with how many characters were typed. Each tab counts as four characters. Select **Resume**, or press the paused text's own shortcut instead of opening the picker. TypeThat checks the field as it does before any text, waits the delay before typing, then types the rest. Choosing a text in the picker starts it from the beginning.
+
+TypeThat remembers one paused text until you press <kbd>Esc</kbd>, start a text from the beginning, close the **Typing paused** bar, change that text's content or exit PowerToys.
+
+To try pausing before you type into another app, use **Preview typing** in Settings. While the preview plays, press <kbd>Space</kbd>, select **Pause preview**, click the preview box or press another key in it. <kbd>Space</kbd> pauses and resumes the preview wherever focus is in the **Typing preview** card, including on its buttons. <kbd>Tab</kbd> and modifier keys such as <kbd>Shift</kbd> don't pause it, so you can still move focus with the keyboard. Pausing before any text appears stops the preview. **Resume preview** waits the delay, then types the rest after the last character shown. To stop, select **Stop preview** or press <kbd>Esc</kbd> anywhere in the card. While the preview plays or is paused, the card lists these keys under its name. If you change **Text to type** after the preview starts, it can't resume, and the next preview starts from the beginning. The finished time leaves out the time the preview was paused, counted until typing continues after the delay, and says how long that was.
 
 Saved-text shortcuts keep working after Settings closes and after PowerToys restarts, as long as TypeThat is enabled.
 
@@ -39,7 +53,7 @@ Saved-text shortcuts keep working after Settings closes and after PowerToys rest
 - Plain Unicode text. Fonts, colors and syntax highlighting come from the app you type into.
 - No final <kbd>Enter</kbd> is added. What any typed key does in the destination app is up to that app.
 - Line breaks only in fields TypeThat recognizes as multiline: native Windows multiline edit controls (sent as <kbd>Enter</kbd>) and web text boxes that declare themselves multiline (sent as <kbd>Shift</kbd>+<kbd>Enter</kbd>). Terminals, Visual Studio Code and any other field are treated as single-line, and a text with line breaks is refused before the first character.
-- No tabs. Tabs move focus between controls, so a text that contains one is refused. Replace tabs with spaces.
+- Tabs are typed as four spaces. A <kbd>Tab</kbd> key press moves focus between controls in most apps, so TypeThat never types one.
 
 TypeThat refuses administrator windows, password fields, and read-only or disabled fields. It never falls back to pasting, does not read or write the clipboard, and has no macros.
 
@@ -51,11 +65,11 @@ TypeThat refuses administrator windows, password fields, and read-only or disabl
 | Typing speed (per text) | 50 words per minute | 20 to 1,000 |
 | Natural pauses (per text) | On | Varies each delay by ±25% and pauses longer after `. , ! ?` and line breaks |
 | Delay before typing (per text) | 2 seconds | 0 to 10 seconds |
-| Keyboard shortcut for this text (optional) | None | <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd> plus a letter, number or F1 to F24. One text per shortcut. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> is reserved |
+| Keyboard shortcut for this text (optional) | None | <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd> plus a letter, number or F1 to F24. One text per shortcut. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> and the picker shortcut are reserved |
 
 The 50-word-per-minute default is rounded from [a large keyboard-transcription study](https://userinterfaces.aalto.fi/136Mkeystrokes/) that reported a mean of 51.56. It is a starting pace, not a speed that represents everyone.
 
-Speed counts five characters per word. At 1,000 words per minute with natural pauses off, TypeThat waits 12 milliseconds between characters.
+Speed counts five characters per word. At 1,000 words per minute with natural pauses off, TypeThat waits 12 milliseconds between characters. The time shown under **Typing options** uses the same pace and the average length of natural pauses, so a run can take a little more or less time.
 
 Unsaved edits affect only **Preview typing**. Settings asks before it discards unsaved edits when you switch texts, start a new one or close the window. Drafts are not recovered after a crash or shutdown.
 
@@ -93,7 +107,7 @@ Right-click a folder for **Duplicate folder…**, **Rename folder**, **Change fo
 
 ### Search
 
-The search box matches folder names and text titles and contents. Selecting a folder result clears the search and opens the folder. Text results show where the text came from (**Entered in TypeThat** or **From file**) and its folder. Folders and title colors appear only in Settings; the quick picker lists every saved text.
+The search box matches folder names and text titles and contents. Selecting a folder result clears the search and opens the folder. Text results show where the text came from (**Entered in TypeThat** or **From file**) and its folder. Folders and title colors appear only in Settings; the quick picker lists every saved text, with pinned and recent texts first.
 
 ### Title colors
 
@@ -124,7 +138,7 @@ If Windows has a OneDrive folder on this PC, **Actions** > **OneDrive** opens it
 
 Choose **Actions** > **Backups** > **Export backup**, read the notice and choose a new file name. TypeThat doesn't overwrite an existing file. To restore it or move it to another PC, choose **Actions** > **Backups** > **Import backup** and select the `.typethat` file.
 
-The file isn't encrypted, so anyone who can open it can read your texts. It holds your saved texts with their typing options and shortcuts, all folders (including empty ones) and title colors. It leaves out unsaved edits and the picker shortcut. One export holds up to 10,000 texts and 10,000 folders, and up to 64 MB.
+The file isn't encrypted, so anyone who can open it can read your texts. It holds your saved texts with their typing options and shortcuts, all folders (including empty ones) and title colors. It leaves out unsaved edits, the picker shortcut and the picker's pinned and recent texts. One export holds up to 10,000 texts and 10,000 folders, and up to 64 MB.
 
 Import adds to your library and never replaces or deletes a text. When it finishes, it shows what it added and changed:
 

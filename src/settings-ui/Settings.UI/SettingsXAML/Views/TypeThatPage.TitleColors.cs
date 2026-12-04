@@ -216,7 +216,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 RefreshLibraryEntries();
                 if (TryNotifyLibraryChanged())
                 {
-                    Report(color is null ? "TitleColorReset" : "TitleColorUpdated");
+                    Confirm(color is null ? "TitleColorReset" : "TitleColorUpdated");
                 }
             }
             catch (Exception exception) when (IsExpectedError(exception))

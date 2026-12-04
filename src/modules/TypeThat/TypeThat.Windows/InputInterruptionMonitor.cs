@@ -14,6 +14,7 @@ namespace TypeThat.Windows
         private nint _keyboardHook;
         private nint _mouseHook;
         private int _interrupted;
+        private int _stopRequested;
 
         public InputInterruptionMonitor()
         {
@@ -35,6 +36,15 @@ namespace TypeThat.Windows
         }
 
         public bool Interrupted => Volatile.Read(ref _interrupted) != 0;
+
+        // Escape stops typing for good; any other input only pauses it.
+        public bool StopRequested => Volatile.Read(ref _stopRequested) != 0;
+
+        internal void RequestStop()
+        {
+            Interlocked.Exchange(ref _stopRequested, 1);
+            Interlocked.Exchange(ref _interrupted, 1);
+        }
 
         private delegate nint HookProcedure(int code, nint message, nint data);
 
@@ -61,8 +71,13 @@ namespace TypeThat.Windows
 
         private nint KeyboardCallback(int code, nint message, nint data)
         {
-            if (code >= 0 && Marshal.PtrToStructure<NativeMethods.KeyboardHookData>(data).ExtraInfo != NativeMethods.InputTag)
+            if (code >= 0 && Marshal.PtrToStructure<NativeMethods.KeyboardHookData>(data) is var key && key.ExtraInfo != NativeMethods.InputTag)
             {
+                if (key.VirtualKey == 0x1B)
+                {
+                    RequestStop();
+                }
+
                 Interlocked.Exchange(ref _interrupted, 1);
             }
 

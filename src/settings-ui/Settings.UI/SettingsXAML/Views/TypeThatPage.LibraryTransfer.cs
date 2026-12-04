@@ -50,7 +50,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 if (path is not null)
                 {
                     await TextLibraryBundle.ExportAsync(path, (await Task.Run(() => _store.ReadAsync())).Library);
-                    Report("LibraryExported");
+                    Confirm("LibraryExported");
                 }
             }
             catch (Exception exception) when (IsExpectedError(exception))

@@ -28,6 +28,7 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Navigation;
 using TypeThat.Core;
 using TypeThat.Windows;
@@ -38,10 +39,15 @@ namespace Microsoft.PowerToys.Settings.UI.Views
     [SuppressMessage("Design", "CA1001:Types that own disposable fields should be disposable", Justification = "Settings window lifetime releases event subscriptions; preview cancellation is owned by its async operation.")]
     public sealed partial class TypeThatPage : NavigablePage, IRefreshablePage
     {
+        private static readonly TimeSpan StatusDisplayTime = TimeSpan.FromSeconds(5);
+        private static readonly TimeSpan StatusFadeTime = TimeSpan.FromMilliseconds(300);
+
         private TypeThatViewModel ViewModel { get; }
 
         private readonly ActiveLibraryStore _store = new(Path.Combine(AppContext.BaseDirectory, "TypeThat.LocalData"));
+        private readonly DispatcherTimer _statusTimer = new() { Interval = StatusDisplayTime };
         private readonly PlaybackEngine _engine = new();
+        private readonly TypingTimer _previewTimer = new();
         private readonly HashSet<Guid> _expandedFolders = [];
         private TextLibrary _library = new();
         private Guid? _activeFolderId;
@@ -55,6 +61,12 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         private string _sourceFileName;
         private CancellationTokenSource _preview;
         private int _previewGeneration;
+        private bool _pausePreviewRequested;
+        private bool _previewSpaceDown;
+        private PausedTyping _pausedPreview;
+        private double _previewDelaySeconds;
+        private object _previewDescription;
+        private string _lastPreviewTime;
         private bool _ready;
         private double _resizeStartHeight;
         private bool _refreshing;
@@ -62,6 +74,8 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         private bool _confirmingDiscard;
         private bool _allowClose;
         private MainWindow _window;
+        private bool _statusFading;
+        private bool _pointerOverStatus;
 
         private SavedText[] Texts => _library.Texts;
 
@@ -85,11 +99,30 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             SetCommandHelp(OneDriveMenuItem, "OneDriveTip");
             SetCommandHelp(ImportLibraryMenuItem, "ImportBackupTip");
             SetCommandHelp(ExportLibraryMenuItem, "ExportBackupTip");
-            SpeedSlider.RegisterPropertyChangedCallback(Slider.ValueProperty, (_, _) => EnsureDraftRow());
-            NaturalPausesToggle.RegisterPropertyChangedCallback(ToggleSwitch.IsOnProperty, (_, _) => EnsureDraftRow());
-            DelayBox.RegisterPropertyChangedCallback(NumberBox.ValueProperty, (_, _) => EnsureDraftRow());
-            TextShortcutControl.RegisterPropertyChangedCallback(ShortcutControl.HotkeySettingsProperty, (_, _) => EnsureDraftRow());
+            SpeedSlider.RegisterPropertyChangedCallback(Slider.ValueProperty, (_, _) => EditorOptionChanged());
+            NaturalPausesToggle.RegisterPropertyChangedCallback(ToggleSwitch.IsOnProperty, (_, _) => EditorOptionChanged());
+            DelayBox.RegisterPropertyChangedCallback(NumberBox.ValueProperty, (_, _) => EditorOptionChanged());
+
+            // The read-only preview handles its own pointer and key input, so listen to handled events too.
+            PreviewBox.AddHandler(PointerPressedEvent, new PointerEventHandler(PreviewBox_PointerPressed), handledEventsToo: true);
+            PreviewBox.AddHandler(KeyDownEvent, new KeyEventHandler(PreviewBox_KeyDown), handledEventsToo: true);
+            UpdatePreviewButtons();
+            TextShortcutControl.RegisterPropertyChangedCallback(ShortcutControl.HotkeySettingsProperty, (_, _) =>
+            {
+                EnsureDraftRow();
+                UpdateShortcutConflict();
+            });
             _libraryPoll.Tick += async (_, _) => await RefreshActiveLibraryAsync();
+            _statusTimer.Tick += StatusTimer_Tick;
+            StatusBar.PointerEntered += (_, _) => _pointerOverStatus = true;
+            StatusBar.PointerExited += (_, _) => _pointerOverStatus = false;
+            StatusBar.PointerCanceled += (_, _) => _pointerOverStatus = false;
+            StatusBar.CloseButtonClick += (_, _) => ResetStatusTimer();
+            if (new global::Windows.UI.ViewManagement.UISettings().AnimationsEnabled)
+            {
+                StatusBar.OpacityTransition = new ScalarTransition { Duration = StatusFadeTime };
+            }
+
             NavigationCacheMode = NavigationCacheMode.Required;
             PageControl.PrimaryLinks[0].Command = new ButtonClickCommand(OpenGuide);
             ViewModel.PropertyChanged += ViewModel_PropertyChanged;
@@ -143,6 +176,10 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             if (e.PropertyName == nameof(TypeThatViewModel.IsEnabled) && !ViewModel.IsEnabled)
             {
                 StopPreview();
+            }
+            else if (e.PropertyName == nameof(TypeThatViewModel.ActivationShortcut))
+            {
+                UpdateShortcutConflict();
             }
         }
 
@@ -207,11 +244,74 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             AutomationProperties.SetHelpText(command, help);
         }
 
-        private void Report(string key, InfoBarSeverity severity = InfoBarSeverity.Informational)
+        private void Report(string key, InfoBarSeverity severity = InfoBarSeverity.Informational) =>
+            ShowStatus(GetString(key), severity, dismiss: false);
+
+        // A confirmation that an action finished is shown as Success and fades out on its own.
+        private void Confirm(string key) => ShowStatus(GetString(key), InfoBarSeverity.Success, dismiss: true);
+
+        private void ShowStatus(string message, InfoBarSeverity severity, bool dismiss)
         {
-            StatusBar.Message = GetString(key);
+            ResetStatusTimer();
+
+            // Reopening makes screen readers announce the new message even when the bar is already open.
+            StatusBar.IsOpen = false;
+            StatusBar.Opacity = 1;
+            StatusBar.Message = message;
             StatusBar.Severity = severity;
             StatusBar.IsOpen = true;
+            if (dismiss)
+            {
+                _statusTimer.Start();
+            }
+        }
+
+        private void HideStatus()
+        {
+            ResetStatusTimer();
+            StatusBar.IsOpen = false;
+            StatusBar.Opacity = 1;
+        }
+
+        private void ResetStatusTimer()
+        {
+            _statusTimer.Stop();
+            _statusFading = false;
+            _statusTimer.Interval = StatusDisplayTime;
+        }
+
+        private void StatusTimer_Tick(object sender, object e)
+        {
+            if (_statusFading)
+            {
+                HideStatus();
+                return;
+            }
+
+            // Keep the message while the user points at it or has focus on its close button.
+            if (_pointerOverStatus || IsFocusInStatus())
+            {
+                return;
+            }
+
+            _statusFading = true;
+            StatusBar.Opacity = 0;
+            _statusTimer.Interval = StatusFadeTime;
+        }
+
+        private bool IsFocusInStatus()
+        {
+            for (var element = XamlRoot is null ? null : FocusManager.GetFocusedElement(XamlRoot) as DependencyObject;
+                element is not null;
+                element = VisualTreeHelper.GetParent(element))
+            {
+                if (element == StatusBar)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static bool IsExpectedError(Exception exception) =>
@@ -468,7 +568,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                     (shortcut.Modifiers & 4) != 0,
                     (int)shortcut.Key);
             PreviewBox.Text = string.Empty;
-            StatusBar.IsOpen = false;
+            HideStatus();
             EditorCard.Header = GetString(Texts.Any(item => item.Id == text.Id) ? "EditorEditText" : "EditorWriteText");
             EditorCard.HeaderIcon = new FontIcon { Glyph = SourceGlyph(_sourceFileName) };
             EditorDescription.Text = _sourceFileName is null
@@ -476,6 +576,9 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 : string.Format(CultureInfo.CurrentCulture, GetString("EditorImported"), _sourceFileName);
             _isTextDraft = textDraft;
             _loadingEditor = false;
+            UpdateTypingEstimate();
+            ShowLastPreviewTime(null);
+            UpdateShortcutConflict();
         }
 
         public static string SourceGlyph(string sourceFileName) => sourceFileName is null ? "\uE765" : "\uE8A5";
@@ -546,18 +649,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             }
         }
 
-        private TextShortcut ReadShortcut()
-        {
-            var shortcut = TextShortcutControl.HotkeySettings;
-            if (shortcut is null || shortcut.Code == 0)
-            {
-                return null;
-            }
-
-            return new TextShortcut(
-                (shortcut.Alt ? 1u : 0) | (shortcut.Ctrl ? 2u : 0) | (shortcut.Shift ? 4u : 0) | (shortcut.Win ? 8u : 0),
-                checked((uint)shortcut.Code));
-        }
+        private TextShortcut ReadShortcut() => ToTextShortcut(TextShortcutControl.HotkeySettings);
 
         private void DelayBox_ValueChanged(NumberBox sender, NumberBoxValueChangedEventArgs args)
         {
@@ -780,7 +872,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 OpenFolder(edited.Id);
                 if (TryNotifyLibraryChanged())
                 {
-                    Report(duplicate ? "FolderDuplicated" : folder is null ? "FolderCreated" : "FolderRenamed");
+                    Confirm(duplicate ? "FolderDuplicated" : folder is null ? "FolderCreated" : "FolderRenamed");
                 }
 
                 void UpdateValidation()
@@ -862,7 +954,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 RefreshLibraryEntries();
                 if (TryNotifyLibraryChanged())
                 {
-                    Report("FolderDeleted");
+                    Confirm("FolderDeleted");
                 }
             }
             catch (Exception exception) when (IsExpectedError(exception))
@@ -985,7 +1077,8 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
                 var candidate = snapshot.Texts.Where(item => item.Id != text.Id && item.Id != replacement?.Id).Append(text).ToArray();
                 var library = snapshot with { Texts = candidate };
-                if (text.Shortcut is not null && candidate.Count(item => item.Shortcut == text.Shortcut) > 1)
+                if (text.Shortcut is not null && (candidate.Count(item => item.Shortcut == text.Shortcut) > 1 ||
+                    text.Shortcut == ToTextShortcut(ViewModel.ActivationShortcut)))
                 {
                     throw new TypeThatProblemException(TypeThatProblemException.Kind.ShortcutInUse);
                 }
@@ -1021,7 +1114,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
                 if (TryNotifyLibraryChanged())
                 {
-                    Report("Saved");
+                    Confirm("Saved");
                 }
             }
             catch (Exception exception) when (IsExpectedError(exception))
@@ -1116,7 +1209,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 RefreshLibraryEntries();
                 if (TryNotifyLibraryChanged())
                 {
-                    Report("Deleted");
+                    Confirm("Deleted");
                 }
             }
             catch (Exception exception) when (IsExpectedError(exception))
@@ -1129,14 +1222,89 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             }
         }
 
-        private async void Preview_Click(object sender, RoutedEventArgs e)
+        private void Preview_Click(object sender, RoutedEventArgs e)
         {
             if (_preview is not null)
             {
                 StopPreview();
+            }
+            else if (_pausedPreview is not null)
+            {
+                StopPreview();
+                Confirm("Stopped");
+            }
+            else
+            {
+                PlayPreview(resumeFrom: 0);
+            }
+        }
+
+        private void PausePreview_Click(object sender, RoutedEventArgs e)
+        {
+            if (_preview is not null)
+            {
+                PausePreview();
+            }
+            else if (_pausedPreview is not null)
+            {
+                PlayPreview(_pausedPreview.TypedElements);
+            }
+        }
+
+        // Clicking the preview pauses it and other keys pressed in it pause it. Tab and modifier keys are ignored so keyboard
+        // users can still move focus. Space and Esc are handled for the whole card.
+        private void PreviewBox_PointerPressed(object sender, PointerRoutedEventArgs e) => PausePreview();
+
+        private void PreviewBox_KeyDown(object sender, KeyRoutedEventArgs e)
+        {
+            if (e.Key is not (global::Windows.System.VirtualKey.Space or global::Windows.System.VirtualKey.Escape or
+                global::Windows.System.VirtualKey.Tab or global::Windows.System.VirtualKey.Shift or
+                global::Windows.System.VirtualKey.Control or global::Windows.System.VirtualKey.Menu or
+                global::Windows.System.VirtualKey.LeftWindows or global::Windows.System.VirtualKey.RightWindows))
+            {
+                PausePreview();
+            }
+        }
+
+        // While a preview plays or is paused, Space pauses and resumes it and Esc stops it wherever focus is in the preview
+        // card. Handling them before the buttons see them keeps Space on Stop preview from stopping the preview, or on
+        // Preview typing from starting it over.
+        private void PreviewCard_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
+        {
+            if (_preview is null && _pausedPreview is null)
+            {
                 return;
             }
 
+            if (e.Key == global::Windows.System.VirtualKey.Space)
+            {
+                e.Handled = true;
+                if (!e.KeyStatus.WasKeyDown)
+                {
+                    _previewSpaceDown = true;
+                    PausePreview_Click(sender, e);
+                }
+            }
+            else if (e.Key == global::Windows.System.VirtualKey.Escape)
+            {
+                e.Handled = true;
+                Preview_Click(sender, e);
+            }
+        }
+
+        private void PreviewCard_PreviewKeyUp(object sender, KeyRoutedEventArgs e)
+        {
+            if (e.Key == global::Windows.System.VirtualKey.Space && _previewSpaceDown)
+            {
+                _previewSpaceDown = false;
+                e.Handled = true;
+            }
+        }
+
+        // resumeFrom is the number of text elements a paused preview of the same content already typed, or 0 to start over.
+        // Like typing into another app, resuming waits the start delay again and applies edits other than the content.
+        private async void PlayPreview(int resumeFrom)
+        {
             SavedText text;
             try
             {
@@ -1148,13 +1316,40 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 return;
             }
 
+            if (resumeFrom > 0 && !string.Equals(text.Text, _pausedPreview?.Text, StringComparison.Ordinal))
+            {
+                resumeFrom = 0;
+            }
+
+            if (StatusBar.IsOpen && StatusBar.Message == GetString("PreviewPaused"))
+            {
+                HideStatus();
+            }
+
+            if (resumeFrom == 0)
+            {
+                _previewTimer.Start();
+                _previewDelaySeconds = text.StartDelayMilliseconds / 1000.0;
+                ShowLastPreviewTime(null);
+            }
+
             using var cancellation = new CancellationTokenSource();
             _preview = cancellation;
+            _pausedPreview = null;
+            _pausePreviewRequested = false;
+            var progress = new PlaybackProgress { TypedElements = resumeFrom };
             var generation = ++_previewGeneration;
             var dispatcher = DispatcherQueue;
             var placeholder = PreviewBox.PlaceholderText;
-            PreviewBox.Text = string.Empty;
-            PreviewButton.Content = GetString("StopPreview");
+            PreviewBox.Text = TypedPart(text.Text, resumeFrom);
+            UpdatePreviewButtons();
+
+            // The button that started the preview now stops it, so move focus to Pause preview, where Enter matches Space.
+            if (PreviewButton.FocusState is not FocusState.Unfocused and var focus)
+            {
+                PausePreviewButton.Focus(focus);
+            }
+
             var output = new PreviewOutput(element =>
             {
                 if (!dispatcher.TryEnqueue(() =>
@@ -1171,15 +1366,32 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
             try
             {
-                await CountDownPreviewAsync(text.StartDelayMilliseconds, cancellation.Token);
+                await CountDownPreviewAsync(text.StartDelayMilliseconds, resuming: resumeFrom > 0, cancellation.Token);
                 PreviewBox.PlaceholderText = placeholder;
-                await _engine.PlayAsync(text with { StartDelayMilliseconds = 0 }, output, cancellation.Token);
+                _previewTimer.Continue();
+                await _engine.PlayAsync(text with { StartDelayMilliseconds = 0 }, output, progress, cancellation.Token);
+                if (_previewGeneration == generation && _previewTimer.Finish() is { } time && IsLoaded)
+                {
+                    ShowPreviewFinished(time.Typing, time.Paused);
+                }
             }
             catch (OperationCanceledException)
             {
+                if (_pausePreviewRequested && _previewGeneration == generation)
+                {
+                    _pausedPreview = PausedTyping.After(text, progress.TypedElements);
+                }
+
                 if (IsLoaded)
                 {
-                    Report("Stopped");
+                    if (_pausedPreview is null)
+                    {
+                        Confirm("Stopped");
+                    }
+                    else
+                    {
+                        Report("PreviewPaused");
+                    }
                 }
             }
             catch (Exception exception) when (IsExpectedError(exception))
@@ -1190,24 +1402,111 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             {
                 _preview = null;
                 PreviewBox.PlaceholderText = placeholder;
-                PreviewButton.Content = GetString("PreviewLabel");
+                UpdatePreviewButtons();
             }
         }
 
-        private async Task CountDownPreviewAsync(int delayMilliseconds, CancellationToken cancellationToken)
+        // The preview shows tabs as the spaces they are typed as, so a resumed preview starts from that converted text.
+        private static string TypedPart(string text, int typedElements)
         {
+            if (typedElements == 0)
+            {
+                return string.Empty;
+            }
+
+            var typed = TypingPlan.GetTypedText(text);
+            return typed[..StringInfo.ParseCombiningCharacters(typed)[typedElements]];
+        }
+
+        private async Task CountDownPreviewAsync(int delayMilliseconds, bool resuming, CancellationToken cancellationToken)
+        {
+            // A resumed preview already shows text, which hides the placeholder, so the countdown goes to the status bar.
+            // It opens once and then only updates, so screen readers announce it once.
+            string shown = null;
             var elapsed = Stopwatch.StartNew();
             while (delayMilliseconds - elapsed.ElapsedMilliseconds is var remaining && remaining > 0)
             {
-                PreviewBox.PlaceholderText = string.Format(CultureInfo.CurrentCulture, GetString("StartsIn"), Math.Ceiling(remaining / 1000.0));
+                var message = string.Format(CultureInfo.CurrentCulture, GetString(resuming ? "ResumesIn" : "StartsIn"), Math.Ceiling(remaining / 1000.0));
+                if (!resuming)
+                {
+                    PreviewBox.PlaceholderText = message;
+                }
+                else if (shown is null)
+                {
+                    ShowStatus(message, InfoBarSeverity.Informational, dismiss: false);
+                }
+                else if (StatusBar.Message == shown)
+                {
+                    StatusBar.Message = message;
+                }
+
+                shown = resuming ? message : null;
                 await Task.Delay(TimeSpan.FromMilliseconds(Math.Min(remaining, 250)), cancellationToken);
+            }
+
+            if (shown is not null && StatusBar.Message == shown)
+            {
+                HideStatus();
             }
         }
 
+        // Stops a running or paused preview for good.
         private void StopPreview()
         {
             ++_previewGeneration;
+            _pausePreviewRequested = false;
+            _pausedPreview = null;
+            _previewTimer.Stop();
             _preview?.Cancel();
+            UpdatePreviewButtons();
+        }
+
+        private void PausePreview()
+        {
+            if (_preview is not null)
+            {
+                _previewTimer.Pause();
+                _pausePreviewRequested = true;
+                _preview.Cancel();
+            }
+        }
+
+        private void UpdatePreviewButtons()
+        {
+            var active = _preview is not null || _pausedPreview is not null;
+            var label = GetString(active ? "StopPreview" : "PreviewLabel");
+            PreviewButtonText.Text = label;
+            PreviewButtonGlyph.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
+            AutomationProperties.SetName(PreviewButton, label);
+            AutomationProperties.SetAcceleratorKey(PreviewButton, active ? GetString("EscKey") : null);
+            ToolTipService.SetToolTip(PreviewButton, active ? GetString("StopPreviewTip") : null);
+            var keys = active ? GetString("PreviewKeys") : null;
+            AutomationProperties.SetHelpText(PreviewButton, keys);
+            AutomationProperties.SetHelpText(PausePreviewButton, keys);
+            AutomationProperties.SetHelpText(PreviewBox, keys);
+            if (active)
+            {
+                var playing = _preview is not null;
+                var pauseLabel = GetString(playing ? "PausePreview" : "ResumePreview");
+                PausePreviewText.Text = pauseLabel;
+                PausePreviewGlyph.Glyph = playing ? "\uE769" : "\uE768";
+                AutomationProperties.SetName(PausePreviewButton, pauseLabel);
+                AutomationProperties.SetAcceleratorKey(PausePreviewButton, GetString("SpaceKey"));
+                ToolTipService.SetToolTip(PausePreviewButton, GetString(playing ? "PausePreviewTip" : "ResumePreviewTip"));
+                PausePreviewButton.Visibility = Visibility.Visible;
+            }
+            else if (PausePreviewButton.Visibility == Visibility.Visible)
+            {
+                // Keep keyboard focus on the card when the button that had it goes away.
+                var hadFocus = PausePreviewButton.FocusState != FocusState.Unfocused;
+                PausePreviewButton.Visibility = Visibility.Collapsed;
+                if (hadFocus)
+                {
+                    PreviewButton.Focus(FocusState.Programmatic);
+                }
+            }
+
+            UpdatePreviewDescription();
         }
 
         private void TextList_KeyDown(object sender, KeyRoutedEventArgs e)
@@ -1311,7 +1610,24 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         private string EditorRowName => string.IsNullOrWhiteSpace(NameBox.Text) ? GetString("UntitledText") : NameBox.Text;
 
-        private void Editor_TextChanged(object sender, TextChangedEventArgs e) => EnsureDraftRow();
+        // Like a paused text in the picker, a paused preview can't resume once its content changes.
+        private void Editor_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            if (_pausedPreview is not null)
+            {
+                _pausedPreview = null;
+                UpdatePreviewButtons();
+            }
+
+            EditorOptionChanged();
+        }
+
+        private void EditorOptionChanged()
+        {
+            EnsureDraftRow();
+            UpdateTypingEstimate();
+            ShowLastPreviewTime(null);
+        }
 
         private void EnsureDraftRow()
         {

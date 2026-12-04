@@ -1,8 +1,7 @@
-﻿<winuiex:WindowEx
+<winuiex:WindowEx
     x:Class="TypeThat.UI.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:core="using:TypeThat.Core"
     xmlns:local="using:TypeThat.UI"
     xmlns:winuiex="using:WinUIEx"
     Width="440"
@@ -15,6 +14,7 @@
     <Grid x:Name="RootGrid">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
@@ -23,8 +23,25 @@
                 <BitmapIconSource ShowAsMonochrome="False" UriSource="ms-appx:///Assets/TypeThat.png" />
             </TitleBar.IconSource>
         </TitleBar>
-        <Grid
+        <InfoBar
+            x:Name="PausedBar"
+            x:Uid="PausedBar"
             Grid.Row="1"
+            Margin="16,8,16,0"
+            AutomationProperties.AutomationId="TypeThatPaused"
+            CloseButtonClick="PausedBar_CloseButtonClick"
+            IsClosable="True"
+            IsOpen="False"
+            Severity="Informational">
+            <InfoBar.ActionButton>
+                <Button
+                    x:Uid="ResumeButton"
+                    AutomationProperties.AutomationId="TypeThatResume"
+                    Click="Resume_Click" />
+            </InfoBar.ActionButton>
+        </InfoBar>
+        <Grid
+            Grid.Row="2"
             Padding="16"
             RowSpacing="12">
             <Grid.RowDefinitions>
@@ -37,39 +54,60 @@
                 x:Uid="PickerSearch"
                 AutomationProperties.AutomationId="TypeThatPickerSearch"
                 KeyDown="PickerList_KeyDown"
+                PreviewKeyDown="PickerSearch_PreviewKeyDown"
                 TextChanged="PickerSearch_TextChanged" />
             <ListView
                 x:Name="PickerList"
                 Grid.Row="1"
                 AutomationProperties.AutomationId="TypeThatPickerList"
-                ContainerContentChanging="PickerList_ContainerContentChanging"
-                KeyDown="PickerList_KeyDown">
+                ContainerContentChanging="PickerList_ContainerContentChanging">
                 <ListView.ItemTemplate>
-                    <DataTemplate x:DataType="core:SavedText">
+                    <DataTemplate x:DataType="local:PickerItem">
                         <Grid Padding="0,8" ColumnSpacing="12">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <FontIcon
                                 VerticalAlignment="Center"
                                 AutomationProperties.AccessibilityView="Raw"
                                 FontSize="16"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Glyph="{x:Bind local:MainWindow.SourceGlyph(SourceFileName)}"
-                                ToolTipService.ToolTip="{x:Bind local:MainWindow.SourceDescription(SourceFileName)}" />
+                                Glyph="{x:Bind local:MainWindow.SourceGlyph(Text.SourceFileName)}"
+                                ToolTipService.ToolTip="{x:Bind local:MainWindow.SourceDescription(Text.SourceFileName)}" />
                             <TextBlock
                                 x:Name="NameText"
                                 Grid.Column="1"
                                 VerticalAlignment="Center"
-                                Text="{x:Bind Name}"
+                                Text="{x:Bind Text.Name}"
                                 TextTrimming="CharacterEllipsis">
                                 <ToolTipService.ToolTip>
                                     <ToolTip IsEnabled="{Binding IsTextTrimmed, ElementName=NameText, Mode=OneWay}">
-                                        <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{x:Bind Text.Name}" TextWrapping="Wrap" />
                                     </ToolTip>
                                 </ToolTipService.ToolTip>
                             </TextBlock>
+                            <FontIcon
+                                x:Uid="PinnedIcon"
+                                Grid.Column="2"
+                                VerticalAlignment="Center"
+                                AutomationProperties.AccessibilityView="Raw"
+                                FontSize="14"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Glyph="&#xE718;"
+                                Visibility="{x:Bind PinVisibility}" />
+                            <TextBlock
+                                Grid.Column="3"
+                                MinWidth="8"
+                                VerticalAlignment="Center"
+                                AutomationProperties.AccessibilityView="Raw"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{ThemeResource CaptionTextBlockStyle}"
+                                Text="{x:Bind Number}"
+                                TextAlignment="Right"
+                                ToolTipService.ToolTip="{x:Bind local:MainWindow.NumberTip(Number)}" />
                         </Grid>
                     </DataTemplate>
                 </ListView.ItemTemplate>
@@ -91,7 +129,7 @@
         </Grid>
         <InfoBar
             x:Name="StatusBar"
-            Grid.Row="2"
+            Grid.Row="3"
             AutomationProperties.AutomationId="TypeThatStatus"
             IsClosable="True"
             IsOpen="False" />

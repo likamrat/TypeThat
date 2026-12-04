@@ -138,6 +138,7 @@ namespace TypeThat.Windows
             CheckCurrentTarget();
             if ((NativeMethods.GetAsyncKeyState(0x1B) & 0x8000) != 0)
             {
+                _monitor?.RequestStop();
                 throw new OperationCanceledException("Typing stopped with Escape.");
             }
 

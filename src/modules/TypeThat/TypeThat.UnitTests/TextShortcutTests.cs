@@ -45,5 +45,27 @@ namespace TypeThat.UnitTests
 
             Assert.AreEqual("Ctrl + Shift + F12", shortcut.ToString());
         }
+
+        [TestMethod]
+        public void ConflictNamesThePickerOrTheOtherTextBeforeAskingWindows()
+        {
+            var shortcut = new TextShortcut(3, 0x31);
+            var own = new SavedText(Guid.NewGuid(), "Own", "hello", Shortcut: shortcut);
+            var other = new SavedText(Guid.NewGuid(), "Greeting", "hi", Shortcut: shortcut);
+            Func<TextShortcut, bool> unavailable = _ => throw new AssertFailedException("Windows must not be asked.");
+
+            Assert.AreEqual(new TextShortcutConflict(TextShortcutConflict.Kind.Picker), TextShortcutConflict.Find([other], own.Id, shortcut, shortcut, unavailable));
+            Assert.AreEqual(new TextShortcutConflict(TextShortcutConflict.Kind.Text, "Greeting"), TextShortcutConflict.Find([own, other], own.Id, shortcut, null, unavailable));
+            Assert.IsNull(TextShortcutConflict.Find([own], own.Id, shortcut, new TextShortcut(3, 0x54), unavailable));
+        }
+
+        [TestMethod]
+        public void ConflictAsksWindowsOnlyAboutShortcutsNoTextHasSaved()
+        {
+            var shortcut = new TextShortcut(9, 0x70);
+
+            Assert.AreEqual(new TextShortcutConflict(TextShortcutConflict.Kind.Windows), TextShortcutConflict.Find([], null, shortcut, null, _ => false));
+            Assert.IsNull(TextShortcutConflict.Find([], null, shortcut, null, _ => true));
+        }
     }
 }

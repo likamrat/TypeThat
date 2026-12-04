@@ -25,11 +25,21 @@ namespace TypeThat.Core
             _nextRandom = nextRandom;
         }
 
-        public async Task PlayAsync(SavedText text, IPlaybackOutput output, CancellationToken cancellationToken = default)
+        public Task PlayAsync(SavedText text, IPlaybackOutput output, CancellationToken cancellationToken = default) =>
+            PlayAsync(text, output, new PlaybackProgress(), cancellationToken);
+
+        // Starts after progress.TypedElements text elements and advances it after each element the output accepts,
+        // so a stopped run can be resumed where it left off.
+        public async Task PlayAsync(SavedText text, IPlaybackOutput output, PlaybackProgress progress, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(text);
             ArgumentNullException.ThrowIfNull(output);
+            ArgumentNullException.ThrowIfNull(progress);
             text.Validate();
+            var typed = TypingPlan.GetTypedText(text.Text);
+            var starts = StringInfo.ParseCombiningCharacters(typed);
+            ArgumentOutOfRangeException.ThrowIfNegative(progress.TypedElements);
+            ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(progress.TypedElements, starts.Length);
             cancellationToken.ThrowIfCancellationRequested();
 
             if (Interlocked.CompareExchange(ref _isPlaying, 1, 0) != 0)
@@ -39,25 +49,27 @@ namespace TypeThat.Core
 
             try
             {
-                output.ValidateTarget(text.Text);
+                var remaining = typed[starts[progress.TypedElements]..];
+                output.ValidateTarget(remaining);
                 if (text.StartDelayMilliseconds > 0)
                 {
                     await _delay(TimeSpan.FromMilliseconds(text.StartDelayMilliseconds), cancellationToken).ConfigureAwait(false);
                 }
 
-                var elements = StringInfo.GetTextElementEnumerator(text.Text);
+                var characterMilliseconds = TypingPlan.GetCharacterMilliseconds(text.WordsPerMinute);
+                var elements = StringInfo.GetTextElementEnumerator(remaining);
                 string? previous = null;
                 while (elements.MoveNext())
                 {
                     if (previous is not null)
                     {
-                        var milliseconds = 60000.0 / (text.WordsPerMinute * 5);
+                        var milliseconds = characterMilliseconds;
                         if (text.NaturalPauses)
                         {
                             milliseconds *= 0.75 + (_nextRandom() * 0.5);
-                            if (previous is "." or "," or "!" or "?" or "\r" or "\n" or "\r\n")
+                            if (TypingPlan.PausesAfter(previous))
                             {
-                                milliseconds += 120000.0 / (text.WordsPerMinute * 5);
+                                milliseconds += 2 * characterMilliseconds;
                             }
                         }
 
@@ -67,6 +79,7 @@ namespace TypeThat.Core
                     cancellationToken.ThrowIfCancellationRequested();
                     var element = elements.GetTextElement();
                     output.WriteTextElement(element);
+                    progress.TypedElements++;
                     previous = element;
                 }
             }

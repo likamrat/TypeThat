@@ -409,7 +409,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                     RefreshLibraryEntries();
                     if (TryNotifyLibraryChanged())
                     {
-                        ShowFolderActionMessage("TextMovedToFolder", GetDestinationName(folderId));
+                        ShowStatus(FormatFolderAction("TextMovedToFolder", GetDestinationName(folderId)), InfoBarSeverity.Success, dismiss: true);
                     }
                 }
                 finally
@@ -442,7 +442,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                     FindTextForFolderAction(textId, folderId) is SavedText source)
                 {
                     OpenDuplicateDraft(source with { FolderId = folderId });
-                    ShowFolderActionMessage("DuplicateDraftInFolder", GetDestinationName(folderId));
+                    ShowStatus(FormatFolderAction("DuplicateDraftInFolder", GetDestinationName(folderId)), InfoBarSeverity.Informational, dismiss: false);
                 }
             }
             catch (Exception exception) when (IsExpectedError(exception))
@@ -461,12 +461,5 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         private string FormatFolderAction(string key, string value) =>
             string.Format(CultureInfo.CurrentCulture, GetString(key), value);
-
-        private void ShowFolderActionMessage(string key, string value, InfoBarSeverity severity = InfoBarSeverity.Informational)
-        {
-            StatusBar.Message = FormatFolderAction(key, value);
-            StatusBar.Severity = severity;
-            StatusBar.IsOpen = true;
-        }
     }
 }

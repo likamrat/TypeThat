@@ -160,6 +160,44 @@ namespace TypeThat.UnitTests
         }
 
         [TestMethod]
+        public async Task TabsAreTypedAsSpacesAndTheTargetChecksTheTypedText()
+        {
+            var output = new RecordingOutput();
+            await FastEngine().PlayAsync(CreateText("if (x)\r\n\treturn;\t// done"), output);
+
+            Assert.AreEqual("if (x)\r\n    return;    // done", string.Concat(output.Elements));
+            Assert.AreEqual("if (x)\r\n    return;    // done", output.ValidatedText);
+        }
+
+        [TestMethod]
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task EstimateMatchesTheAverageTypingDelays(bool naturalPauses)
+        {
+            var delays = new List<TimeSpan>();
+            var engine = new PlaybackEngine(
+                (delay, _) =>
+                {
+                    delays.Add(delay);
+                    return Task.CompletedTask;
+                },
+                () => 0.5);
+            var text = CreateText("Hi, there!\r\n\tA\U0001F469\u200D\U0001F4BB.") with { WordsPerMinute = 73, NaturalPauses = naturalPauses };
+
+            await engine.PlayAsync(text, new RecordingOutput());
+
+            var expected = TimeSpan.FromTicks(delays.Sum(delay => delay.Ticks));
+            var estimate = TypingPlan.EstimateTypingTime(text.Text, text.WordsPerMinute, text.NaturalPauses);
+            Assert.AreEqual(expected.TotalMilliseconds, estimate.TotalMilliseconds, 1);
+        }
+
+        [TestMethod]
+        public void EstimateOfASingleCharacterIsZero()
+        {
+            Assert.AreEqual(TimeSpan.Zero, TypingPlan.EstimateTypingTime("a", 50, true));
+        }
+
+        [TestMethod]
         public async Task InvalidUnicodeAndControlCharactersNeverReachOutput()
         {
             var output = new RecordingOutput();
@@ -172,6 +210,80 @@ namespace TypeThat.UnitTests
             Assert.IsEmpty(output.Elements);
         }
 
+        [TestMethod]
+        public async Task InterruptedPlaybackResumesAfterTheTypedTextElements()
+        {
+            var text = CreateText("ab\r\ne\u0301z") with { StartDelayMilliseconds = 500 };
+            var output = new RecordingOutput { FailAfter = 3 };
+            var progress = new PlaybackProgress();
+            var engine = FastEngine();
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() => engine.PlayAsync(text, output, progress));
+            Assert.AreEqual(3, progress.TypedElements);
+
+            var resumed = new RecordingOutput();
+            var delays = new List<TimeSpan>();
+            await new PlaybackEngine(
+                (delay, _) =>
+                {
+                    delays.Add(delay);
+                    return Task.CompletedTask;
+                },
+                () => 0.5).PlayAsync(text, resumed, progress);
+
+            Assert.AreEqual("e\u0301z", resumed.ValidatedText);
+            Assert.AreEqual("e\u0301z", string.Concat(resumed.Elements));
+            Assert.AreEqual(2, resumed.Elements.Count);
+            Assert.AreEqual(5, progress.TypedElements);
+            Assert.AreEqual(TimeSpan.FromMilliseconds(500), delays[0]);
+        }
+
+        [TestMethod]
+        public async Task InterruptedPlaybackInsideATabResumesInItsSpaces()
+        {
+            var text = CreateText("a\tb");
+            var progress = new PlaybackProgress();
+            var engine = FastEngine();
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() => engine.PlayAsync(text, new RecordingOutput { FailAfter = 3 }, progress));
+            var paused = PausedTyping.After(text, progress.TypedElements)!;
+            Assert.AreEqual(6, paused.TotalElements);
+
+            var resumed = new RecordingOutput();
+            await engine.PlayAsync(text, resumed, new PlaybackProgress { TypedElements = paused.TypedElements });
+
+            Assert.AreEqual("  b", resumed.ValidatedText);
+            Assert.AreEqual("  b", string.Concat(resumed.Elements));
+            Assert.IsNull(PausedTyping.After(text, 6));
+        }
+
+        [TestMethod]
+        [DataRow(-1)]
+        [DataRow(3)]
+        public async Task ResumePositionMustBeInsideTheText(int typedElements)
+        {
+            var output = new RecordingOutput();
+
+            await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => FastEngine().PlayAsync(CreateText("abc"), output, new PlaybackProgress { TypedElements = typedElements }));
+
+            Assert.IsNull(output.ValidatedText);
+        }
+
+        [TestMethod]
+        public void PausedTypingResumesOnlyUnchangedPartlyTypedContent()
+        {
+            var text = CreateText("abc");
+
+            Assert.IsNull(PausedTyping.After(text, 0));
+            Assert.IsNull(PausedTyping.After(text, 3));
+            var paused = PausedTyping.After(text, 2)!;
+            Assert.AreEqual(3, paused.TotalElements);
+            Assert.IsTrue(paused.CanResume(text with { Name = "Renamed", WordsPerMinute = 90 }));
+            Assert.IsFalse(paused.CanResume(text with { Text = "abd" }));
+            Assert.IsFalse(paused.CanResume(text with { Id = Guid.NewGuid() }));
+            Assert.IsFalse(paused.CanResume(null));
+        }
+
         private static PlaybackEngine FastEngine() => new((_, _) => Task.CompletedTask, () => 0.5);
 
         private static SavedText CreateText(string text) => new(Guid.NewGuid(), "Demo", text, StartDelayMilliseconds: 0);
@@ -182,8 +294,11 @@ namespace TypeThat.UnitTests
 
             public int FailAfter { get; set; } = int.MaxValue;
 
+            public string? ValidatedText { get; private set; }
+
             public void ValidateTarget(string text)
             {
+                ValidatedText = text;
             }
 
             public void WriteTextElement(string textElement)

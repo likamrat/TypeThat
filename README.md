@@ -47,7 +47,7 @@ To test an existing build, use the [test prompt](docs/development.md#test-with-a
 3. Enter a title and the text in the editor, then select **Save text**.
 4. Click a text field in another app and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>. Choose the text and press <kbd>Enter</kbd>.
 
-Press <kbd>Esc</kbd> to stop typing.
+Press <kbd>Esc</kbd> to stop typing. Any other key or a click pauses it, and the picker can resume it.
 
 ## Guides
 

@@ -103,9 +103,8 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             var (title, body) = TypeThatTextFileMessages.Format(result, fromFolder, refreshFailed, GetString);
             if (result.Renamed == 0 && result.InvalidFiles == 0 && result.OtherFiles == 0 && result.Subfolders == 0 && !refreshFailed)
             {
-                StatusBar.Message = string.IsNullOrEmpty(body) ? title : $"{title}. {body}";
-                StatusBar.Severity = result.Added == 0 ? InfoBarSeverity.Warning : InfoBarSeverity.Success;
-                StatusBar.IsOpen = true;
+                var added = result.Added != 0;
+                ShowStatus(string.IsNullOrEmpty(body) ? title : $"{title}. {body}", added ? InfoBarSeverity.Success : InfoBarSeverity.Warning, dismiss: added);
                 return;
             }
 

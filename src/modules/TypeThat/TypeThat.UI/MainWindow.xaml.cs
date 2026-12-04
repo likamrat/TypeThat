@@ -32,12 +32,19 @@ namespace TypeThat.UI
         private readonly DispatcherTimer _interruptTimer = new() { Interval = TimeSpan.FromMilliseconds(25) };
         private readonly DispatcherTimer _libraryTimer = new() { Interval = TimeSpan.FromSeconds(5) };
         private readonly bool _background;
+        private readonly string _pickerStatePath;
+        private readonly MenuFlyout _itemMenu = new();
+        private readonly MenuFlyoutItem _pinItem = new() { Icon = new FontIcon() };
+        private PickerState _pickerState;
+        private PickerItem? _menuItem;
         private SavedText[] _texts = [];
         private ActiveLibraryStore.PlaybackLibrary? _library;
         private Task<bool>? _reload;
         private WindowsPlaybackTarget? _target;
         private CancellationTokenSource? _playback;
         private InputInterruptionMonitor? _interruption;
+        private PausedTyping? _paused;
+        private bool _stopRequested;
         private bool _ready;
         private bool _hotkeyRegistered;
         private bool _closed;
@@ -49,6 +56,15 @@ namespace TypeThat.UI
             InitializeComponent();
             _background = background;
             _store = new ActiveLibraryStore(dataDirectory);
+            _pickerStatePath = Path.Combine(dataDirectory, "picker.json");
+            _pickerState = PickerState.Load(_pickerStatePath);
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(_pinItem, "TypeThatPin");
+            _pinItem.Click += PinItem_Click;
+            _itemMenu.Items.Add(_pinItem);
+            _itemMenu.Opening += ItemMenu_Opening;
+
+            // List items consume Enter before it bubbles, so the list also needs events that are already handled.
+            PickerList.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler(PickerList_KeyDown), handledEventsToo: true);
             Title = GetString("InternalTitle");
             AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "TypeThat.ico"));
             ExtendsContentIntoTitleBar = true;
@@ -199,16 +215,26 @@ namespace TypeThat.UI
 
                 if (previous is not null && !previous.IsSameSelection(next))
                 {
+                    _stopRequested = true;
+                    _paused = null;
                     _playback?.Cancel();
                     _shortcuts.Apply(new TextLibrary());
                 }
 
                 if (previous is null || !_ready || !previous.IsSameSelection(next) || !_texts.SequenceEqual(next.Library.Texts))
                 {
-                    var selected = (PickerList.SelectedItem as SavedText)?.Id;
+                    var selected = (PickerList.SelectedItem as PickerItem)?.Text.Id;
                     _shortcuts.Apply(next.Library);
                     _texts = next.Library.Texts;
+                    var pruned = _pickerState.Prune(_texts);
+                    if (pruned.Pinned.Length != _pickerState.Pinned.Length || pruned.Recent.Length != _pickerState.Recent.Length)
+                    {
+                        _pickerState = pruned;
+                        SavePickerState(reportFailure: false);
+                    }
+
                     RefreshTexts(selected);
+                    RefreshPaused();
                 }
 
                 _library = next;
@@ -241,13 +267,100 @@ namespace TypeThat.UI
 
         private void RefreshTexts(Guid? selected = null)
         {
-            var visible = _texts.Where(text =>
+            var visible = _pickerState.Arrange(_texts).Where(text =>
                 text.Name.Contains(PickerSearch.Text, StringComparison.CurrentCultureIgnoreCase) ||
-                text.Text.Contains(PickerSearch.Text, StringComparison.CurrentCultureIgnoreCase)).ToArray();
+                text.Text.Contains(PickerSearch.Text, StringComparison.CurrentCultureIgnoreCase))
+                .Select((text, index) => new PickerItem(
+                    text,
+                    index < PickerState.NumberedCount ? (index + 1).ToString(System.Globalization.CultureInfo.CurrentCulture) : string.Empty,
+                    _pickerState.IsPinned(text.Id)))
+                .ToArray();
             PickerList.ItemsSource = visible;
             if (visible.Length > 0)
             {
-                PickerList.SelectedItem = visible.FirstOrDefault(text => text.Id == selected) ?? visible[0];
+                PickerList.SelectedItem = visible.FirstOrDefault(item => item.Text.Id == selected) ?? visible[0];
+            }
+        }
+
+        private void SavePickerState(bool reportFailure)
+        {
+            try
+            {
+                _pickerState.Save(_pickerStatePath);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                if (reportFailure)
+                {
+                    ShowError(exception, "PinFailed");
+                }
+                else
+                {
+                    ((App)Application.Current).LogError(exception);
+                }
+            }
+        }
+
+        private void RecordUse(SavedText text)
+        {
+            if (!_closed)
+            {
+                _pickerState = _pickerState.RecordUse(text.Id);
+                SavePickerState(reportFailure: false);
+            }
+        }
+
+        private void ItemMenu_Opening(object? sender, object e)
+        {
+            _menuItem = PickerList.ItemFromContainer(_itemMenu.Target) as PickerItem;
+            var pinned = _menuItem?.IsPinned == true;
+            _pinItem.Text = GetString(pinned ? "UnpinMenuItem" : "PinMenuItem");
+            ((FontIcon)_pinItem.Icon).Glyph = pinned ? "\uE77A" : "\uE718";
+        }
+
+        private void PinItem_Click(object sender, RoutedEventArgs e)
+        {
+            if (_menuItem is not { } item || !_ready)
+            {
+                return;
+            }
+
+            _pickerState = item.IsPinned ? _pickerState.Unpin(item.Text.Id) : _pickerState.Pin(item.Text.Id);
+            SavePickerState(reportFailure: true);
+            RefreshTexts(item.Text.Id);
+            PickerList.UpdateLayout();
+            (PickerList.ContainerFromItem(PickerList.SelectedItem) as ListViewItem)?.Focus(FocusState.Keyboard);
+        }
+
+        // Digits 1 to 9 type the text with that number. In the search box they do so only while it is empty, so a
+        // search can still contain digits after its first character.
+        private bool TryTypeNumber(global::Windows.System.VirtualKey key)
+        {
+            var index = key switch
+            {
+                >= global::Windows.System.VirtualKey.Number1 and <= global::Windows.System.VirtualKey.Number9 => key - global::Windows.System.VirtualKey.Number1,
+                >= global::Windows.System.VirtualKey.NumberPad1 and <= global::Windows.System.VirtualKey.NumberPad9 => key - global::Windows.System.VirtualKey.NumberPad1,
+                _ => -1,
+            };
+            if (index < 0 || PickerList.ItemsSource is not PickerItem[] items || index >= items.Length || IsModifierDown())
+            {
+                return false;
+            }
+
+            PickerList.SelectedItem = items[index];
+            TypeSelectedText((uint)key);
+            return true;
+        }
+
+        private static bool IsModifierDown() =>
+            new[] { global::Windows.System.VirtualKey.Shift, global::Windows.System.VirtualKey.Control, global::Windows.System.VirtualKey.Menu, global::Windows.System.VirtualKey.LeftWindows, global::Windows.System.VirtualKey.RightWindows }
+                .Any(modifier => Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(modifier).HasFlag(global::Windows.UI.Core.CoreVirtualKeyStates.Down));
+
+        private void PickerSearch_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
+        {
+            if (PickerSearch.Text.Length == 0 && TryTypeNumber(e.Key))
+            {
+                e.Handled = true;
             }
         }
 
@@ -257,13 +370,21 @@ namespace TypeThat.UI
             ? SharedResources.GetString("SourceManual")
             : string.Format(System.Globalization.CultureInfo.CurrentCulture, SharedResources.GetString("SourceImported"), sourceFileName);
 
+        // The number is the key that types the row's text; rows after the ninth have none.
+        public static string? NumberTip(string number) => number.Length == 0
+            ? null
+            : string.Format(System.Globalization.CultureInfo.CurrentCulture, SharedResources.GetString("TypeNumberTip"), number);
+
         // Templated items otherwise expose the record's ToString() to assistive technology.
         private void PickerList_ContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
         {
-            if (!args.InRecycleQueue && args.Item is SavedText text)
+            if (!args.InRecycleQueue && args.Item is PickerItem item)
             {
-                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(args.ItemContainer, text.Name);
-                Microsoft.UI.Xaml.Automation.AutomationProperties.SetHelpText(args.ItemContainer, SourceDescription(text.SourceFileName));
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(args.ItemContainer, item.Text.Name);
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetHelpText(args.ItemContainer, SourceDescription(item.Text.SourceFileName));
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetAcceleratorKey(args.ItemContainer, item.Number);
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetItemStatus(args.ItemContainer, item.IsPinned ? GetString("PinnedStatus") : string.Empty);
+                args.ItemContainer.ContextFlyout = _itemMenu;
             }
         }
 
@@ -313,9 +434,14 @@ namespace TypeThat.UI
                 ApplyTheme();
                 PickerSearch.Text = string.Empty;
                 RefreshTexts();
+                RefreshPaused();
                 StatusBar.IsOpen = false;
                 this.Show();
                 Activate();
+
+                // On a cold start Runner received the shortcut and this process starts after the keys were released,
+                // so Windows' foreground lock can keep the picker behind the destination app.
+                ManagedCommon.WindowHelpers.BringToForeground(this.GetWindowHandle());
                 PickerSearch.Focus(FocusState.Programmatic);
             }
             catch (Exception exception) when (IsExpectedError(exception))
@@ -327,6 +453,69 @@ namespace TypeThat.UI
         }
 
         private void Type_Click(object sender, RoutedEventArgs e) => TypeSelectedText(0);
+
+        // Shows the paused text above the list, and forgets it once its content changed or it was deleted.
+        private void RefreshPaused()
+        {
+            var text = _paused is null ? null : _texts.FirstOrDefault(item => item.Id == _paused.TextId);
+            if (_paused?.CanResume(text) == false)
+            {
+                _paused = null;
+            }
+
+            PausedBar.IsOpen = _paused is not null;
+            if (_paused is not null && text is not null)
+            {
+                PausedBar.Message = string.Format(System.Globalization.CultureInfo.CurrentCulture, GetString("PausedMessage"), text.Name, _paused.TypedElements, _paused.TotalElements);
+            }
+        }
+
+        private void PausedBar_CloseButtonClick(InfoBar sender, object args)
+        {
+            _paused = null;
+        }
+
+        private async void Resume_Click(object sender, RoutedEventArgs e)
+        {
+            if (_playback is not null)
+            {
+                Report("Busy", InfoBarSeverity.Warning);
+                return;
+            }
+
+            if (_target is null)
+            {
+                Report("ProblemNoTextField", InfoBarSeverity.Warning);
+                return;
+            }
+
+            var paused = _paused;
+            var selection = _library;
+            if (paused is null)
+            {
+                RefreshPaused();
+                return;
+            }
+
+            if (await EnsureLibraryAsync() && _playback is null && _library is not null && selection?.IsSameSelection(_library) == true)
+            {
+                var text = _texts.FirstOrDefault(item => item.Id == paused.TextId);
+                if (ReferenceEquals(_paused, paused) && paused.CanResume(text))
+                {
+                    // A keyboard-activated button clicks on Enter key-down, so wait for its release.
+                    await TypeTextAsync(text!, (uint)global::Windows.System.VirtualKey.Enter, paused.TypedElements);
+                }
+                else
+                {
+                    RefreshPaused();
+                    Report("PausedTextChanged", InfoBarSeverity.Warning);
+                }
+            }
+            else if (_ready)
+            {
+                Report("SelectionChanged", InfoBarSeverity.Warning);
+            }
+        }
 
         // activationKey is the key that started typing (Enter in the picker, none for the button). Its release is
         // awaited before the interruption monitor starts, so that key's own key-up is not treated as user input.
@@ -344,7 +533,7 @@ namespace TypeThat.UI
                 return;
             }
 
-            if (PickerList.SelectedItem is not SavedText text)
+            if (PickerList.SelectedItem is not PickerItem { Text: var text })
             {
                 Report("ChooseText", InfoBarSeverity.Warning);
                 return;
@@ -375,7 +564,10 @@ namespace TypeThat.UI
                 if (await EnsureLibraryAsync() && _playback is null && _shortcuts.Find(id) is SavedText text)
                 {
                     _target = target;
-                    await TypeTextAsync(text, text.Shortcut?.Key ?? 0);
+
+                    // The shortcut of a paused text resumes it; any other text starts from the beginning.
+                    var resumeFrom = _paused is { } paused && paused.CanResume(text) ? paused.TypedElements : 0;
+                    await TypeTextAsync(text, text.Shortcut?.Key ?? 0, resumeFrom);
                 }
             }
             catch (Exception exception) when (IsExpectedError(exception))
@@ -386,8 +578,17 @@ namespace TypeThat.UI
             }
         }
 
-        private async Task TypeTextAsync(SavedText text, uint activationKey)
+        // resumeFrom is the number of text elements already typed by a paused run of the same text, or 0 to start over.
+        private async Task TypeTextAsync(SavedText text, uint activationKey, int resumeFrom = 0)
         {
+            var progress = new PlaybackProgress { TypedElements = resumeFrom };
+            if (resumeFrom == 0)
+            {
+                _paused = null;
+            }
+
+            _stopRequested = false;
+            var started = false;
             try
             {
                 using var cancellation = new CancellationTokenSource();
@@ -420,15 +621,41 @@ namespace TypeThat.UI
                 _interruption = interruption;
                 target.MonitorInterruption(interruption);
                 _interruptTimer.Start();
-                await Task.Run(() => _engine.PlayAsync(text, target, cancellation.Token), cancellation.Token);
+                started = true;
+                await Task.Run(() => _engine.PlayAsync(text, target, progress, cancellation.Token), cancellation.Token);
+                _paused = null;
+                RecordUse(text);
                 Report("Finished");
+            }
+            catch (Exception exception) when (IsPause(exception, progress, resumeFrom))
+            {
+                // Input or a focus change pauses typing; keep the position so the text can resume there.
+                _paused = PausedTyping.After(text, progress.TypedElements);
+                if (started)
+                {
+                    RecordUse(text);
+                }
+
+                Report(_paused is null ? "Stopped" : "Paused");
             }
             catch (OperationCanceledException)
             {
+                _paused = null;
+                if (started)
+                {
+                    RecordUse(text);
+                }
+
                 Report("Stopped");
             }
             catch (Exception exception) when (IsExpectedError(exception))
             {
+                // A refused resume keeps its position; a failure after typing more can't be resumed reliably.
+                if (progress.TypedElements != resumeFrom)
+                {
+                    _paused = null;
+                }
+
                 ShowError(exception, "TypingFailed");
                 this.Show();
                 Activate();
@@ -438,12 +665,19 @@ namespace TypeThat.UI
                 if (!_closed)
                 {
                     _interruptTimer.Stop();
+                    RefreshPaused();
                 }
 
                 _interruption = null;
                 _playback = null;
             }
         }
+
+        // Escape and a switched library stop typing for good. Other input, or focus leaving the field once this run has
+        // typed something, only pauses it.
+        private bool IsPause(Exception exception, PlaybackProgress progress, int resumeFrom) =>
+            !_stopRequested && _interruption?.StopRequested != true &&
+            (exception is OperationCanceledException || (exception is TypeThatProblemException && progress.TypedElements > resumeFrom));
 
         private void Manage_Click(object sender, RoutedEventArgs e) => ShowEditor();
 
@@ -480,6 +714,10 @@ namespace TypeThat.UI
                 e.Handled = true;
                 PickerList.Focus(FocusState.Keyboard);
                 PickerList.SelectedIndex = 0;
+            }
+            else if (ReferenceEquals(sender, PickerList) && TryTypeNumber(e.Key))
+            {
+                e.Handled = true;
             }
             else if (e.Key == global::Windows.System.VirtualKey.Enter)
             {

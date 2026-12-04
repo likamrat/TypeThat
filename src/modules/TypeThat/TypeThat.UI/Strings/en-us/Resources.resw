@@ -8,6 +8,9 @@
   <data name="InternalTitle" xml:space="preserve"><value>PowerToys TypeThat text picker</value></data>
   <data name="PickerSearch.PlaceholderText" xml:space="preserve"><value>Find a saved text</value></data>
   <data name="TypeButton.Content" xml:space="preserve"><value>Type selected text</value></data>
+  <data name="TypeButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Type selected text (Enter)</value><comment>Enter is the keyboard key.</comment></data>
+  <data name="TypeButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.AcceleratorKey" xml:space="preserve"><value>Enter</value><comment>The Enter key, as named on keyboards.</comment></data>
+  <data name="TypeNumberTip" xml:space="preserve"><value>Type this text ({0})</value><comment>{0} is the number key, 1 to 9, that types this text.</comment></data>
   <data name="ManageButton.Content" xml:space="preserve"><value>PowerToys Settings</value></data>
   <data name="LoadTextsFailed" xml:space="preserve"><value>Couldn’t load your saved texts. Open TypeThat in PowerToys Settings and check the current location.</value></data>
   <data name="OpenPickerFailed" xml:space="preserve"><value>Couldn’t open the text picker. Click an editable text field and try again.</value></data>
@@ -24,6 +27,11 @@
   <data name="ProblemDestinationChanged" xml:space="preserve"><value>TypeThat lost the original text field. Check what’s already typed, then click the field before trying again.</value></data>
   <data name="ProblemReleaseShortcut" xml:space="preserve"><value>Release the shortcut keys before trying again. Nothing was typed.</value></data>
   <data name="Stopped" xml:space="preserve"><value>Typing stopped. Already typed text was not removed.</value></data>
+  <data name="Paused" xml:space="preserve"><value>Typing paused. To resume, open the picker or press the text’s shortcut.</value></data>
+  <data name="PausedBar.Title" xml:space="preserve"><value>Typing paused</value></data>
+  <data name="PausedMessage" xml:space="preserve"><value>{1} of {2} characters of “{0}” typed. Resume types the rest into the field you opened the picker from.</value><comment>{0} is the saved text title. {1} is the number of characters typed and {2} the total.</comment></data>
+  <data name="ResumeButton.Content" xml:space="preserve"><value>Resume</value></data>
+  <data name="PausedTextChanged" xml:space="preserve"><value>The paused text was changed or deleted, so it can’t resume. Choose it to type it from the start.</value></data>
   <data name="Finished" xml:space="preserve"><value>Typing finished. No final Enter was added.</value></data>
   <data name="Busy" xml:space="preserve"><value>TypeThat is loading or already typing.</value></data>
   <data name="ChooseText" xml:space="preserve"><value>Select a saved text to type.</value></data>
@@ -31,4 +39,9 @@
   <data name="SourceManual" xml:space="preserve"><value>Entered in TypeThat</value></data>
   <data name="SourceImported" xml:space="preserve"><value>Imported from {0}</value><comment>{0} is the name of the file the text was imported from.</comment></data>
   <data name="ManageButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Manage saved texts in PowerToys Settings</value></data>
+  <data name="PinMenuItem" xml:space="preserve"><value>Pin to top</value></data>
+  <data name="UnpinMenuItem" xml:space="preserve"><value>Unpin from top</value></data>
+  <data name="PinnedStatus" xml:space="preserve"><value>Pinned</value></data>
+  <data name="PinnedIcon.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Pinned</value></data>
+  <data name="PinFailed" xml:space="preserve"><value>Couldn’t save your pinned texts. Try again.</value></data>
 </root>
