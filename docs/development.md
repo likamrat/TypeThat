@@ -2,6 +2,20 @@
 
 Build TypeThat inside a PowerToys source tree. `integration\powertoys.patch` adds the TypeThat files and registers the module with PowerToys Runner and Settings. The `src\` and `doc\` folders mirror the files the patch adds, including the [module developer page](../doc/devdocs/modules/typethat.md).
 
+## Contents
+
+- [Build and run with a coding agent](#build-and-run-with-a-coding-agent)
+- [Before you start](#before-you-start)
+- [Get the source](#get-the-source)
+- [Build](#build)
+  - [Rebuild after changing TypeThat](#rebuild-after-changing-typethat)
+- [Run your build](#run-your-build)
+- [Test with a coding agent](#test-with-a-coding-agent)
+- [Finish](#finish)
+- [Code map](#code-map)
+- [Test](#test)
+- [Debug](#debug)
+
 ## Build and run with a coding agent
 
 Paste this into a coding agent on the Windows PC where you want to try TypeThat. To do it yourself, start at [Before you start](#before-you-start).
@@ -162,14 +176,21 @@ Build each test project from its folder with `build.ps1` without `/p:BuildTests=
 
 Typing tests take over the keyboard and the foreground window. Run them in a virtual machine or on an isolated desktop, not on one you are working on.
 
-For a library/editor smoke test, save two scratch texts with different names, contents and typing options. Make the second text multiline. Edit it without saving, then search for the first text so the second row is hidden. Select the first row and choose **Keep editing**; the draft should stay open and no row should be selected. Select the first row again and choose **Discard changes**; the editor should show the first text and its options. Save an edit to the first text, reopen Settings, and confirm only that text changed. Switch away from the unchanged multiline text and confirm no discard prompt appears.
+For a library/editor smoke test:
+
+1. Save two scratch texts with different names, contents and typing options. Make the second text multiline.
+2. Edit the second text without saving, then search for the first text so the second row is hidden.
+3. Select the first row and choose **Keep editing**. The draft should stay open and no row should be selected.
+4. Select the first row again and choose **Discard changes**. The editor should show the first text and its options.
+5. Save an edit to the first text, reopen Settings, and confirm only that text changed.
+6. Switch away from the unchanged multiline text and confirm no discard prompt appears.
 
 To check backups, choose **Actions** > **Backups** > **Export backup**, then import that file back into the same library with **Import backup**. The results should report every text as already present and add nothing.
 
 ## Debug
 
 - Attach to `PowerToys.TypeThat.exe` for the app, or to `PowerToys.exe` for the module interface.
-- App exceptions go to `errors.log` beside `library.json` in `WinUI3Apps\TypeThat.LocalData\`.
+- All TypeThat logs are in `%LOCALAPPDATA%\Microsoft\PowerToys\TypeThat`, in a folder per version. The [module developer page](../doc/devdocs/modules/typethat.md#logging) lists the events and what a log line may contain.
 - PowerToys native settings code finds `%LOCALAPPDATA%` through `SHGetKnownFolderPath`, so changing the `LOCALAPPDATA` environment variable does not isolate a test. Use the backup from [Before you start](#before-you-start).
 
 For how PowerToys modules fit together, see [Creating a new PowerToy](https://github.com/microsoft/PowerToys/blob/main/doc/devdocs/development/new-powertoy.md) and the [build guidelines](https://github.com/microsoft/PowerToys/blob/main/tools/build/BUILD-GUIDELINES.md).

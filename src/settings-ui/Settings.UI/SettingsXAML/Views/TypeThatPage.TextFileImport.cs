@@ -60,7 +60,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 var result = await Task.Run(() => TextFileBatchImport.ReadAsync(library, files, folder, copySuffix));
                 foreach (var failure in result.Failures)
                 {
-                    LogDiagnostic(failure.Diagnostic);
+                    PageLog.Warning(TypeThatLog.Event("library.import.skip", ("kind", fromFolder ? "folder" : "files"), ("reason", failure.Reason)));
                 }
 
                 var refreshFailed = false;
@@ -78,13 +78,21 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                     refreshFailed = !TryNotifyLibraryChanged();
                 }
 
+                PageLog.Info(TypeThatLog.Event(
+                    "library.import",
+                    ("kind", fromFolder ? "folder" : "files"),
+                    ("added", result.Added),
+                    ("renamed", result.Renamed),
+                    ("invalid", result.InvalidFiles),
+                    ("other", result.OtherFiles),
+                    ("subfolders", result.Subfolders)));
                 await ShowTextFileImportResultAsync(result, fromFolder, refreshFailed);
             }
             catch (Exception exception) when (IsExpectedError(exception))
             {
                 if (committed)
                 {
-                    LogDiagnostic(exception);
+                    LogDiagnostic(exception, "ImportPostSaveFailed");
                     Report("ImportPostSaveFailed", InfoBarSeverity.Warning);
                 }
                 else

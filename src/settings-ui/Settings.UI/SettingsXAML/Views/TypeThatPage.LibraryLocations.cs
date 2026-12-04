@@ -25,6 +25,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         private bool _locationWritable;
         private bool _readingLocation;
         private string _lastLocationDiagnostic;
+        private TypeThatFolderLocations.OneDriveSource? _lastOneDriveSource;
 
         private bool TryNotifyLibraryChanged()
         {
@@ -136,7 +137,8 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             var diagnostic = snapshot.UnavailableReason ?? snapshot.CleanupReason;
             if (diagnostic is not null && diagnostic != _lastLocationDiagnostic)
             {
-                ManagedCommon.Logger.LogWarning($"TypeThat shared text status: {diagnostic}");
+                // The reason text can name the shared folder, so the log records only which state it is in.
+                PageLog.Warning(TypeThatLog.Event("library.shared.status", ("state", snapshot.CanWrite ? "CleanupPending" : "Unavailable")));
             }
 
             _lastLocationDiagnostic = diagnostic;
@@ -149,6 +151,12 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             var saved = await Task.Run(() => _store.SaveAsync(basis, library));
             _location = saved;
             _library = saved.Library;
+            PageLog.Info(TypeThatLog.Event(
+                "library.save",
+                ("texts", saved.Library.Texts.Length),
+                ("folders", saved.Library.Folders.Length),
+                ("shortcuts", saved.Library.Texts.Count(text => text.Shortcut is not null)),
+                ("shared", saved.IsShared)));
             UpdateLibraryLocationStatus(saved);
         }
 
@@ -172,14 +180,32 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         private void ReadProviderLocations()
         {
+            var oneDrive = TypeThatFolderLocations.OneDriveSource.None;
             try
             {
-                _providers = TypeThatFolderLocations.Discover();
+                _providers = TypeThatFolderLocations.Discover(out oneDrive);
             }
             catch (Exception exception) when (IsExpectedError(exception))
             {
-                LogDiagnostic(exception);
-                _providers = TypeThatFolderLocations.DiscoverShellLocations();
+                LogDiagnostic(exception, "CloudFolders");
+
+                // Cloud folder names only label the location, so a failed lookup must not stop the page or the Actions menu.
+                try
+                {
+                    _providers = TypeThatFolderLocations.DiscoverShellLocations(out oneDrive);
+                }
+                catch (Exception shellException) when (IsExpectedError(shellException))
+                {
+                    LogDiagnostic(shellException, "OneDriveFolder");
+                    _providers = [];
+                }
+            }
+
+            // The menu reads the locations each time it opens, so only a change in where OneDrive was found is logged.
+            if (oneDrive != _lastOneDriveSource)
+            {
+                _lastOneDriveSource = oneDrive;
+                PageLog.Info(TypeThatLog.Event("onedrive.folder", ("source", oneDrive)));
             }
 
             OneDriveMenuItem.Visibility = FindOneDrivePath() is null ? Visibility.Collapsed : Visibility.Visible;

@@ -46,7 +46,7 @@ class TypeThatModule final : public PowertoyModuleIface
         const auto folder = get_module_folderpath();
         if (!RunNonElevatedEx(folder + L"\\PowerToys.exe", L"--open-settings=TypeThat", folder))
         {
-            Logger::error(L"TypeThat Settings could not be opened.");
+            Logger::error(L"TypeThat operation.failed operation=OpenSettings");
         }
     }
 
@@ -62,7 +62,7 @@ class TypeThatModule final : public PowertoyModuleIface
         {
             if (GetLastError() != ERROR_FILE_NOT_FOUND)
             {
-                Logger::error(L"TypeThat instance status could not be checked: {}", GetLastError());
+                Logger::error(L"TypeThat operation.failed operation=CheckInstance native={}", GetLastError());
                 return;
             }
             auto folder = get_module_folderpath() + L"\\WinUI3Apps";
@@ -71,13 +71,14 @@ class TypeThatModule final : public PowertoyModuleIface
             auto arguments = L"--background --data-directory \"" + data + L"\"";
             if (!RunNonElevatedEx(executable, arguments, folder))
             {
-                Logger::error(L"TypeThat could not be launched at normal user privileges.");
+                Logger::error(L"TypeThat operation.failed operation=LaunchApp");
                 return;
             }
+            Logger::info(L"TypeThat app.launch");
         }
         if (request && m_enabled && !SetEvent(request))
         {
-            Logger::error(L"TypeThat request could not be signaled: {}", GetLastError());
+            Logger::error(L"TypeThat operation.failed operation=SignalApp native={}", GetLastError());
         }
     }
 
@@ -98,7 +99,7 @@ class TypeThatModule final : public PowertoyModuleIface
             }
             catch (const winrt::hresult_error& error)
             {
-                Logger::error(L"TypeThat shared library selection is invalid: {}", error.code().value);
+                Logger::error(L"TypeThat operation.failed operation=ReadSharedSelection hresult={:#010x}", static_cast<uint32_t>(error.code().value));
                 return true;
             }
         }
@@ -109,14 +110,14 @@ class TypeThatModule final : public PowertoyModuleIface
             const auto error = GetLastError();
             if (error != ERROR_FILE_NOT_FOUND && error != ERROR_PATH_NOT_FOUND)
             {
-                Logger::error(L"TypeThat shortcut library could not be accessed: {}", error);
+                Logger::error(L"TypeThat operation.failed operation=AccessLibrary native={}", error);
             }
             return false;
         }
         const auto library = json::from_file(path);
         if (!library)
         {
-            Logger::error(L"TypeThat shortcut library could not be read.");
+            Logger::error(L"TypeThat operation.failed operation=ReadLibrary");
             return false;
         }
         try
@@ -132,7 +133,7 @@ class TypeThatModule final : public PowertoyModuleIface
         }
         catch (const winrt::hresult_error& error)
         {
-            Logger::error(L"TypeThat shortcut library is invalid: {}", error.code().value);
+            Logger::error(L"TypeThat operation.failed operation=ParseLibrary hresult={:#010x}", static_cast<uint32_t>(error.code().value));
         }
         return false;
     }
@@ -167,6 +168,7 @@ public:
     TypeThatModule()
     {
         LoggerHelpers::init_logger(ModuleName, L"ModuleInterface", "TypeThat");
+        Logger::info(L"TypeThat module.load version={}", get_product_version());
         try
         {
             auto values = PowerToysSettings::PowerToyValues::load_from_settings_file(ModuleName);
@@ -174,11 +176,11 @@ public:
         }
         catch (const winrt::hresult_error& error)
         {
-            Logger::warn(L"TypeThat settings could not be loaded: {}", error.code().value);
+            Logger::warn(L"TypeThat operation.failed operation=LoadSettings hresult={:#010x}", static_cast<uint32_t>(error.code().value));
         }
         catch (const std::exception& error)
         {
-            Logger::warn("TypeThat settings could not be loaded: {}", error.what());
+            Logger::warn("TypeThat operation.failed operation=LoadSettings reason=\"{}\"", error.what());
         }
     }
 
@@ -201,14 +203,15 @@ public:
             const auto hotkey = parse_hotkey(values);
             values.save_to_settings_file();
             m_hotkey = hotkey;
+            Logger::info(L"TypeThat shortcut.set kind=picker enabled={}", hotkey.key != 0);
         }
         catch (const winrt::hresult_error& error)
         {
-            Logger::error(L"TypeThat configuration rejected: {}", error.code().value);
+            Logger::error(L"TypeThat operation.refused operation=SetConfig hresult={:#010x}", static_cast<uint32_t>(error.code().value));
         }
         catch (const std::exception& error)
         {
-            Logger::error("TypeThat configuration rejected: {}", error.what());
+            Logger::error("TypeThat operation.refused operation=SetConfig reason=\"{}\"", error.what());
         }
     }
 
@@ -230,7 +233,7 @@ public:
     {
         if (m_enabled && !SetEvent(m_picker.get()))
         {
-            Logger::error(L"TypeThat picker event failed: {}", GetLastError());
+            Logger::error(L"TypeThat operation.failed operation=SignalPicker native={}", GetLastError());
         }
     }
 
@@ -250,7 +253,7 @@ public:
         }
         catch (const winrt::hresult_error& error)
         {
-            Logger::error(L"TypeThat action rejected: {}", error.code().value);
+            Logger::error(L"TypeThat operation.refused operation=CustomAction hresult={:#010x}", static_cast<uint32_t>(error.code().value));
         }
     }
 
@@ -267,7 +270,7 @@ public:
         m_appLibraryChanged.reset(CreateDefaultEvent(AppLibraryChangedEvent));
         if (!m_picker || !m_editor || !m_shutdown || !m_appPicker || !m_appLibraryChanged)
         {
-            Logger::error(L"TypeThat events could not be created: {}", GetLastError());
+            Logger::error(L"TypeThat operation.failed operation=CreateEvents native={}", GetLastError());
             return;
         }
         ResetEvent(m_shutdown.get());
@@ -283,7 +286,7 @@ public:
             }
             else
             {
-                Logger::error(L"TypeThat event listener failed: {}", error);
+                Logger::error(L"TypeThat operation.failed operation=PickerListener native={}", error);
             }
         };
         if (!m_pickerWaiter.start(PickerEvent, [this, listen](DWORD error) { listen(m_appPicker.get(), error); }) ||
@@ -294,16 +297,17 @@ public:
                 }
                 else if (error != ERROR_SUCCESS)
                 {
-                    Logger::error(L"TypeThat Settings event failed: {}", error);
+                    Logger::error(L"TypeThat operation.failed operation=SettingsListener native={}", error);
                 }
             }))
         {
             m_enabled = false;
             m_pickerWaiter.stop();
             m_editorWaiter.stop();
-            Logger::error(L"TypeThat event listeners could not be started.");
+            Logger::error(L"TypeThat operation.failed operation=StartListeners");
             return;
         }
+        Logger::info(L"TypeThat module.enable");
         if (has_text_shortcuts())
         {
             dispatch_request(nullptr);
@@ -315,9 +319,13 @@ public:
         const bool wasEnabled = m_enabled.exchange(false);
         m_pickerWaiter.stop();
         m_editorWaiter.stop();
+        if (wasEnabled)
+        {
+            Logger::info(L"TypeThat module.disable");
+        }
         if (wasEnabled && !SetEvent(m_shutdown.get()))
         {
-            Logger::error(L"TypeThat shutdown event failed: {}", GetLastError());
+            Logger::error(L"TypeThat operation.failed operation=SignalShutdown native={}", GetLastError());
         }
     }
 

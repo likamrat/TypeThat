@@ -46,15 +46,35 @@ index 123293e..e38d3b9 100644
  | [ZoomIt](zoomit.md) | Screen zoom and annotation tool |
 diff --git a/doc/devdocs/modules/typethat.md b/doc/devdocs/modules/typethat.md
 new file mode 100644
-index 0000000..fd9627f
+index 0000000..6aa0d2c
 --- /dev/null
 +++ b/doc/devdocs/modules/typethat.md
-@@ -0,0 +1,215 @@
+@@ -0,0 +1,317 @@
 +# TypeThat
 +
 +TypeThat types saved text into the active app at a set pace. You keep a library of texts in PowerToys Settings, click into a field in another app, and press a shortcut. TypeThat then types the text one character at a time until it finishes or you stop it.
 +
 +Status: not part of any PowerToys release. TypeThat has no installer, signing, Group Policy or Microsoft Learn page. See [Upstream contribution requirements](#upstream-contribution-requirements).
++
++## Contents
++
++- [Using TypeThat](#using-typethat)
++  - [What gets typed](#what-gets-typed)
++  - [Settings](#settings)
++  - [Organize saved texts](#organize-saved-texts)
++  - [Add text files](#add-text-files)
++  - [Find files in OneDrive](#find-files-in-onedrive)
++  - [Back up or move your library](#back-up-or-move-your-library)
++  - [Find logs and report a problem](#find-logs-and-report-a-problem)
++  - [Known limitations](#known-limitations)
++- [Architecture](#architecture)
++  - [Process flow](#process-flow)
++  - [Typing pipeline](#typing-pipeline)
++  - [Settings and data](#settings-and-data)
++  - [Logging](#logging)
++- [Build and test](#build-and-test)
++  - [Debugging](#debugging)
++- [Upstream contribution requirements](#upstream-contribution-requirements)
 +
 +## Using TypeThat
 +
@@ -66,7 +86,7 @@ index 0000000..fd9627f
 +6. Select **Save text** at the bottom of the editor. The picker and saved-text shortcuts use only saved texts and values.
 +7. In another app, click a text field and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>. Search the picker by name or content, choose a text and press <kbd>Enter</kbd> or select **Type selected text**. Or press that text's own shortcut to skip the picker.
 +
-+Settings reports results in a bar below **Saved texts** and the editor. When an action finishes, such as saving a text, its confirmation closes after about 5 seconds unless you point at it or move focus to it. Warnings and errors stay until you close them.
++Settings reports results in a bar below **Saved texts** and the editor. When an action finishes, such as saving a text, its confirmation closes after about 5 seconds unless you point at it or move focus to it. A confirmation with a button, such as **Show in folder** after you export logs, stays for about 7 seconds. Warnings and errors stay until you close them.
 +
 +The picker follows the PowerToys theme. Its **PowerToys Settings** button opens the TypeThat page.
 +
@@ -84,7 +104,15 @@ index 0000000..fd9627f
 +
 +TypeThat remembers one paused text until you press <kbd>Esc</kbd>, start a text from the beginning, close the **Typing paused** bar, change that text's content or exit PowerToys.
 +
-+To try pausing before you type into another app, use **Preview typing** in Settings. While the preview plays, press <kbd>Space</kbd>, select **Pause preview**, click the preview box or press another key in it. <kbd>Space</kbd> pauses and resumes the preview wherever focus is in the **Typing preview** card, including on its buttons. <kbd>Tab</kbd> and modifier keys such as <kbd>Shift</kbd> don't pause it, so you can still move focus with the keyboard. Pausing before any text appears stops the preview. **Resume preview** waits the delay, then types the rest after the last character shown. To stop, select **Stop preview** or press <kbd>Esc</kbd> anywhere in the card. While the preview plays or is paused, the card lists these keys under its name. If you change **Text to type** after the preview starts, it can't resume, and the next preview starts from the beginning. The finished time leaves out the time the preview was paused, counted until typing continues after the delay, and says how long that was.
++To try pausing before you type into another app, use **Preview typing** in Settings. While the preview plays or is paused, the **Typing preview** card lists these keys under its name.
++
++- To pause, press <kbd>Space</kbd>, select **Pause preview**, click the preview box or press another key in it. Pausing before any text appears stops the preview.
++- To resume, press <kbd>Space</kbd> or select **Resume preview**. It waits the delay, then types the rest after the last character shown.
++- To stop, select **Stop preview** or press <kbd>Esc</kbd> anywhere in the card.
++
++<kbd>Space</kbd> works wherever focus is in the card, including on its buttons. <kbd>Tab</kbd> and modifier keys such as <kbd>Shift</kbd> don't pause the preview, so you can still move focus with the keyboard.
++
++If you change **Text to type** after the preview starts, it can't resume, and the next preview starts from the beginning. The finished time leaves out the time the preview was paused, counted until typing continues after the delay, and says how long that was.
 +
 +Saved-text shortcuts keep working after Settings closes and after PowerToys restarts, as long as the module is enabled.
 +
@@ -175,12 +203,35 @@ index 0000000..fd9627f
 +
 +**Import backup** reads only `.typethat` backups. To add plain text files, use **Add files** or **Add folder**.
 +
++### Find logs and report a problem
++
++TypeThat writes all its logs to `%LOCALAPPDATA%\Microsoft\PowerToys\TypeThat`.
++
++The logs record what TypeThat did and why something failed:
++
++- How many texts it loaded.
++- Why typing paused or stopped.
++- The error type and stack trace when something breaks.
++
++They never contain your saved texts, titles, folder names or file names. A text appears only as its ID.
++
++To report a problem:
++
++1. On the TypeThat page in Settings, under **Troubleshooting**, select **Export logs** and save the zip file. It contains only TypeThat's log files, not your saved texts.
++2. To find the file, select **Show in folder** on the message that confirms the export.
++3. [Open an issue](https://github.com/likamrat/TypeThat/issues) and attach the zip file. Say which TypeThat release you use, what you did and what happened.
++
++If the Settings page doesn't open, do one of these instead:
++
++- Zip the TypeThat folder yourself.
++- Right-click the PowerToys icon in the notification area and choose **Report Bug**. It saves a zip file to your desktop that also includes the logs and settings of the rest of PowerToys.
++
 +### Known limitations
 +
-+- Stopping and pausing are best effort. TypeThat checks the window, the focused field and your input between characters, but it cannot recall a character Windows has already accepted, so one queued character can still reach a newly focused field.
-+- What a typed key does is up to the destination app. Code editors may add indentation or closing brackets, and some fields treat <kbd>Enter</kbd> as submit.
-+- The local and shared libraries are unencrypted. Don't store passwords or secrets in TypeThat.
-+- The first change you save writes the library as format version 3. TypeThat builds that read only versions 1 and 2 can't open it.
++- When you press <kbd>Esc</kbd> or switch windows, one more character can still appear. The same can happen when another key or a click pauses typing.
++- Windows Terminal, Visual Studio Code and fields TypeThat doesn't recognize accept single-line text only. A text with line breaks is refused before the first character.
++- TypeThat refuses administrator windows, password fields, and read-only or disabled fields.
++- Another PowerToys page may say a shortcut is used by the system when a saved text uses it.
 +
 +## Architecture
 +
@@ -213,11 +264,62 @@ index 0000000..fd9627f
 +### Settings and data
 +
 +- `%LOCALAPPDATA%\Microsoft\PowerToys\TypeThat\settings.json` holds only `activation_shortcut`.
-+- Saved texts live in `library.json` under `WinUI3Apps\TypeThat.LocalData\` next to the binaries, with `errors.log` for unhandled app exceptions. Version 3 stores `Texts[]` and `Folders[]`. Texts refer to folders by stable ID; no ID means Unfiled. Texts and folders can have an optional `TitleColor` (`#RRGGBB`). Unknown members are rejected. Versions 1 and 2 load without changing the file and are written as version 3 on the next save. Builds that read only versions 1 and 2 can't open a version 3 file. This is a development location; see [Upstream contribution requirements](#upstream-contribution-requirements). The app accepts `--data-directory <path>` to use another folder.
++- Saved texts live in `library.json` under `WinUI3Apps\TypeThat.LocalData\` next to the binaries. Version 3 stores `Texts[]` and `Folders[]`. Texts refer to folders by stable ID; no ID means Unfiled. Texts and folders can have an optional `TitleColor` (`#RRGGBB`). Unknown members are rejected. Versions 1 and 2 load without changing the file and are written as version 3 on the next save. This is a development location; see [Upstream contribution requirements](#upstream-contribution-requirements). The app accepts `--data-directory <path>` to use another folder.
 +- `picker.json` beside the local library holds the picker's `Pinned` and `Recent` text IDs (`PickerState`). Only the app writes it. It belongs to the PC, so it isn't part of the library format, exports or a shared library. A missing or damaged file loads as empty, and the app drops IDs of texts that no longer exist when it loads the library.
 +- The connected folder, active selection, verified shared copy and device shortcuts are stored in `connected-library.json` beside the local library. A local file lease coordinates Settings and the picker; no cross-PC file lock is assumed. Settings has no command to connect a folder; only `ActiveLibraryStoreTests` call `ActiveLibraryStore.ConnectAsync`.
 +- `.typethat-library-v1` in the selected folder holds immutable publications. Causal predecessors and observed publication IDs catch known reordering or missing data. Cleanup preserves metadata and still-live payloads before removing obsolete contents. Metadata, including deletion markers, does not contain titles, saved texts or shortcuts. A fresh reader cannot detect an independent publication that has never been delivered.
 +- A library export (`.typethat`) is JSON of the form `{ "Format": "TypeThat.Library", "Version": 1, "Library": { ... } }`. `TextLibraryBundle` validates the whole file and limits it to 64 MB, 10,000 texts and 10,000 folders. `TextLibraryMerge` adds incoming texts by ID, gives changed texts a derived ID so a repeated import adds nothing new, and drops shortcuts that are taken or can't be registered.
++
++### Logging
++
++Every TypeThat log line has the form `TypeThat <event> key=value ...`, and every log file is under `%LOCALAPPDATA%\Microsoft\PowerToys\TypeThat`. `TypeThatLog.Event` and `TypeThatLog.Failure` in `TypeThat.Core` build the lines, so values stay single tokens and exceptions are written the same way everywhere. Each writer keeps one file per day in a folder per version.
++
++- The app writes through `ManagedCommon.Logger`, which adds the time, level and caller and deletes the folders of other versions.
++- The Settings page runs in the PowerToys Settings process, whose `ManagedCommon.Logger` writes to `Settings\Logs`, so the page writes through `TypeThatLogFile` in `TypeThat.Core` instead. It uses the same entry format, in its own `Settings_<date>.log` file in the app's version folder. Writes are serialized and appended, and a failed write is ignored.
++- The module interface writes through the native `Logger`. It keeps its own `ModuleInterface\Logs` folder, because `LoggerHelpers::init_logger` deletes every other folder beside its version folder, and the native and managed version folders have different names.
++
++**Export logs**, under Troubleshooting on the Settings page, calls `TypeThatLogExport.Export`. It zips only the `.log` files under `TypeThat\Logs` and `TypeThat\ModuleInterface\Logs`, so saved texts, backups and `settings.json` are never included. It writes to a temporary file and moves it into place, and it opens each log with shared access because the writers keep their files open. The "Logs exported." message has a **Show in folder** button that runs `explorer.exe /select,"<zip path>"`, so File Explorer opens with the zip selected. The message closes after 7 seconds instead of the usual 5, so there's time to reach the button. Like other messages, it stays open while the pointer is over it or focus is inside it.
++
++| Process | Folder under `%LOCALAPPDATA%\Microsoft\PowerToys` | Initialized by |
++|---|---|---|
++| App (`PowerToys.TypeThat.exe`) | `TypeThat\Logs\<version>\Log_<date>.log` | `App` constructor |
++| Settings page | `TypeThat\Logs\<version>\Settings_<date>.log` | `TypeThatPage.PageLog` |
++| Module interface (in Runner) | `TypeThat\ModuleInterface\Logs\<version>\log_<date>.log` | `LoggerHelpers::init_logger` |
++
++Levels:
++
++- Error: an operation failed or an exception went unhandled. The entry includes the exception.
++- Warning: TypeThat refused or skipped something and carried on, such as a destination it won't type into, a skipped import file or an unavailable shared folder.
++- Info: lifecycle events and the result of a user action.
++
++Events:
++
++| Event | Fields |
++|---|---|
++| `app.start`, `app.exit` | `version`, `pid`, `background`, `minimized`, `defaultData` |
++| `module.load`, `module.enable`, `module.disable`, `app.launch` | `version` on load |
++| `library.load`, `library.save` | `texts`, `folders`, `shortcuts`, `shared`, `writable` |
++| `library.import`, `library.import.skip`, `library.export` | `kind`, counts per outcome, `reason` |
++| `logs.export` | `files`: the number of log files in the zip |
++| `logs.export.reveal` | none; written when **Show in folder** opens File Explorer |
++| `library.shared.status` | `state`: `Unavailable` or `CleanupPending` |
++| `onedrive.folder` | `source`: where the Actions menu found the OneDrive folder (`Shell`, `Environment`, `Registry` or `None`); written when it changes |
++| `picker.open` | `texts`, `paused` |
++| `typing.start` | `source` (`picker`, `resume`, `shortcut` or `preview`), `textId`, `from`, `total`, `wpm` |
++| `typing.finish`, `typing.pause`, `typing.stop` | `textId`, `typed`, `reason`, `duration` |
++| `typing.refuse` | `textId`, `source`, `reason` (a `TypeThatProblemException.Kind`) |
++| `shortcut.register`, `shortcut.set` | `kind` |
++| `settings.done` | `result`: the confirmation shown, such as `Saved` or `Deleted` |
++| `operation.refused`, `operation.failed` | `operation`: the status message key, native step or lookup that failed, such as `CloudFolders`; failures add the exception |
++| `app.unhandled` | `source` (`async`, `xaml`, `domain` or `task`) and the exception |
++
++WinUI ends the process with `0xC000027B`, without raising `Application.UnhandledException`, when an exception escapes an `async void` method such as an event handler. `TypeThatUnhandled` in `TypeThat.Core` watches first-chance exceptions for the runtime's rethrow of such an exception and logs it with `source=async` before the process ends. The app installs it in its `App` constructor. The Settings page installs it from its static constructor and logs only exceptions whose stack passes through TypeThat code, because other pages share the process. It writes the entry to its TypeThat log and the entry's first line to the Settings log, because the exception ends the whole Settings process.
++
++`typed`, `from` and `total` count text elements, not characters. An exception is written as its type, HRESULT, any TypeThat reason or Win32 code, and its stack trace, followed by its inner exceptions.
++
++Privacy: a log line never contains saved text, titles, folder names, file names, paths or exception messages, because any of them can hold user data. The one exception is the module interface's settings parsing errors, whose messages are fixed strings. Log IDs, counts, lengths and reason codes instead. Settings' own unhandled exception handler is shared PowerToys code and also writes the exception message.
++
++The Bug Report Tool copies `%LOCALAPPDATA%\Microsoft\PowerToys`, so its zip includes all three log folders. It doesn't include `WinUI3Apps\TypeThat.LocalData`.
 +
 +## Build and test
 +
@@ -247,7 +349,7 @@ index 0000000..fd9627f
 +### Debugging
 +
 +- Start `PowerToys.exe` from your build's `Debug` folder, enable TypeThat and press the picker shortcut. Attach to `PowerToys.TypeThat.exe` for the app, or to `PowerToys.exe` for the module interface.
-+- App exceptions go to `errors.log` in the data folder.
++- Logs are in `%LOCALAPPDATA%\Microsoft\PowerToys`; see [Logging](#logging).
 +- [`Start-TypeThatLocal.ps1`](/src/modules/TypeThat/Scripts/Start-TypeThatLocal.ps1) (PowerShell 7) starts the app minimized without Runner. Pass `-Platform $Platform` to pick the build. In this mode the picker shortcut is fixed to <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>.
 +- Typing tests take over the keyboard and foreground window. Run them in a VM or on an isolated desktop, not on a desktop you are working on.
 +- Native settings code resolves `%LOCALAPPDATA%` with `SHGetKnownFolderPath`, so overriding the `LOCALAPPDATA` environment variable does not isolate a test from your real settings. Back them up and restore them afterwards.
@@ -256,7 +358,7 @@ index 0000000..fd9627f
 +
 +[Creating a new PowerToy](https://github.com/microsoft/PowerToys/blob/main/doc/devdocs/development/new-powertoy.md) expects the following of any new module. These requirements are open for TypeThat:
 +
-+- Move the library and `errors.log` to a per-user folder such as `%LOCALAPPDATA%\Microsoft\PowerToys\TypeThat\`. The install folder is not writable for standard users.
++- Move the library to a per-user folder such as `%LOCALAPPDATA%\Microsoft\PowerToys\TypeThat\`. The install folder is not writable for standard users.
 +- Group Policy: `ModuleGpoHelper` returns `Unavailable` for TypeThat and there is no ADMX policy. See [GPO](https://github.com/microsoft/PowerToys/blob/main/doc/devdocs/processes/gpo.md).
 +- Installer and signing: no WiX component or ESRP signing entries. See [Installer](https://github.com/microsoft/PowerToys/blob/main/doc/devdocs/core/installer.md).
 +- [Shortcut conflict detection](https://github.com/microsoft/PowerToys/blob/main/doc/devdocs/core/settings/settings-implementation.md#shortcut-conflict-detection): `TypeThatViewModel` reports the picker shortcut. Saved-text shortcuts are registered by the app with `RegisterHotKey` and are not in the conflict list. The Settings editor checks them itself against the picker, other texts and `RegisterHotKey`, and sends `check_hotkey_conflict` to Runner to find other utilities that use them.
@@ -367,10 +469,10 @@ index 0000000..3c068d1
 +</svg>
 diff --git a/src/modules/TypeThat/Docs/guide.html b/src/modules/TypeThat/Docs/guide.html
 new file mode 100644
-index 0000000..d2f225d
+index 0000000..02abc77
 --- /dev/null
 +++ b/src/modules/TypeThat/Docs/guide.html
-@@ -0,0 +1,120 @@
+@@ -0,0 +1,164 @@
 +<!DOCTYPE html>
 +<!-- Copyright (c) Microsoft Corporation. The Microsoft Corporation licenses this file to you under the MIT license. -->
 +<!-- User-facing copy of "Using TypeThat" in doc/devdocs/modules/typethat.md. Keep both in sync. -->
@@ -397,9 +499,25 @@ index 0000000..d2f225d
 +<p class="status">Development build. Not part of a PowerToys release.</p>
 +
 +<p>TypeThat types saved text into the active app at a set pace. You keep a library of texts in PowerToys Settings, click into a field in another app, and press a shortcut. TypeThat then types the text one character at a time until it finishes or you stop it.</p>
-+<p><a href="#what-gets-typed">What gets typed: line breaks, tabs, and typing limits</a></p>
++<h2 id="contents">Contents</h2>
++<ul>
++  <li><a href="#get-started">Get started</a></li>
++  <li><a href="#what-gets-typed">What gets typed: line breaks, tabs, and typing limits</a></li>
++  <li><a href="#settings">Settings</a></li>
++  <li><a href="#organize-saved-texts">Organize saved texts</a>
++    <ul>
++      <li><a href="#search">Search</a></li>
++      <li><a href="#title-colors">Title colors</a></li>
++    </ul>
++  </li>
++  <li><a href="#add-text-files">Add text files</a></li>
++  <li><a href="#find-files-in-onedrive">Find files in OneDrive</a></li>
++  <li><a href="#back-up-or-move-your-library">Back up or move your library</a></li>
++  <li><a href="#find-logs">Find logs and report a problem</a></li>
++  <li><a href="#limitations">Limitations</a></li>
++</ul>
 +
-+<h2>Get started</h2>
++<h2 id="get-started">Get started</h2>
 +<ol>
 +  <li>Open <b>PowerToys Settings &gt; Input &amp; Output &gt; TypeThat</b> and turn on <b>Enable TypeThat</b>.</li>
 +  <li>Enter a title and the text to type in the editor. To start another text, select <b>New text</b> at the top of the editor. To change a saved text, select it in <b>Saved texts</b>. A new text appears in the list marked <b>Unsaved</b>, and its title follows the editor until you save.</li>
@@ -410,7 +528,7 @@ index 0000000..d2f225d
 +  <li>In another app, click a text field and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>. Search the picker by name or content, choose a text and press <kbd>Enter</kbd> or select <b>Type selected text</b>. Or press that text's own shortcut to skip the picker.</li>
 +</ol>
 +
-+<p>Settings reports results in a bar below <b>Saved texts</b> and the editor. When an action finishes, such as saving a text, its confirmation closes after about 5 seconds unless you point at it or move focus to it. Warnings and errors stay until you close them.</p>
++<p>Settings reports results in a bar below <b>Saved texts</b> and the editor. When an action finishes, such as saving a text, its confirmation closes after about 5 seconds unless you point at it or move focus to it. A confirmation with a button, such as <b>Show in folder</b> after you export logs, stays for about 7 seconds. Warnings and errors stay until you close them.</p>
 +<p>The picker follows the PowerToys theme. Its <b>PowerToys Settings</b> button opens the TypeThat page.</p>
 +<p>The picker lists pinned texts first, in the order you pinned them, then the 5 texts you used last, then the rest in library order. To pin a text, right-click it in the picker, or select it and press <kbd>Shift</kbd>+<kbd>F10</kbd>, and choose <b>Pin to top</b>. A pin icon marks it until you choose <b>Unpin from top</b>. Each time TypeThat types a text, from the picker, with its own shortcut or by resuming it, the text moves to the top of the recent texts, even if you stop or pause it partway. Search keeps the same order.</p>
 +<p>The first nine texts in the picker show a number. Press that number to type the text right away. This works while the search box is empty or a text in the list has focus. Once you type in the search box, numbers go into the search.</p>
@@ -419,7 +537,14 @@ index 0000000..d2f225d
 +<p>To stop typing, press <kbd>Esc</kbd>. Pressing any other key, clicking or scrolling the mouse, or switching to another window or field pauses typing instead. That key or click still reaches the app.</p>
 +<p>To resume, click the field to continue in and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>. The picker shows <b>Typing paused</b> above the list, with how many characters were typed. Each tab counts as four characters. Select <b>Resume</b>, or press the paused text's own shortcut instead of opening the picker. TypeThat checks the field as it does before any text, waits the delay before typing, then types the rest. Choosing a text in the picker starts it from the beginning.</p>
 +<p>TypeThat remembers one paused text until you press <kbd>Esc</kbd>, start a text from the beginning, close the <b>Typing paused</b> bar, change that text's content or exit PowerToys.</p>
-+<p>To try pausing before you type into another app, use <b>Preview typing</b> in Settings. While the preview plays, press <kbd>Space</kbd>, select <b>Pause preview</b>, click the preview box or press another key in it. <kbd>Space</kbd> pauses and resumes the preview wherever focus is in the <b>Typing preview</b> card, including on its buttons. <kbd>Tab</kbd> and modifier keys such as <kbd>Shift</kbd> don't pause it, so you can still move focus with the keyboard. Pausing before any text appears stops the preview. <b>Resume preview</b> waits the delay, then types the rest after the last character shown. To stop, select <b>Stop preview</b> or press <kbd>Esc</kbd> anywhere in the card. While the preview plays or is paused, the card lists these keys under its name. If you change <b>Text to type</b> after the preview starts, it can't resume, and the next preview starts from the beginning. The finished time leaves out the time the preview was paused, counted until typing continues after the delay, and says how long that was.</p>
++<p>To try pausing before you type into another app, use <b>Preview typing</b> in Settings. While the preview plays or is paused, the <b>Typing preview</b> card lists these keys under its name.</p>
++<ul>
++  <li>To pause, press <kbd>Space</kbd>, select <b>Pause preview</b>, click the preview box or press another key in it. Pausing before any text appears stops the preview.</li>
++  <li>To resume, press <kbd>Space</kbd> or select <b>Resume preview</b>. It waits the delay, then types the rest after the last character shown.</li>
++  <li>To stop, select <b>Stop preview</b> or press <kbd>Esc</kbd> anywhere in the card.</li>
++</ul>
++<p><kbd>Space</kbd> works wherever focus is in the card, including on its buttons. <kbd>Tab</kbd> and modifier keys such as <kbd>Shift</kbd> don't pause the preview, so you can still move focus with the keyboard.</p>
++<p>If you change <b>Text to type</b> after the preview starts, it can't resume, and the next preview starts from the beginning. The finished time leaves out the time the preview was paused, counted until typing continues after the delay, and says how long that was.</p>
 +<p>Saved-text shortcuts keep working after Settings closes and after PowerToys restarts, as long as TypeThat is enabled.</p>
 +
 +<h2 id="what-gets-typed">What gets typed</h2>
@@ -431,7 +556,7 @@ index 0000000..d2f225d
 +</ul>
 +<p>TypeThat refuses administrator windows, password fields, and read-only or disabled fields. It never falls back to pasting, does not read or write the clipboard, and has no macros.</p>
 +
-+<h2>Settings</h2>
++<h2 id="settings">Settings</h2>
 +<table>
 +  <tr><th>Setting</th><th>Default</th><th>Allowed values</th></tr>
 +  <tr><td>Keyboard shortcut to open the text picker</td><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd></td><td>Must include <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd></td></tr>
@@ -444,7 +569,7 @@ index 0000000..d2f225d
 +<p>Speed counts five characters per word. At 1,000 words per minute with natural pauses off, TypeThat waits 12 milliseconds between characters. The time shown under <b>Typing options</b> uses the same pace and the average length of natural pauses, so a run can take a little more or less time.</p>
 +<p>Unsaved edits affect only <b>Preview typing</b>. Settings asks before it discards unsaved edits when you switch texts, start a new one or close the window. Drafts are not recovered after a crash or shutdown.</p>
 +<p>Settings asks before you save a title that another text in the same folder already uses. Titles match regardless of case and surrounding spaces, and texts with no folder are compared with each other. <b>Replace</b> saves your editor contents, options and shortcut in place of the other text. <b>Cancel</b> keeps your draft and changes nothing. If more than one text already has that title, choose a different one.</p>
-+<h2>Organize saved texts</h2>
++<h2 id="organize-saved-texts">Organize saved texts</h2>
 +<p><b>Saved texts</b> lists folders first, then texts with no folder. Select a folder to expand or collapse it; the number beside it counts its saved texts. A new text starts in the folder you last selected, or in the folder of the selected text.</p>
 +<p>Choose <b>Actions &gt; New empty folder</b> to create a folder. Folder names can be up to 80 characters, and two folders can't share a name, regardless of case.</p>
 +<p>To file a text, open the <b>Folder</b> menu in the editor. The current folder has a checkmark. Choose another folder, or choose <b>Remove from folder</b>, then select <b>Save text</b>. A text with no folder shows <b>No folder</b>.</p>
@@ -460,18 +585,18 @@ index 0000000..d2f225d
 +</ul>
 +<p>Each command applies to the row you right-clicked, even when a different text is open in the editor. Title changes you type in the editor show in the list right away and are saved when you select <b>Save text</b>.</p>
 +<p>Right-click a folder for <b>Duplicate folder…</b>, <b>Rename folder</b>, <b>Change folder color…</b> and <b>Delete folder</b>. <b>Duplicate folder…</b> asks for a name, then copies every saved text in the folder; unsaved edits aren't copied. Deleting a folder moves its texts to Unfiled, the list of texts with no folder, and keeps their contents, options and shortcuts. Copies of texts never take the original's keyboard shortcut.</p>
-+<h3>Search</h3>
++<h3 id="search">Search</h3>
 +<p>The search box matches folder names and text titles and contents. Selecting a folder result clears the search and opens the folder. Text results show where the text came from (<b>Entered in TypeThat</b> or <b>From file</b>) and its folder. Folders and title colors appear only in Settings; the quick picker lists every saved text, with pinned and recent texts first.</p>
-+<h3>Title colors</h3>
++<h3 id="title-colors">Title colors</h3>
 +<p>Choose <b>Change folder color…</b> or <b>Change title color</b>, pick a color on the ring or enter a hex value, and select <b>Apply</b>. The change is saved right away. A text with no color of its own uses its folder's color, and keeps its own color when you move or duplicate it. To remove a text's own color, open the dialog again and select <b>Use folder color</b>, or <b>Use default color</b> if its folder has no color. If a color would be hard to read on the current theme, <b>Saved texts</b> shows a lighter or darker shade of it.</p>
-+<h2>Add text files</h2>
++<h2 id="add-text-files">Add text files</h2>
 +<p>Choose <b>Actions &gt; Add files</b> and select one or more <code>.txt</code> or <code>.md</code> files. Each file becomes a saved text with no folder, titled with the file name without its extension.</p>
 +<p>Choose <b>Actions &gt; Add folder</b> to add the <code>.txt</code> and <code>.md</code> files directly inside a folder. TypeThat creates a folder with the same name and puts the texts in it. Subfolders and other file types are skipped; add each subfolder separately.</p>
 +<p>The texts are saved right away. If a title is already used in the same place, the new text gets a number, such as "Notes (2)". If the folder name is taken, the new folder gets "(copy)". Existing texts and folders are never replaced. When it finishes, Settings reports what it added and which files it skipped.</p>
 +<p>Each file can be up to 1 MB (1,048,576 bytes) and must be UTF-8 unless it starts with a UTF-8, UTF-16 or UTF-32 byte order mark. Empty files and links are skipped. One batch can hold up to 10,000 files. TypeThat copies the text once and keeps the file name, not its location, so later changes to the file aren't picked up. An icon in the list marks texts that came from a file.</p>
-+<h2>Find files in OneDrive</h2>
++<h2 id="find-files-in-onedrive">Find files in OneDrive</h2>
 +<p>If Windows has a OneDrive folder on this PC, <b>Actions &gt; OneDrive</b> opens it in File Explorer, so you can find the files to add with <b>Add files</b> or <b>Add folder</b>. Opening it doesn't add files or move your saved texts, which stay where they are.</p>
-+<h2>Back up or move your library</h2>
++<h2 id="back-up-or-move-your-library">Back up or move your library</h2>
 +<p>Choose <b>Actions &gt; Backups &gt; Export backup</b>, read the notice and choose a new file name. TypeThat doesn't overwrite an existing file. To restore it or move it to another PC, choose <b>Actions &gt; Backups &gt; Import backup</b> and select the <code>.typethat</code> file.</p>
 +<p>The file isn't encrypted, so anyone who can open it can read your texts. It holds your saved texts with their typing options and shortcuts, all folders (including empty ones) and title colors. It leaves out unsaved edits, the picker shortcut and the picker's pinned and recent texts. One export holds up to 10,000 texts and 10,000 folders, and up to 64 MB.</p>
 +<p>Import adds to your library and never replaces or deletes a text. When it finishes, it shows what it added and changed:</p>
@@ -483,11 +608,32 @@ index 0000000..d2f225d
 +</ul>
 +<p><b>Import backup</b> reads only <code>.typethat</code> backups. To add plain text files, use <b>Add files</b> or <b>Add folder</b>.</p>
 +
-+<h2>Limitations</h2>
++<h2 id="find-logs">Find logs and report a problem</h2>
++<p>TypeThat writes all its logs to <code>%LOCALAPPDATA%\Microsoft\PowerToys\TypeThat</code>.</p>
++<p>The logs record what TypeThat did and why something failed:</p>
 +<ul>
-+  <li>Stopping and pausing are best effort. TypeThat cannot recall a character Windows has already accepted, so one queued character can still reach a newly focused field.</li>
-+  <li>Saved texts are stored as plain JSON. Don't store passwords or secrets in TypeThat.</li>
-+  <li>The first change you save writes the library as format version 3. TypeThat builds that read only versions 1 and 2 can't open it.</li>
++  <li>How many texts it loaded.</li>
++  <li>Why typing paused or stopped.</li>
++  <li>The error type and stack trace when something breaks.</li>
++</ul>
++<p>They never contain your saved texts, titles, folder names or file names. A text appears only as its ID.</p>
++<p>To report a problem:</p>
++<ol>
++  <li>On the TypeThat page in Settings, under <b>Troubleshooting</b>, select <b>Export logs</b> and save the zip file. It contains only TypeThat's log files, not your saved texts.</li>
++  <li>To find the file, select <b>Show in folder</b> on the message that confirms the export.</li>
++  <li><a href="https://github.com/likamrat/TypeThat/issues">Open an issue</a> and attach the zip file. Say which TypeThat release you use, what you did and what happened.</li>
++</ol>
++<p>If the Settings page doesn't open, do one of these instead:</p>
++<ul>
++  <li>Zip the TypeThat folder yourself.</li>
++  <li>Right-click the PowerToys icon in the notification area and choose <b>Report Bug</b>. It saves a zip file to your desktop that also includes the logs and settings of the rest of PowerToys.</li>
++</ul>
++<h2 id="limitations">Limitations</h2>
++<ul>
++  <li>When you press <kbd>Esc</kbd> or switch windows, one more character can still appear. The same can happen when another key or a click pauses typing.</li>
++  <li>Windows Terminal, Visual Studio Code and fields TypeThat doesn't recognize accept single-line text only. A text with line breaks is refused before the first character.</li>
++  <li>TypeThat refuses administrator windows, password fields, and read-only or disabled fields.</li>
++  <li>Another PowerToys page may say a shortcut is used by the system when a saved text uses it.</li>
 +</ul>
 +</body>
 +</html>
@@ -3269,6 +3415,259 @@ index 0000000..f610d12
 +        public const string Shutdown = @"Local\PowerToys.TypeThat.Shutdown";
 +    }
 +}
+diff --git a/src/modules/TypeThat/TypeThat.Core/TypeThatLog.cs b/src/modules/TypeThat/TypeThat.Core/TypeThatLog.cs
+new file mode 100644
+index 0000000..3bd5339
+--- /dev/null
++++ b/src/modules/TypeThat/TypeThat.Core/TypeThatLog.cs
+@@ -0,0 +1,97 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++using System.ComponentModel;
++using System.Globalization;
++using System.Text;
++
++namespace TypeThat.Core
++{
++    // Builds TypeThat log lines. A line never carries saved text, titles, file names or exception messages,
++    // because those can hold user data; it carries event names, IDs, counts, lengths and reason codes.
++    public static class TypeThatLog
++    {
++        private const int MaxValueLength = 64;
++
++        public static string Event(string name, params (string Key, object? Value)[] fields)
++        {
++            ArgumentException.ThrowIfNullOrWhiteSpace(name);
++            ArgumentNullException.ThrowIfNull(fields);
++            var line = new StringBuilder("TypeThat ").Append(Code(name));
++            foreach (var (key, value) in fields)
++            {
++                line.Append(' ').Append(Code(key)).Append('=').Append(Value(value));
++            }
++
++            return line.ToString();
++        }
++
++        public static string Failure(string name, Exception exception, params (string Key, object? Value)[] fields)
++        {
++            ArgumentNullException.ThrowIfNull(exception);
++            var line = new StringBuilder(Event(name, fields));
++            AppendException(line, exception, 0);
++            return line.ToString();
++        }
++
++        private static void AppendException(StringBuilder line, Exception exception, int depth)
++        {
++            var indent = new string(' ', depth * 2);
++            line.AppendLine().Append(indent).Append("exception=").Append(exception.GetType().FullName)
++                .Append(" hresult=0x").Append(exception.HResult.ToString("X8", CultureInfo.InvariantCulture));
++            switch (exception)
++            {
++                case TypeThatProblemException problem:
++                    line.Append(" reason=").Append(problem.Problem);
++                    break;
++                case TextFileImport.FileReadException file:
++                    line.Append(" reason=").Append(file.Reason);
++                    break;
++                case Win32Exception native:
++                    line.Append(" native=").Append(native.NativeErrorCode.ToString(CultureInfo.InvariantCulture));
++                    break;
++            }
++
++            if (exception.StackTrace is string stack)
++            {
++                foreach (var frame in stack.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries))
++                {
++                    line.AppendLine().Append(indent).Append("  ").Append(frame.Trim());
++                }
++            }
++
++            Exception[] inner = exception is AggregateException aggregate ? [.. aggregate.InnerExceptions] : exception.InnerException is { } cause ? [cause] : [];
++            foreach (var next in inner)
++            {
++                if (depth < 8)
++                {
++                    AppendException(line, next, depth + 1);
++                }
++            }
++        }
++
++        private static string Value(object? value) => value switch
++        {
++            null => "none",
++            bool flag => flag ? "true" : "false",
++            Guid id => id.ToString("D"),
++            Enum code => Code(code.ToString()),
++            TimeSpan span => ((long)span.TotalMilliseconds).ToString(CultureInfo.InvariantCulture) + "ms",
++            IFormattable number => Code(number.ToString(null, CultureInfo.InvariantCulture)),
++            _ => Code(value.ToString() ?? string.Empty),
++        };
++
++        // Keeps every value a single token, so a line stays parseable and free text can't slip in whole.
++        private static string Code(string value)
++        {
++            var code = new StringBuilder(Math.Min(value.Length, MaxValueLength));
++            foreach (var character in value.AsSpan(0, Math.Min(value.Length, MaxValueLength)))
++            {
++                code.Append(char.IsAsciiLetterOrDigit(character) || character is '.' or '-' or '_' or ':' or '+' ? character : '_');
++            }
++
++            return code.Length == 0 ? "none" : code.ToString();
++        }
++    }
++}
+diff --git a/src/modules/TypeThat/TypeThat.Core/TypeThatLogExport.cs b/src/modules/TypeThat/TypeThat.Core/TypeThatLogExport.cs
+new file mode 100644
+index 0000000..8a79aee
+--- /dev/null
++++ b/src/modules/TypeThat/TypeThat.Core/TypeThatLogExport.cs
+@@ -0,0 +1,63 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++using System.IO.Compression;
++
++namespace TypeThat.Core
++{
++    // Zips TypeThat's log files for a bug report. Only .log files under the log folders are read, so saved texts,
++    // backups and settings in the TypeThat folder are never included.
++    public static class TypeThatLogExport
++    {
++        public static readonly string[] LogFolders = ["Logs", Path.Combine("ModuleInterface", "Logs")];
++
++        public static string DefaultFileName(DateTime date) => $"TypeThat-logs-{date:yyyy-MM-dd}.zip";
++
++        // Arguments for explorer.exe that open the zip's folder with the zip selected. Windows paths can't contain quotes.
++        public static string RevealArguments(string zipPath)
++        {
++            ArgumentException.ThrowIfNullOrWhiteSpace(zipPath);
++            return $"/select,\"{Path.GetFullPath(zipPath)}\"";
++        }
++
++        // typeThatFolder is %LOCALAPPDATA%\Microsoft\PowerToys\TypeThat. Returns the number of files written.
++        public static int Export(string typeThatFolder, string destination)
++        {
++            ArgumentException.ThrowIfNullOrWhiteSpace(typeThatFolder);
++            ArgumentException.ThrowIfNullOrWhiteSpace(destination);
++            var files = LogFolders
++                .Select(folder => Path.Combine(typeThatFolder, folder))
++                .Where(Directory.Exists)
++                .SelectMany(folder => Directory.EnumerateFiles(folder, "*.log", SearchOption.AllDirectories))
++                .Order(StringComparer.OrdinalIgnoreCase)
++                .ToArray();
++
++            var temporary = destination + ".tmp";
++            try
++            {
++                using (var archive = ZipFile.Open(temporary, ZipArchiveMode.Create))
++                {
++                    foreach (var file in files)
++                    {
++                        var entry = archive.CreateEntry(Path.GetRelativePath(typeThatFolder, file).Replace('\\', '/'), CompressionLevel.Optimal);
++                        entry.LastWriteTime = File.GetLastWriteTime(file);
++
++                        // The log writers keep their files open, so share them while copying.
++                        using var source = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
++                        using var target = entry.Open();
++                        source.CopyTo(target);
++                    }
++                }
++
++                File.Move(temporary, destination, overwrite: true);
++            }
++            finally
++            {
++                File.Delete(temporary);
++            }
++
++            return files.Length;
++        }
++    }
++}
+diff --git a/src/modules/TypeThat/TypeThat.Core/TypeThatLogFile.cs b/src/modules/TypeThat/TypeThat.Core/TypeThatLogFile.cs
+new file mode 100644
+index 0000000..476fab9
+--- /dev/null
++++ b/src/modules/TypeThat/TypeThat.Core/TypeThatLogFile.cs
+@@ -0,0 +1,75 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++using System.Globalization;
++using System.Runtime.CompilerServices;
++using System.Text;
++
++namespace TypeThat.Core
++{
++    // Appends log entries to <directory>\<prefix>_<yyyy-MM-dd>.log in the same format as the PowerToys ManagedCommon logger.
++    // It lets code that runs in another module's process, such as the TypeThat page in Settings, keep its log with TypeThat's.
++    public sealed class TypeThatLogFile
++    {
++        private static readonly Encoding Utf8 = new UTF8Encoding(false);
++        private readonly object _gate = new();
++        private readonly Func<DateTime> _clock;
++
++        public TypeThatLogFile(string directory, string prefix, Func<DateTime>? clock = null)
++        {
++            ArgumentException.ThrowIfNullOrWhiteSpace(directory);
++            ArgumentException.ThrowIfNullOrWhiteSpace(prefix);
++            Directory = directory;
++            Prefix = prefix;
++            _clock = clock ?? (() => DateTime.Now);
++        }
++
++        public string Directory { get; }
++
++        public string Prefix { get; }
++
++        public string CurrentPath => PathFor(_clock());
++
++        public void Info(string message, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0) =>
++            Write("Info", message, memberName, sourceFilePath, sourceLineNumber);
++
++        public void Warning(string message, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0) =>
++            Write("Warning", message, memberName, sourceFilePath, sourceLineNumber);
++
++        public void Error(string message, [CallerMemberName] string memberName = "", [CallerFilePath] string sourceFilePath = "", [CallerLineNumber] int sourceLineNumber = 0) =>
++            Write("Error", message, memberName, sourceFilePath, sourceLineNumber);
++
++        private void Write(string level, string message, string memberName, string sourceFilePath, int sourceLineNumber)
++        {
++            var now = _clock();
++            var fileName = Path.GetFileName(sourceFilePath);
++            var entry = new StringBuilder()
++                .Append('[').Append(now.TimeOfDay.ToString(null, CultureInfo.InvariantCulture)).Append("] [").Append(level).Append("] ")
++                .Append(string.IsNullOrEmpty(fileName) ? "Unknown" : fileName).Append("::").Append(memberName).Append("::")
++                .Append(sourceLineNumber.ToString(CultureInfo.InvariantCulture)).AppendLine();
++            if (!string.IsNullOrEmpty(message))
++            {
++                entry.Append("    ").AppendLine(message);
++            }
++
++            var bytes = Utf8.GetBytes(entry.ToString());
++            lock (_gate)
++            {
++                try
++                {
++                    System.IO.Directory.CreateDirectory(Directory);
++                    using var stream = new FileStream(PathFor(now), FileMode.Append, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
++                    stream.Write(bytes);
++                }
++                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
++                {
++                    // A log entry that can't be written must never break the feature that wrote it.
++                }
++            }
++        }
++
++        private string PathFor(DateTime time) =>
++            Path.Combine(Directory, Prefix + "_" + time.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + ".log");
++    }
++}
 diff --git a/src/modules/TypeThat/TypeThat.Core/TypeThatProblemException.cs b/src/modules/TypeThat/TypeThat.Core/TypeThatProblemException.cs
 new file mode 100644
 index 0000000..be41c77
@@ -3309,6 +3708,104 @@ index 0000000..be41c77
 +        public Kind Problem { get; } = problem;
 +
 +        public string ResourceKey => $"Problem{Problem}";
++    }
++}
+diff --git a/src/modules/TypeThat/TypeThat.Core/TypeThatUnhandled.cs b/src/modules/TypeThat/TypeThat.Core/TypeThatUnhandled.cs
+new file mode 100644
+index 0000000..d2ad423
+--- /dev/null
++++ b/src/modules/TypeThat/TypeThat.Core/TypeThatUnhandled.cs
+@@ -0,0 +1,92 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++using System.Diagnostics;
++
++namespace TypeThat.Core
++{
++    // Logs exceptions that end the process. WinUI stops the process with 0xC000027B, without raising
++    // Application.UnhandledException, when an exception escapes an async void method. The runtime rethrows that exception
++    // from Task.ThrowAsync, so a first-chance handler that sees that frame can log it before the process ends.
++    public static class TypeThatUnhandled
++    {
++        private static readonly object Gate = new();
++        private static Action<string>? _write;
++        private static Func<Exception, bool> _filter = _ => true;
++        private static Exception? _last;
++        private static bool _hooked;
++
++        [ThreadStatic]
++        private static bool _handling;
++
++        // filter limits which escaping async void exceptions are logged, for a process that hosts other code.
++        public static void Install(Action<string> write, Func<Exception, bool>? filter = null)
++        {
++            ArgumentNullException.ThrowIfNull(write);
++            lock (Gate)
++            {
++                _write = write;
++                _filter = filter ?? (_ => true);
++                if (!_hooked)
++                {
++                    AppDomain.CurrentDomain.FirstChanceException += (_, args) => OnFirstChance(args.Exception);
++                    _hooked = true;
++                }
++            }
++        }
++
++        public static void Log(string source, Exception? exception)
++        {
++            // The same exception can reach more than one handler; log it once.
++            if (_write is not { } write || (exception is not null && ReferenceEquals(Interlocked.Exchange(ref _last, exception), exception)))
++            {
++                return;
++            }
++
++            write(exception is null
++                ? TypeThatLog.Event("app.unhandled", ("source", source))
++                : TypeThatLog.Failure("app.unhandled", exception, ("source", source)));
++        }
++
++        public static bool IsAsyncVoidRethrow(StackTrace stack)
++        {
++            ArgumentNullException.ThrowIfNull(stack);
++            foreach (var frame in stack.GetFrames())
++            {
++                if (frame.GetMethod() is { DeclaringType.DeclaringType: var owner, Name: var name } &&
++                    owner == typeof(Task) && name.Contains("ThrowAsync", StringComparison.Ordinal))
++                {
++                    return true;
++                }
++            }
++
++            return false;
++        }
++
++        private static void OnFirstChance(Exception exception)
++        {
++            if (_handling)
++            {
++                return;
++            }
++
++            _handling = true;
++            try
++            {
++                if (IsAsyncVoidRethrow(new StackTrace(false)) && _filter(exception))
++                {
++                    Log("async", exception);
++                }
++            }
++            catch (Exception)
++            {
++                // Logging must never change how the original exception is handled.
++            }
++            finally
++            {
++                _handling = false;
++            }
++        }
 +    }
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Core/TypingPlan.cs b/src/modules/TypeThat/TypeThat.Core/TypingPlan.cs
@@ -3654,16 +4151,17 @@ index 0000000..1b3d8ec
 +</Application>
 diff --git a/src/modules/TypeThat/TypeThat.UI/App.xaml.cs b/src/modules/TypeThat/TypeThat.UI/App.xaml.cs
 new file mode 100644
-index 0000000..0eab079
+index 0000000..1ba8c0b
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UI/App.xaml.cs
-@@ -0,0 +1,132 @@
+@@ -0,0 +1,124 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
 +
-+using System.Diagnostics;
 +using System.Diagnostics.CodeAnalysis;
++using System.Reflection;
++using ManagedCommon;
 +using Microsoft.UI.Windowing;
 +using Microsoft.UI.Xaml;
 +using TypeThat.Core;
@@ -3678,10 +4176,14 @@ index 0000000..0eab079
 +        private readonly List<RegisteredWaitHandle> _waits = [];
 +        private MainWindow? _window;
 +        private Mutex? _instance;
-+        private string? _errorLog;
 +
 +        public App()
 +        {
++            Logger.InitializeLogger("\\TypeThat\\Logs");
++            TypeThatUnhandled.Install(message => Logger.LogError(message));
++            UnhandledException += (_, args) => TypeThatUnhandled.Log("xaml", args.Exception);
++            AppDomain.CurrentDomain.UnhandledException += (_, args) => TypeThatUnhandled.Log("domain", args.ExceptionObject as Exception);
++            TaskScheduler.UnobservedTaskException += (_, args) => TypeThatUnhandled.Log("task", args.Exception);
 +            InitializeComponent();
 +        }
 +
@@ -3707,6 +4209,7 @@ index 0000000..0eab079
 +                }
 +                else
 +                {
++                    Logger.LogError(TypeThatLog.Event("app.start.refused", ("reason", "InvalidArguments"), ("count", arguments.Length - 1)));
 +                    throw new ArgumentException("Expected --background, --minimized, or --data-directory followed by a local directory.");
 +                }
 +            }
@@ -3726,9 +4229,14 @@ index 0000000..0eab079
 +                return;
 +            }
 +
++            Logger.LogInfo(TypeThatLog.Event(
++                "app.start",
++                ("version", Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyFileVersionAttribute>()?.Version),
++                ("pid", Environment.ProcessId),
++                ("background", background),
++                ("minimized", minimized),
++                ("defaultData", string.Equals(directory, Path.Combine(AppContext.BaseDirectory, "TypeThat.LocalData"), StringComparison.OrdinalIgnoreCase))));
 +            Directory.CreateDirectory(directory);
-+            _errorLog = Path.Combine(directory, "errors.log");
-+            UnhandledException += (_, exception) => LogError(exception.Exception);
 +            _window = new MainWindow(directory, background);
 +            await _window.InitializeAsync();
 +            var dispatcher = _window.DispatcherQueue;
@@ -3738,6 +4246,7 @@ index 0000000..0eab079
 +            RegisterEvent(TypeThatEvents.Shutdown, () => dispatcher.TryEnqueue(_window.Shutdown));
 +            _window.Closed += (_, _) =>
 +            {
++                Logger.LogInfo(TypeThatLog.Event("app.exit", ("pid", Environment.ProcessId)));
 +                foreach (var wait in _waits)
 +                {
 +                    wait.Unregister(null);
@@ -3759,26 +4268,6 @@ index 0000000..0eab079
 +            else if (!background)
 +            {
 +                _window.Activate();
-+            }
-+        }
-+
-+        internal void LogError(Exception exception)
-+        {
-+            var diagnostic = $"{DateTimeOffset.UtcNow:O} {exception.GetType().FullName} 0x{exception.HResult:X8}{Environment.NewLine}{exception.StackTrace}{Environment.NewLine}";
-+            try
-+            {
-+                if (_errorLog is string path)
-+                {
-+                    File.AppendAllText(path, diagnostic);
-+                }
-+                else
-+                {
-+                    Trace.TraceError(diagnostic);
-+                }
-+            }
-+            catch (Exception logError) when (logError is IOException or UnauthorizedAccessException)
-+            {
-+                Trace.TraceError($"{diagnostic}{logError.GetType().Name} 0x{logError.HResult:X8}");
 +            }
 +        }
 +
@@ -3935,10 +4424,10 @@ index 0000000..bb80d5d
 +</winuiex:WindowEx>
 diff --git a/src/modules/TypeThat/TypeThat.UI/MainWindow.xaml.cs b/src/modules/TypeThat/TypeThat.UI/MainWindow.xaml.cs
 new file mode 100644
-index 0000000..6e4ab6b
+index 0000000..81d2da9
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UI/MainWindow.xaml.cs
-@@ -0,0 +1,759 @@
+@@ -0,0 +1,820 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -3949,6 +4438,7 @@ index 0000000..6e4ab6b
 +using System.Runtime.InteropServices;
 +using System.Text.Json;
 +using System.Windows.Automation;
++using ManagedCommon;
 +using Microsoft.PowerToys.Common.UI.Controls.Window;
 +using Microsoft.UI.Windowing;
 +using Microsoft.UI.Xaml;
@@ -4068,9 +4558,21 @@ index 0000000..6e4ab6b
 +            exception is IOException or InvalidDataException or UnauthorizedAccessException or JsonException or ArgumentException or
 +                InvalidOperationException or Win32Exception or ElementNotAvailableException or COMException;
 +
-+        private void ShowError(Exception exception, string fallback)
++        private static void ShowErrorLog(Exception exception, string operation, params (string Key, object? Value)[] fields)
 +        {
-+            ((App)Application.Current).LogError(exception);
++            if (exception is TypeThatProblemException problem)
++            {
++                Logger.LogWarning(TypeThatLog.Event("operation.refused", [("operation", operation), ("reason", problem.Problem), .. fields]));
++            }
++            else
++            {
++                Logger.LogError(TypeThatLog.Failure("operation.failed", exception, [("operation", operation), .. fields]));
++            }
++        }
++
++        private void ShowError(Exception exception, string fallback, params (string Key, object? Value)[] fields)
++        {
++            ShowErrorLog(exception, fallback, fields);
 +            Report(exception is TypeThatProblemException problem ? problem.ResourceKey : fallback, InfoBarSeverity.Error);
 +        }
 +
@@ -4084,10 +4586,11 @@ index 0000000..6e4ab6b
 +                {
 +                    WindowsPlaybackTarget.RegisterPickerShortcut(this.GetWindowHandle());
 +                    _hotkeyRegistered = true;
++                    Logger.LogInfo(TypeThatLog.Event("shortcut.register", ("kind", "picker")));
 +                }
 +                catch (Win32Exception exception)
 +                {
-+                    ShowError(exception, exception.NativeErrorCode == 1409 ? "PickerShortcutInUse" : "PickerShortcutFailed");
++                    ShowError(exception, exception.NativeErrorCode == 1409 ? "PickerShortcutInUse" : "PickerShortcutFailed", ("kind", "picker"));
 +                }
 +            }
 +        }
@@ -4176,6 +4679,12 @@ index 0000000..6e4ab6b
 +
 +                    RefreshTexts(selected);
 +                    RefreshPaused();
++                    Logger.LogInfo(TypeThatLog.Event(
++                        "library.load",
++                        ("texts", next.Library.Texts.Length),
++                        ("folders", next.Library.Folders.Length),
++                        ("shortcuts", _shortcuts.Count),
++                        ("shared", next.IsShared)));
 +                }
 +
 +                _library = next;
@@ -4237,7 +4746,7 @@ index 0000000..6e4ab6b
 +                }
 +                else
 +                {
-+                    ((App)Application.Current).LogError(exception);
++                    ShowErrorLog(exception, "SavePickerStateFailed");
 +                }
 +            }
 +        }
@@ -4384,6 +4893,7 @@ index 0000000..6e4ab6b
 +                // so Windows' foreground lock can keep the picker behind the destination app.
 +                ManagedCommon.WindowHelpers.BringToForeground(this.GetWindowHandle());
 +                PickerSearch.Focus(FocusState.Programmatic);
++                Logger.LogInfo(TypeThatLog.Event("picker.open", ("texts", _texts.Length), ("paused", _paused is not null)));
 +            }
 +            catch (Exception exception) when (IsExpectedError(exception))
 +            {
@@ -4444,7 +4954,7 @@ index 0000000..6e4ab6b
 +                if (ReferenceEquals(_paused, paused) && paused.CanResume(text))
 +                {
 +                    // A keyboard-activated button clicks on Enter key-down, so wait for its release.
-+                    await TypeTextAsync(text!, (uint)global::Windows.System.VirtualKey.Enter, paused.TypedElements);
++                    await TypeTextAsync(text!, (uint)global::Windows.System.VirtualKey.Enter, paused.TypedElements, "resume");
 +                }
 +                else
 +                {
@@ -4483,7 +4993,7 @@ index 0000000..6e4ab6b
 +            var selection = _library;
 +            if (await EnsureLibraryAsync() && _playback is null && _library is not null && selection?.IsSameSelection(_library) == true && _texts.Contains(text))
 +            {
-+                await TypeTextAsync(text, activationKey);
++                await TypeTextAsync(text, activationKey, 0, "picker");
 +            }
 +            else if (_ready)
 +            {
@@ -4508,7 +5018,7 @@ index 0000000..6e4ab6b
 +
 +                    // The shortcut of a paused text resumes it; any other text starts from the beginning.
 +                    var resumeFrom = _paused is { } paused && paused.CanResume(text) ? paused.TypedElements : 0;
-+                    await TypeTextAsync(text, text.Shortcut?.Key ?? 0, resumeFrom);
++                    await TypeTextAsync(text, text.Shortcut?.Key ?? 0, resumeFrom, "shortcut");
 +                }
 +            }
 +            catch (Exception exception) when (IsExpectedError(exception))
@@ -4520,7 +5030,8 @@ index 0000000..6e4ab6b
 +        }
 +
 +        // resumeFrom is the number of text elements already typed by a paused run of the same text, or 0 to start over.
-+        private async Task TypeTextAsync(SavedText text, uint activationKey, int resumeFrom = 0)
++        // source names what started the run in the log: picker, resume or shortcut.
++        private async Task TypeTextAsync(SavedText text, uint activationKey, int resumeFrom, string source)
 +        {
 +            var progress = new PlaybackProgress { TypedElements = resumeFrom };
 +            if (resumeFrom == 0)
@@ -4530,6 +5041,7 @@ index 0000000..6e4ab6b
 +
 +            _stopRequested = false;
 +            var started = false;
++            var timer = Stopwatch.StartNew();
 +            try
 +            {
 +                using var cancellation = new CancellationTokenSource();
@@ -4563,9 +5075,17 @@ index 0000000..6e4ab6b
 +                target.MonitorInterruption(interruption);
 +                _interruptTimer.Start();
 +                started = true;
++                Logger.LogInfo(TypeThatLog.Event(
++                    "typing.start",
++                    ("source", source),
++                    ("textId", text.Id),
++                    ("from", resumeFrom),
++                    ("total", new System.Globalization.StringInfo(TypingPlan.GetTypedText(text.Text)).LengthInTextElements),
++                    ("wpm", text.WordsPerMinute)));
 +                await Task.Run(() => _engine.PlayAsync(text, target, progress, cancellation.Token), cancellation.Token);
 +                _paused = null;
 +                RecordUse(text);
++                Logger.LogInfo(TypeThatLog.Event("typing.finish", ("textId", text.Id), ("typed", progress.TypedElements), ("duration", timer.Elapsed)));
 +                Report("Finished");
 +            }
 +            catch (Exception exception) when (IsPause(exception, progress, resumeFrom))
@@ -4577,9 +5097,15 @@ index 0000000..6e4ab6b
 +                    RecordUse(text);
 +                }
 +
++                Logger.LogInfo(TypeThatLog.Event(
++                    _paused is null ? "typing.stop" : "typing.pause",
++                    ("textId", text.Id),
++                    ("typed", progress.TypedElements),
++                    ("reason", StopReason(exception)),
++                    ("duration", timer.Elapsed)));
 +                Report(_paused is null ? "Stopped" : "Paused");
 +            }
-+            catch (OperationCanceledException)
++            catch (OperationCanceledException exception)
 +            {
 +                _paused = null;
 +                if (started)
@@ -4587,6 +5113,12 @@ index 0000000..6e4ab6b
 +                    RecordUse(text);
 +                }
 +
++                Logger.LogInfo(TypeThatLog.Event(
++                    "typing.stop",
++                    ("textId", text.Id),
++                    ("typed", progress.TypedElements),
++                    ("reason", StopReason(exception)),
++                    ("duration", timer.Elapsed)));
 +                Report("Stopped");
 +            }
 +            catch (Exception exception) when (IsExpectedError(exception))
@@ -4597,7 +5129,16 @@ index 0000000..6e4ab6b
 +                    _paused = null;
 +                }
 +
-+                ShowError(exception, "TypingFailed");
++                if (exception is TypeThatProblemException problem)
++                {
++                    Logger.LogWarning(TypeThatLog.Event("typing.refuse", ("textId", text.Id), ("source", source), ("reason", problem.Problem), ("typed", progress.TypedElements)));
++                    Report(problem.ResourceKey, InfoBarSeverity.Error);
++                }
++                else
++                {
++                    ShowError(exception, "TypingFailed", ("textId", text.Id), ("source", source), ("typed", progress.TypedElements), ("started", started));
++                }
++
 +                this.Show();
 +                Activate();
 +            }
@@ -4619,6 +5160,15 @@ index 0000000..6e4ab6b
 +        private bool IsPause(Exception exception, PlaybackProgress progress, int resumeFrom) =>
 +            !_stopRequested && _interruption?.StopRequested != true &&
 +            (exception is OperationCanceledException || (exception is TypeThatProblemException && progress.TypedElements > resumeFrom));
++
++        private string StopReason(Exception exception) =>
++            exception is TypeThatProblemException problem ? problem.Problem.ToString()
++            : _closed ? "Closed"
++            : _stopRequested ? "LibraryChanged"
++            : _interruption?.StopRequested == true ? "Escape"
++            : _interruption?.Interrupted == true ? "Input"
++            : _target?.IsCurrent() == false ? "FocusChanged"
++            : "Canceled";
 +
 +        private void Manage_Click(object sender, RoutedEventArgs e) => ShowEditor();
 +
@@ -4774,10 +5324,10 @@ index 0000000..1a646be
 +</root>
 diff --git a/src/modules/TypeThat/TypeThat.UI/TypeThat.UI.csproj b/src/modules/TypeThat/TypeThat.UI/TypeThat.UI.csproj
 new file mode 100644
-index 0000000..a7d4387
+index 0000000..fb5cc5a
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UI/TypeThat.UI.csproj
-@@ -0,0 +1,32 @@
+@@ -0,0 +1,33 @@
 +<Project Sdk="Microsoft.NET.Sdk">
 +  <Import Project="$(RepoRoot)src\Common.Dotnet.CsWinRT.props" />
 +  <Import Project="$(RepoRoot)src\Common.SelfContained.props" />
@@ -4808,6 +5358,7 @@ index 0000000..a7d4387
 +    <ProjectReference Include="..\TypeThat.Core\TypeThat.Core.csproj" />
 +    <ProjectReference Include="..\TypeThat.Windows\TypeThat.Windows.csproj" />
 +    <ProjectReference Include="..\..\..\common\Common.UI.Controls\Common.UI.Controls.csproj" />
++    <ProjectReference Include="..\..\..\common\ManagedCommon\ManagedCommon.csproj" />
 +  </ItemGroup>
 +</Project>
 diff --git a/src/modules/TypeThat/TypeThat.UI/app.manifest b/src/modules/TypeThat/TypeThat.UI/app.manifest
@@ -6567,6 +7118,319 @@ index 0000000..2568b7f
 +    <ProjectReference Include="..\TypeThat.Windows\TypeThat.Windows.csproj" />
 +  </ItemGroup>
 +</Project>
+diff --git a/src/modules/TypeThat/TypeThat.UnitTests/TypeThatLogExportTests.cs b/src/modules/TypeThat/TypeThat.UnitTests/TypeThatLogExportTests.cs
+new file mode 100644
+index 0000000..1447cfe
+--- /dev/null
++++ b/src/modules/TypeThat/TypeThat.UnitTests/TypeThatLogExportTests.cs
+@@ -0,0 +1,65 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++using System.IO.Compression;
++using Microsoft.VisualStudio.TestTools.UnitTesting;
++using TypeThat.Core;
++
++namespace TypeThat.UnitTests
++{
++    [TestClass]
++    public sealed class TypeThatLogExportTests
++    {
++        private string _root = string.Empty;
++
++        [TestInitialize]
++        public void CreateRoot() => _root = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "TypeThatLogExportTests", Guid.NewGuid().ToString("N"))).FullName;
++
++        [TestCleanup]
++        public void DeleteRoot() => Directory.Delete(_root, true);
++
++        [TestMethod]
++        public void ZipsOnlyLogFilesFromTheLogFolders()
++        {
++            var typeThat = Path.Combine(_root, "TypeThat");
++            Write(typeThat, @"Logs\0.1.2.0\Log_2026-03-09.log", "app");
++            Write(typeThat, @"Logs\0.1.2.0\Settings_2026-03-09.log", "settings");
++            Write(typeThat, @"ModuleInterface\Logs\v0.1.2\log_2026-03-09.log", "module");
++            Write(typeThat, "settings.json", "{}");
++            Write(typeThat, @"Logs\0.1.2.0\library.json", "saved text");
++            Write(typeThat, @"Backups\library.log", "saved text");
++            var destination = Path.Combine(_root, TypeThatLogExport.DefaultFileName(new DateTime(2026, 3, 9)));
++
++            // A log writer that still has its file open must not block the export.
++            using (new FileStream(Path.Combine(typeThat, @"Logs\0.1.2.0\Settings_2026-03-09.log"), FileMode.Append, FileAccess.Write, FileShare.ReadWrite))
++            {
++                Assert.AreEqual(3, TypeThatLogExport.Export(typeThat, destination));
++            }
++
++            Assert.AreEqual("TypeThat-logs-2026-03-09.zip", Path.GetFileName(destination));
++            using var archive = ZipFile.OpenRead(destination);
++            Assert.AreEqual(
++                "Logs/0.1.2.0/Log_2026-03-09.log|Logs/0.1.2.0/Settings_2026-03-09.log|ModuleInterface/Logs/v0.1.2/log_2026-03-09.log",
++                string.Join('|', archive.Entries.Select(entry => entry.FullName)));
++            using var reader = new StreamReader(archive.GetEntry("Logs/0.1.2.0/Settings_2026-03-09.log")!.Open());
++            Assert.AreEqual("settings", reader.ReadToEnd());
++            Assert.IsFalse(File.Exists(destination + ".tmp"));
++        }
++
++        [TestMethod]
++        public void RevealArgumentsQuoteAPathWithSpaces()
++        {
++            Assert.AreEqual(
++                "/select,\"C:\\Users\\Ana Li\\My Logs\\TypeThat-logs-2026-03-09.zip\"",
++                TypeThatLogExport.RevealArguments(@"C:\Users\Ana Li\My Logs\.\TypeThat-logs-2026-03-09.zip"));
++        }
++
++        private static void Write(string root, string relative, string content)
++        {
++            var path = Path.Combine(root, relative);
++            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
++            File.WriteAllText(path, content);
++        }
++    }
++}
+diff --git a/src/modules/TypeThat/TypeThat.UnitTests/TypeThatLogFileTests.cs b/src/modules/TypeThat/TypeThat.UnitTests/TypeThatLogFileTests.cs
+new file mode 100644
+index 0000000..e64d85e
+--- /dev/null
++++ b/src/modules/TypeThat/TypeThat.UnitTests/TypeThatLogFileTests.cs
+@@ -0,0 +1,80 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++using Microsoft.VisualStudio.TestTools.UnitTesting;
++using TypeThat.Core;
++
++namespace TypeThat.UnitTests
++{
++    [TestClass]
++    public sealed class TypeThatLogFileTests
++    {
++        private string _directory = string.Empty;
++
++        [TestInitialize]
++        public void CreateDirectory() => _directory = Path.Combine(Path.GetTempPath(), "TypeThatLogFileTests", Guid.NewGuid().ToString("N"), "0.1.2.0");
++
++        [TestCleanup]
++        public void DeleteDirectory()
++        {
++            var root = Path.GetDirectoryName(_directory)!;
++            if (Directory.Exists(root))
++            {
++                Directory.Delete(root, true);
++            }
++        }
++
++        [TestMethod]
++        public void WritesDatedFileInTheVersionFolderInManagedCommonFormat()
++        {
++            var log = new TypeThatLogFile(_directory, "Settings", () => new DateTime(2026, 3, 9, 14, 5, 7, 250));
++
++            log.Info("TypeThat settings.done result=Saved", "Save", @"C:\src\TypeThatPage.xaml.cs", 42);
++
++            Assert.AreEqual(Path.Combine(_directory, "Settings_2026-03-09.log"), log.CurrentPath);
++            Assert.AreEqual(
++                "[14:05:07.2500000] [Info] TypeThatPage.xaml.cs::Save::42" + Environment.NewLine + "    TypeThat settings.done result=Saved" + Environment.NewLine,
++                File.ReadAllText(log.CurrentPath));
++        }
++
++        [TestMethod]
++        public void AppendsToTheSameDaysFileAndStartsANewFileEachDay()
++        {
++            var now = new DateTime(2026, 3, 9, 23, 59, 0);
++            var log = new TypeThatLogFile(_directory, "Settings", () => now);
++
++            log.Warning("first");
++            log.Error("second");
++            var firstDay = log.CurrentPath;
++            now = now.AddMinutes(2);
++            log.Info("third");
++
++            var lines = File.ReadAllLines(firstDay);
++            Assert.AreEqual("    first|    second", string.Join('|', lines.Where(line => line.StartsWith(' '))));
++            StringAssert.Contains(lines[0], "[Warning]");
++            StringAssert.Contains(lines[2], "[Error]");
++            Assert.AreEqual(Path.Combine(_directory, "Settings_2026-03-10.log"), log.CurrentPath);
++            StringAssert.Contains(File.ReadAllText(log.CurrentPath), "    third");
++        }
++
++        [TestMethod]
++        public void ConcurrentWritesKeepEachEntryWhole()
++        {
++            var log = new TypeThatLogFile(_directory, "Settings");
++            var message = new string('x', 4000);
++
++            Parallel.For(0, 200, index => log.Info(index.ToString("D3", System.Globalization.CultureInfo.InvariantCulture) + message));
++
++            var lines = File.ReadAllLines(log.CurrentPath);
++            Assert.AreEqual(400, lines.Length);
++            for (var index = 0; index < lines.Length; index += 2)
++            {
++                StringAssert.StartsWith(lines[index], "[");
++                Assert.AreEqual(4 + 3 + message.Length, lines[index + 1].Length);
++            }
++
++            CollectionAssert.AllItemsAreUnique(lines.Where(line => line.StartsWith(' ')).Select(line => line[4..7]).ToArray());
++        }
++    }
++}
+diff --git a/src/modules/TypeThat/TypeThat.UnitTests/TypeThatLogTests.cs b/src/modules/TypeThat/TypeThat.UnitTests/TypeThatLogTests.cs
+new file mode 100644
+index 0000000..5d0f0bc
+--- /dev/null
++++ b/src/modules/TypeThat/TypeThat.UnitTests/TypeThatLogTests.cs
+@@ -0,0 +1,150 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++using System.ComponentModel;
++using Microsoft.VisualStudio.TestTools.UnitTesting;
++using TypeThat.Core;
++
++namespace TypeThat.UnitTests
++{
++    [TestClass]
++    public sealed class TypeThatLogTests
++    {
++        [TestMethod]
++        public void EventWritesNameAndFieldsAsSingleTokens()
++        {
++            var id = Guid.Parse("3f2a8c1e-0000-4000-8000-000000000001");
++
++            var line = TypeThatLog.Event(
++                "typing.pause",
++                ("textId", id),
++                ("typed", 1234),
++                ("shared", true),
++                ("reason", TypeThatProblemException.Kind.DestinationChanged),
++                ("duration", TimeSpan.FromSeconds(1.5)),
++                ("folder", null));
++
++            Assert.AreEqual(
++                "TypeThat typing.pause textId=3f2a8c1e-0000-4000-8000-000000000001 typed=1234 shared=true reason=DestinationChanged duration=1500ms folder=none",
++                line);
++        }
++
++        [TestMethod]
++        public void FreeTextValuesCannotBreakTheLineOrRunLong()
++        {
++            var line = TypeThatLog.Event("x", ("reason", "a b=c\r\nnext " + new string('z', 200)));
++
++            Assert.IsFalse(line.Contains('\n', StringComparison.Ordinal));
++            Assert.AreEqual(2, line.Split(' ').Length - 1);
++            Assert.IsTrue(line.EndsWith("reason=a_b_c__next_" + new string('z', 52), StringComparison.Ordinal));
++        }
++
++        [TestMethod]
++        public void FailureKeepsTypesCodesAndStacksButNotMessages()
++        {
++            Exception exception;
++            try
++            {
++                throw new AggregateException(
++                    new IOException(@"Could not find C:\Users\someone\secret plan.txt"),
++                    new TypeThatProblemException(TypeThatProblemException.Kind.ReadOnly, new Win32Exception(5, "Secret text")));
++            }
++            catch (AggregateException caught)
++            {
++                exception = caught;
++            }
++
++            var log = TypeThatLog.Failure("operation.failed", exception, ("operation", "SaveTextFailed"));
++
++            StringAssert.StartsWith(log, "TypeThat operation.failed operation=SaveTextFailed" + Environment.NewLine + "exception=System.AggregateException hresult=0x80131500");
++            StringAssert.Contains(log, nameof(FailureKeepsTypesCodesAndStacksButNotMessages));
++            StringAssert.Contains(log, "  exception=System.IO.IOException hresult=0x80131620");
++            StringAssert.Contains(log, "  exception=TypeThat.Core.TypeThatProblemException hresult=0x80131509 reason=ReadOnly");
++            StringAssert.Contains(log, "    exception=System.ComponentModel.Win32Exception hresult=0x80004005 native=5");
++            Assert.IsFalse(log.Contains("secret", StringComparison.OrdinalIgnoreCase));
++            Assert.IsFalse(log.Contains("Users", StringComparison.Ordinal));
++        }
++
++        [TestMethod]
++        public void AsyncVoidExceptionIsLoggedOnceWithItsStack()
++        {
++            var lines = new List<string>();
++            TypeThatUnhandled.Install(lines.Add, exception => exception is NotSupportedException);
++            var context = new CatchingContext();
++            var previous = SynchronizationContext.Current;
++            SynchronizationContext.SetSynchronizationContext(context);
++            try
++            {
++                ThrowAfterAwait();
++                context.RunAll();
++            }
++            finally
++            {
++                SynchronizationContext.SetSynchronizationContext(previous);
++            }
++
++            Assert.IsInstanceOfType<NotSupportedException>(context.Escaped);
++            Assert.AreEqual(1, lines.Count);
++            StringAssert.StartsWith(lines[0], "TypeThat app.unhandled source=async");
++            StringAssert.Contains(lines[0], nameof(ThrowAfterAwait));
++            Assert.IsFalse(lines[0].Contains("not logged", StringComparison.Ordinal));
++
++            TypeThatUnhandled.Log("xaml", context.Escaped);
++            Assert.AreEqual(1, lines.Count);
++        }
++
++        private static async void ThrowAfterAwait()
++        {
++            await Task.Yield();
++            throw new NotSupportedException("not logged");
++        }
++
++        // Runs posted work on the test thread and keeps the exception WinUI would have ended the process with.
++        private sealed class CatchingContext : SynchronizationContext
++        {
++            private readonly Queue<(SendOrPostCallback Callback, object? State)> _work = new();
++
++            public Exception? Escaped { get; private set; }
++
++            public override void Post(SendOrPostCallback d, object? state)
++            {
++                lock (_work)
++                {
++                    _work.Enqueue((d, state));
++                }
++            }
++
++            public void RunAll()
++            {
++                for (var idle = 0; idle < 200; idle++)
++                {
++                    (SendOrPostCallback Callback, object? State) next;
++                    lock (_work)
++                    {
++                        if (!_work.TryDequeue(out next))
++                        {
++                            next = default;
++                        }
++                    }
++
++                    if (next.Callback is null)
++                    {
++                        Thread.Sleep(10);
++                        continue;
++                    }
++
++                    try
++                    {
++                        next.Callback(next.State);
++                    }
++                    catch (NotSupportedException exception)
++                    {
++                        Escaped = exception;
++                        return;
++                    }
++                }
++            }
++        }
++    }
++}
 diff --git a/src/modules/TypeThat/TypeThat.UnitTests/TypingTimerTests.cs b/src/modules/TypeThat/TypeThat.UnitTests/TypingTimerTests.cs
 new file mode 100644
 index 0000000..76a76c8
@@ -7051,10 +7915,10 @@ index 0000000..3450546
 +UIA_PROPERTY_ID
 diff --git a/src/modules/TypeThat/TypeThat.Windows/TextShortcutRegistry.cs b/src/modules/TypeThat/TypeThat.Windows/TextShortcutRegistry.cs
 new file mode 100644
-index 0000000..c4dcbd8
+index 0000000..c31eb64
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Windows/TextShortcutRegistry.cs
-@@ -0,0 +1,102 @@
+@@ -0,0 +1,104 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -7072,6 +7936,8 @@ index 0000000..c4dcbd8
 +        private int _nextId = 100;
 +
 +        public SavedText? Find(int id) => _texts.GetValueOrDefault(id);
++
++        public int Count => _registrations.Count;
 +
 +        public bool IsAvailable(TextShortcut shortcut)
 +        {
@@ -7577,10 +8443,10 @@ index 0000000..3bab2aa
 +</Project>
 diff --git a/src/modules/TypeThat/TypeThatModuleInterface/dllmain.cpp b/src/modules/TypeThat/TypeThatModuleInterface/dllmain.cpp
 new file mode 100644
-index 0000000..f1268ac
+index 0000000..77f8c70
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThatModuleInterface/dllmain.cpp
-@@ -0,0 +1,334 @@
+@@ -0,0 +1,342 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -7629,7 +8495,7 @@ index 0000000..f1268ac
 +        const auto folder = get_module_folderpath();
 +        if (!RunNonElevatedEx(folder + L"\\PowerToys.exe", L"--open-settings=TypeThat", folder))
 +        {
-+            Logger::error(L"TypeThat Settings could not be opened.");
++            Logger::error(L"TypeThat operation.failed operation=OpenSettings");
 +        }
 +    }
 +
@@ -7645,7 +8511,7 @@ index 0000000..f1268ac
 +        {
 +            if (GetLastError() != ERROR_FILE_NOT_FOUND)
 +            {
-+                Logger::error(L"TypeThat instance status could not be checked: {}", GetLastError());
++                Logger::error(L"TypeThat operation.failed operation=CheckInstance native={}", GetLastError());
 +                return;
 +            }
 +            auto folder = get_module_folderpath() + L"\\WinUI3Apps";
@@ -7654,13 +8520,14 @@ index 0000000..f1268ac
 +            auto arguments = L"--background --data-directory \"" + data + L"\"";
 +            if (!RunNonElevatedEx(executable, arguments, folder))
 +            {
-+                Logger::error(L"TypeThat could not be launched at normal user privileges.");
++                Logger::error(L"TypeThat operation.failed operation=LaunchApp");
 +                return;
 +            }
++            Logger::info(L"TypeThat app.launch");
 +        }
 +        if (request && m_enabled && !SetEvent(request))
 +        {
-+            Logger::error(L"TypeThat request could not be signaled: {}", GetLastError());
++            Logger::error(L"TypeThat operation.failed operation=SignalApp native={}", GetLastError());
 +        }
 +    }
 +
@@ -7681,7 +8548,7 @@ index 0000000..f1268ac
 +            }
 +            catch (const winrt::hresult_error& error)
 +            {
-+                Logger::error(L"TypeThat shared library selection is invalid: {}", error.code().value);
++                Logger::error(L"TypeThat operation.failed operation=ReadSharedSelection hresult={:#010x}", static_cast<uint32_t>(error.code().value));
 +                return true;
 +            }
 +        }
@@ -7692,14 +8559,14 @@ index 0000000..f1268ac
 +            const auto error = GetLastError();
 +            if (error != ERROR_FILE_NOT_FOUND && error != ERROR_PATH_NOT_FOUND)
 +            {
-+                Logger::error(L"TypeThat shortcut library could not be accessed: {}", error);
++                Logger::error(L"TypeThat operation.failed operation=AccessLibrary native={}", error);
 +            }
 +            return false;
 +        }
 +        const auto library = json::from_file(path);
 +        if (!library)
 +        {
-+            Logger::error(L"TypeThat shortcut library could not be read.");
++            Logger::error(L"TypeThat operation.failed operation=ReadLibrary");
 +            return false;
 +        }
 +        try
@@ -7715,7 +8582,7 @@ index 0000000..f1268ac
 +        }
 +        catch (const winrt::hresult_error& error)
 +        {
-+            Logger::error(L"TypeThat shortcut library is invalid: {}", error.code().value);
++            Logger::error(L"TypeThat operation.failed operation=ParseLibrary hresult={:#010x}", static_cast<uint32_t>(error.code().value));
 +        }
 +        return false;
 +    }
@@ -7750,6 +8617,7 @@ index 0000000..f1268ac
 +    TypeThatModule()
 +    {
 +        LoggerHelpers::init_logger(ModuleName, L"ModuleInterface", "TypeThat");
++        Logger::info(L"TypeThat module.load version={}", get_product_version());
 +        try
 +        {
 +            auto values = PowerToysSettings::PowerToyValues::load_from_settings_file(ModuleName);
@@ -7757,11 +8625,11 @@ index 0000000..f1268ac
 +        }
 +        catch (const winrt::hresult_error& error)
 +        {
-+            Logger::warn(L"TypeThat settings could not be loaded: {}", error.code().value);
++            Logger::warn(L"TypeThat operation.failed operation=LoadSettings hresult={:#010x}", static_cast<uint32_t>(error.code().value));
 +        }
 +        catch (const std::exception& error)
 +        {
-+            Logger::warn("TypeThat settings could not be loaded: {}", error.what());
++            Logger::warn("TypeThat operation.failed operation=LoadSettings reason=\"{}\"", error.what());
 +        }
 +    }
 +
@@ -7784,14 +8652,15 @@ index 0000000..f1268ac
 +            const auto hotkey = parse_hotkey(values);
 +            values.save_to_settings_file();
 +            m_hotkey = hotkey;
++            Logger::info(L"TypeThat shortcut.set kind=picker enabled={}", hotkey.key != 0);
 +        }
 +        catch (const winrt::hresult_error& error)
 +        {
-+            Logger::error(L"TypeThat configuration rejected: {}", error.code().value);
++            Logger::error(L"TypeThat operation.refused operation=SetConfig hresult={:#010x}", static_cast<uint32_t>(error.code().value));
 +        }
 +        catch (const std::exception& error)
 +        {
-+            Logger::error("TypeThat configuration rejected: {}", error.what());
++            Logger::error("TypeThat operation.refused operation=SetConfig reason=\"{}\"", error.what());
 +        }
 +    }
 +
@@ -7813,7 +8682,7 @@ index 0000000..f1268ac
 +    {
 +        if (m_enabled && !SetEvent(m_picker.get()))
 +        {
-+            Logger::error(L"TypeThat picker event failed: {}", GetLastError());
++            Logger::error(L"TypeThat operation.failed operation=SignalPicker native={}", GetLastError());
 +        }
 +    }
 +
@@ -7833,7 +8702,7 @@ index 0000000..f1268ac
 +        }
 +        catch (const winrt::hresult_error& error)
 +        {
-+            Logger::error(L"TypeThat action rejected: {}", error.code().value);
++            Logger::error(L"TypeThat operation.refused operation=CustomAction hresult={:#010x}", static_cast<uint32_t>(error.code().value));
 +        }
 +    }
 +
@@ -7850,7 +8719,7 @@ index 0000000..f1268ac
 +        m_appLibraryChanged.reset(CreateDefaultEvent(AppLibraryChangedEvent));
 +        if (!m_picker || !m_editor || !m_shutdown || !m_appPicker || !m_appLibraryChanged)
 +        {
-+            Logger::error(L"TypeThat events could not be created: {}", GetLastError());
++            Logger::error(L"TypeThat operation.failed operation=CreateEvents native={}", GetLastError());
 +            return;
 +        }
 +        ResetEvent(m_shutdown.get());
@@ -7866,7 +8735,7 @@ index 0000000..f1268ac
 +            }
 +            else
 +            {
-+                Logger::error(L"TypeThat event listener failed: {}", error);
++                Logger::error(L"TypeThat operation.failed operation=PickerListener native={}", error);
 +            }
 +        };
 +        if (!m_pickerWaiter.start(PickerEvent, [this, listen](DWORD error) { listen(m_appPicker.get(), error); }) ||
@@ -7877,16 +8746,17 @@ index 0000000..f1268ac
 +                }
 +                else if (error != ERROR_SUCCESS)
 +                {
-+                    Logger::error(L"TypeThat Settings event failed: {}", error);
++                    Logger::error(L"TypeThat operation.failed operation=SettingsListener native={}", error);
 +                }
 +            }))
 +        {
 +            m_enabled = false;
 +            m_pickerWaiter.stop();
 +            m_editorWaiter.stop();
-+            Logger::error(L"TypeThat event listeners could not be started.");
++            Logger::error(L"TypeThat operation.failed operation=StartListeners");
 +            return;
 +        }
++        Logger::info(L"TypeThat module.enable");
 +        if (has_text_shortcuts())
 +        {
 +            dispatch_request(nullptr);
@@ -7898,9 +8768,13 @@ index 0000000..f1268ac
 +        const bool wasEnabled = m_enabled.exchange(false);
 +        m_pickerWaiter.stop();
 +        m_editorWaiter.stop();
++        if (wasEnabled)
++        {
++            Logger::info(L"TypeThat module.disable");
++        }
 +        if (wasEnabled && !SetEvent(m_shutdown.get()))
 +        {
-+            Logger::error(L"TypeThat shutdown event failed: {}", GetLastError());
++            Logger::error(L"TypeThat operation.failed operation=SignalShutdown native={}", GetLastError());
 +        }
 +    }
 +
@@ -8173,14 +9047,15 @@ index 29fe1d0..08bf6ea 100644
          /// in the SettingsSerializationContext for Native AOT compatibility.
 diff --git a/src/settings-ui/Settings.UI.UnitTests/ViewModelTests/TypeThatFolderLocationsTests.cs b/src/settings-ui/Settings.UI.UnitTests/ViewModelTests/TypeThatFolderLocationsTests.cs
 new file mode 100644
-index 0000000..9d0d0c9
+index 0000000..2d6f93b
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI.UnitTests/ViewModelTests/TypeThatFolderLocationsTests.cs
-@@ -0,0 +1,59 @@
+@@ -0,0 +1,100 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
 +
++using System;
 +using System.Linq;
 +using Microsoft.PowerToys.Settings.UI.Helpers;
 +using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -8233,6 +9108,46 @@ index 0000000..9d0d0c9
 +            Assert.IsNull(TypeThatFolderLocations.FindProvider(@"D:\Demo\OneDrive\Library", locations));
 +            Assert.AreEqual(0, TypeThatFolderLocations.MergeLocations([], null).Length);
 +            Assert.AreEqual(0, TypeThatFolderLocations.MergeLocations([], "OneDrive").Length);
++        }
++
++        [TestMethod]
++        public void ShellLookupReturnsNoFolderInsteadOfThrowing()
++        {
++            // On a PC where the OneDrive folder is a virtual Shell item, such as one with only a work account
++            // signed in, asking for its path fails. The lookup must then report no OneDrive folder.
++            var locations = TypeThatFolderLocations.DiscoverShellLocations(out var source);
++
++            Assert.IsTrue(locations.All(location => System.IO.Directory.Exists(location.Path)));
++            Assert.AreEqual(source != TypeThatFolderLocations.OneDriveSource.None, locations.Any(location => location.Provider == "OneDrive"));
++        }
++
++        [TestMethod]
++        public void LaterOneDriveSourceIsUsedWhenEarlierOnesHaveNoFolder()
++        {
++            var folder = System.IO.Directory.CreateTempSubdirectory("TypeThatOneDrive").FullName;
++            try
++            {
++                var found = TypeThatFolderLocations.FirstExistingFolder(new (TypeThatFolderLocations.OneDriveSource, Func<string>)[]
++                {
++                    (TypeThatFolderLocations.OneDriveSource.Shell, () => null),
++                    (TypeThatFolderLocations.OneDriveSource.Environment, () => "relative\\OneDrive"),
++                    (TypeThatFolderLocations.OneDriveSource.Environment, () => folder + "\\Missing"),
++                    (TypeThatFolderLocations.OneDriveSource.Registry, () => folder),
++                    (TypeThatFolderLocations.OneDriveSource.Registry, () => throw new AssertFailedException("Sources after the first folder must not be read.")),
++                });
++
++                Assert.AreEqual((folder, TypeThatFolderLocations.OneDriveSource.Registry), found);
++                var empty = new (TypeThatFolderLocations.OneDriveSource, Func<string>)[]
++                {
++                    (TypeThatFolderLocations.OneDriveSource.Shell, () => null),
++                    (TypeThatFolderLocations.OneDriveSource.Environment, () => string.Empty),
++                };
++                Assert.AreEqual(((string)null, TypeThatFolderLocations.OneDriveSource.None), TypeThatFolderLocations.FirstExistingFolder(empty));
++            }
++            finally
++            {
++                System.IO.Directory.Delete(folder);
++            }
 +        }
 +    }
 +}
@@ -8842,10 +9757,10 @@ index 136d8b3..74fa947 100644
              };
 diff --git a/src/settings-ui/Settings.UI/Helpers/TypeThatFolderLocations.cs b/src/settings-ui/Settings.UI/Helpers/TypeThatFolderLocations.cs
 new file mode 100644
-index 0000000..1c91797
+index 0000000..d044503
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/Helpers/TypeThatFolderLocations.cs
-@@ -0,0 +1,210 @@
+@@ -0,0 +1,296 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -8855,6 +9770,8 @@ index 0000000..1c91797
 +using System.IO;
 +using System.Linq;
 +using System.Runtime.InteropServices;
++using System.Security;
++using Microsoft.Win32;
 +using Windows.Storage.Provider;
 +
 +namespace Microsoft.PowerToys.Settings.UI.Helpers
@@ -8868,16 +9785,29 @@ index 0000000..1c91797
 +
 +        private static readonly Guid OneDriveKnownFolderId = new("A52BBA46-E9E1-435F-B3D9-28DAA648C0F6");
 +
++        internal enum OneDriveSource
++        {
++            None,
++            Shell,
++            Environment,
++            Registry,
++        }
++
 +        internal sealed record Location(string Path, string Provider);
 +
-+        internal static Location[] Discover()
++        internal static Location[] Discover(out OneDriveSource oneDrive)
 +        {
 +            var registered = StorageProviderSyncRootManager.GetCurrentSyncRoots()
 +                .Select(root => new Location(root.Path?.Path, ProviderName(root.Id)));
-+            return MergeLocations(registered, GetOneDriveShellPath());
++            (var path, oneDrive) = GetOneDriveShellPath();
++            return MergeLocations(registered, path);
 +        }
 +
-+        internal static Location[] DiscoverShellLocations() => MergeLocations([], GetOneDriveShellPath());
++        internal static Location[] DiscoverShellLocations(out OneDriveSource oneDrive)
++        {
++            (var path, oneDrive) = GetOneDriveShellPath();
++            return MergeLocations([], path);
++        }
 +
 +        internal static Location[] MergeLocations(IEnumerable<Location> registered, string shellOneDrivePath)
 +        {
@@ -8934,7 +9864,33 @@ index 0000000..1c91797
 +            }
 +        }
 +
-+        private static string GetOneDriveShellPath()
++        private static (string Path, OneDriveSource Source) GetOneDriveShellPath() =>
++            FirstExistingFolder(
++                [
++                    (OneDriveSource.Shell, GetOneDriveShellItemPath),
++                    (OneDriveSource.Environment, () => Environment.GetEnvironmentVariable("OneDrive")),
++                    (OneDriveSource.Environment, () => Environment.GetEnvironmentVariable("OneDriveConsumer")),
++                    (OneDriveSource.Environment, () => Environment.GetEnvironmentVariable("OneDriveCommercial")),
++                    .. GetOneDriveRegistryFolders().Select(read => (OneDriveSource.Registry, read)),
++                ]);
++
++        // After the Shell, use only folders the OneDrive app records for the signed-in accounts. The known folder's
++        // default path isn't used: it can name a leftover folder while the account syncs somewhere else.
++        internal static (string Path, OneDriveSource Source) FirstExistingFolder((OneDriveSource Source, Func<string> Read)[] candidates)
++        {
++            foreach (var (source, read) in candidates)
++            {
++                var path = read();
++                if (Path.IsPathFullyQualified(path ?? string.Empty) && Directory.Exists(path))
++                {
++                    return (path, source);
++                }
++            }
++
++            return (null, OneDriveSource.None);
++        }
++
++        private static string GetOneDriveShellItemPath()
 +        {
 +            // Use the current user's OneDrive namespace, never a guessed folder name or default path.
 +            var itemId = typeof(IShellItem).GUID;
@@ -8945,13 +9901,9 @@ index 0000000..1c91797
 +
 +            try
 +            {
-+                var path = GetFileSystemPath(item);
-+                return Directory.Exists(path) ? path : null;
-+            }
-+            catch (COMException)
-+            {
-+                // A virtual Shell item need not have a filesystem path.
-+                return null;
++                // The Shell can return a virtual OneDrive item with no folder on disk. Asking for its path then
++                // fails, often with E_INVALIDARG, which .NET would otherwise raise as an ArgumentException.
++                return TryGetFileSystemPath(item, out var path) ? path : null;
 +            }
 +            finally
 +            {
@@ -8959,9 +9911,57 @@ index 0000000..1c91797
 +            }
 +        }
 +
++        private static IEnumerable<Func<string>> GetOneDriveRegistryFolders()
++        {
++            const string OneDriveKey = @"Software\Microsoft\OneDrive";
++            yield return () => ReadUserFolder(OneDriveKey);
++
++            string[] accounts;
++            try
++            {
++                using var key = Registry.CurrentUser.OpenSubKey(OneDriveKey + @"\Accounts");
++                accounts = key?.GetSubKeyNames() ?? [];
++            }
++            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SecurityException)
++            {
++                accounts = [];
++            }
++
++            // A personal account comes first, then work or school accounts in order.
++            foreach (var account in accounts.OrderBy(name => name != "Personal").ThenBy(name => name, StringComparer.OrdinalIgnoreCase))
++            {
++                yield return () => ReadUserFolder($@"{OneDriveKey}\Accounts\{account}");
++            }
++        }
++
++        private static string ReadUserFolder(string subKey)
++        {
++            try
++            {
++                using var key = Registry.CurrentUser.OpenSubKey(subKey);
++                return key?.GetValue("UserFolder") as string;
++            }
++            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SecurityException)
++            {
++                return null;
++            }
++        }
++
 +        private static string GetFileSystemPath(IShellItem item)
 +        {
-+            item.GetDisplayName(FileSystemPath, out var path);
++            var hr = item.GetDisplayName(FileSystemPath, out var path);
++            Marshal.ThrowExceptionForHR(hr);
++            return ReadAndFree(path);
++        }
++
++        private static bool TryGetFileSystemPath(IShellItem item, out string path)
++        {
++            path = item.GetDisplayName(FileSystemPath, out var name) >= 0 ? ReadAndFree(name) : null;
++            return path is not null;
++        }
++
++        private static string ReadAndFree(nint path)
++        {
 +            try
 +            {
 +                return Marshal.PtrToStringUni(path);
@@ -9052,7 +10052,8 @@ index 0000000..1c91797
 +
 +            void GetParent(out IShellItem parent);
 +
-+            void GetDisplayName(uint displayName, out nint name);
++            [PreserveSig]
++            int GetDisplayName(uint displayName, out nint name);
 +        }
 +    }
 +}
@@ -9415,7 +10416,7 @@ index 6d59687..42e6884 100644
  
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.FolderActions.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.FolderActions.cs
 new file mode 100644
-index 0000000..96a64c3
+index 0000000..abc6b52
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.FolderActions.cs
 @@ -0,0 +1,465 @@
@@ -9842,7 +10843,7 @@ index 0000000..96a64c3
 +            {
 +                if (committed)
 +                {
-+                    LogDiagnostic(exception);
++                    LogDiagnostic(exception, "MovePostSaveFailed");
 +                    Report("MovePostSaveFailed", InfoBarSeverity.Warning);
 +                }
 +                else
@@ -9886,10 +10887,10 @@ index 0000000..96a64c3
 +}
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.LibraryLocations.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.LibraryLocations.cs
 new file mode 100644
-index 0000000..490b085
+index 0000000..69841b5
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.LibraryLocations.cs
-@@ -0,0 +1,261 @@
+@@ -0,0 +1,287 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -9917,6 +10918,7 @@ index 0000000..490b085
 +        private bool _locationWritable;
 +        private bool _readingLocation;
 +        private string _lastLocationDiagnostic;
++        private TypeThatFolderLocations.OneDriveSource? _lastOneDriveSource;
 +
 +        private bool TryNotifyLibraryChanged()
 +        {
@@ -10028,7 +11030,8 @@ index 0000000..490b085
 +            var diagnostic = snapshot.UnavailableReason ?? snapshot.CleanupReason;
 +            if (diagnostic is not null && diagnostic != _lastLocationDiagnostic)
 +            {
-+                ManagedCommon.Logger.LogWarning($"TypeThat shared text status: {diagnostic}");
++                // The reason text can name the shared folder, so the log records only which state it is in.
++                PageLog.Warning(TypeThatLog.Event("library.shared.status", ("state", snapshot.CanWrite ? "CleanupPending" : "Unavailable")));
 +            }
 +
 +            _lastLocationDiagnostic = diagnostic;
@@ -10041,6 +11044,12 @@ index 0000000..490b085
 +            var saved = await Task.Run(() => _store.SaveAsync(basis, library));
 +            _location = saved;
 +            _library = saved.Library;
++            PageLog.Info(TypeThatLog.Event(
++                "library.save",
++                ("texts", saved.Library.Texts.Length),
++                ("folders", saved.Library.Folders.Length),
++                ("shortcuts", saved.Library.Texts.Count(text => text.Shortcut is not null)),
++                ("shared", saved.IsShared)));
 +            UpdateLibraryLocationStatus(saved);
 +        }
 +
@@ -10064,14 +11073,32 @@ index 0000000..490b085
 +
 +        private void ReadProviderLocations()
 +        {
++            var oneDrive = TypeThatFolderLocations.OneDriveSource.None;
 +            try
 +            {
-+                _providers = TypeThatFolderLocations.Discover();
++                _providers = TypeThatFolderLocations.Discover(out oneDrive);
 +            }
 +            catch (Exception exception) when (IsExpectedError(exception))
 +            {
-+                LogDiagnostic(exception);
-+                _providers = TypeThatFolderLocations.DiscoverShellLocations();
++                LogDiagnostic(exception, "CloudFolders");
++
++                // Cloud folder names only label the location, so a failed lookup must not stop the page or the Actions menu.
++                try
++                {
++                    _providers = TypeThatFolderLocations.DiscoverShellLocations(out oneDrive);
++                }
++                catch (Exception shellException) when (IsExpectedError(shellException))
++                {
++                    LogDiagnostic(shellException, "OneDriveFolder");
++                    _providers = [];
++                }
++            }
++
++            // The menu reads the locations each time it opens, so only a change in where OneDrive was found is logged.
++            if (oneDrive != _lastOneDriveSource)
++            {
++                _lastOneDriveSource = oneDrive;
++                PageLog.Info(TypeThatLog.Event("onedrive.folder", ("source", oneDrive)));
 +            }
 +
 +            OneDriveMenuItem.Visibility = FindOneDrivePath() is null ? Visibility.Collapsed : Visibility.Visible;
@@ -10153,10 +11180,10 @@ index 0000000..490b085
 +}
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.LibraryTransfer.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.LibraryTransfer.cs
 new file mode 100644
-index 0000000..361b70c
+index 0000000..8341c90
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.LibraryTransfer.cs
-@@ -0,0 +1,217 @@
+@@ -0,0 +1,228 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -10208,7 +11235,9 @@ index 0000000..361b70c
 +                var path = PickLocalFile(LibraryFileFilter, GetString("ExportLibraryTitle"), export: true);
 +                if (path is not null)
 +                {
-+                    await TextLibraryBundle.ExportAsync(path, (await Task.Run(() => _store.ReadAsync())).Library);
++                    var exported = (await Task.Run(() => _store.ReadAsync())).Library;
++                    await TextLibraryBundle.ExportAsync(path, exported);
++                    PageLog.Info(TypeThatLog.Event("library.export", ("texts", exported.Texts.Length), ("folders", exported.Folders.Length)));
 +                    Confirm("LibraryExported");
 +                }
 +            }
@@ -10267,13 +11296,22 @@ index 0000000..361b70c
 +                    refreshFailed = !TryNotifyLibraryChanged();
 +                }
 +
++                PageLog.Info(TypeThatLog.Event(
++                    "library.import",
++                    ("kind", "backup"),
++                    ("added", result.AddedTexts),
++                    ("addedFolders", result.AddedFolders),
++                    ("present", result.AlreadyPresent),
++                    ("conflictCopies", result.ConflictCopies),
++                    ("shortcutsCleared", result.ClearedShortcuts.Count),
++                    ("foldersAdjusted", result.FolderChanges.Count)));
 +                await ShowLibraryImportResultAsync(result, refreshFailed);
 +            }
 +            catch (Exception exception) when (IsExpectedError(exception))
 +            {
 +                if (committed)
 +                {
-+                    LogDiagnostic(exception);
++                    LogDiagnostic(exception, "ImportPostSaveFailed");
 +                    Report("ImportPostSaveFailed", InfoBarSeverity.Warning);
 +                }
 +                else
@@ -10374,12 +11412,92 @@ index 0000000..361b70c
 +        private static extern bool GetSaveFileName([In, Out] OpenFileName fileName);
 +    }
 +}
+diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.Logs.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.Logs.cs
+new file mode 100644
+index 0000000..fd242bc
+--- /dev/null
++++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.Logs.cs
+@@ -0,0 +1,74 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++using System;
++using System.Diagnostics;
++using System.IO;
++using System.Threading.Tasks;
++using Microsoft.UI.Xaml;
++using Microsoft.UI.Xaml.Automation;
++using Microsoft.UI.Xaml.Controls;
++using TypeThat.Core;
++
++namespace Microsoft.PowerToys.Settings.UI.Views
++{
++    public sealed partial class TypeThatPage
++    {
++        private async void ExportLogs_Click(object sender, RoutedEventArgs e)
++        {
++            ExportLogsButton.IsEnabled = false;
++            try
++            {
++                var path = PickLocalFile(
++                    $"{GetString("LogsFileFilter")} (*.zip)\0*.zip\0\0",
++                    GetString("ExportLogsTitle"),
++                    export: true,
++                    exportName: TypeThatLogExport.DefaultFileName(DateTime.Now),
++                    exportExtension: ".zip");
++                if (path is not null)
++                {
++                    // PageLog writes to <TypeThat folder>\Logs\<version>.
++                    var typeThatFolder = Path.GetDirectoryName(Path.GetDirectoryName(PageLog.Directory));
++                    var files = await Task.Run(() => TypeThatLogExport.Export(typeThatFolder, path));
++                    PageLog.Info(TypeThatLog.Event("logs.export", ("files", files)));
++                    Confirm("LogsExported", ShowInFolderButton(path));
++                }
++            }
++            catch (Exception exception) when (IsExpectedError(exception))
++            {
++                ShowError(exception, "ExportLogsFailed");
++            }
++            finally
++            {
++                ExportLogsButton.IsEnabled = true;
++            }
++        }
++
++        private Button ShowInFolderButton(string zipPath)
++        {
++            var button = new Button { Content = GetString("ShowLogsInFolder") };
++            AutomationProperties.SetAutomationId(button, "TypeThatShowExportedLogs");
++            SetCommandHelp(button, "ShowLogsInFolderTip");
++            button.Click += (_, _) =>
++            {
++                try
++                {
++                    if (!File.Exists(zipPath))
++                    {
++                        Report("ExportedLogsMissing", InfoBarSeverity.Error);
++                        return;
++                    }
++
++                    using var explorer = Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), TypeThatLogExport.RevealArguments(zipPath)) { UseShellExecute = false });
++                    PageLog.Info(TypeThatLog.Event("logs.export.reveal"));
++                }
++                catch (Exception exception) when (IsExpectedError(exception))
++                {
++                    ShowError(exception, "ShowLogsInFolderFailed");
++                }
++            };
++            return button;
++        }
++    }
++}
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.TextFileImport.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.TextFileImport.cs
 new file mode 100644
-index 0000000..3a1d024
+index 0000000..7e7e20c
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.TextFileImport.cs
-@@ -0,0 +1,125 @@
+@@ -0,0 +1,133 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -10442,7 +11560,7 @@ index 0000000..3a1d024
 +                var result = await Task.Run(() => TextFileBatchImport.ReadAsync(library, files, folder, copySuffix));
 +                foreach (var failure in result.Failures)
 +                {
-+                    LogDiagnostic(failure.Diagnostic);
++                    PageLog.Warning(TypeThatLog.Event("library.import.skip", ("kind", fromFolder ? "folder" : "files"), ("reason", failure.Reason)));
 +                }
 +
 +                var refreshFailed = false;
@@ -10460,13 +11578,21 @@ index 0000000..3a1d024
 +                    refreshFailed = !TryNotifyLibraryChanged();
 +                }
 +
++                PageLog.Info(TypeThatLog.Event(
++                    "library.import",
++                    ("kind", fromFolder ? "folder" : "files"),
++                    ("added", result.Added),
++                    ("renamed", result.Renamed),
++                    ("invalid", result.InvalidFiles),
++                    ("other", result.OtherFiles),
++                    ("subfolders", result.Subfolders)));
 +                await ShowTextFileImportResultAsync(result, fromFolder, refreshFailed);
 +            }
 +            catch (Exception exception) when (IsExpectedError(exception))
 +            {
 +                if (committed)
 +                {
-+                    LogDiagnostic(exception);
++                    LogDiagnostic(exception, "ImportPostSaveFailed");
 +                    Report("ImportPostSaveFailed", InfoBarSeverity.Warning);
 +                }
 +                else
@@ -10762,7 +11888,7 @@ index 0000000..5322cda
 +}
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.TypingDetails.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.TypingDetails.cs
 new file mode 100644
-index 0000000..429ffd0
+index 0000000..5d32db0
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.TypingDetails.cs
 @@ -0,0 +1,199 @@
@@ -10912,7 +12038,7 @@ index 0000000..429ffd0
 +            }
 +            catch (Exception exception) when (exception is ArgumentException or Win32Exception or OverflowException)
 +            {
-+                LogDiagnostic(exception);
++                LogDiagnostic(exception, "ShortcutConflictCheckFailed");
 +            }
 +
 +            ShowShortcutConflict(conflict);
@@ -10967,10 +12093,10 @@ index 0000000..429ffd0
 +}
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
 new file mode 100644
-index 0000000..34b537d
+index 0000000..e6689ea
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
-@@ -0,0 +1,1422 @@
+@@ -0,0 +1,1436 @@
 +<local:NavigablePage
 +    x:Class="Microsoft.PowerToys.Settings.UI.Views.TypeThatPage"
 +    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -12055,6 +13181,10 @@ index 0000000..34b537d
 +                                CornerRadius="{ThemeResource ControlCornerRadius}">
 +                                <Border.Resources>
 +                                    <SolidColorBrush x:Key="SettingsCardBackground" Color="Transparent" />
++                                    <!--  The expanders inside this card would otherwise paint a second fill under an expanded header and a frame around their content, so they read as cards stacked on the editor card.  -->
++                                    <SolidColorBrush x:Key="ToggleButtonBackground" Color="Transparent" />
++                                    <SolidColorBrush x:Key="ExpanderContentBackground" Color="Transparent" />
++                                    <SolidColorBrush x:Key="ExpanderContentBorderBrush" Color="Transparent" />
 +                                    <Thickness x:Key="ExpanderHeaderBorderThickness">0,1,0,0</Thickness>
 +                                    <Thickness x:Key="ExpanderContentDownBorderThickness">0</Thickness>
 +                                </Border.Resources>
@@ -12382,6 +13512,16 @@ index 0000000..34b537d
 +                    IsClosable="True"
 +                    IsOpen="False" />
 +
++                <controls:SettingsGroup x:Uid="TypeThat_TroubleshootingGroup">
++                    <toolkit:SettingsCard x:Uid="TypeThat_Logs" HeaderIcon="{ui:FontIcon Glyph=&#xEBE8;}">
++                        <Button
++                            x:Name="ExportLogsButton"
++                            x:Uid="TypeThat_ExportLogs"
++                            AutomationProperties.AutomationId="TypeThatExportLogs"
++                            Click="ExportLogs_Click" />
++                    </toolkit:SettingsCard>
++                </controls:SettingsGroup>
++
 +            </StackPanel>
 +        </controls:SettingsPageControl.ModuleContent>
 +
@@ -12396,10 +13536,10 @@ index 0000000..34b537d
 \ No newline at end of file
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
 new file mode 100644
-index 0000000..c33bc87
+index 0000000..128f9fc
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
-@@ -0,0 +1,1699 @@
+@@ -0,0 +1,1755 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -12429,6 +13569,7 @@ index 0000000..c33bc87
 +using Microsoft.UI.Xaml.Automation;
 +using Microsoft.UI.Xaml.Automation.Peers;
 +using Microsoft.UI.Xaml.Controls;
++using Microsoft.UI.Xaml.Controls.Primitives;
 +using Microsoft.UI.Xaml.Input;
 +using Microsoft.UI.Xaml.Media;
 +using Microsoft.UI.Xaml.Navigation;
@@ -12442,6 +13583,7 @@ index 0000000..c33bc87
 +    public sealed partial class TypeThatPage : NavigablePage, IRefreshablePage
 +    {
 +        private static readonly TimeSpan StatusDisplayTime = TimeSpan.FromSeconds(5);
++        private static readonly TimeSpan ActionStatusDisplayTime = TimeSpan.FromSeconds(7);
 +        private static readonly TimeSpan StatusFadeTime = TimeSpan.FromMilliseconds(300);
 +
 +        private TypeThatViewModel ViewModel { get; }
@@ -12484,6 +13626,19 @@ index 0000000..c33bc87
 +        private bool IsSearching => !string.IsNullOrWhiteSpace(LibrarySearch.Text);
 +
 +        private Guid? ActiveFolderId => IsSearching ? null : _activeFolderId;
++
++        // The page writes its log next to the TypeThat app's log, in TypeThat\Logs\<version>, so all TypeThat logs are in one folder.
++        private static readonly TypeThatLogFile PageLog = new(Logger.LogDirectoryPath(@"\TypeThat\Logs"), "Settings");
++
++        // Settings shares its process with other pages, so only exceptions thrown through TypeThat code are logged here.
++        // The Settings log gets the first line too, because the exception ends the whole Settings process.
++        static TypeThatPage() => TypeThatUnhandled.Install(
++            message =>
++            {
++                PageLog.Error(message);
++                Logger.LogError(message.Split(Environment.NewLine)[0]);
++            },
++            exception => exception.StackTrace?.Contains("TypeThat", StringComparison.Ordinal) == true);
 +
 +        public TypeThatPage()
 +        {
@@ -12551,7 +13706,7 @@ index 0000000..c33bc87
 +                }
 +                catch (Exception exception) when (exception is Win32Exception or InvalidOperationException or IOException or UnauthorizedAccessException)
 +                {
-+                    LogDiagnostic(exception);
++                    LogDiagnostic(exception, "GuideFailed");
 +                    problem = GetString("GuideFailed");
 +                }
 +            }
@@ -12650,9 +13805,14 @@ index 0000000..c33bc87
 +            ShowStatus(GetString(key), severity, dismiss: false);
 +
 +        // A confirmation that an action finished is shown as Success and fades out on its own.
-+        private void Confirm(string key) => ShowStatus(GetString(key), InfoBarSeverity.Success, dismiss: true);
++        private void Confirm(string key, ButtonBase action = null)
++        {
++            PageLog.Info(TypeThatLog.Event("settings.done", ("result", key)));
++            ShowStatus(GetString(key), InfoBarSeverity.Success, dismiss: true, action);
++        }
 +
-+        private void ShowStatus(string message, InfoBarSeverity severity, bool dismiss)
++        // A message with an action button stays longer, so the user has time to reach the button.
++        private void ShowStatus(string message, InfoBarSeverity severity, bool dismiss, ButtonBase action = null)
 +        {
 +            ResetStatusTimer();
 +
@@ -12661,9 +13821,11 @@ index 0000000..c33bc87
 +            StatusBar.Opacity = 1;
 +            StatusBar.Message = message;
 +            StatusBar.Severity = severity;
++            StatusBar.ActionButton = action;
 +            StatusBar.IsOpen = true;
 +            if (dismiss)
 +            {
++                _statusTimer.Interval = action is null ? StatusDisplayTime : ActionStatusDisplayTime;
 +                _statusTimer.Start();
 +            }
 +        }
@@ -12720,11 +13882,20 @@ index 0000000..c33bc87
 +            exception is IOException or InvalidDataException or UnauthorizedAccessException or JsonException or
 +                ArgumentException or InvalidOperationException or Win32Exception or COMException;
 +
-+        private static void LogDiagnostic(Exception exception) => Logger.LogError("TypeThat operation failed.", exception);
++        private static void LogDiagnostic(Exception exception, string operation = "OperationFailed") =>
++            PageLog.Error(TypeThatLog.Failure("operation.failed", exception, ("operation", operation)));
 +
 +        private void ShowError(Exception exception, string fallback = "OperationFailed")
 +        {
-+            LogDiagnostic(exception);
++            if (exception is TypeThatProblemException refusal)
++            {
++                PageLog.Warning(TypeThatLog.Event("operation.refused", ("operation", fallback), ("reason", refusal.Problem)));
++            }
++            else
++            {
++                LogDiagnostic(exception, fallback);
++            }
++
 +            var message = exception switch
 +            {
 +                TypeThatProblemException problem => problem.ResourceKey,
@@ -12755,6 +13926,12 @@ index 0000000..c33bc87
 +            {
 +                var previous = await Task.Run(() => _store.ReadAsync());
 +                _ready = true;
++                PageLog.Info(TypeThatLog.Event(
++                    "library.load",
++                    ("texts", previous.Library.Texts.Length),
++                    ("folders", previous.Library.Folders.Length),
++                    ("shared", previous.IsShared),
++                    ("writable", previous.CanWrite)));
 +                UpdateLibraryLocation(previous, switchLibrary: true);
 +            }
 +            catch (Exception exception) when (IsExpectedError(exception))
@@ -13370,14 +14547,15 @@ index 0000000..c33bc87
 +            }
 +        }
 +
-+        private string PickLocalFile(string filter, string title, bool export = false)
++        private string PickLocalFile(string filter, string title, bool export = false, string exportName = "TypeThat-library", string exportExtension = null)
 +        {
 +            const int FileMustExist = 0x1000;
 +            const int PathMustExist = 0x800;
++            const int OverwritePrompt = 0x2;
 +            var openFileName = new OpenFileName();
 +            openFileName.StructSize = Marshal.SizeOf(openFileName);
 +            openFileName.Filter = filter;
-+            openFileName.File = (export ? "TypeThat-library" : string.Empty).PadRight(4096, '\0');
++            openFileName.File = (export ? exportName : string.Empty).PadRight(4096, '\0');
 +            openFileName.MaxFile = openFileName.File.Length;
 +            openFileName.FileTitle = new string('\0', 4096);
 +            openFileName.MaxFileTitle = openFileName.FileTitle.Length;
@@ -13385,7 +14563,11 @@ index 0000000..c33bc87
 +            openFileName.Flags = (int)OpenFileNameFlags.OFN_NOCHANGEDIR | PathMustExist;
 +            if (export)
 +            {
-+                openFileName.DefExt = TextLibraryBundle.FileExtension[1..];
++                openFileName.DefExt = (exportExtension ?? TextLibraryBundle.FileExtension)[1..];
++                if (exportExtension is not null)
++                {
++                    openFileName.Flags |= OverwritePrompt;
++                }
 +            }
 +            else
 +            {
@@ -13771,7 +14953,15 @@ index 0000000..c33bc87
 +                await CountDownPreviewAsync(text.StartDelayMilliseconds, resuming: resumeFrom > 0, cancellation.Token);
 +                PreviewBox.PlaceholderText = placeholder;
 +                _previewTimer.Continue();
++                PageLog.Info(TypeThatLog.Event(
++                    "typing.start",
++                    ("source", "preview"),
++                    ("textId", _editingId),
++                    ("from", resumeFrom),
++                    ("total", new StringInfo(TypingPlan.GetTypedText(text.Text)).LengthInTextElements),
++                    ("wpm", text.WordsPerMinute)));
 +                await _engine.PlayAsync(text with { StartDelayMilliseconds = 0 }, output, progress, cancellation.Token);
++                PageLog.Info(TypeThatLog.Event("typing.finish", ("source", "preview"), ("textId", _editingId), ("typed", progress.TypedElements)));
 +                if (_previewGeneration == generation && _previewTimer.Finish() is { } time && IsLoaded)
 +                {
 +                    ShowPreviewFinished(time.Typing, time.Paused);
@@ -13784,6 +14974,12 @@ index 0000000..c33bc87
 +                    _pausedPreview = PausedTyping.After(text, progress.TypedElements);
 +                }
 +
++                PageLog.Info(TypeThatLog.Event(
++                    _pausedPreview is null ? "typing.stop" : "typing.pause",
++                    ("source", "preview"),
++                    ("textId", _editingId),
++                    ("typed", progress.TypedElements),
++                    ("reason", _pausePreviewRequested ? "User" : IsLoaded ? "Stopped" : "Closed")));
 +                if (IsLoaded)
 +                {
 +                    if (_pausedPreview is null)
@@ -14100,7 +15296,7 @@ index 0000000..c33bc87
 +    }
 +}
 diff --git a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
-index c7c62a3..f1e4a00 100644
+index c7c62a3..29c48db 100644
 --- a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
 +++ b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
 @@ -1,4 +1,4 @@
@@ -14109,7 +15305,7 @@ index c7c62a3..f1e4a00 100644
  <root>
    <!--
      Microsoft ResX Schema
-@@ -6989,4 +6989,272 @@ Text uses the current drawing color.</value>
+@@ -6989,4 +6989,284 @@ Text uses the current drawing color.</value>
    <data name="MouseWithoutBorders_PairingUpdateFailed.Message" xml:space="preserve">
      <value>Pairing could not be loaded or updated. Try again.</value>
    </data>
@@ -14260,6 +15456,18 @@ index c7c62a3..f1e4a00 100644
 +  <data name="TypeThatLibrary_ExportLibrary.Text" xml:space="preserve"><value>Export backup</value></data>
 +  <data name="TypeThatLibrary_ImportLibrary.Text" xml:space="preserve"><value>Import backup</value></data>
 +  <data name="TypeThatLibrary_LibraryFileFilter" xml:space="preserve"><value>TypeThat backups</value></data>
++  <data name="TypeThat_TroubleshootingGroup.Header" xml:space="preserve"><value>Troubleshooting</value></data>
++  <data name="TypeThat_Logs.Header" xml:space="preserve"><value>Logs</value></data>
++  <data name="TypeThat_Logs.Description" xml:space="preserve"><value>Save TypeThat’s log files to a .zip file. Saved texts aren’t included.</value></data>
++  <data name="TypeThat_ExportLogs.Content" xml:space="preserve"><value>Export logs</value></data>
++  <data name="TypeThatLibrary_ExportLogsTitle" xml:space="preserve"><value>Export logs</value></data>
++  <data name="TypeThatLibrary_LogsFileFilter" xml:space="preserve"><value>Zip files</value></data>
++  <data name="TypeThatLibrary_LogsExported" xml:space="preserve"><value>Logs exported.</value></data>
++  <data name="TypeThatLibrary_ShowLogsInFolder" xml:space="preserve"><value>Show in folder</value></data>
++  <data name="TypeThatLibrary_ShowLogsInFolderTip" xml:space="preserve"><value>Open File Explorer with the exported .zip file selected.</value></data>
++  <data name="TypeThatLibrary_ShowLogsInFolderFailed" xml:space="preserve"><value>Couldn’t open File Explorer. Open the folder you saved the .zip file to.</value></data>
++  <data name="TypeThatLibrary_ExportedLogsMissing" xml:space="preserve"><value>The exported .zip file was moved or deleted. Export the logs again.</value></data>
++  <data name="TypeThatLibrary_ExportLogsFailed" xml:space="preserve"><value>Couldn’t export the logs. Choose a folder you can write to, then try again.</value></data>
 +  <data name="TypeThatLibrary_ExportLibraryTitle" xml:space="preserve"><value>Export backup</value></data>
 +  <data name="TypeThatLibrary_ExportLibraryDisclosure" xml:space="preserve"><value>The export includes all saved text and typing settings in an unencrypted file. Anyone with access to the file can read it. Unsaved edits are not included. Choose a new filename; existing files are not replaced.</value></data>
 +  <data name="TypeThatLibrary_ExportLibraryContinue" xml:space="preserve"><value>Choose file</value></data>

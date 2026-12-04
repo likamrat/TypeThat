@@ -8,6 +8,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Windows.Automation;
+using ManagedCommon;
 using Microsoft.PowerToys.Common.UI.Controls.Window;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -127,9 +128,21 @@ namespace TypeThat.UI
             exception is IOException or InvalidDataException or UnauthorizedAccessException or JsonException or ArgumentException or
                 InvalidOperationException or Win32Exception or ElementNotAvailableException or COMException;
 
-        private void ShowError(Exception exception, string fallback)
+        private static void ShowErrorLog(Exception exception, string operation, params (string Key, object? Value)[] fields)
         {
-            ((App)Application.Current).LogError(exception);
+            if (exception is TypeThatProblemException problem)
+            {
+                Logger.LogWarning(TypeThatLog.Event("operation.refused", [("operation", operation), ("reason", problem.Problem), .. fields]));
+            }
+            else
+            {
+                Logger.LogError(TypeThatLog.Failure("operation.failed", exception, [("operation", operation), .. fields]));
+            }
+        }
+
+        private void ShowError(Exception exception, string fallback, params (string Key, object? Value)[] fields)
+        {
+            ShowErrorLog(exception, fallback, fields);
             Report(exception is TypeThatProblemException problem ? problem.ResourceKey : fallback, InfoBarSeverity.Error);
         }
 
@@ -143,10 +156,11 @@ namespace TypeThat.UI
                 {
                     WindowsPlaybackTarget.RegisterPickerShortcut(this.GetWindowHandle());
                     _hotkeyRegistered = true;
+                    Logger.LogInfo(TypeThatLog.Event("shortcut.register", ("kind", "picker")));
                 }
                 catch (Win32Exception exception)
                 {
-                    ShowError(exception, exception.NativeErrorCode == 1409 ? "PickerShortcutInUse" : "PickerShortcutFailed");
+                    ShowError(exception, exception.NativeErrorCode == 1409 ? "PickerShortcutInUse" : "PickerShortcutFailed", ("kind", "picker"));
                 }
             }
         }
@@ -235,6 +249,12 @@ namespace TypeThat.UI
 
                     RefreshTexts(selected);
                     RefreshPaused();
+                    Logger.LogInfo(TypeThatLog.Event(
+                        "library.load",
+                        ("texts", next.Library.Texts.Length),
+                        ("folders", next.Library.Folders.Length),
+                        ("shortcuts", _shortcuts.Count),
+                        ("shared", next.IsShared)));
                 }
 
                 _library = next;
@@ -296,7 +316,7 @@ namespace TypeThat.UI
                 }
                 else
                 {
-                    ((App)Application.Current).LogError(exception);
+                    ShowErrorLog(exception, "SavePickerStateFailed");
                 }
             }
         }
@@ -443,6 +463,7 @@ namespace TypeThat.UI
                 // so Windows' foreground lock can keep the picker behind the destination app.
                 ManagedCommon.WindowHelpers.BringToForeground(this.GetWindowHandle());
                 PickerSearch.Focus(FocusState.Programmatic);
+                Logger.LogInfo(TypeThatLog.Event("picker.open", ("texts", _texts.Length), ("paused", _paused is not null)));
             }
             catch (Exception exception) when (IsExpectedError(exception))
             {
@@ -503,7 +524,7 @@ namespace TypeThat.UI
                 if (ReferenceEquals(_paused, paused) && paused.CanResume(text))
                 {
                     // A keyboard-activated button clicks on Enter key-down, so wait for its release.
-                    await TypeTextAsync(text!, (uint)global::Windows.System.VirtualKey.Enter, paused.TypedElements);
+                    await TypeTextAsync(text!, (uint)global::Windows.System.VirtualKey.Enter, paused.TypedElements, "resume");
                 }
                 else
                 {
@@ -542,7 +563,7 @@ namespace TypeThat.UI
             var selection = _library;
             if (await EnsureLibraryAsync() && _playback is null && _library is not null && selection?.IsSameSelection(_library) == true && _texts.Contains(text))
             {
-                await TypeTextAsync(text, activationKey);
+                await TypeTextAsync(text, activationKey, 0, "picker");
             }
             else if (_ready)
             {
@@ -567,7 +588,7 @@ namespace TypeThat.UI
 
                     // The shortcut of a paused text resumes it; any other text starts from the beginning.
                     var resumeFrom = _paused is { } paused && paused.CanResume(text) ? paused.TypedElements : 0;
-                    await TypeTextAsync(text, text.Shortcut?.Key ?? 0, resumeFrom);
+                    await TypeTextAsync(text, text.Shortcut?.Key ?? 0, resumeFrom, "shortcut");
                 }
             }
             catch (Exception exception) when (IsExpectedError(exception))
@@ -579,7 +600,8 @@ namespace TypeThat.UI
         }
 
         // resumeFrom is the number of text elements already typed by a paused run of the same text, or 0 to start over.
-        private async Task TypeTextAsync(SavedText text, uint activationKey, int resumeFrom = 0)
+        // source names what started the run in the log: picker, resume or shortcut.
+        private async Task TypeTextAsync(SavedText text, uint activationKey, int resumeFrom, string source)
         {
             var progress = new PlaybackProgress { TypedElements = resumeFrom };
             if (resumeFrom == 0)
@@ -589,6 +611,7 @@ namespace TypeThat.UI
 
             _stopRequested = false;
             var started = false;
+            var timer = Stopwatch.StartNew();
             try
             {
                 using var cancellation = new CancellationTokenSource();
@@ -622,9 +645,17 @@ namespace TypeThat.UI
                 target.MonitorInterruption(interruption);
                 _interruptTimer.Start();
                 started = true;
+                Logger.LogInfo(TypeThatLog.Event(
+                    "typing.start",
+                    ("source", source),
+                    ("textId", text.Id),
+                    ("from", resumeFrom),
+                    ("total", new System.Globalization.StringInfo(TypingPlan.GetTypedText(text.Text)).LengthInTextElements),
+                    ("wpm", text.WordsPerMinute)));
                 await Task.Run(() => _engine.PlayAsync(text, target, progress, cancellation.Token), cancellation.Token);
                 _paused = null;
                 RecordUse(text);
+                Logger.LogInfo(TypeThatLog.Event("typing.finish", ("textId", text.Id), ("typed", progress.TypedElements), ("duration", timer.Elapsed)));
                 Report("Finished");
             }
             catch (Exception exception) when (IsPause(exception, progress, resumeFrom))
@@ -636,9 +667,15 @@ namespace TypeThat.UI
                     RecordUse(text);
                 }
 
+                Logger.LogInfo(TypeThatLog.Event(
+                    _paused is null ? "typing.stop" : "typing.pause",
+                    ("textId", text.Id),
+                    ("typed", progress.TypedElements),
+                    ("reason", StopReason(exception)),
+                    ("duration", timer.Elapsed)));
                 Report(_paused is null ? "Stopped" : "Paused");
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException exception)
             {
                 _paused = null;
                 if (started)
@@ -646,6 +683,12 @@ namespace TypeThat.UI
                     RecordUse(text);
                 }
 
+                Logger.LogInfo(TypeThatLog.Event(
+                    "typing.stop",
+                    ("textId", text.Id),
+                    ("typed", progress.TypedElements),
+                    ("reason", StopReason(exception)),
+                    ("duration", timer.Elapsed)));
                 Report("Stopped");
             }
             catch (Exception exception) when (IsExpectedError(exception))
@@ -656,7 +699,16 @@ namespace TypeThat.UI
                     _paused = null;
                 }
 
-                ShowError(exception, "TypingFailed");
+                if (exception is TypeThatProblemException problem)
+                {
+                    Logger.LogWarning(TypeThatLog.Event("typing.refuse", ("textId", text.Id), ("source", source), ("reason", problem.Problem), ("typed", progress.TypedElements)));
+                    Report(problem.ResourceKey, InfoBarSeverity.Error);
+                }
+                else
+                {
+                    ShowError(exception, "TypingFailed", ("textId", text.Id), ("source", source), ("typed", progress.TypedElements), ("started", started));
+                }
+
                 this.Show();
                 Activate();
             }
@@ -678,6 +730,15 @@ namespace TypeThat.UI
         private bool IsPause(Exception exception, PlaybackProgress progress, int resumeFrom) =>
             !_stopRequested && _interruption?.StopRequested != true &&
             (exception is OperationCanceledException || (exception is TypeThatProblemException && progress.TypedElements > resumeFrom));
+
+        private string StopReason(Exception exception) =>
+            exception is TypeThatProblemException problem ? problem.Problem.ToString()
+            : _closed ? "Closed"
+            : _stopRequested ? "LibraryChanged"
+            : _interruption?.StopRequested == true ? "Escape"
+            : _interruption?.Interrupted == true ? "Input"
+            : _target?.IsCurrent() == false ? "FocusChanged"
+            : "Canceled";
 
         private void Manage_Click(object sender, RoutedEventArgs e) => ShowEditor();
 

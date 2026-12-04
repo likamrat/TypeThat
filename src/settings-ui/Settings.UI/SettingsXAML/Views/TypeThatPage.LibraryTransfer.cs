@@ -49,7 +49,9 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 var path = PickLocalFile(LibraryFileFilter, GetString("ExportLibraryTitle"), export: true);
                 if (path is not null)
                 {
-                    await TextLibraryBundle.ExportAsync(path, (await Task.Run(() => _store.ReadAsync())).Library);
+                    var exported = (await Task.Run(() => _store.ReadAsync())).Library;
+                    await TextLibraryBundle.ExportAsync(path, exported);
+                    PageLog.Info(TypeThatLog.Event("library.export", ("texts", exported.Texts.Length), ("folders", exported.Folders.Length)));
                     Confirm("LibraryExported");
                 }
             }
@@ -108,13 +110,22 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                     refreshFailed = !TryNotifyLibraryChanged();
                 }
 
+                PageLog.Info(TypeThatLog.Event(
+                    "library.import",
+                    ("kind", "backup"),
+                    ("added", result.AddedTexts),
+                    ("addedFolders", result.AddedFolders),
+                    ("present", result.AlreadyPresent),
+                    ("conflictCopies", result.ConflictCopies),
+                    ("shortcutsCleared", result.ClearedShortcuts.Count),
+                    ("foldersAdjusted", result.FolderChanges.Count)));
                 await ShowLibraryImportResultAsync(result, refreshFailed);
             }
             catch (Exception exception) when (IsExpectedError(exception))
             {
                 if (committed)
                 {
-                    LogDiagnostic(exception);
+                    LogDiagnostic(exception, "ImportPostSaveFailed");
                     Report("ImportPostSaveFailed", InfoBarSeverity.Warning);
                 }
                 else

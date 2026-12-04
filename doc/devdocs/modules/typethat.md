@@ -4,6 +4,26 @@ TypeThat types saved text into the active app at a set pace. You keep a library 
 
 Status: not part of any PowerToys release. TypeThat has no installer, signing, Group Policy or Microsoft Learn page. See [Upstream contribution requirements](#upstream-contribution-requirements).
 
+## Contents
+
+- [Using TypeThat](#using-typethat)
+  - [What gets typed](#what-gets-typed)
+  - [Settings](#settings)
+  - [Organize saved texts](#organize-saved-texts)
+  - [Add text files](#add-text-files)
+  - [Find files in OneDrive](#find-files-in-onedrive)
+  - [Back up or move your library](#back-up-or-move-your-library)
+  - [Find logs and report a problem](#find-logs-and-report-a-problem)
+  - [Known limitations](#known-limitations)
+- [Architecture](#architecture)
+  - [Process flow](#process-flow)
+  - [Typing pipeline](#typing-pipeline)
+  - [Settings and data](#settings-and-data)
+  - [Logging](#logging)
+- [Build and test](#build-and-test)
+  - [Debugging](#debugging)
+- [Upstream contribution requirements](#upstream-contribution-requirements)
+
 ## Using TypeThat
 
 1. Open **PowerToys Settings > Input & Output > TypeThat** and turn on **Enable TypeThat**.
@@ -14,7 +34,7 @@ Status: not part of any PowerToys release. TypeThat has no installer, signing, G
 6. Select **Save text** at the bottom of the editor. The picker and saved-text shortcuts use only saved texts and values.
 7. In another app, click a text field and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>. Search the picker by name or content, choose a text and press <kbd>Enter</kbd> or select **Type selected text**. Or press that text's own shortcut to skip the picker.
 
-Settings reports results in a bar below **Saved texts** and the editor. When an action finishes, such as saving a text, its confirmation closes after about 5 seconds unless you point at it or move focus to it. Warnings and errors stay until you close them.
+Settings reports results in a bar below **Saved texts** and the editor. When an action finishes, such as saving a text, its confirmation closes after about 5 seconds unless you point at it or move focus to it. A confirmation with a button, such as **Show in folder** after you export logs, stays for about 7 seconds. Warnings and errors stay until you close them.
 
 The picker follows the PowerToys theme. Its **PowerToys Settings** button opens the TypeThat page.
 
@@ -32,7 +52,15 @@ To resume, click the field to continue in and press <kbd>Ctrl</kbd>+<kbd>Alt</kb
 
 TypeThat remembers one paused text until you press <kbd>Esc</kbd>, start a text from the beginning, close the **Typing paused** bar, change that text's content or exit PowerToys.
 
-To try pausing before you type into another app, use **Preview typing** in Settings. While the preview plays, press <kbd>Space</kbd>, select **Pause preview**, click the preview box or press another key in it. <kbd>Space</kbd> pauses and resumes the preview wherever focus is in the **Typing preview** card, including on its buttons. <kbd>Tab</kbd> and modifier keys such as <kbd>Shift</kbd> don't pause it, so you can still move focus with the keyboard. Pausing before any text appears stops the preview. **Resume preview** waits the delay, then types the rest after the last character shown. To stop, select **Stop preview** or press <kbd>Esc</kbd> anywhere in the card. While the preview plays or is paused, the card lists these keys under its name. If you change **Text to type** after the preview starts, it can't resume, and the next preview starts from the beginning. The finished time leaves out the time the preview was paused, counted until typing continues after the delay, and says how long that was.
+To try pausing before you type into another app, use **Preview typing** in Settings. While the preview plays or is paused, the **Typing preview** card lists these keys under its name.
+
+- To pause, press <kbd>Space</kbd>, select **Pause preview**, click the preview box or press another key in it. Pausing before any text appears stops the preview.
+- To resume, press <kbd>Space</kbd> or select **Resume preview**. It waits the delay, then types the rest after the last character shown.
+- To stop, select **Stop preview** or press <kbd>Esc</kbd> anywhere in the card.
+
+<kbd>Space</kbd> works wherever focus is in the card, including on its buttons. <kbd>Tab</kbd> and modifier keys such as <kbd>Shift</kbd> don't pause the preview, so you can still move focus with the keyboard.
+
+If you change **Text to type** after the preview starts, it can't resume, and the next preview starts from the beginning. The finished time leaves out the time the preview was paused, counted until typing continues after the delay, and says how long that was.
 
 Saved-text shortcuts keep working after Settings closes and after PowerToys restarts, as long as the module is enabled.
 
@@ -123,12 +151,35 @@ Import adds to your library and never replaces or deletes a text. When it finish
 
 **Import backup** reads only `.typethat` backups. To add plain text files, use **Add files** or **Add folder**.
 
+### Find logs and report a problem
+
+TypeThat writes all its logs to `%LOCALAPPDATA%\Microsoft\PowerToys\TypeThat`.
+
+The logs record what TypeThat did and why something failed:
+
+- How many texts it loaded.
+- Why typing paused or stopped.
+- The error type and stack trace when something breaks.
+
+They never contain your saved texts, titles, folder names or file names. A text appears only as its ID.
+
+To report a problem:
+
+1. On the TypeThat page in Settings, under **Troubleshooting**, select **Export logs** and save the zip file. It contains only TypeThat's log files, not your saved texts.
+2. To find the file, select **Show in folder** on the message that confirms the export.
+3. [Open an issue](https://github.com/likamrat/TypeThat/issues) and attach the zip file. Say which TypeThat release you use, what you did and what happened.
+
+If the Settings page doesn't open, do one of these instead:
+
+- Zip the TypeThat folder yourself.
+- Right-click the PowerToys icon in the notification area and choose **Report Bug**. It saves a zip file to your desktop that also includes the logs and settings of the rest of PowerToys.
+
 ### Known limitations
 
-- Stopping and pausing are best effort. TypeThat checks the window, the focused field and your input between characters, but it cannot recall a character Windows has already accepted, so one queued character can still reach a newly focused field.
-- What a typed key does is up to the destination app. Code editors may add indentation or closing brackets, and some fields treat <kbd>Enter</kbd> as submit.
-- The local and shared libraries are unencrypted. Don't store passwords or secrets in TypeThat.
-- The first change you save writes the library as format version 3. TypeThat builds that read only versions 1 and 2 can't open it.
+- When you press <kbd>Esc</kbd> or switch windows, one more character can still appear. The same can happen when another key or a click pauses typing.
+- Windows Terminal, Visual Studio Code and fields TypeThat doesn't recognize accept single-line text only. A text with line breaks is refused before the first character.
+- TypeThat refuses administrator windows, password fields, and read-only or disabled fields.
+- Another PowerToys page may say a shortcut is used by the system when a saved text uses it.
 
 ## Architecture
 
@@ -161,11 +212,62 @@ Runner and Settings registration: `knownModules` in [`main.cpp`](https://github.
 ### Settings and data
 
 - `%LOCALAPPDATA%\Microsoft\PowerToys\TypeThat\settings.json` holds only `activation_shortcut`.
-- Saved texts live in `library.json` under `WinUI3Apps\TypeThat.LocalData\` next to the binaries, with `errors.log` for unhandled app exceptions. Version 3 stores `Texts[]` and `Folders[]`. Texts refer to folders by stable ID; no ID means Unfiled. Texts and folders can have an optional `TitleColor` (`#RRGGBB`). Unknown members are rejected. Versions 1 and 2 load without changing the file and are written as version 3 on the next save. Builds that read only versions 1 and 2 can't open a version 3 file. This is a development location; see [Upstream contribution requirements](#upstream-contribution-requirements). The app accepts `--data-directory <path>` to use another folder.
+- Saved texts live in `library.json` under `WinUI3Apps\TypeThat.LocalData\` next to the binaries. Version 3 stores `Texts[]` and `Folders[]`. Texts refer to folders by stable ID; no ID means Unfiled. Texts and folders can have an optional `TitleColor` (`#RRGGBB`). Unknown members are rejected. Versions 1 and 2 load without changing the file and are written as version 3 on the next save. This is a development location; see [Upstream contribution requirements](#upstream-contribution-requirements). The app accepts `--data-directory <path>` to use another folder.
 - `picker.json` beside the local library holds the picker's `Pinned` and `Recent` text IDs (`PickerState`). Only the app writes it. It belongs to the PC, so it isn't part of the library format, exports or a shared library. A missing or damaged file loads as empty, and the app drops IDs of texts that no longer exist when it loads the library.
 - The connected folder, active selection, verified shared copy and device shortcuts are stored in `connected-library.json` beside the local library. A local file lease coordinates Settings and the picker; no cross-PC file lock is assumed. Settings has no command to connect a folder; only `ActiveLibraryStoreTests` call `ActiveLibraryStore.ConnectAsync`.
 - `.typethat-library-v1` in the selected folder holds immutable publications. Causal predecessors and observed publication IDs catch known reordering or missing data. Cleanup preserves metadata and still-live payloads before removing obsolete contents. Metadata, including deletion markers, does not contain titles, saved texts or shortcuts. A fresh reader cannot detect an independent publication that has never been delivered.
 - A library export (`.typethat`) is JSON of the form `{ "Format": "TypeThat.Library", "Version": 1, "Library": { ... } }`. `TextLibraryBundle` validates the whole file and limits it to 64 MB, 10,000 texts and 10,000 folders. `TextLibraryMerge` adds incoming texts by ID, gives changed texts a derived ID so a repeated import adds nothing new, and drops shortcuts that are taken or can't be registered.
+
+### Logging
+
+Every TypeThat log line has the form `TypeThat <event> key=value ...`, and every log file is under `%LOCALAPPDATA%\Microsoft\PowerToys\TypeThat`. `TypeThatLog.Event` and `TypeThatLog.Failure` in `TypeThat.Core` build the lines, so values stay single tokens and exceptions are written the same way everywhere. Each writer keeps one file per day in a folder per version.
+
+- The app writes through `ManagedCommon.Logger`, which adds the time, level and caller and deletes the folders of other versions.
+- The Settings page runs in the PowerToys Settings process, whose `ManagedCommon.Logger` writes to `Settings\Logs`, so the page writes through `TypeThatLogFile` in `TypeThat.Core` instead. It uses the same entry format, in its own `Settings_<date>.log` file in the app's version folder. Writes are serialized and appended, and a failed write is ignored.
+- The module interface writes through the native `Logger`. It keeps its own `ModuleInterface\Logs` folder, because `LoggerHelpers::init_logger` deletes every other folder beside its version folder, and the native and managed version folders have different names.
+
+**Export logs**, under Troubleshooting on the Settings page, calls `TypeThatLogExport.Export`. It zips only the `.log` files under `TypeThat\Logs` and `TypeThat\ModuleInterface\Logs`, so saved texts, backups and `settings.json` are never included. It writes to a temporary file and moves it into place, and it opens each log with shared access because the writers keep their files open. The "Logs exported." message has a **Show in folder** button that runs `explorer.exe /select,"<zip path>"`, so File Explorer opens with the zip selected. The message closes after 7 seconds instead of the usual 5, so there's time to reach the button. Like other messages, it stays open while the pointer is over it or focus is inside it.
+
+| Process | Folder under `%LOCALAPPDATA%\Microsoft\PowerToys` | Initialized by |
+|---|---|---|
+| App (`PowerToys.TypeThat.exe`) | `TypeThat\Logs\<version>\Log_<date>.log` | `App` constructor |
+| Settings page | `TypeThat\Logs\<version>\Settings_<date>.log` | `TypeThatPage.PageLog` |
+| Module interface (in Runner) | `TypeThat\ModuleInterface\Logs\<version>\log_<date>.log` | `LoggerHelpers::init_logger` |
+
+Levels:
+
+- Error: an operation failed or an exception went unhandled. The entry includes the exception.
+- Warning: TypeThat refused or skipped something and carried on, such as a destination it won't type into, a skipped import file or an unavailable shared folder.
+- Info: lifecycle events and the result of a user action.
+
+Events:
+
+| Event | Fields |
+|---|---|
+| `app.start`, `app.exit` | `version`, `pid`, `background`, `minimized`, `defaultData` |
+| `module.load`, `module.enable`, `module.disable`, `app.launch` | `version` on load |
+| `library.load`, `library.save` | `texts`, `folders`, `shortcuts`, `shared`, `writable` |
+| `library.import`, `library.import.skip`, `library.export` | `kind`, counts per outcome, `reason` |
+| `logs.export` | `files`: the number of log files in the zip |
+| `logs.export.reveal` | none; written when **Show in folder** opens File Explorer |
+| `library.shared.status` | `state`: `Unavailable` or `CleanupPending` |
+| `onedrive.folder` | `source`: where the Actions menu found the OneDrive folder (`Shell`, `Environment`, `Registry` or `None`); written when it changes |
+| `picker.open` | `texts`, `paused` |
+| `typing.start` | `source` (`picker`, `resume`, `shortcut` or `preview`), `textId`, `from`, `total`, `wpm` |
+| `typing.finish`, `typing.pause`, `typing.stop` | `textId`, `typed`, `reason`, `duration` |
+| `typing.refuse` | `textId`, `source`, `reason` (a `TypeThatProblemException.Kind`) |
+| `shortcut.register`, `shortcut.set` | `kind` |
+| `settings.done` | `result`: the confirmation shown, such as `Saved` or `Deleted` |
+| `operation.refused`, `operation.failed` | `operation`: the status message key, native step or lookup that failed, such as `CloudFolders`; failures add the exception |
+| `app.unhandled` | `source` (`async`, `xaml`, `domain` or `task`) and the exception |
+
+WinUI ends the process with `0xC000027B`, without raising `Application.UnhandledException`, when an exception escapes an `async void` method such as an event handler. `TypeThatUnhandled` in `TypeThat.Core` watches first-chance exceptions for the runtime's rethrow of such an exception and logs it with `source=async` before the process ends. The app installs it in its `App` constructor. The Settings page installs it from its static constructor and logs only exceptions whose stack passes through TypeThat code, because other pages share the process. It writes the entry to its TypeThat log and the entry's first line to the Settings log, because the exception ends the whole Settings process.
+
+`typed`, `from` and `total` count text elements, not characters. An exception is written as its type, HRESULT, any TypeThat reason or Win32 code, and its stack trace, followed by its inner exceptions.
+
+Privacy: a log line never contains saved text, titles, folder names, file names, paths or exception messages, because any of them can hold user data. The one exception is the module interface's settings parsing errors, whose messages are fixed strings. Log IDs, counts, lengths and reason codes instead. Settings' own unhandled exception handler is shared PowerToys code and also writes the exception message.
+
+The Bug Report Tool copies `%LOCALAPPDATA%\Microsoft\PowerToys`, so its zip includes all three log folders. It doesn't include `WinUI3Apps\TypeThat.LocalData`.
 
 ## Build and test
 
@@ -195,7 +297,7 @@ Tests run with `vstest.console.exe` (from a Visual Studio Developer PowerShell),
 ### Debugging
 
 - Start `PowerToys.exe` from your build's `Debug` folder, enable TypeThat and press the picker shortcut. Attach to `PowerToys.TypeThat.exe` for the app, or to `PowerToys.exe` for the module interface.
-- App exceptions go to `errors.log` in the data folder.
+- Logs are in `%LOCALAPPDATA%\Microsoft\PowerToys`; see [Logging](#logging).
 - [`Start-TypeThatLocal.ps1`](/src/modules/TypeThat/Scripts/Start-TypeThatLocal.ps1) (PowerShell 7) starts the app minimized without Runner. Pass `-Platform $Platform` to pick the build. In this mode the picker shortcut is fixed to <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>.
 - Typing tests take over the keyboard and foreground window. Run them in a VM or on an isolated desktop, not on a desktop you are working on.
 - Native settings code resolves `%LOCALAPPDATA%` with `SHGetKnownFolderPath`, so overriding the `LOCALAPPDATA` environment variable does not isolate a test from your real settings. Back them up and restore them afterwards.
@@ -204,7 +306,7 @@ Tests run with `vstest.console.exe` (from a Visual Studio Developer PowerShell),
 
 [Creating a new PowerToy](https://github.com/microsoft/PowerToys/blob/main/doc/devdocs/development/new-powertoy.md) expects the following of any new module. These requirements are open for TypeThat:
 
-- Move the library and `errors.log` to a per-user folder such as `%LOCALAPPDATA%\Microsoft\PowerToys\TypeThat\`. The install folder is not writable for standard users.
+- Move the library to a per-user folder such as `%LOCALAPPDATA%\Microsoft\PowerToys\TypeThat\`. The install folder is not writable for standard users.
 - Group Policy: `ModuleGpoHelper` returns `Unavailable` for TypeThat and there is no ADMX policy. See [GPO](https://github.com/microsoft/PowerToys/blob/main/doc/devdocs/processes/gpo.md).
 - Installer and signing: no WiX component or ESRP signing entries. See [Installer](https://github.com/microsoft/PowerToys/blob/main/doc/devdocs/core/installer.md).
 - [Shortcut conflict detection](https://github.com/microsoft/PowerToys/blob/main/doc/devdocs/core/settings/settings-implementation.md#shortcut-conflict-detection): `TypeThatViewModel` reports the picker shortcut. Saved-text shortcuts are registered by the app with `RegisterHotKey` and are not in the conflict list. The Settings editor checks them itself against the picker, other texts and `RegisterHotKey`, and sends `check_hotkey_conflict` to Runner to find other utilities that use them.

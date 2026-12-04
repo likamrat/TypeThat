@@ -28,5 +28,6 @@
     <ProjectReference Include="..\TypeThat.Core\TypeThat.Core.csproj" />
     <ProjectReference Include="..\TypeThat.Windows\TypeThat.Windows.csproj" />
     <ProjectReference Include="..\..\..\common\Common.UI.Controls\Common.UI.Controls.csproj" />
+    <ProjectReference Include="..\..\..\common\ManagedCommon\ManagedCommon.csproj" />
   </ItemGroup>
 </Project>

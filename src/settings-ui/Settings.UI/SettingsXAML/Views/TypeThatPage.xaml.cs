@@ -27,6 +27,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Navigation;
@@ -40,6 +41,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
     public sealed partial class TypeThatPage : NavigablePage, IRefreshablePage
     {
         private static readonly TimeSpan StatusDisplayTime = TimeSpan.FromSeconds(5);
+        private static readonly TimeSpan ActionStatusDisplayTime = TimeSpan.FromSeconds(7);
         private static readonly TimeSpan StatusFadeTime = TimeSpan.FromMilliseconds(300);
 
         private TypeThatViewModel ViewModel { get; }
@@ -82,6 +84,19 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         private bool IsSearching => !string.IsNullOrWhiteSpace(LibrarySearch.Text);
 
         private Guid? ActiveFolderId => IsSearching ? null : _activeFolderId;
+
+        // The page writes its log next to the TypeThat app's log, in TypeThat\Logs\<version>, so all TypeThat logs are in one folder.
+        private static readonly TypeThatLogFile PageLog = new(Logger.LogDirectoryPath(@"\TypeThat\Logs"), "Settings");
+
+        // Settings shares its process with other pages, so only exceptions thrown through TypeThat code are logged here.
+        // The Settings log gets the first line too, because the exception ends the whole Settings process.
+        static TypeThatPage() => TypeThatUnhandled.Install(
+            message =>
+            {
+                PageLog.Error(message);
+                Logger.LogError(message.Split(Environment.NewLine)[0]);
+            },
+            exception => exception.StackTrace?.Contains("TypeThat", StringComparison.Ordinal) == true);
 
         public TypeThatPage()
         {
@@ -149,7 +164,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 }
                 catch (Exception exception) when (exception is Win32Exception or InvalidOperationException or IOException or UnauthorizedAccessException)
                 {
-                    LogDiagnostic(exception);
+                    LogDiagnostic(exception, "GuideFailed");
                     problem = GetString("GuideFailed");
                 }
             }
@@ -248,9 +263,14 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             ShowStatus(GetString(key), severity, dismiss: false);
 
         // A confirmation that an action finished is shown as Success and fades out on its own.
-        private void Confirm(string key) => ShowStatus(GetString(key), InfoBarSeverity.Success, dismiss: true);
+        private void Confirm(string key, ButtonBase action = null)
+        {
+            PageLog.Info(TypeThatLog.Event("settings.done", ("result", key)));
+            ShowStatus(GetString(key), InfoBarSeverity.Success, dismiss: true, action);
+        }
 
-        private void ShowStatus(string message, InfoBarSeverity severity, bool dismiss)
+        // A message with an action button stays longer, so the user has time to reach the button.
+        private void ShowStatus(string message, InfoBarSeverity severity, bool dismiss, ButtonBase action = null)
         {
             ResetStatusTimer();
 
@@ -259,9 +279,11 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             StatusBar.Opacity = 1;
             StatusBar.Message = message;
             StatusBar.Severity = severity;
+            StatusBar.ActionButton = action;
             StatusBar.IsOpen = true;
             if (dismiss)
             {
+                _statusTimer.Interval = action is null ? StatusDisplayTime : ActionStatusDisplayTime;
                 _statusTimer.Start();
             }
         }
@@ -318,11 +340,20 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             exception is IOException or InvalidDataException or UnauthorizedAccessException or JsonException or
                 ArgumentException or InvalidOperationException or Win32Exception or COMException;
 
-        private static void LogDiagnostic(Exception exception) => Logger.LogError("TypeThat operation failed.", exception);
+        private static void LogDiagnostic(Exception exception, string operation = "OperationFailed") =>
+            PageLog.Error(TypeThatLog.Failure("operation.failed", exception, ("operation", operation)));
 
         private void ShowError(Exception exception, string fallback = "OperationFailed")
         {
-            LogDiagnostic(exception);
+            if (exception is TypeThatProblemException refusal)
+            {
+                PageLog.Warning(TypeThatLog.Event("operation.refused", ("operation", fallback), ("reason", refusal.Problem)));
+            }
+            else
+            {
+                LogDiagnostic(exception, fallback);
+            }
+
             var message = exception switch
             {
                 TypeThatProblemException problem => problem.ResourceKey,
@@ -353,6 +384,12 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             {
                 var previous = await Task.Run(() => _store.ReadAsync());
                 _ready = true;
+                PageLog.Info(TypeThatLog.Event(
+                    "library.load",
+                    ("texts", previous.Library.Texts.Length),
+                    ("folders", previous.Library.Folders.Length),
+                    ("shared", previous.IsShared),
+                    ("writable", previous.CanWrite)));
                 UpdateLibraryLocation(previous, switchLibrary: true);
             }
             catch (Exception exception) when (IsExpectedError(exception))
@@ -968,14 +1005,15 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             }
         }
 
-        private string PickLocalFile(string filter, string title, bool export = false)
+        private string PickLocalFile(string filter, string title, bool export = false, string exportName = "TypeThat-library", string exportExtension = null)
         {
             const int FileMustExist = 0x1000;
             const int PathMustExist = 0x800;
+            const int OverwritePrompt = 0x2;
             var openFileName = new OpenFileName();
             openFileName.StructSize = Marshal.SizeOf(openFileName);
             openFileName.Filter = filter;
-            openFileName.File = (export ? "TypeThat-library" : string.Empty).PadRight(4096, '\0');
+            openFileName.File = (export ? exportName : string.Empty).PadRight(4096, '\0');
             openFileName.MaxFile = openFileName.File.Length;
             openFileName.FileTitle = new string('\0', 4096);
             openFileName.MaxFileTitle = openFileName.FileTitle.Length;
@@ -983,7 +1021,11 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             openFileName.Flags = (int)OpenFileNameFlags.OFN_NOCHANGEDIR | PathMustExist;
             if (export)
             {
-                openFileName.DefExt = TextLibraryBundle.FileExtension[1..];
+                openFileName.DefExt = (exportExtension ?? TextLibraryBundle.FileExtension)[1..];
+                if (exportExtension is not null)
+                {
+                    openFileName.Flags |= OverwritePrompt;
+                }
             }
             else
             {
@@ -1369,7 +1411,15 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 await CountDownPreviewAsync(text.StartDelayMilliseconds, resuming: resumeFrom > 0, cancellation.Token);
                 PreviewBox.PlaceholderText = placeholder;
                 _previewTimer.Continue();
+                PageLog.Info(TypeThatLog.Event(
+                    "typing.start",
+                    ("source", "preview"),
+                    ("textId", _editingId),
+                    ("from", resumeFrom),
+                    ("total", new StringInfo(TypingPlan.GetTypedText(text.Text)).LengthInTextElements),
+                    ("wpm", text.WordsPerMinute)));
                 await _engine.PlayAsync(text with { StartDelayMilliseconds = 0 }, output, progress, cancellation.Token);
+                PageLog.Info(TypeThatLog.Event("typing.finish", ("source", "preview"), ("textId", _editingId), ("typed", progress.TypedElements)));
                 if (_previewGeneration == generation && _previewTimer.Finish() is { } time && IsLoaded)
                 {
                     ShowPreviewFinished(time.Typing, time.Paused);
@@ -1382,6 +1432,12 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                     _pausedPreview = PausedTyping.After(text, progress.TypedElements);
                 }
 
+                PageLog.Info(TypeThatLog.Event(
+                    _pausedPreview is null ? "typing.stop" : "typing.pause",
+                    ("source", "preview"),
+                    ("textId", _editingId),
+                    ("typed", progress.TypedElements),
+                    ("reason", _pausePreviewRequested ? "User" : IsLoaded ? "Stopped" : "Closed")));
                 if (IsLoaded)
                 {
                     if (_pausedPreview is null)

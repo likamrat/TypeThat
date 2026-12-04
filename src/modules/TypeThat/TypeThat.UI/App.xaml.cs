@@ -2,8 +2,9 @@
 // The Microsoft Corporation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
-using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
+using System.Reflection;
+using ManagedCommon;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using TypeThat.Core;
@@ -18,10 +19,14 @@ namespace TypeThat.UI
         private readonly List<RegisteredWaitHandle> _waits = [];
         private MainWindow? _window;
         private Mutex? _instance;
-        private string? _errorLog;
 
         public App()
         {
+            Logger.InitializeLogger("\\TypeThat\\Logs");
+            TypeThatUnhandled.Install(message => Logger.LogError(message));
+            UnhandledException += (_, args) => TypeThatUnhandled.Log("xaml", args.Exception);
+            AppDomain.CurrentDomain.UnhandledException += (_, args) => TypeThatUnhandled.Log("domain", args.ExceptionObject as Exception);
+            TaskScheduler.UnobservedTaskException += (_, args) => TypeThatUnhandled.Log("task", args.Exception);
             InitializeComponent();
         }
 
@@ -47,6 +52,7 @@ namespace TypeThat.UI
                 }
                 else
                 {
+                    Logger.LogError(TypeThatLog.Event("app.start.refused", ("reason", "InvalidArguments"), ("count", arguments.Length - 1)));
                     throw new ArgumentException("Expected --background, --minimized, or --data-directory followed by a local directory.");
                 }
             }
@@ -66,9 +72,14 @@ namespace TypeThat.UI
                 return;
             }
 
+            Logger.LogInfo(TypeThatLog.Event(
+                "app.start",
+                ("version", Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyFileVersionAttribute>()?.Version),
+                ("pid", Environment.ProcessId),
+                ("background", background),
+                ("minimized", minimized),
+                ("defaultData", string.Equals(directory, Path.Combine(AppContext.BaseDirectory, "TypeThat.LocalData"), StringComparison.OrdinalIgnoreCase))));
             Directory.CreateDirectory(directory);
-            _errorLog = Path.Combine(directory, "errors.log");
-            UnhandledException += (_, exception) => LogError(exception.Exception);
             _window = new MainWindow(directory, background);
             await _window.InitializeAsync();
             var dispatcher = _window.DispatcherQueue;
@@ -78,6 +89,7 @@ namespace TypeThat.UI
             RegisterEvent(TypeThatEvents.Shutdown, () => dispatcher.TryEnqueue(_window.Shutdown));
             _window.Closed += (_, _) =>
             {
+                Logger.LogInfo(TypeThatLog.Event("app.exit", ("pid", Environment.ProcessId)));
                 foreach (var wait in _waits)
                 {
                     wait.Unregister(null);
@@ -99,26 +111,6 @@ namespace TypeThat.UI
             else if (!background)
             {
                 _window.Activate();
-            }
-        }
-
-        internal void LogError(Exception exception)
-        {
-            var diagnostic = $"{DateTimeOffset.UtcNow:O} {exception.GetType().FullName} 0x{exception.HResult:X8}{Environment.NewLine}{exception.StackTrace}{Environment.NewLine}";
-            try
-            {
-                if (_errorLog is string path)
-                {
-                    File.AppendAllText(path, diagnostic);
-                }
-                else
-                {
-                    Trace.TraceError(diagnostic);
-                }
-            }
-            catch (Exception logError) when (logError is IOException or UnauthorizedAccessException)
-            {
-                Trace.TraceError($"{diagnostic}{logError.GetType().Name} 0x{logError.HResult:X8}");
             }
         }
 

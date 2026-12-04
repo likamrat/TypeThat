@@ -7,6 +7,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Security;
+using Microsoft.Win32;
 using Windows.Storage.Provider;
 
 namespace Microsoft.PowerToys.Settings.UI.Helpers
@@ -20,16 +22,29 @@ namespace Microsoft.PowerToys.Settings.UI.Helpers
 
         private static readonly Guid OneDriveKnownFolderId = new("A52BBA46-E9E1-435F-B3D9-28DAA648C0F6");
 
+        internal enum OneDriveSource
+        {
+            None,
+            Shell,
+            Environment,
+            Registry,
+        }
+
         internal sealed record Location(string Path, string Provider);
 
-        internal static Location[] Discover()
+        internal static Location[] Discover(out OneDriveSource oneDrive)
         {
             var registered = StorageProviderSyncRootManager.GetCurrentSyncRoots()
                 .Select(root => new Location(root.Path?.Path, ProviderName(root.Id)));
-            return MergeLocations(registered, GetOneDriveShellPath());
+            (var path, oneDrive) = GetOneDriveShellPath();
+            return MergeLocations(registered, path);
         }
 
-        internal static Location[] DiscoverShellLocations() => MergeLocations([], GetOneDriveShellPath());
+        internal static Location[] DiscoverShellLocations(out OneDriveSource oneDrive)
+        {
+            (var path, oneDrive) = GetOneDriveShellPath();
+            return MergeLocations([], path);
+        }
 
         internal static Location[] MergeLocations(IEnumerable<Location> registered, string shellOneDrivePath)
         {
@@ -86,7 +101,33 @@ namespace Microsoft.PowerToys.Settings.UI.Helpers
             }
         }
 
-        private static string GetOneDriveShellPath()
+        private static (string Path, OneDriveSource Source) GetOneDriveShellPath() =>
+            FirstExistingFolder(
+                [
+                    (OneDriveSource.Shell, GetOneDriveShellItemPath),
+                    (OneDriveSource.Environment, () => Environment.GetEnvironmentVariable("OneDrive")),
+                    (OneDriveSource.Environment, () => Environment.GetEnvironmentVariable("OneDriveConsumer")),
+                    (OneDriveSource.Environment, () => Environment.GetEnvironmentVariable("OneDriveCommercial")),
+                    .. GetOneDriveRegistryFolders().Select(read => (OneDriveSource.Registry, read)),
+                ]);
+
+        // After the Shell, use only folders the OneDrive app records for the signed-in accounts. The known folder's
+        // default path isn't used: it can name a leftover folder while the account syncs somewhere else.
+        internal static (string Path, OneDriveSource Source) FirstExistingFolder((OneDriveSource Source, Func<string> Read)[] candidates)
+        {
+            foreach (var (source, read) in candidates)
+            {
+                var path = read();
+                if (Path.IsPathFullyQualified(path ?? string.Empty) && Directory.Exists(path))
+                {
+                    return (path, source);
+                }
+            }
+
+            return (null, OneDriveSource.None);
+        }
+
+        private static string GetOneDriveShellItemPath()
         {
             // Use the current user's OneDrive namespace, never a guessed folder name or default path.
             var itemId = typeof(IShellItem).GUID;
@@ -97,13 +138,9 @@ namespace Microsoft.PowerToys.Settings.UI.Helpers
 
             try
             {
-                var path = GetFileSystemPath(item);
-                return Directory.Exists(path) ? path : null;
-            }
-            catch (COMException)
-            {
-                // A virtual Shell item need not have a filesystem path.
-                return null;
+                // The Shell can return a virtual OneDrive item with no folder on disk. Asking for its path then
+                // fails, often with E_INVALIDARG, which .NET would otherwise raise as an ArgumentException.
+                return TryGetFileSystemPath(item, out var path) ? path : null;
             }
             finally
             {
@@ -111,9 +148,57 @@ namespace Microsoft.PowerToys.Settings.UI.Helpers
             }
         }
 
+        private static IEnumerable<Func<string>> GetOneDriveRegistryFolders()
+        {
+            const string OneDriveKey = @"Software\Microsoft\OneDrive";
+            yield return () => ReadUserFolder(OneDriveKey);
+
+            string[] accounts;
+            try
+            {
+                using var key = Registry.CurrentUser.OpenSubKey(OneDriveKey + @"\Accounts");
+                accounts = key?.GetSubKeyNames() ?? [];
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SecurityException)
+            {
+                accounts = [];
+            }
+
+            // A personal account comes first, then work or school accounts in order.
+            foreach (var account in accounts.OrderBy(name => name != "Personal").ThenBy(name => name, StringComparer.OrdinalIgnoreCase))
+            {
+                yield return () => ReadUserFolder($@"{OneDriveKey}\Accounts\{account}");
+            }
+        }
+
+        private static string ReadUserFolder(string subKey)
+        {
+            try
+            {
+                using var key = Registry.CurrentUser.OpenSubKey(subKey);
+                return key?.GetValue("UserFolder") as string;
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SecurityException)
+            {
+                return null;
+            }
+        }
+
         private static string GetFileSystemPath(IShellItem item)
         {
-            item.GetDisplayName(FileSystemPath, out var path);
+            var hr = item.GetDisplayName(FileSystemPath, out var path);
+            Marshal.ThrowExceptionForHR(hr);
+            return ReadAndFree(path);
+        }
+
+        private static bool TryGetFileSystemPath(IShellItem item, out string path)
+        {
+            path = item.GetDisplayName(FileSystemPath, out var name) >= 0 ? ReadAndFree(name) : null;
+            return path is not null;
+        }
+
+        private static string ReadAndFree(nint path)
+        {
             try
             {
                 return Marshal.PtrToStringUni(path);
@@ -204,7 +289,8 @@ namespace Microsoft.PowerToys.Settings.UI.Helpers
 
             void GetParent(out IShellItem parent);
 
-            void GetDisplayName(uint displayName, out nint name);
+            [PreserveSig]
+            int GetDisplayName(uint displayName, out nint name);
         }
     }
 }

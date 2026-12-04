@@ -144,7 +144,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             }
             catch (Exception exception) when (exception is ArgumentException or Win32Exception or OverflowException)
             {
-                LogDiagnostic(exception);
+                LogDiagnostic(exception, "ShortcutConflictCheckFailed");
             }
 
             ShowShortcutConflict(conflict);

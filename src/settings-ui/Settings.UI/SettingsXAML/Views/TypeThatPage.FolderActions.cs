@@ -421,7 +421,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             {
                 if (committed)
                 {
-                    LogDiagnostic(exception);
+                    LogDiagnostic(exception, "MovePostSaveFailed");
                     Report("MovePostSaveFailed", InfoBarSeverity.Warning);
                 }
                 else

@@ -24,9 +24,25 @@
 <p class="status">Development build. Not part of a PowerToys release.</p>
 
 <p>TypeThat types saved text into the active app at a set pace. You keep a library of texts in PowerToys Settings, click into a field in another app, and press a shortcut. TypeThat then types the text one character at a time until it finishes or you stop it.</p>
-<p><a href="#what-gets-typed">What gets typed: line breaks, tabs, and typing limits</a></p>
+<h2 id="contents">Contents</h2>
+<ul>
+  <li><a href="#get-started">Get started</a></li>
+  <li><a href="#what-gets-typed">What gets typed: line breaks, tabs, and typing limits</a></li>
+  <li><a href="#settings">Settings</a></li>
+  <li><a href="#organize-saved-texts">Organize saved texts</a>
+    <ul>
+      <li><a href="#search">Search</a></li>
+      <li><a href="#title-colors">Title colors</a></li>
+    </ul>
+  </li>
+  <li><a href="#add-text-files">Add text files</a></li>
+  <li><a href="#find-files-in-onedrive">Find files in OneDrive</a></li>
+  <li><a href="#back-up-or-move-your-library">Back up or move your library</a></li>
+  <li><a href="#find-logs">Find logs and report a problem</a></li>
+  <li><a href="#limitations">Limitations</a></li>
+</ul>
 
-<h2>Get started</h2>
+<h2 id="get-started">Get started</h2>
 <ol>
   <li>Open <b>PowerToys Settings &gt; Input &amp; Output &gt; TypeThat</b> and turn on <b>Enable TypeThat</b>.</li>
   <li>Enter a title and the text to type in the editor. To start another text, select <b>New text</b> at the top of the editor. To change a saved text, select it in <b>Saved texts</b>. A new text appears in the list marked <b>Unsaved</b>, and its title follows the editor until you save.</li>
@@ -37,7 +53,7 @@
   <li>In another app, click a text field and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>. Search the picker by name or content, choose a text and press <kbd>Enter</kbd> or select <b>Type selected text</b>. Or press that text's own shortcut to skip the picker.</li>
 </ol>
 
-<p>Settings reports results in a bar below <b>Saved texts</b> and the editor. When an action finishes, such as saving a text, its confirmation closes after about 5 seconds unless you point at it or move focus to it. Warnings and errors stay until you close them.</p>
+<p>Settings reports results in a bar below <b>Saved texts</b> and the editor. When an action finishes, such as saving a text, its confirmation closes after about 5 seconds unless you point at it or move focus to it. A confirmation with a button, such as <b>Show in folder</b> after you export logs, stays for about 7 seconds. Warnings and errors stay until you close them.</p>
 <p>The picker follows the PowerToys theme. Its <b>PowerToys Settings</b> button opens the TypeThat page.</p>
 <p>The picker lists pinned texts first, in the order you pinned them, then the 5 texts you used last, then the rest in library order. To pin a text, right-click it in the picker, or select it and press <kbd>Shift</kbd>+<kbd>F10</kbd>, and choose <b>Pin to top</b>. A pin icon marks it until you choose <b>Unpin from top</b>. Each time TypeThat types a text, from the picker, with its own shortcut or by resuming it, the text moves to the top of the recent texts, even if you stop or pause it partway. Search keeps the same order.</p>
 <p>The first nine texts in the picker show a number. Press that number to type the text right away. This works while the search box is empty or a text in the list has focus. Once you type in the search box, numbers go into the search.</p>
@@ -46,7 +62,14 @@
 <p>To stop typing, press <kbd>Esc</kbd>. Pressing any other key, clicking or scrolling the mouse, or switching to another window or field pauses typing instead. That key or click still reaches the app.</p>
 <p>To resume, click the field to continue in and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>. The picker shows <b>Typing paused</b> above the list, with how many characters were typed. Each tab counts as four characters. Select <b>Resume</b>, or press the paused text's own shortcut instead of opening the picker. TypeThat checks the field as it does before any text, waits the delay before typing, then types the rest. Choosing a text in the picker starts it from the beginning.</p>
 <p>TypeThat remembers one paused text until you press <kbd>Esc</kbd>, start a text from the beginning, close the <b>Typing paused</b> bar, change that text's content or exit PowerToys.</p>
-<p>To try pausing before you type into another app, use <b>Preview typing</b> in Settings. While the preview plays, press <kbd>Space</kbd>, select <b>Pause preview</b>, click the preview box or press another key in it. <kbd>Space</kbd> pauses and resumes the preview wherever focus is in the <b>Typing preview</b> card, including on its buttons. <kbd>Tab</kbd> and modifier keys such as <kbd>Shift</kbd> don't pause it, so you can still move focus with the keyboard. Pausing before any text appears stops the preview. <b>Resume preview</b> waits the delay, then types the rest after the last character shown. To stop, select <b>Stop preview</b> or press <kbd>Esc</kbd> anywhere in the card. While the preview plays or is paused, the card lists these keys under its name. If you change <b>Text to type</b> after the preview starts, it can't resume, and the next preview starts from the beginning. The finished time leaves out the time the preview was paused, counted until typing continues after the delay, and says how long that was.</p>
+<p>To try pausing before you type into another app, use <b>Preview typing</b> in Settings. While the preview plays or is paused, the <b>Typing preview</b> card lists these keys under its name.</p>
+<ul>
+  <li>To pause, press <kbd>Space</kbd>, select <b>Pause preview</b>, click the preview box or press another key in it. Pausing before any text appears stops the preview.</li>
+  <li>To resume, press <kbd>Space</kbd> or select <b>Resume preview</b>. It waits the delay, then types the rest after the last character shown.</li>
+  <li>To stop, select <b>Stop preview</b> or press <kbd>Esc</kbd> anywhere in the card.</li>
+</ul>
+<p><kbd>Space</kbd> works wherever focus is in the card, including on its buttons. <kbd>Tab</kbd> and modifier keys such as <kbd>Shift</kbd> don't pause the preview, so you can still move focus with the keyboard.</p>
+<p>If you change <b>Text to type</b> after the preview starts, it can't resume, and the next preview starts from the beginning. The finished time leaves out the time the preview was paused, counted until typing continues after the delay, and says how long that was.</p>
 <p>Saved-text shortcuts keep working after Settings closes and after PowerToys restarts, as long as TypeThat is enabled.</p>
 
 <h2 id="what-gets-typed">What gets typed</h2>
@@ -58,7 +81,7 @@
 </ul>
 <p>TypeThat refuses administrator windows, password fields, and read-only or disabled fields. It never falls back to pasting, does not read or write the clipboard, and has no macros.</p>
 
-<h2>Settings</h2>
+<h2 id="settings">Settings</h2>
 <table>
   <tr><th>Setting</th><th>Default</th><th>Allowed values</th></tr>
   <tr><td>Keyboard shortcut to open the text picker</td><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd></td><td>Must include <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd></td></tr>
@@ -71,7 +94,7 @@
 <p>Speed counts five characters per word. At 1,000 words per minute with natural pauses off, TypeThat waits 12 milliseconds between characters. The time shown under <b>Typing options</b> uses the same pace and the average length of natural pauses, so a run can take a little more or less time.</p>
 <p>Unsaved edits affect only <b>Preview typing</b>. Settings asks before it discards unsaved edits when you switch texts, start a new one or close the window. Drafts are not recovered after a crash or shutdown.</p>
 <p>Settings asks before you save a title that another text in the same folder already uses. Titles match regardless of case and surrounding spaces, and texts with no folder are compared with each other. <b>Replace</b> saves your editor contents, options and shortcut in place of the other text. <b>Cancel</b> keeps your draft and changes nothing. If more than one text already has that title, choose a different one.</p>
-<h2>Organize saved texts</h2>
+<h2 id="organize-saved-texts">Organize saved texts</h2>
 <p><b>Saved texts</b> lists folders first, then texts with no folder. Select a folder to expand or collapse it; the number beside it counts its saved texts. A new text starts in the folder you last selected, or in the folder of the selected text.</p>
 <p>Choose <b>Actions &gt; New empty folder</b> to create a folder. Folder names can be up to 80 characters, and two folders can't share a name, regardless of case.</p>
 <p>To file a text, open the <b>Folder</b> menu in the editor. The current folder has a checkmark. Choose another folder, or choose <b>Remove from folder</b>, then select <b>Save text</b>. A text with no folder shows <b>No folder</b>.</p>
@@ -87,18 +110,18 @@
 </ul>
 <p>Each command applies to the row you right-clicked, even when a different text is open in the editor. Title changes you type in the editor show in the list right away and are saved when you select <b>Save text</b>.</p>
 <p>Right-click a folder for <b>Duplicate folder…</b>, <b>Rename folder</b>, <b>Change folder color…</b> and <b>Delete folder</b>. <b>Duplicate folder…</b> asks for a name, then copies every saved text in the folder; unsaved edits aren't copied. Deleting a folder moves its texts to Unfiled, the list of texts with no folder, and keeps their contents, options and shortcuts. Copies of texts never take the original's keyboard shortcut.</p>
-<h3>Search</h3>
+<h3 id="search">Search</h3>
 <p>The search box matches folder names and text titles and contents. Selecting a folder result clears the search and opens the folder. Text results show where the text came from (<b>Entered in TypeThat</b> or <b>From file</b>) and its folder. Folders and title colors appear only in Settings; the quick picker lists every saved text, with pinned and recent texts first.</p>
-<h3>Title colors</h3>
+<h3 id="title-colors">Title colors</h3>
 <p>Choose <b>Change folder color…</b> or <b>Change title color</b>, pick a color on the ring or enter a hex value, and select <b>Apply</b>. The change is saved right away. A text with no color of its own uses its folder's color, and keeps its own color when you move or duplicate it. To remove a text's own color, open the dialog again and select <b>Use folder color</b>, or <b>Use default color</b> if its folder has no color. If a color would be hard to read on the current theme, <b>Saved texts</b> shows a lighter or darker shade of it.</p>
-<h2>Add text files</h2>
+<h2 id="add-text-files">Add text files</h2>
 <p>Choose <b>Actions &gt; Add files</b> and select one or more <code>.txt</code> or <code>.md</code> files. Each file becomes a saved text with no folder, titled with the file name without its extension.</p>
 <p>Choose <b>Actions &gt; Add folder</b> to add the <code>.txt</code> and <code>.md</code> files directly inside a folder. TypeThat creates a folder with the same name and puts the texts in it. Subfolders and other file types are skipped; add each subfolder separately.</p>
 <p>The texts are saved right away. If a title is already used in the same place, the new text gets a number, such as "Notes (2)". If the folder name is taken, the new folder gets "(copy)". Existing texts and folders are never replaced. When it finishes, Settings reports what it added and which files it skipped.</p>
 <p>Each file can be up to 1 MB (1,048,576 bytes) and must be UTF-8 unless it starts with a UTF-8, UTF-16 or UTF-32 byte order mark. Empty files and links are skipped. One batch can hold up to 10,000 files. TypeThat copies the text once and keeps the file name, not its location, so later changes to the file aren't picked up. An icon in the list marks texts that came from a file.</p>
-<h2>Find files in OneDrive</h2>
+<h2 id="find-files-in-onedrive">Find files in OneDrive</h2>
 <p>If Windows has a OneDrive folder on this PC, <b>Actions &gt; OneDrive</b> opens it in File Explorer, so you can find the files to add with <b>Add files</b> or <b>Add folder</b>. Opening it doesn't add files or move your saved texts, which stay where they are.</p>
-<h2>Back up or move your library</h2>
+<h2 id="back-up-or-move-your-library">Back up or move your library</h2>
 <p>Choose <b>Actions &gt; Backups &gt; Export backup</b>, read the notice and choose a new file name. TypeThat doesn't overwrite an existing file. To restore it or move it to another PC, choose <b>Actions &gt; Backups &gt; Import backup</b> and select the <code>.typethat</code> file.</p>
 <p>The file isn't encrypted, so anyone who can open it can read your texts. It holds your saved texts with their typing options and shortcuts, all folders (including empty ones) and title colors. It leaves out unsaved edits, the picker shortcut and the picker's pinned and recent texts. One export holds up to 10,000 texts and 10,000 folders, and up to 64 MB.</p>
 <p>Import adds to your library and never replaces or deletes a text. When it finishes, it shows what it added and changed:</p>
@@ -110,11 +133,32 @@
 </ul>
 <p><b>Import backup</b> reads only <code>.typethat</code> backups. To add plain text files, use <b>Add files</b> or <b>Add folder</b>.</p>
 
-<h2>Limitations</h2>
+<h2 id="find-logs">Find logs and report a problem</h2>
+<p>TypeThat writes all its logs to <code>%LOCALAPPDATA%\Microsoft\PowerToys\TypeThat</code>.</p>
+<p>The logs record what TypeThat did and why something failed:</p>
 <ul>
-  <li>Stopping and pausing are best effort. TypeThat cannot recall a character Windows has already accepted, so one queued character can still reach a newly focused field.</li>
-  <li>Saved texts are stored as plain JSON. Don't store passwords or secrets in TypeThat.</li>
-  <li>The first change you save writes the library as format version 3. TypeThat builds that read only versions 1 and 2 can't open it.</li>
+  <li>How many texts it loaded.</li>
+  <li>Why typing paused or stopped.</li>
+  <li>The error type and stack trace when something breaks.</li>
+</ul>
+<p>They never contain your saved texts, titles, folder names or file names. A text appears only as its ID.</p>
+<p>To report a problem:</p>
+<ol>
+  <li>On the TypeThat page in Settings, under <b>Troubleshooting</b>, select <b>Export logs</b> and save the zip file. It contains only TypeThat's log files, not your saved texts.</li>
+  <li>To find the file, select <b>Show in folder</b> on the message that confirms the export.</li>
+  <li><a href="https://github.com/likamrat/TypeThat/issues">Open an issue</a> and attach the zip file. Say which TypeThat release you use, what you did and what happened.</li>
+</ol>
+<p>If the Settings page doesn't open, do one of these instead:</p>
+<ul>
+  <li>Zip the TypeThat folder yourself.</li>
+  <li>Right-click the PowerToys icon in the notification area and choose <b>Report Bug</b>. It saves a zip file to your desktop that also includes the logs and settings of the rest of PowerToys.</li>
+</ul>
+<h2 id="limitations">Limitations</h2>
+<ul>
+  <li>When you press <kbd>Esc</kbd> or switch windows, one more character can still appear. The same can happen when another key or a click pauses typing.</li>
+  <li>Windows Terminal, Visual Studio Code and fields TypeThat doesn't recognize accept single-line text only. A text with line breaks is refused before the first character.</li>
+  <li>TypeThat refuses administrator windows, password fields, and read-only or disabled fields.</li>
+  <li>Another PowerToys page may say a shortcut is used by the system when a saved text uses it.</li>
 </ul>
 </body>
 </html>

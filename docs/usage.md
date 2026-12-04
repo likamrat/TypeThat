@@ -2,6 +2,19 @@
 
 TypeThat runs inside a PowerToys build that includes it. See [Build and try TypeThat](development.md) to get one.
 
+## Contents
+
+- [Type a saved text](#type-a-saved-text)
+- [What gets typed](#what-gets-typed)
+- [Settings](#settings)
+- [Organize saved texts](#organize-saved-texts)
+  - [Search](#search)
+  - [Title colors](#title-colors)
+- [Add text files](#add-text-files)
+- [Find files in OneDrive](#find-files-in-onedrive)
+- [Back up or move your library](#back-up-or-move-your-library)
+- [Find logs and report a problem](#find-logs-and-report-a-problem)
+
 ## Type a saved text
 
 1. Open **PowerToys Settings > Input & Output > TypeThat** and turn on **Enable TypeThat**.
@@ -20,19 +33,26 @@ TypeThat runs inside a PowerToys build that includes it. See [Build and try Type
 
    <picture>
      <source media="(prefers-color-scheme: dark)" srcset="images/typethat-options-dark.png">
-     <img src="images/typethat-options-light.png" alt="The lower part of the editor: typing options with speed at 50 words per minute, natural pauses on, a 2-second delay, the line "Typing takes about 36 seconds, including the 2-second delay." under Typing options, the keyboard shortcut Ctrl+Alt+1 for this text, the typing preview with its Preview typing button, and Save text at the bottom" width="540">
+     <img src="images/typethat-options-light.png" alt="The lower part of the editor: typing options with speed at 50 words per minute, natural pauses on, a 2-second delay, a line under Typing options saying that typing takes about 36 seconds, including the 2-second delay, the keyboard shortcut Ctrl+Alt+1 for this text, the typing preview with its Preview typing button, and Save text at the bottom" width="540">
    </picture>
 
 6. Select **Save text** at the bottom of the editor. The picker and saved-text shortcuts use only saved texts and values.
 7. In another app, click a text field and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>. Search the picker by name or content, choose a text and press <kbd>Enter</kbd> or select **Type selected text**. Or press that text's own shortcut to skip the picker.
 
-Settings reports results in a bar below **Saved texts** and the editor. When an action finishes, such as saving a text, its confirmation closes after about 5 seconds unless you point at it or move focus to it. Warnings and errors stay until you close them.
+Settings reports results in a bar below **Saved texts** and the editor. When an action finishes, such as saving a text, its confirmation closes after about 5 seconds unless you point at it or move focus to it. A confirmation with a button, such as **Show in folder** after you export logs, stays for about 7 seconds. Warnings and errors stay until you close them.
 
 The picker follows the PowerToys theme. Its **PowerToys Settings** button opens the TypeThat page.
 
 The picker lists pinned texts first, in the order you pinned them, then the 5 texts you used last, then the rest in library order. To pin a text, right-click it in the picker, or select it and press <kbd>Shift</kbd>+<kbd>F10</kbd>, and choose **Pin to top**. A pin icon marks it until you choose **Unpin from top**. Each time TypeThat types a text, from the picker, with its own shortcut or by resuming it, the text moves to the top of the recent texts, even if you stop or pause it partway. Search keeps the same order.
 
 The first nine texts in the picker show a number. Press that number to type the text right away. This works while the search box is empty or a text in the list has focus. Once you type in the search box, numbers go into the search.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/typethat-picker-dark.png">
+  <img src="images/typethat-picker-light.png" alt="The TypeThat text picker with a search box and ten sample texts. Welcome script and Follow-up email are pinned at the top, followed by recent texts. The first nine texts show the numbers 1 to 9, and Type selected text and PowerToys Settings are at the bottom" width="320">
+</picture>
+
+*The picker with two pinned texts, then recent texts.*
 
 Pins and recent texts are kept for this PC in `picker.json`, next to `library.json`. Backups don't include them. Deleting a text removes it from both lists, and copies of a text start unpinned.
 
@@ -42,9 +62,31 @@ To stop typing, press <kbd>Esc</kbd>. Pressing any other key, clicking or scroll
 
 To resume, click the field to continue in and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>. The picker shows **Typing paused** above the list, with how many characters were typed. Each tab counts as four characters. Select **Resume**, or press the paused text's own shortcut instead of opening the picker. TypeThat checks the field as it does before any text, waits the delay before typing, then types the rest. Choosing a text in the picker starts it from the beginning.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/typethat-picker-paused-dark.png">
+  <img src="images/typethat-picker-paused-light.png" alt="The text picker with a Typing paused bar above the list. It says that 15 of 73 characters of Support reply were typed, explains that Resume types the rest into the field the picker was opened from, and has a Resume button" width="320">
+</picture>
+
+*The picker after typing was paused.*
+
 TypeThat remembers one paused text until you press <kbd>Esc</kbd>, start a text from the beginning, close the **Typing paused** bar, change that text's content or exit PowerToys.
 
-To try pausing before you type into another app, use **Preview typing** in Settings. While the preview plays, press <kbd>Space</kbd>, select **Pause preview**, click the preview box or press another key in it. <kbd>Space</kbd> pauses and resumes the preview wherever focus is in the **Typing preview** card, including on its buttons. <kbd>Tab</kbd> and modifier keys such as <kbd>Shift</kbd> don't pause it, so you can still move focus with the keyboard. Pausing before any text appears stops the preview. **Resume preview** waits the delay, then types the rest after the last character shown. To stop, select **Stop preview** or press <kbd>Esc</kbd> anywhere in the card. While the preview plays or is paused, the card lists these keys under its name. If you change **Text to type** after the preview starts, it can't resume, and the next preview starts from the beginning. The finished time leaves out the time the preview was paused, counted until typing continues after the delay, and says how long that was.
+To try pausing before you type into another app, use **Preview typing** in Settings. While the preview plays or is paused, the **Typing preview** card lists these keys under its name.
+
+- To pause, press <kbd>Space</kbd>, select **Pause preview**, click the preview box or press another key in it. Pausing before any text appears stops the preview.
+- To resume, press <kbd>Space</kbd> or select **Resume preview**. It waits the delay, then types the rest after the last character shown.
+- To stop, select **Stop preview** or press <kbd>Esc</kbd> anywhere in the card.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/typethat-preview-paused-dark.png">
+  <img src="images/typethat-preview-paused-light.png" alt="The Typing preview card while paused. Under its name it says to press Space to pause or resume, or Esc to stop. It has Resume preview and Stop preview buttons, and the preview box shows the first words of the sample text" width="540">
+</picture>
+
+*A paused preview.*
+
+<kbd>Space</kbd> works wherever focus is in the card, including on its buttons. <kbd>Tab</kbd> and modifier keys such as <kbd>Shift</kbd> don't pause the preview, so you can still move focus with the keyboard.
+
+If you change **Text to type** after the preview starts, it can't resume, and the next preview starts from the beginning. The finished time leaves out the time the preview was paused, counted until typing continues after the delay, and says how long that was.
 
 Saved-text shortcuts keep working after Settings closes and after PowerToys restarts, as long as TypeThat is enabled.
 
@@ -87,6 +129,13 @@ Settings asks before you save a title that another text in the same folder alrea
 **Saved texts** lists folders first, then texts with no folder. Select a folder to expand or collapse it; the number beside it counts its saved texts. A new text starts in the folder you last selected, or in the folder of the selected text.
 
 Choose **Actions** > **New empty folder** to create a folder. Folder names can be up to 80 characters, and two folders can't share a name, regardless of case.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/typethat-new-folder-dark.png">
+  <img src="images/typethat-new-folder-light.png" alt="The New folder dialog with Onboarding entered in the Folder name box, and Create and Cancel buttons" width="380">
+</picture>
+
+*The New folder dialog.*
 
 To file a text, open the **Folder** menu in the editor. The current folder has a checkmark. Choose another folder, or choose **Remove from folder**, then select **Save text**. A text with no folder shows **No folder**.
 
@@ -148,5 +197,35 @@ Import adds to your library and never replaces or deletes a text. When it finish
 - A folder you already have keeps its current name and color. A new folder whose name is taken gets a number, such as "Notes (2)".
 
 **Import backup** reads only `.typethat` backups. To add plain text files, use **Add files** or **Add folder**.
+
+## Find logs and report a problem
+
+TypeThat writes all its logs to `%LOCALAPPDATA%\Microsoft\PowerToys\TypeThat`.
+
+The logs record what TypeThat did and why something failed:
+
+- How many texts it loaded.
+- Why typing paused or stopped.
+- The error type and stack trace when something breaks.
+
+They never contain your saved texts, titles, folder names or file names. A text appears only as its ID.
+
+To report a problem:
+
+1. On the TypeThat page in Settings, under **Troubleshooting**, select **Export logs** and save the zip file. It contains only TypeThat's log files, not your saved texts.
+2. To find the file, select **Show in folder** on the message that confirms the export.
+3. [Open an issue](https://github.com/likamrat/TypeThat/issues) and attach the zip file. Say which TypeThat release you use, what you did and what happened.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/typethat-logs-dark.png">
+  <img src="images/typethat-logs-light.png" alt="A green message saying Logs exported, with a Show in folder button, above the Troubleshooting section. The Logs card says that it saves TypeThat's log files to a zip file without saved texts, and has an Export logs button" width="760">
+</picture>
+
+*The message after exporting logs, and the Logs card under Troubleshooting.*
+
+If the Settings page doesn't open, do one of these instead:
+
+- Zip the TypeThat folder yourself.
+- Right-click the PowerToys icon in the notification area and choose **Report Bug**. It saves a zip file to your desktop that also includes the logs and settings of the rest of PowerToys.
 
 Before you rely on TypeThat, read [Known limitations](limitations.md).

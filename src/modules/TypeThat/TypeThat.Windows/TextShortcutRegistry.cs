@@ -16,6 +16,8 @@ namespace TypeThat.Windows
 
         public SavedText? Find(int id) => _texts.GetValueOrDefault(id);
 
+        public int Count => _registrations.Count;
+
         public bool IsAvailable(TextShortcut shortcut)
         {
             ArgumentNullException.ThrowIfNull(shortcut);

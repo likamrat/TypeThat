@@ -1082,6 +1082,10 @@
                                 CornerRadius="{ThemeResource ControlCornerRadius}">
                                 <Border.Resources>
                                     <SolidColorBrush x:Key="SettingsCardBackground" Color="Transparent" />
+                                    <!--  The expanders inside this card would otherwise paint a second fill under an expanded header and a frame around their content, so they read as cards stacked on the editor card.  -->
+                                    <SolidColorBrush x:Key="ToggleButtonBackground" Color="Transparent" />
+                                    <SolidColorBrush x:Key="ExpanderContentBackground" Color="Transparent" />
+                                    <SolidColorBrush x:Key="ExpanderContentBorderBrush" Color="Transparent" />
                                     <Thickness x:Key="ExpanderHeaderBorderThickness">0,1,0,0</Thickness>
                                     <Thickness x:Key="ExpanderContentDownBorderThickness">0</Thickness>
                                 </Border.Resources>
@@ -1408,6 +1412,16 @@
                     AutomationProperties.AutomationId="TypeThatStatus"
                     IsClosable="True"
                     IsOpen="False" />
+
+                <controls:SettingsGroup x:Uid="TypeThat_TroubleshootingGroup">
+                    <toolkit:SettingsCard x:Uid="TypeThat_Logs" HeaderIcon="{ui:FontIcon Glyph=&#xEBE8;}">
+                        <Button
+                            x:Name="ExportLogsButton"
+                            x:Uid="TypeThat_ExportLogs"
+                            AutomationProperties.AutomationId="TypeThatExportLogs"
+                            Click="ExportLogs_Click" />
+                    </toolkit:SettingsCard>
+                </controls:SettingsGroup>
 
             </StackPanel>
         </controls:SettingsPageControl.ModuleContent>

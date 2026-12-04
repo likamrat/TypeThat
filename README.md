@@ -53,6 +53,7 @@ Press <kbd>Esc</kbd> to stop typing. Any other key or a click pauses it, and the
 
 - [Use TypeThat](docs/usage.md): save and type texts, organize them in folders, add text files and back up your library
 - [Known limitations](docs/limitations.md)
+- [Find logs and report a problem](docs/usage.md#find-logs-and-report-a-problem): where TypeThat writes its logs and what to attach to a bug report
 - [Build and try TypeThat](docs/development.md)
 
 ## Releases
@@ -61,7 +62,10 @@ Press <kbd>Esc</kbd> to stop typing. Any other key or a click pauses it, and the
 
 ## Contributing
 
-[Report a bug or suggest an improvement](https://github.com/likamrat/TypeThat/issues). Code changes follow the PowerToys [contribution guidelines](https://github.com/microsoft/PowerToys/blob/main/CONTRIBUTING.md) and coding style.
+- [Report a bug or suggest an improvement](https://github.com/likamrat/TypeThat/issues).
+- For a bug, select **Export logs** under **Troubleshooting** on the TypeThat page in Settings, and attach the zip file.
+- Logs are in `%LOCALAPPDATA%\Microsoft\PowerToys\TypeThat`.
+- Code changes follow the PowerToys [contribution guidelines](https://github.com/microsoft/PowerToys/blob/main/CONTRIBUTING.md) and coding style.
 
 ## License
 
