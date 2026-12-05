@@ -4,7 +4,7 @@
 
 # TypeThat
 
-Save text in PowerToys Settings, click a field in another app and press a shortcut. TypeThat types the saved text one character at a time, at the speed you choose.
+Save text in PowerToys Settings, click a field in another app and press a shortcut. TypeThat types the saved text one character at a time, at the speed you choose or [one character per key you press](docs/usage.md#type-as-you-press-keys).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/typethat-overview-dark.png">

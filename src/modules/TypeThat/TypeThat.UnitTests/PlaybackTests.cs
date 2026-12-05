@@ -284,6 +284,74 @@ namespace TypeThat.UnitTests
             Assert.IsFalse(paused.CanResume(null));
         }
 
+        [TestMethod]
+        public async Task KeyDrivenTypingTypesOneElementPerKeyPressWithoutDelays()
+        {
+            var delays = new List<TimeSpan>();
+            var engine = new PlaybackEngine(
+                (delay, _) =>
+                {
+                    delays.Add(delay);
+                    return Task.CompletedTask;
+                },
+                () => 0.5);
+            var output = new RecordingOutput();
+            var typedAtPress = new List<int>();
+            var text = CreateText("a\tb.") with { KeyDriven = true, StartDelayMilliseconds = 2000 };
+
+            await engine.PlayAsync(text, output, new PlaybackProgress(), _ =>
+            {
+                typedAtPress.Add(output.Elements.Count);
+                return Task.CompletedTask;
+            });
+
+            Assert.AreEqual("a    b.", string.Concat(output.Elements));
+            CollectionAssert.AreEqual(new List<int> { 0, 1, 5, 6 }, typedAtPress);
+            Assert.IsEmpty(delays);
+        }
+
+        [TestMethod]
+        public async Task KeyDrivenTypingResumedInsideATabNeedsOneKeyPress()
+        {
+            var output = new RecordingOutput();
+            var presses = 0;
+            var text = CreateText("a\tb") with { KeyDriven = true };
+
+            await FastEngine().PlayAsync(text, output, new PlaybackProgress { TypedElements = 2 }, _ =>
+            {
+                presses++;
+                return Task.CompletedTask;
+            });
+
+            Assert.AreEqual("   b", string.Concat(output.Elements));
+            Assert.AreEqual(2, presses);
+        }
+
+        [TestMethod]
+        public async Task KeyDrivenTypingStopsWhenWaitingForAKeyIsCanceled()
+        {
+            using var cancellation = new CancellationTokenSource();
+            var output = new RecordingOutput();
+            var progress = new PlaybackProgress();
+            var text = CreateText("abc") with { KeyDriven = true };
+
+            Task NextKeyPress(CancellationToken token)
+            {
+                if (output.Elements.Count == 1)
+                {
+                    cancellation.Cancel();
+                }
+
+                return Task.Delay(TimeSpan.Zero, token);
+            }
+
+            await Assert.ThrowsAsync<OperationCanceledException>(() => FastEngine().PlayAsync(text, output, progress, NextKeyPress, cancellation.Token));
+
+            Assert.AreEqual("a", string.Concat(output.Elements));
+            Assert.AreEqual(1, progress.TypedElements);
+            await Assert.ThrowsAsync<ArgumentException>(() => FastEngine().PlayAsync(text, output));
+        }
+
         private static PlaybackEngine FastEngine() => new((_, _) => Task.CompletedTask, () => 0.5);
 
         private static SavedText CreateText(string text) => new(Guid.NewGuid(), "Demo", text, StartDelayMilliseconds: 0);

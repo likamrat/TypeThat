@@ -387,8 +387,7 @@ namespace TypeThat.Core
                     throw new InvalidDataException("This PC's connected library information is invalid.");
                 }
 
-                state.LastVerified.Validate();
-                return state;
+                return state with { LastVerified = TextLibraryJson.Validate(state.LastVerified) };
             }
         }
 
@@ -399,7 +398,8 @@ namespace TypeThat.Core
             {
                 await using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, useAsync: true))
                 {
-                    await JsonSerializer.SerializeAsync(stream, state, TextLibraryJson.Options, cancellationToken).ConfigureAwait(false);
+                    var saved = state with { LastVerified = state.LastVerified with { Version = state.LastVerified.RequiredVersion } };
+                    await JsonSerializer.SerializeAsync(stream, saved, TextLibraryJson.Options, cancellationToken).ConfigureAwait(false);
                     await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
                     stream.Flush(flushToDisk: true);
                 }

@@ -51,6 +51,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         private readonly PlaybackEngine _engine = new();
         private readonly TypingTimer _previewTimer = new();
         private readonly HashSet<Guid> _expandedFolders = [];
+        private readonly HashSet<global::Windows.System.VirtualKey> _previewHeldKeys = [];
         private TextLibrary _library = new();
         private Guid? _activeFolderId;
         private Guid? _editorFolderId;
@@ -66,6 +67,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         private bool _pausePreviewRequested;
         private bool _previewSpaceDown;
         private PausedTyping _pausedPreview;
+        private SemaphoreSlim _previewKeyPresses;
         private double _previewDelaySeconds;
         private object _previewDescription;
         private string _lastPreviewTime;
@@ -117,6 +119,11 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             SpeedSlider.RegisterPropertyChangedCallback(Slider.ValueProperty, (_, _) => EditorOptionChanged());
             NaturalPausesToggle.RegisterPropertyChangedCallback(ToggleSwitch.IsOnProperty, (_, _) => EditorOptionChanged());
             DelayBox.RegisterPropertyChangedCallback(NumberBox.ValueProperty, (_, _) => EditorOptionChanged());
+            KeyDrivenToggle.RegisterPropertyChangedCallback(ToggleSwitch.IsOnProperty, (_, _) =>
+            {
+                UpdateKeyDrivenOptions();
+                EditorOptionChanged();
+            });
 
             // The read-only preview handles its own pointer and key input, so listen to handled events too.
             PreviewBox.AddHandler(PointerPressedEvent, new PointerEventHandler(PreviewBox_PointerPressed), handledEventsToo: true);
@@ -596,6 +603,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             SpeedSlider.Value = text.WordsPerMinute;
             NaturalPausesToggle.IsOn = text.NaturalPauses;
             DelayBox.Value = text.StartDelayMilliseconds / 1000.0;
+            KeyDrivenToggle.IsOn = text.KeyDriven;
             var shortcut = text.Shortcut;
             TextShortcutControl.HotkeySettings = shortcut is null ? new HotkeySettings() :
                 new HotkeySettings(
@@ -734,6 +742,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             {
                 FolderId = _editorFolderId,
                 TitleColor = _baseline?.TitleColor,
+                KeyDriven = KeyDrivenToggle.IsOn,
             };
             if (text.Text.Length == 0)
             {
@@ -768,6 +777,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         private bool HasUnsavedChanges() => _baseline is SavedText baseline &&
             (NameBox.Text != baseline.Name || ContentBox.Text != _loadedContent ||
             SpeedSlider.Value != baseline.WordsPerMinute || NaturalPausesToggle.IsOn != baseline.NaturalPauses ||
+            KeyDrivenToggle.IsOn != baseline.KeyDriven ||
             ReadEditorDelay() != baseline.StartDelayMilliseconds / 1000.0 || ReadShortcut() != baseline.Shortcut ||
             _editorFolderId != baseline.FolderId ||
             (!Texts.Any(text => text.Id == baseline.Id) && ContentBox.Text.Length > 0));
@@ -1299,7 +1309,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         private void PreviewBox_KeyDown(object sender, KeyRoutedEventArgs e)
         {
-            if (e.Key is not (global::Windows.System.VirtualKey.Space or global::Windows.System.VirtualKey.Escape or
+            if (_previewKeyPresses is null && e.Key is not (global::Windows.System.VirtualKey.Space or global::Windows.System.VirtualKey.Escape or
                 global::Windows.System.VirtualKey.Tab or global::Windows.System.VirtualKey.Shift or
                 global::Windows.System.VirtualKey.Control or global::Windows.System.VirtualKey.Menu or
                 global::Windows.System.VirtualKey.LeftWindows or global::Windows.System.VirtualKey.RightWindows))
@@ -1315,6 +1325,26 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         {
             if (_preview is null && _pausedPreview is null)
             {
+                return;
+            }
+
+            // A preview typed by key presses types the next character for each typing key pressed anywhere in the card,
+            // and Esc stops it. Tab types too, so keyboard focus stays in the card until the preview ends.
+            if (_previewKeyPresses is SemaphoreSlim keyPresses && e.Key != global::Windows.System.VirtualKey.Escape)
+            {
+                var ctrl = global::Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(global::Windows.System.VirtualKey.Control);
+                var menu = global::Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(global::Windows.System.VirtualKey.Menu);
+                var held = ((ctrl | menu) & global::Windows.UI.Core.CoreVirtualKeyStates.Down) != 0;
+                if (InputInterruptionMonitor.IsTypingKey((uint)e.Key, held))
+                {
+                    e.Handled = true;
+                    _previewHeldKeys.Add(e.Key);
+                    if (keyPresses.CurrentCount < InputInterruptionMonitor.MaxPendingKeyPresses)
+                    {
+                        keyPresses.Release();
+                    }
+                }
+
                 return;
             }
 
@@ -1336,6 +1366,12 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         private void PreviewCard_PreviewKeyUp(object sender, KeyRoutedEventArgs e)
         {
+            if (_previewHeldKeys.Remove(e.Key))
+            {
+                e.Handled = true;
+                return;
+            }
+
             if (e.Key == global::Windows.System.VirtualKey.Space && _previewSpaceDown)
             {
                 _previewSpaceDown = false;
@@ -1371,12 +1407,15 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             if (resumeFrom == 0)
             {
                 _previewTimer.Start();
-                _previewDelaySeconds = text.StartDelayMilliseconds / 1000.0;
+                _previewDelaySeconds = text.KeyDriven ? 0 : text.StartDelayMilliseconds / 1000.0;
                 ShowLastPreviewTime(null);
             }
 
             using var cancellation = new CancellationTokenSource();
+            using var keyPresses = text.KeyDriven ? new SemaphoreSlim(0, InputInterruptionMonitor.MaxPendingKeyPresses) : null;
             _preview = cancellation;
+            _previewKeyPresses = keyPresses;
+            _previewHeldKeys.Clear();
             _pausedPreview = null;
             _pausePreviewRequested = false;
             var progress = new PlaybackProgress { TypedElements = resumeFrom };
@@ -1387,7 +1426,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             UpdatePreviewButtons();
 
             // The button that started the preview now stops it, so move focus to Pause preview, where Enter matches Space.
-            if (PreviewButton.FocusState is not FocusState.Unfocused and var focus)
+            if (!text.KeyDriven && PreviewButton.FocusState is not FocusState.Unfocused and var focus)
             {
                 PausePreviewButton.Focus(focus);
             }
@@ -1408,7 +1447,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
             try
             {
-                await CountDownPreviewAsync(text.StartDelayMilliseconds, resuming: resumeFrom > 0, cancellation.Token);
+                await CountDownPreviewAsync(text.KeyDriven ? 0 : text.StartDelayMilliseconds, resuming: resumeFrom > 0, cancellation.Token);
                 PreviewBox.PlaceholderText = placeholder;
                 _previewTimer.Continue();
                 PageLog.Info(TypeThatLog.Event(
@@ -1417,8 +1456,10 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                     ("textId", _editingId),
                     ("from", resumeFrom),
                     ("total", new StringInfo(TypingPlan.GetTypedText(text.Text)).LengthInTextElements),
-                    ("wpm", text.WordsPerMinute)));
-                await _engine.PlayAsync(text with { StartDelayMilliseconds = 0 }, output, progress, cancellation.Token);
+                    ("wpm", text.WordsPerMinute),
+                    ("mode", text.KeyDriven ? "keys" : "timed")));
+                Func<CancellationToken, Task> nextKeyPress = keyPresses is null ? null : keyPresses.WaitAsync;
+                await _engine.PlayAsync(text with { StartDelayMilliseconds = 0 }, output, progress, nextKeyPress, cancellation.Token);
                 PageLog.Info(TypeThatLog.Event("typing.finish", ("source", "preview"), ("textId", _editingId), ("typed", progress.TypedElements)));
                 if (_previewGeneration == generation && _previewTimer.Finish() is { } time && IsLoaded)
                 {
@@ -1457,6 +1498,11 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             finally
             {
                 _preview = null;
+                if (_previewKeyPresses == keyPresses)
+                {
+                    _previewKeyPresses = null;
+                }
+
                 PreviewBox.PlaceholderText = placeholder;
                 UpdatePreviewButtons();
             }
@@ -1519,7 +1565,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         private void PausePreview()
         {
-            if (_preview is not null)
+            if (_preview is not null && _previewKeyPresses is null)
             {
                 _previewTimer.Pause();
                 _pausePreviewRequested = true;
@@ -1536,11 +1582,11 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             AutomationProperties.SetName(PreviewButton, label);
             AutomationProperties.SetAcceleratorKey(PreviewButton, active ? GetString("EscKey") : null);
             ToolTipService.SetToolTip(PreviewButton, active ? GetString("StopPreviewTip") : null);
-            var keys = active ? GetString("PreviewKeys") : null;
+            var keys = active ? GetString(_previewKeyPresses is null ? "PreviewKeys" : "PreviewKeysDriven") : null;
             AutomationProperties.SetHelpText(PreviewButton, keys);
             AutomationProperties.SetHelpText(PausePreviewButton, keys);
             AutomationProperties.SetHelpText(PreviewBox, keys);
-            if (active)
+            if (active && _previewKeyPresses is null)
             {
                 var playing = _preview is not null;
                 var pauseLabel = GetString(playing ? "PausePreview" : "ResumePreview");

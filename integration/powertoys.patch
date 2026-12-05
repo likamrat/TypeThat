@@ -46,10 +46,10 @@ index 123293e..e38d3b9 100644
  | [ZoomIt](zoomit.md) | Screen zoom and annotation tool |
 diff --git a/doc/devdocs/modules/typethat.md b/doc/devdocs/modules/typethat.md
 new file mode 100644
-index 0000000..6aa0d2c
+index 0000000..fb40e23
 --- /dev/null
 +++ b/doc/devdocs/modules/typethat.md
-@@ -0,0 +1,317 @@
+@@ -0,0 +1,339 @@
 +# TypeThat
 +
 +TypeThat types saved text into the active app at a set pace. You keep a library of texts in PowerToys Settings, click into a field in another app, and press a shortcut. TypeThat then types the text one character at a time until it finishes or you stop it.
@@ -59,6 +59,7 @@ index 0000000..6aa0d2c
 +## Contents
 +
 +- [Using TypeThat](#using-typethat)
++  - [Type as you press keys](#type-as-you-press-keys)
 +  - [What gets typed](#what-gets-typed)
 +  - [Settings](#settings)
 +  - [Organize saved texts](#organize-saved-texts)
@@ -116,6 +117,24 @@ index 0000000..6aa0d2c
 +
 +Saved-text shortcuts keep working after Settings closes and after PowerToys restarts, as long as the module is enabled.
 +
++### Type as you press keys
++
++To type a text at your own pace, turn on **Type as I press keys** under **Typing options** and save the text. Each key you press then types the next character of the text in place of the key you pressed. Speed, natural pauses and the delay before typing don't apply, so Settings dims them, and the line under **Typing options** reads **Typing follows your key presses.**
++
++Start the text from the picker or with its shortcut. Nothing is typed until you press a key:
++
++- Letters, numbers, punctuation, <kbd>Space</kbd>, <kbd>Enter</kbd>, <kbd>Tab</kbd> and <kbd>Backspace</kbd> each type the next character. A tab in the text, typed as four spaces, takes one key press.
++- <kbd>Shift</kbd>, <kbd>Caps Lock</kbd> and the other modifier and lock keys do nothing on their own.
++- <kbd>Esc</kbd> stops typing.
++- Other keys, such as the arrow keys or a key pressed with <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd>, pause typing, and so do mouse clicks and switching to another window or field. That key or click still reaches the app.
++- If you don't press a key for 30 seconds, typing pauses.
++
++The keys that type the text never reach the app. Once the last character is typed, or typing stops or pauses, your keys work as usual again. To continue a paused text, resume it from the picker or with its shortcut, as described in [Using TypeThat](#using-typethat). Typing continues with your next key press.
++
++**Preview typing** works the same way inside Settings. While the preview waits for keys, **Typing preview** says to press any key to type the next character, or <kbd>Esc</kbd> to stop. Typing keys pressed anywhere in the card type into the preview box, including <kbd>Tab</kbd>, so focus stays in the card until the preview ends. To stop, press <kbd>Esc</kbd> or select **Stop preview**. This preview doesn't pause.
++
++Saving a text with **Type as I press keys** on writes the library in format version 4. TypeThat v0.1.7 and earlier can't open that library or a backup exported from it. To write version 3 again, turn the option off for every text and save.
++
 +### What gets typed
 +
 +- Plain Unicode text. Fonts, colors and syntax highlighting come from the app you type into.
@@ -133,6 +152,7 @@ index 0000000..6aa0d2c
 +| Typing speed (per text) | 50 words per minute | 20 to 1,000 |
 +| Natural pauses (per text) | On | Varies each delay by ±25% and pauses longer after `. , ! ?` and line breaks |
 +| Delay before typing (per text) | 2 seconds | 0 to 10 seconds |
++| Type as I press keys (per text) | Off | When on, each key you press types the next character, and speed, natural pauses and the delay don't apply |
 +| Keyboard shortcut for this text (optional) | None | <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd> plus a letter, number or F1 to F24. One text per shortcut. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> and the picker shortcut are reserved |
 +
 +The 50-word-per-minute default is rounded from [a large keyboard-transcription study](https://userinterfaces.aalto.fi/136Mkeystrokes/) that reported a mean of 51.56. It is a starting pace, not a speed that represents everyone.
@@ -231,6 +251,7 @@ index 0000000..6aa0d2c
 +- When you press <kbd>Esc</kbd> or switch windows, one more character can still appear. The same can happen when another key or a click pauses typing.
 +- Windows Terminal, Visual Studio Code and fields TypeThat doesn't recognize accept single-line text only. A text with line breaks is refused before the first character.
 +- TypeThat refuses administrator windows, password fields, and read-only or disabled fields.
++- With **Type as I press keys** on, a key pressed with <kbd>Ctrl</kbd> or <kbd>Alt</kbd> pauses typing instead of typing the next character. This includes keys typed with <kbd>AltGr</kbd> on keyboard layouts that use it.
 +- Another PowerToys page may say a shortcut is used by the system when a saved text uses it.
 +
 +## Architecture
@@ -239,7 +260,7 @@ index 0000000..6aa0d2c
 +|---|---|---|
 +| Module interface (C++) | [`TypeThatModuleInterface`](/src/modules/TypeThat/TypeThatModuleInterface/dllmain.cpp) | Runner module. Registers the picker shortcut through `GetHotkeyEx`, starts the app on demand, forwards events and opens Settings. Disabled by default. |
 +| App (WinUI 3) | [`TypeThat.UI`](/src/modules/TypeThat/TypeThat.UI) | `WinUI3Apps\PowerToys.TypeThat.exe`. Background broker and quick picker. Registers saved-text shortcuts with `RegisterHotKey`. |
-+| Core | [`TypeThat.Core`](/src/modules/TypeThat/TypeThat.Core) | Library model, folders and validation, `ActiveLibraryStore` and shared publications, `TextLibraryBundle` (`.typethat` export and import) and `TextLibraryMerge`, `PlaybackEngine` pacing, `TypingPlan` (tabs typed as spaces and the time estimate), `TypingTimer` (preview time without pauses), `TextShortcutConflict`, `DestinationInputPolicy`, `TextFileImport`. No Win32 dependencies. |
++| Core | [`TypeThat.Core`](/src/modules/TypeThat/TypeThat.Core) | Library model, folders and validation, `ActiveLibraryStore` and shared publications, `TextLibraryBundle` (`.typethat` export and import) and `TextLibraryMerge`, `PlaybackEngine` pacing and key-driven typing, `TypingPlan` (tabs typed as spaces and the time estimate), `TypingTimer` (preview time without pauses), `TextShortcutConflict`, `DestinationInputPolicy`, `TextFileImport`. No Win32 dependencies. |
 +| Windows input | [`TypeThat.Windows`](/src/modules/TypeThat/TypeThat.Windows) | `WindowsPlaybackTarget` (UI Automation capture and checks, `SendInput`), `InputInterruptionMonitor`, `TextShortcutRegistry`. |
 +| Settings | [`TypeThatPage.xaml`](/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml), [`TypeThatViewModel.cs`](/src/settings-ui/Settings.UI/ViewModels/TypeThatViewModel.cs), [`TypeThatSettings.cs`](/src/settings-ui/Settings.UI.Library/TypeThatSettings.cs) | Saved texts list and editor, **Add files** and **Add folder** pickers, OneDrive folder lookup, backups, preview and picker shortcut. |
 +
@@ -256,15 +277,16 @@ index 0000000..6aa0d2c
 +
 +1. When the app handles a picker request or a saved-text shortcut, capture the foreground window and its focused UI Automation `Edit` or `Document` element. The one exception is Windows Terminal's input control, which is accepted as a `Text` element only when its class is exactly `TermControl` and its provider is the `WindowsTerminal` process; no other `Text` element is accepted, here or in the per-character checks. This happens when the request is handled, not at the physical key press. On a cold start, the app launches first, so the foreground can change in between. Reject TypeThat's own windows, elevated processes, password, disabled or read-only fields, and providers in another session. Classify the destination as terminal, multiline editor, multiline web prompt or single-line.
 +2. After a text is chosen, restore the destination window. Some apps, such as Windows Terminal, give keyboard focus back to the field a moment later, so check up to 50 times, 20 ms apart, until the same captured field (same window and runtime ID) is focused again. No other field is adopted; if focus doesn't return, the validation in step 3 stops with an error. Then wait for the shortcut keys to be released.
-+3. Validate the whole text against the destination, then wait for the start delay.
++3. Validate the whole text against the destination, then wait for the start delay. A key-driven text has no delay; see step 7.
 +4. For each text element (one user-perceived character): confirm the same window, owner process and focused element runtime ID; stop on <kbd>Esc</kbd>, and pause on any other user input seen by the low-level keyboard and mouse hooks or when the window or field changes; then send it with `SendInput`. TypeThat tags its own input so the hooks ignore it.
 +5. If Windows accepts only part of a `SendInput` batch, release any keys the accepted part left down and stop without retrying. Input Windows already accepted is not retracted.
 +6. A pause keeps the text ID, its content and the number of text elements typed, in memory only. Resuming from the picker or the text's shortcut runs steps 1 to 4 again for the field focused at that moment, validates only the rest of the text and skips the typed elements. Positions count elements of the text as typed, with each tab already turned into four spaces. A change to the text's content, a switched library, <kbd>Esc</kbd> or starting any text from the beginning discards the pause.
++7. For a text with `KeyDriven` set, `InputInterruptionMonitor` runs in key-driven mode and `PlaybackEngine` waits for a key press before each text element instead of pacing itself, except for the spaces after the first that a tab becomes. The keyboard hook swallows a typing key (a character key, <kbd>Space</kbd>, <kbd>Enter</kbd>, <kbd>Tab</kbd> or <kbd>Backspace</kbd> without <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd>) and its release, and releases a semaphore that holds up to 16 waiting presses. The hook only records the key; the playback thread runs the step 4 checks and calls `SendInput`. Modifier and lock keys pass through and are ignored, <kbd>Esc</kbd> stops, and any other key or click passes through and pauses. If no key comes for 30 seconds, typing pauses with reason `Idle`. The hooks are released when the run ends, however it ends.
 +
 +### Settings and data
 +
 +- `%LOCALAPPDATA%\Microsoft\PowerToys\TypeThat\settings.json` holds only `activation_shortcut`.
-+- Saved texts live in `library.json` under `WinUI3Apps\TypeThat.LocalData\` next to the binaries. Version 3 stores `Texts[]` and `Folders[]`. Texts refer to folders by stable ID; no ID means Unfiled. Texts and folders can have an optional `TitleColor` (`#RRGGBB`). Unknown members are rejected. Versions 1 and 2 load without changing the file and are written as version 3 on the next save. This is a development location; see [Upstream contribution requirements](#upstream-contribution-requirements). The app accepts `--data-directory <path>` to use another folder.
++- Saved texts live in `library.json` under `WinUI3Apps\TypeThat.LocalData\` next to the binaries. Version 3 stores `Texts[]` and `Folders[]`. Version 4 adds `KeyDriven` to texts, written only when `true`, and a save writes version 4 only when a text has it; otherwise it writes version 3, so TypeThat v0.1.7 and earlier can still open the file. The same applies to `.typethat` exports and to the verified copy in `connected-library.json`. Texts refer to folders by stable ID; no ID means Unfiled. Texts and folders can have an optional `TitleColor` (`#RRGGBB`). Unknown members are rejected. Versions 1 and 2 load without changing the file and are written as version 3 or 4 on the next save. This is a development location; see [Upstream contribution requirements](#upstream-contribution-requirements). The app accepts `--data-directory <path>` to use another folder.
 +- `picker.json` beside the local library holds the picker's `Pinned` and `Recent` text IDs (`PickerState`). Only the app writes it. It belongs to the PC, so it isn't part of the library format, exports or a shared library. A missing or damaged file loads as empty, and the app drops IDs of texts that no longer exist when it loads the library.
 +- The connected folder, active selection, verified shared copy and device shortcuts are stored in `connected-library.json` beside the local library. A local file lease coordinates Settings and the picker; no cross-PC file lock is assumed. Settings has no command to connect a folder; only `ActiveLibraryStoreTests` call `ActiveLibraryStore.ConnectAsync`.
 +- `.typethat-library-v1` in the selected folder holds immutable publications. Causal predecessors and observed publication IDs catch known reordering or missing data. Cleanup preserves metadata and still-live payloads before removing obsolete contents. Metadata, including deletion markers, does not contain titles, saved texts or shortcuts. A fresh reader cannot detect an independent publication that has never been delivered.
@@ -305,8 +327,8 @@ index 0000000..6aa0d2c
 +| `library.shared.status` | `state`: `Unavailable` or `CleanupPending` |
 +| `onedrive.folder` | `source`: where the Actions menu found the OneDrive folder (`Shell`, `Environment`, `Registry` or `None`); written when it changes |
 +| `picker.open` | `texts`, `paused` |
-+| `typing.start` | `source` (`picker`, `resume`, `shortcut` or `preview`), `textId`, `from`, `total`, `wpm` |
-+| `typing.finish`, `typing.pause`, `typing.stop` | `textId`, `typed`, `reason`, `duration` |
++| `typing.start` | `source` (`picker`, `resume`, `shortcut` or `preview`), `textId`, `from`, `total`, `wpm`, `mode` (`timed` or `keys`) |
++| `typing.finish`, `typing.pause`, `typing.stop` | `textId`, `typed`, `reason` (`Idle` when a key-driven text waited 30 seconds for a key), `duration` |
 +| `typing.refuse` | `textId`, `source`, `reason` (a `TypeThatProblemException.Kind`) |
 +| `shortcut.register`, `shortcut.set` | `kind` |
 +| `settings.done` | `result`: the confirmation shown, such as `Saved` or `Deleted` |
@@ -469,10 +491,10 @@ index 0000000..3c068d1
 +</svg>
 diff --git a/src/modules/TypeThat/Docs/guide.html b/src/modules/TypeThat/Docs/guide.html
 new file mode 100644
-index 0000000..02abc77
+index 0000000..1bd2789
 --- /dev/null
 +++ b/src/modules/TypeThat/Docs/guide.html
-@@ -0,0 +1,164 @@
+@@ -0,0 +1,181 @@
 +<!DOCTYPE html>
 +<!-- Copyright (c) Microsoft Corporation. The Microsoft Corporation licenses this file to you under the MIT license. -->
 +<!-- User-facing copy of "Using TypeThat" in doc/devdocs/modules/typethat.md. Keep both in sync. -->
@@ -502,6 +524,7 @@ index 0000000..02abc77
 +<h2 id="contents">Contents</h2>
 +<ul>
 +  <li><a href="#get-started">Get started</a></li>
++  <li><a href="#type-as-you-press-keys">Type as you press keys</a></li>
 +  <li><a href="#what-gets-typed">What gets typed: line breaks, tabs, and typing limits</a></li>
 +  <li><a href="#settings">Settings</a></li>
 +  <li><a href="#organize-saved-texts">Organize saved texts</a>
@@ -547,6 +570,20 @@ index 0000000..02abc77
 +<p>If you change <b>Text to type</b> after the preview starts, it can't resume, and the next preview starts from the beginning. The finished time leaves out the time the preview was paused, counted until typing continues after the delay, and says how long that was.</p>
 +<p>Saved-text shortcuts keep working after Settings closes and after PowerToys restarts, as long as TypeThat is enabled.</p>
 +
++<h2 id="type-as-you-press-keys">Type as you press keys</h2>
++<p>To type a text at your own pace, turn on <b>Type as I press keys</b> under <b>Typing options</b> and save the text. Each key you press then types the next character of the text in place of the key you pressed. Speed, natural pauses and the delay before typing don't apply, so Settings dims them, and the line under <b>Typing options</b> reads <b>Typing follows your key presses.</b></p>
++<p>Start the text from the picker or with its shortcut. Nothing is typed until you press a key:</p>
++<ul>
++  <li>Letters, numbers, punctuation, <kbd>Space</kbd>, <kbd>Enter</kbd>, <kbd>Tab</kbd> and <kbd>Backspace</kbd> each type the next character. A tab in the text, typed as four spaces, takes one key press.</li>
++  <li><kbd>Shift</kbd>, <kbd>Caps Lock</kbd> and the other modifier and lock keys do nothing on their own.</li>
++  <li><kbd>Esc</kbd> stops typing.</li>
++  <li>Other keys, such as the arrow keys or a key pressed with <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd>, pause typing, and so do mouse clicks and switching to another window or field. That key or click still reaches the app.</li>
++  <li>If you don't press a key for 30 seconds, typing pauses.</li>
++</ul>
++<p>The keys that type the text never reach the app. Once the last character is typed, or typing stops or pauses, your keys work as usual again. To continue a paused text, resume it from the picker or with its shortcut, as described in <a href="#get-started">Get started</a>. Typing continues with your next key press.</p>
++<p><b>Preview typing</b> works the same way inside Settings. While the preview waits for keys, <b>Typing preview</b> says to press any key to type the next character, or <kbd>Esc</kbd> to stop. Typing keys pressed anywhere in the card type into the preview box, including <kbd>Tab</kbd>, so focus stays in the card until the preview ends. To stop, press <kbd>Esc</kbd> or select <b>Stop preview</b>. This preview doesn't pause.</p>
++<p>Saving a text with <b>Type as I press keys</b> on writes the library in format version 4. TypeThat v0.1.7 and earlier can't open that library or a backup exported from it. To write version 3 again, turn the option off for every text and save.</p>
++
 +<h2 id="what-gets-typed">What gets typed</h2>
 +<ul>
 +  <li>Plain Unicode text. Fonts, colors and syntax highlighting come from the app you type into.</li>
@@ -563,6 +600,7 @@ index 0000000..02abc77
 +  <tr><td>Typing speed (per text)</td><td>50 words per minute</td><td>20 to 1,000</td></tr>
 +  <tr><td>Natural pauses (per text)</td><td>On</td><td>Varies each delay by up to 25% and pauses longer after <code>. , ! ?</code> and line breaks</td></tr>
 +  <tr><td>Delay before typing (per text)</td><td>2 seconds</td><td>0 to 10 seconds</td></tr>
++  <tr><td>Type as I press keys (per text)</td><td>Off</td><td>When on, each key you press types the next character, and speed, natural pauses and the delay don't apply</td></tr>
 +  <tr><td>Keyboard shortcut for this text (optional)</td><td>None</td><td><kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd> plus a letter, number or F1 to F24. One text per shortcut. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> and the picker shortcut are reserved</td></tr>
 +</table>
 +<p>The default is a starting pace, not a speed that represents everyone.</p>
@@ -633,6 +671,7 @@ index 0000000..02abc77
 +  <li>When you press <kbd>Esc</kbd> or switch windows, one more character can still appear. The same can happen when another key or a click pauses typing.</li>
 +  <li>Windows Terminal, Visual Studio Code and fields TypeThat doesn't recognize accept single-line text only. A text with line breaks is refused before the first character.</li>
 +  <li>TypeThat refuses administrator windows, password fields, and read-only or disabled fields.</li>
++  <li>With <b>Type as I press keys</b> on, a key pressed with <kbd>Ctrl</kbd> or <kbd>Alt</kbd> pauses typing instead of typing the next character. This includes keys typed with <kbd>AltGr</kbd> on keyboard layouts that use it.</li>
 +  <li>Another PowerToys page may say a shortcut is used by the system when a saved text uses it.</li>
 +</ul>
 +</body>
@@ -684,7 +723,7 @@ index 0000000..8c49ebb
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Core/ActiveLibraryStore.cs b/src/modules/TypeThat/TypeThat.Core/ActiveLibraryStore.cs
 new file mode 100644
-index 0000000..10ec2bc
+index 0000000..e3afb43
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Core/ActiveLibraryStore.cs
 @@ -0,0 +1,471 @@
@@ -1077,8 +1116,7 @@ index 0000000..10ec2bc
 +                    throw new InvalidDataException("This PC's connected library information is invalid.");
 +                }
 +
-+                state.LastVerified.Validate();
-+                return state;
++                return state with { LastVerified = TextLibraryJson.Validate(state.LastVerified) };
 +            }
 +        }
 +
@@ -1089,7 +1127,8 @@ index 0000000..10ec2bc
 +            {
 +                await using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, useAsync: true))
 +                {
-+                    await JsonSerializer.SerializeAsync(stream, state, TextLibraryJson.Options, cancellationToken).ConfigureAwait(false);
++                    var saved = state with { LastVerified = state.LastVerified with { Version = state.LastVerified.RequiredVersion } };
++                    await JsonSerializer.SerializeAsync(stream, saved, TextLibraryJson.Options, cancellationToken).ConfigureAwait(false);
 +                    await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
 +                    stream.Flush(flushToDisk: true);
 +                }
@@ -1476,10 +1515,10 @@ index 0000000..f4f1099
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Core/PlaybackEngine.cs b/src/modules/TypeThat/TypeThat.Core/PlaybackEngine.cs
 new file mode 100644
-index 0000000..a24a23b
+index 0000000..bd58e48
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Core/PlaybackEngine.cs
-@@ -0,0 +1,92 @@
+@@ -0,0 +1,138 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -1512,12 +1551,27 @@ index 0000000..a24a23b
 +
 +        // Starts after progress.TypedElements text elements and advances it after each element the output accepts,
 +        // so a stopped run can be resumed where it left off.
-+        public async Task PlayAsync(SavedText text, IPlaybackOutput output, PlaybackProgress progress, CancellationToken cancellationToken = default)
++        public Task PlayAsync(SavedText text, IPlaybackOutput output, PlaybackProgress progress, CancellationToken cancellationToken = default) =>
++            PlayAsync(text, output, progress, null, cancellationToken);
++
++        // A key-driven text waits for nextKeyPress before each text element instead of pacing itself, and has no start
++        // delay. The rest of a tab's spaces follow its first space without another key press.
++        public async Task PlayAsync(
++            SavedText text,
++            IPlaybackOutput output,
++            PlaybackProgress progress,
++            Func<CancellationToken, Task>? nextKeyPress,
++            CancellationToken cancellationToken = default)
 +        {
 +            ArgumentNullException.ThrowIfNull(text);
 +            ArgumentNullException.ThrowIfNull(output);
 +            ArgumentNullException.ThrowIfNull(progress);
 +            text.Validate();
++            if (text.KeyDriven && nextKeyPress is null)
++            {
++                throw new ArgumentException("A text typed by key presses needs a source of key presses.", nameof(nextKeyPress));
++            }
++
 +            var typed = TypingPlan.GetTypedText(text.Text);
 +            var starts = StringInfo.ParseCombiningCharacters(typed);
 +            ArgumentOutOfRangeException.ThrowIfNegative(progress.TypedElements);
@@ -1533,6 +1587,12 @@ index 0000000..a24a23b
 +            {
 +                var remaining = typed[starts[progress.TypedElements]..];
 +                output.ValidateTarget(remaining);
++                if (text.KeyDriven)
++                {
++                    await PlayByKeyPressesAsync(text, remaining, output, progress, nextKeyPress!, cancellationToken).ConfigureAwait(false);
++                    return;
++                }
++
 +                if (text.StartDelayMilliseconds > 0)
 +                {
 +                    await _delay(TimeSpan.FromMilliseconds(text.StartDelayMilliseconds), cancellationToken).ConfigureAwait(false);
@@ -1570,6 +1630,31 @@ index 0000000..a24a23b
 +                Volatile.Write(ref _isPlaying, 0);
 +            }
 +        }
++
++        private static async Task PlayByKeyPressesAsync(
++            SavedText text,
++            string remaining,
++            IPlaybackOutput output,
++            PlaybackProgress progress,
++            Func<CancellationToken, Task> nextKeyPress,
++            CancellationToken cancellationToken)
++        {
++            var continuations = TypingPlan.GetTabContinuations(text.Text);
++            var elements = StringInfo.GetTextElementEnumerator(remaining);
++            var first = true;
++            while (elements.MoveNext())
++            {
++                if (first || !continuations[progress.TypedElements])
++                {
++                    await nextKeyPress(cancellationToken).ConfigureAwait(false);
++                }
++
++                cancellationToken.ThrowIfCancellationRequested();
++                output.WriteTextElement(elements.GetTextElement());
++                progress.TypedElements++;
++                first = false;
++            }
++        }
 +    }
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Core/PlaybackProgress.cs b/src/modules/TypeThat/TypeThat.Core/PlaybackProgress.cs
@@ -1592,10 +1677,10 @@ index 0000000..36f6145
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Core/SavedText.cs b/src/modules/TypeThat/TypeThat.Core/SavedText.cs
 new file mode 100644
-index 0000000..03ba6dc
+index 0000000..f71dadf
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Core/SavedText.cs
-@@ -0,0 +1,83 @@
+@@ -0,0 +1,87 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -1627,6 +1712,10 @@ index 0000000..03ba6dc
 +
 +        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
 +        public string? TitleColor { get; init; }
++
++        // Each key the user presses types the next text element, so speed, natural pauses and the start delay don't apply.
++        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
++        public bool KeyDriven { get; init; }
 +
 +        public SavedText DuplicateAsDraft(string name) =>
 +            this with { Id = Guid.NewGuid(), Name = name, Shortcut = null };
@@ -2648,10 +2737,10 @@ index 0000000..285ba0b
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Core/TextLibrary.cs b/src/modules/TypeThat/TypeThat.Core/TextLibrary.cs
 new file mode 100644
-index 0000000..12b7d14
+index 0000000..478955d
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Core/TextLibrary.cs
-@@ -0,0 +1,176 @@
+@@ -0,0 +1,189 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -2667,7 +2756,11 @@ index 0000000..12b7d14
 +
 +        public const int ImportedFileNameVersion = 2;
 +
-+        public const int CurrentVersion = 3;
++        public const int FoldersVersion = 3;
++
++        public const int KeyDrivenVersion = 4;
++
++        public const int CurrentVersion = KeyDrivenVersion;
 +
 +        private static readonly SearchValues<char> TitleColorHexDigits = SearchValues.Create("0123456789ABCDEFabcdef");
 +
@@ -2678,6 +2771,11 @@ index 0000000..12b7d14
 +        public SavedText[] Texts { get; init; } = [];
 +
 +        public TextFolder[] Folders { get; init; } = [];
++
++        // The oldest format that can hold this library. Saving with it keeps libraries without key-driven texts
++        // readable by builds that know only version 3.
++        [JsonIgnore]
++        public int RequiredVersion => Texts.Any(text => text.KeyDriven) ? KeyDrivenVersion : FoldersVersion;
 +
 +        public string SuggestFolderCopyName(string sourceName, string copySuffix)
 +        {
@@ -2738,7 +2836,7 @@ index 0000000..12b7d14
 +
 +        public void Validate()
 +        {
-+            if (Version is not (LegacyVersion or ImportedFileNameVersion or CurrentVersion))
++            if (Version is not (LegacyVersion or ImportedFileNameVersion or FoldersVersion or CurrentVersion))
 +            {
 +                throw new InvalidDataException("This text library version is not supported.");
 +            }
@@ -2753,7 +2851,7 @@ index 0000000..12b7d14
 +                throw new InvalidDataException("The saved text folder list is missing.");
 +            }
 +
-+            if (Version < CurrentVersion && Folders.Length > 0)
++            if (Version < FoldersVersion && Folders.Length > 0)
 +            {
 +                throw new InvalidDataException("Older libraries cannot contain folders.");
 +            }
@@ -2791,6 +2889,10 @@ index 0000000..12b7d14
 +                }
 +
 +                ValidateTitleColor(text.TitleColor);
++                if (Version < KeyDrivenVersion && text.KeyDriven)
++                {
++                    throw new InvalidDataException("Older libraries cannot contain texts typed by key presses.");
++                }
 +
 +                if (text.FolderId is Guid folderId && !folderIdentifiers.Contains(folderId))
 +                {
@@ -2816,7 +2918,7 @@ index 0000000..12b7d14
 +                return;
 +            }
 +
-+            if (Version < CurrentVersion)
++            if (Version < FoldersVersion)
 +            {
 +                throw new InvalidDataException("Older libraries cannot contain title colors.");
 +            }
@@ -2830,7 +2932,7 @@ index 0000000..12b7d14
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Core/TextLibraryBundle.cs b/src/modules/TypeThat/TypeThat.Core/TextLibraryBundle.cs
 new file mode 100644
-index 0000000..4c57bc7
+index 0000000..0c30d7b
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Core/TextLibraryBundle.cs
 @@ -0,0 +1,157 @@
@@ -2900,7 +3002,7 @@ index 0000000..4c57bc7
 +                await using (stream.ConfigureAwait(false))
 +                {
 +                    using var bounded = new BoundedStream(stream);
-+                    await JsonSerializer.SerializeAsync(bounded, new Bundle(Format, Version, library), Options, cancellationToken).ConfigureAwait(false);
++                    await JsonSerializer.SerializeAsync(bounded, new Bundle(Format, Version, library with { Version = library.RequiredVersion }), Options, cancellationToken).ConfigureAwait(false);
 +                    stream.Flush(flushToDisk: true);
 +                }
 +
@@ -2993,7 +3095,7 @@ index 0000000..4c57bc7
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Core/TextLibraryJson.cs b/src/modules/TypeThat/TypeThat.Core/TextLibraryJson.cs
 new file mode 100644
-index 0000000..7bfabac
+index 0000000..5361438
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Core/TextLibraryJson.cs
 @@ -0,0 +1,54 @@
@@ -3036,7 +3138,7 @@ index 0000000..7bfabac
 +                throw new InvalidDataException("Only the current text library version can be saved.");
 +            }
 +
-+            return JsonSerializer.SerializeAsync(stream, library, Options, cancellationToken);
++            return JsonSerializer.SerializeAsync(stream, library with { Version = library.RequiredVersion }, Options, cancellationToken);
 +        }
 +
 +        internal static TextLibrary Validate(TextLibrary? library)
@@ -3053,10 +3155,10 @@ index 0000000..7bfabac
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Core/TextLibraryMerge.cs b/src/modules/TypeThat/TypeThat.Core/TextLibraryMerge.cs
 new file mode 100644
-index 0000000..d98eee8
+index 0000000..9c24ef5
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Core/TextLibraryMerge.cs
-@@ -0,0 +1,214 @@
+@@ -0,0 +1,219 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -3169,6 +3271,11 @@ index 0000000..d98eee8
 +                {
 +                    // Preserve the deterministic IDs of previously imported texts without a custom color.
 +                    fields.Write(source.TitleColor.ToUpperInvariant());
++                }
++
++                if (source.KeyDriven)
++                {
++                    fields.Write("KeyDriven");
 +                }
 +            }
 +
@@ -3810,10 +3917,10 @@ index 0000000..d2ad423
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Core/TypingPlan.cs b/src/modules/TypeThat/TypeThat.Core/TypingPlan.cs
 new file mode 100644
-index 0000000..d08e5a2
+index 0000000..4c0e1e0
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Core/TypingPlan.cs
-@@ -0,0 +1,54 @@
+@@ -0,0 +1,76 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -3840,6 +3947,28 @@ index 0000000..d08e5a2
 +        public static double GetCharacterMilliseconds(int wordsPerMinute) => 60000.0 / (wordsPerMinute * CharactersPerWord);
 +
 +        public static bool PausesAfter(string? textElement) => textElement is "." or "," or "!" or "?" or "\r" or "\n" or "\r\n";
++
++        // For each text element of the typed text, whether it is one of the spaces after the first that a tab becomes.
++        // Typing driven by key presses types a whole tab with one key.
++        public static bool[] GetTabContinuations(string text)
++        {
++            ArgumentNullException.ThrowIfNull(text);
++            var continuations = new List<bool>();
++            var elements = StringInfo.GetTextElementEnumerator(text);
++            while (elements.MoveNext())
++            {
++                continuations.Add(false);
++                if (elements.GetTextElement() == "\t")
++                {
++                    for (var space = 1; space < SpacesPerTab; space++)
++                    {
++                        continuations.Add(true);
++                    }
++                }
++            }
++
++            return [.. continuations];
++        }
 +
 +        // Natural pauses vary each delay by ±25% around the same average, so the estimate uses that average.
 +        public static TimeSpan EstimateTypingTime(string text, int wordsPerMinute, bool naturalPauses)
@@ -4424,10 +4553,10 @@ index 0000000..bb80d5d
 +</winuiex:WindowEx>
 diff --git a/src/modules/TypeThat/TypeThat.UI/MainWindow.xaml.cs b/src/modules/TypeThat/TypeThat.UI/MainWindow.xaml.cs
 new file mode 100644
-index 0000000..81d2da9
+index 0000000..d43357f
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UI/MainWindow.xaml.cs
-@@ -0,0 +1,820 @@
+@@ -0,0 +1,823 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -5070,7 +5199,7 @@ index 0000000..81d2da9
 +                    await Task.Delay(20, cancellation.Token);
 +                }
 +
-+                using var interruption = new InputInterruptionMonitor();
++                using var interruption = new InputInterruptionMonitor(driveTyping: text.KeyDriven);
 +                _interruption = interruption;
 +                target.MonitorInterruption(interruption);
 +                _interruptTimer.Start();
@@ -5081,8 +5210,10 @@ index 0000000..81d2da9
 +                    ("textId", text.Id),
 +                    ("from", resumeFrom),
 +                    ("total", new System.Globalization.StringInfo(TypingPlan.GetTypedText(text.Text)).LengthInTextElements),
-+                    ("wpm", text.WordsPerMinute)));
-+                await Task.Run(() => _engine.PlayAsync(text, target, progress, cancellation.Token), cancellation.Token);
++                    ("wpm", text.WordsPerMinute),
++                    ("mode", text.KeyDriven ? "keys" : "timed")));
++                Func<CancellationToken, Task>? nextKeyPress = text.KeyDriven ? interruption.WaitForKeyPressAsync : null;
++                await Task.Run(() => _engine.PlayAsync(text, target, progress, nextKeyPress, cancellation.Token), cancellation.Token);
 +                _paused = null;
 +                RecordUse(text);
 +                Logger.LogInfo(TypeThatLog.Event("typing.finish", ("textId", text.Id), ("typed", progress.TypedElements), ("duration", timer.Elapsed)));
@@ -5166,6 +5297,7 @@ index 0000000..81d2da9
 +            : _closed ? "Closed"
 +            : _stopRequested ? "LibraryChanged"
 +            : _interruption?.StopRequested == true ? "Escape"
++            : _interruption?.IdleTimedOut == true ? "Idle"
 +            : _interruption?.Interrupted == true ? "Input"
 +            : _target?.IsCurrent() == false ? "FocusChanged"
 +            : "Canceled";
@@ -5808,10 +5940,10 @@ index 0000000..1297077
 +}
 diff --git a/src/modules/TypeThat/TypeThat.UnitTests/KeyboardInputEncoderTests.cs b/src/modules/TypeThat/TypeThat.UnitTests/KeyboardInputEncoderTests.cs
 new file mode 100644
-index 0000000..88c2f09
+index 0000000..197f2ab
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UnitTests/KeyboardInputEncoderTests.cs
-@@ -0,0 +1,85 @@
+@@ -0,0 +1,107 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -5895,14 +6027,36 @@ index 0000000..88c2f09
 +            Assert.AreEqual(0x0006u, releases[0].Keyboard.Flags);
 +            Assert.AreEqual(NativeMethods.InputTag, releases[0].Keyboard.ExtraInfo);
 +        }
++
++        [TestMethod]
++        public void KeyDrivenTypingAdvancesOnlyOnTypingKeysWithoutCommandModifiers()
++        {
++            foreach (var key in new uint[] { 0x41, 0x5A, 0x30, 0x20, 0x0D, 0x09, 0x08, 0x60, 0xBA, 0xDE, 0xE2 })
++            {
++                Assert.AreEqual(InputInterruptionMonitor.KeyRole.Advance, InputInterruptionMonitor.Classify(key, commandModifierHeld: false), $"Key {key:X2}");
++                Assert.AreEqual(InputInterruptionMonitor.KeyRole.Interrupt, InputInterruptionMonitor.Classify(key, commandModifierHeld: true), $"Key {key:X2} with Ctrl");
++            }
++
++            foreach (var key in new uint[] { 0x10, 0xA1, 0x11, 0xA2, 0x12, 0xA5, 0x5B, 0x14 })
++            {
++                Assert.AreEqual(InputInterruptionMonitor.KeyRole.Ignore, InputInterruptionMonitor.Classify(key, commandModifierHeld: true), $"Key {key:X2}");
++            }
++
++            foreach (var key in new uint[] { 0x25, 0x28, 0x2E, 0x70, 0x24, 0x5D, 0xAD })
++            {
++                Assert.AreEqual(InputInterruptionMonitor.KeyRole.Interrupt, InputInterruptionMonitor.Classify(key, commandModifierHeld: false), $"Key {key:X2}");
++            }
++
++            Assert.AreEqual(InputInterruptionMonitor.KeyRole.Stop, InputInterruptionMonitor.Classify(0x1B, commandModifierHeld: true));
++        }
 +    }
 +}
 diff --git a/src/modules/TypeThat/TypeThat.UnitTests/LibraryStoreTests.cs b/src/modules/TypeThat/TypeThat.UnitTests/LibraryStoreTests.cs
 new file mode 100644
-index 0000000..04a61f0
+index 0000000..ff5855f
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UnitTests/LibraryStoreTests.cs
-@@ -0,0 +1,307 @@
+@@ -0,0 +1,334 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -6084,7 +6238,7 @@ index 0000000..04a61f0
 +        [TestMethod]
 +        public async Task UnsupportedVersionIsReported()
 +        {
-+            await File.WriteAllTextAsync(Path.Combine(_directory, "library.json"), "{\"Version\":4,\"Texts\":[]}");
++            await File.WriteAllTextAsync(Path.Combine(_directory, "library.json"), "{\"Version\":5,\"Texts\":[]}");
 +
 +            await Assert.ThrowsAsync<InvalidDataException>(() => Store().LoadAsync());
 +        }
@@ -6128,6 +6282,33 @@ index 0000000..04a61f0
 +        public async Task VersionOneLibraryCannotCarryImportedFileNames()
 +        {
 +            await File.WriteAllTextAsync(Path.Combine(_directory, "library.json"), $$$"""{"Version":1,"Texts":[{"Id":"{{{Guid.NewGuid()}}}","Name":"A","Text":"B","SourceFileName":"a.txt"}]}""");
++
++            await Assert.ThrowsAsync<InvalidDataException>(() => Store().LoadAsync());
++        }
++
++        [TestMethod]
++        public async Task OnlyLibrariesWithKeyDrivenTextsSaveAsVersionFour()
++        {
++            var path = Path.Combine(_directory, "library.json");
++            var text = new SavedText(Guid.NewGuid(), "A", "B");
++            var store = Store();
++
++            await store.SaveAsync(new TextLibrary { Texts = [text] });
++            var timed = JsonElement.Parse(await File.ReadAllTextAsync(path));
++            await store.SaveAsync(new TextLibrary { Texts = [text with { KeyDriven = true }] });
++            var keyDriven = JsonElement.Parse(await File.ReadAllTextAsync(path));
++
++            Assert.AreEqual(3, timed.GetProperty("Version").GetInt32());
++            Assert.IsFalse(timed.GetProperty("Texts")[0].TryGetProperty("KeyDriven", out _));
++            Assert.AreEqual(4, keyDriven.GetProperty("Version").GetInt32());
++            Assert.IsTrue(keyDriven.GetProperty("Texts")[0].GetProperty("KeyDriven").GetBoolean());
++            Assert.IsTrue((await store.LoadAsync()).Texts.Single().KeyDriven);
++        }
++
++        [TestMethod]
++        public async Task VersionThreeLibraryCannotCarryKeyDrivenTexts()
++        {
++            await File.WriteAllTextAsync(Path.Combine(_directory, "library.json"), $$$"""{"Version":3,"Texts":[{"Id":"{{{Guid.NewGuid()}}}","Name":"A","Text":"B","KeyDriven":true}],"Folders":[]}""");
 +
 +            await Assert.ThrowsAsync<InvalidDataException>(() => Store().LoadAsync());
 +        }
@@ -6315,10 +6496,10 @@ index 0000000..c40df44
 +}
 diff --git a/src/modules/TypeThat/TypeThat.UnitTests/PlaybackTests.cs b/src/modules/TypeThat/TypeThat.UnitTests/PlaybackTests.cs
 new file mode 100644
-index 0000000..4307a67
+index 0000000..53d6ae2
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UnitTests/PlaybackTests.cs
-@@ -0,0 +1,315 @@
+@@ -0,0 +1,383 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -6603,6 +6784,74 @@ index 0000000..4307a67
 +            Assert.IsFalse(paused.CanResume(text with { Text = "abd" }));
 +            Assert.IsFalse(paused.CanResume(text with { Id = Guid.NewGuid() }));
 +            Assert.IsFalse(paused.CanResume(null));
++        }
++
++        [TestMethod]
++        public async Task KeyDrivenTypingTypesOneElementPerKeyPressWithoutDelays()
++        {
++            var delays = new List<TimeSpan>();
++            var engine = new PlaybackEngine(
++                (delay, _) =>
++                {
++                    delays.Add(delay);
++                    return Task.CompletedTask;
++                },
++                () => 0.5);
++            var output = new RecordingOutput();
++            var typedAtPress = new List<int>();
++            var text = CreateText("a\tb.") with { KeyDriven = true, StartDelayMilliseconds = 2000 };
++
++            await engine.PlayAsync(text, output, new PlaybackProgress(), _ =>
++            {
++                typedAtPress.Add(output.Elements.Count);
++                return Task.CompletedTask;
++            });
++
++            Assert.AreEqual("a    b.", string.Concat(output.Elements));
++            CollectionAssert.AreEqual(new List<int> { 0, 1, 5, 6 }, typedAtPress);
++            Assert.IsEmpty(delays);
++        }
++
++        [TestMethod]
++        public async Task KeyDrivenTypingResumedInsideATabNeedsOneKeyPress()
++        {
++            var output = new RecordingOutput();
++            var presses = 0;
++            var text = CreateText("a\tb") with { KeyDriven = true };
++
++            await FastEngine().PlayAsync(text, output, new PlaybackProgress { TypedElements = 2 }, _ =>
++            {
++                presses++;
++                return Task.CompletedTask;
++            });
++
++            Assert.AreEqual("   b", string.Concat(output.Elements));
++            Assert.AreEqual(2, presses);
++        }
++
++        [TestMethod]
++        public async Task KeyDrivenTypingStopsWhenWaitingForAKeyIsCanceled()
++        {
++            using var cancellation = new CancellationTokenSource();
++            var output = new RecordingOutput();
++            var progress = new PlaybackProgress();
++            var text = CreateText("abc") with { KeyDriven = true };
++
++            Task NextKeyPress(CancellationToken token)
++            {
++                if (output.Elements.Count == 1)
++                {
++                    cancellation.Cancel();
++                }
++
++                return Task.Delay(TimeSpan.Zero, token);
++            }
++
++            await Assert.ThrowsAsync<OperationCanceledException>(() => FastEngine().PlayAsync(text, output, progress, NextKeyPress, cancellation.Token));
++
++            Assert.AreEqual("a", string.Concat(output.Elements));
++            Assert.AreEqual(1, progress.TypedElements);
++            await Assert.ThrowsAsync<ArgumentException>(() => FastEngine().PlayAsync(text, output));
 +        }
 +
 +        private static PlaybackEngine FastEngine() => new((_, _) => Task.CompletedTask, () => 0.5);
@@ -7560,10 +7809,10 @@ index 0000000..76a76c8
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Windows/InputInterruptionMonitor.cs b/src/modules/TypeThat/TypeThat.Windows/InputInterruptionMonitor.cs
 new file mode 100644
-index 0000000..bd1058e
+index 0000000..fc009c2
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Windows/InputInterruptionMonitor.cs
-@@ -0,0 +1,97 @@
+@@ -0,0 +1,208 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -7575,15 +7824,34 @@ index 0000000..bd1058e
 +{
 +    public sealed class InputInterruptionMonitor : IDisposable
 +    {
++        // Key presses that wait to type a text element. More presses than this, made faster than TypeThat can type, are
++        // swallowed without typing anything.
++        public const int MaxPendingKeyPresses = 16;
++
 +        private readonly HookProcedure _keyboardCallback;
 +        private readonly HookProcedure _mouseCallback;
++        private readonly SemaphoreSlim? _keyPresses;
++        private readonly bool[] _swallowed = new bool[256];
 +        private nint _keyboardHook;
 +        private nint _mouseHook;
 +        private int _interrupted;
 +        private int _stopRequested;
++        private int _idle;
 +
 +        public InputInterruptionMonitor()
++            : this(driveTyping: false)
 +        {
++        }
++
++        // With driveTyping, the hook swallows each typing key the user presses and counts it for WaitForKeyPressAsync
++        // instead of pausing typing. Esc still stops typing, and other keys, shortcuts and clicks still pause it.
++        public InputInterruptionMonitor(bool driveTyping)
++        {
++            if (driveTyping)
++            {
++                _keyPresses = new SemaphoreSlim(0, MaxPendingKeyPresses);
++            }
++
 +            _keyboardCallback = KeyboardCallback;
 +            _mouseCallback = MouseCallback;
 +            _keyboardHook = NativeMethods.SetWindowsHookEx(13, Marshal.GetFunctionPointerForDelegate(_keyboardCallback), 0, 0);
@@ -7606,6 +7874,47 @@ index 0000000..bd1058e
 +        // Escape stops typing for good; any other input only pauses it.
 +        public bool StopRequested => Volatile.Read(ref _stopRequested) != 0;
 +
++        // Typing driven by key presses paused because no key was pressed for IdleTimeout.
++        public bool IdleTimedOut => Volatile.Read(ref _idle) != 0;
++
++        public static TimeSpan IdleTimeout { get; } = TimeSpan.FromSeconds(30);
++
++        internal enum KeyRole
++        {
++            Ignore,
++            Advance,
++            Interrupt,
++            Stop,
++        }
++
++        // Waits until the user presses a typing key. If none comes within IdleTimeout, typing pauses, so the hook doesn't
++        // keep swallowing keys after the user has moved on.
++        public async Task WaitForKeyPressAsync(CancellationToken cancellationToken)
++        {
++            var keyPresses = _keyPresses ?? throw new InvalidOperationException("This monitor doesn't drive typing.");
++            if (!await keyPresses.WaitAsync(IdleTimeout, cancellationToken).ConfigureAwait(false))
++            {
++                Interlocked.Exchange(ref _idle, 1);
++                Interlocked.Exchange(ref _interrupted, 1);
++                throw new OperationCanceledException("No key was pressed to continue typing.");
++            }
++        }
++
++        // Typing keys are those that type a character or Space, Enter, Tab or Backspace, pressed without Ctrl, Alt or the
++        // Windows key. Shift, Ctrl, Alt, Windows and lock keys are ignored, so a shortcut doesn't type by its modifier alone.
++        public static bool IsTypingKey(uint virtualKey, bool commandModifierHeld) =>
++            Classify(virtualKey, commandModifierHeld) == KeyRole.Advance;
++
++        internal static KeyRole Classify(uint virtualKey, bool commandModifierHeld) => virtualKey switch
++        {
++            0x1B => KeyRole.Stop,
++            0x10 or 0x11 or 0x12 or (>= 0xA0 and <= 0xA5) or 0x5B or 0x5C or 0x14 or 0x90 or 0x91 => KeyRole.Ignore,
++            _ when commandModifierHeld => KeyRole.Interrupt,
++            0x08 or 0x09 or 0x0D or 0x20 or (>= 0x30 and <= 0x39) or (>= 0x41 and <= 0x5A) or (>= 0x60 and <= 0x6F) or
++                (>= 0xBA and <= 0xC0) or (>= 0xDB and <= 0xDF) or 0xE2 => KeyRole.Advance,
++            _ => KeyRole.Interrupt,
++        };
++
 +        internal void RequestStop()
 +        {
 +            Interlocked.Exchange(ref _stopRequested, 1);
@@ -7620,6 +7929,7 @@ index 0000000..bd1058e
 +            ReleaseHook(ref _keyboardHook);
 +            GC.KeepAlive(_keyboardCallback);
 +            GC.KeepAlive(_mouseCallback);
++            _keyPresses?.Dispose();
 +        }
 +
 +        private static void ReleaseHook(ref nint hook)
@@ -7637,6 +7947,16 @@ index 0000000..bd1058e
 +
 +        private nint KeyboardCallback(int code, nint message, nint data)
 +        {
++            if (code >= 0 && _keyPresses is not null && Marshal.PtrToStructure<NativeMethods.KeyboardHookData>(data) is var typed && typed.ExtraInfo != NativeMethods.InputTag)
++            {
++                if (DriveTyping(message, typed.VirtualKey & 0xFF))
++                {
++                    return 1;
++                }
++
++                return NativeMethods.CallNextHookEx(0, code, message, data);
++            }
++
 +            if (code >= 0 && Marshal.PtrToStructure<NativeMethods.KeyboardHookData>(data) is var key && key.ExtraInfo != NativeMethods.InputTag)
 +            {
 +                if (key.VirtualKey == 0x1B)
@@ -7649,6 +7969,46 @@ index 0000000..bd1058e
 +
 +            return NativeMethods.CallNextHookEx(0, code, message, data);
 +        }
++
++        // Runs in the hook, so it only records the key and returns; the playback thread checks the field and types. Returns
++        // whether to swallow the key. A swallowed key's release is swallowed too, so the app never sees half a key press.
++        private bool DriveTyping(nint message, uint virtualKey)
++        {
++            var down = message is 0x0100 or 0x0104;
++            if (!down)
++            {
++                if (_swallowed[virtualKey])
++                {
++                    _swallowed[virtualKey] = false;
++                    return true;
++                }
++
++                return false;
++            }
++
++            var commandModifierHeld = IsDown(0x11) || IsDown(0x12) || IsDown(0x5B) || IsDown(0x5C);
++            switch (Classify(virtualKey, commandModifierHeld))
++            {
++                case KeyRole.Advance when !Interrupted:
++                    _swallowed[virtualKey] = true;
++                    if (_keyPresses!.CurrentCount < MaxPendingKeyPresses)
++                    {
++                        _keyPresses.Release();
++                    }
++
++                    return true;
++                case KeyRole.Stop:
++                    RequestStop();
++                    return false;
++                case KeyRole.Ignore:
++                    return false;
++                default:
++                    Interlocked.Exchange(ref _interrupted, 1);
++                    return false;
++            }
++        }
++
++        private static bool IsDown(int virtualKey) => (NativeMethods.GetAsyncKeyState(virtualKey) & 0x8000) != 0;
 +
 +        private nint MouseCallback(int code, nint message, nint data)
 +        {
@@ -11888,10 +12248,10 @@ index 0000000..5322cda
 +}
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.TypingDetails.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.TypingDetails.cs
 new file mode 100644
-index 0000000..5d32db0
+index 0000000..fdef904
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.TypingDetails.cs
-@@ -0,0 +1,199 @@
+@@ -0,0 +1,215 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -11933,6 +12293,12 @@ index 0000000..5d32db0
 +        {
 +            var content = ContentBox.Text;
 +            _typingOptionsDescription ??= TypingOptionsExpander.Description;
++            if (KeyDrivenToggle.IsOn)
++            {
++                TypingOptionsExpander.Description = GetString("TypingFollowsKeys");
++                return;
++            }
++
 +            if (content.Length == 0)
 +            {
 +                TypingOptionsExpander.Description = _typingOptionsDescription;
@@ -11967,9 +12333,19 @@ index 0000000..5d32db0
 +        private void UpdatePreviewDescription()
 +        {
 +            _previewDescription ??= PreviewExpander.Description;
-+            PreviewExpander.Description = _preview is not null || _pausedPreview is not null
-+                ? GetString("PreviewKeys")
-+                : _lastPreviewTime ?? _previewDescription;
++            PreviewExpander.Description = _previewKeyPresses is not null ? GetString("PreviewKeysDriven")
++                : _preview is not null || _pausedPreview is not null ? GetString("PreviewKeys")
++                : _lastPreviewTime ?? (KeyDrivenToggle.IsOn ? GetString("PreviewKeyDriven") : _previewDescription);
++        }
++
++        // Speed, natural pauses and the start delay don't apply when key presses drive typing.
++        private void UpdateKeyDrivenOptions()
++        {
++            var timed = !KeyDrivenToggle.IsOn;
++            SpeedCard.IsEnabled = timed;
++            PausesCard.IsEnabled = timed;
++            DelayCard.IsEnabled = timed;
++            UpdatePreviewDescription();
 +        }
 +
 +        private string FormatPreviewTime(TimeSpan typing, TimeSpan paused)
@@ -12093,10 +12469,10 @@ index 0000000..5d32db0
 +}
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
 new file mode 100644
-index 0000000..e6689ea
+index 0000000..803e9b6
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
-@@ -0,0 +1,1436 @@
+@@ -0,0 +1,1443 @@
 +<local:NavigablePage
 +    x:Class="Microsoft.PowerToys.Settings.UI.Views.TypeThatPage"
 +    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -13353,7 +13729,14 @@ index 0000000..e6689ea
 +                                        HeaderIcon="{ui:FontIcon Glyph=&#xE916;}"
 +                                        IsExpanded="True">
 +                                        <toolkit:SettingsExpander.Items>
-+                                            <toolkit:SettingsCard x:Uid="TypeThatLibrary_Speed">
++                                            <toolkit:SettingsCard x:Uid="TypeThatLibrary_KeyDriven">
++                                                <ToggleSwitch
++                                                    x:Name="KeyDrivenToggle"
++                                                    x:Uid="ToggleSwitch"
++                                                    AutomationProperties.AutomationId="TypeThatKeyDriven"
++                                                    AutomationProperties.Name="Type as I press keys" />
++                                            </toolkit:SettingsCard>
++                                            <toolkit:SettingsCard x:Name="SpeedCard" x:Uid="TypeThatLibrary_Speed">
 +                                                <StackPanel Orientation="Horizontal" Spacing="12">
 +                                                    <TextBlock
 +                                                        MinWidth="28"
@@ -13373,7 +13756,7 @@ index 0000000..e6689ea
 +                                                        Value="{x:Bind core:SavedText.DefaultWordsPerMinute}" />
 +                                                </StackPanel>
 +                                            </toolkit:SettingsCard>
-+                                            <toolkit:SettingsCard x:Uid="TypeThatLibrary_Pauses">
++                                            <toolkit:SettingsCard x:Name="PausesCard" x:Uid="TypeThatLibrary_Pauses">
 +                                                <ToggleSwitch
 +                                                    x:Name="NaturalPausesToggle"
 +                                                    x:Uid="ToggleSwitch"
@@ -13381,7 +13764,7 @@ index 0000000..e6689ea
 +                                                    AutomationProperties.Name="Natural pauses"
 +                                                    IsOn="True" />
 +                                            </toolkit:SettingsCard>
-+                                            <toolkit:SettingsCard x:Uid="TypeThatLibrary_Delay">
++                                            <toolkit:SettingsCard x:Name="DelayCard" x:Uid="TypeThatLibrary_Delay">
 +                                                <NumberBox
 +                                                    x:Name="DelayBox"
 +                                                    MinWidth="{StaticResource SettingActionControlMinWidth}"
@@ -13536,10 +13919,10 @@ index 0000000..e6689ea
 \ No newline at end of file
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
 new file mode 100644
-index 0000000..128f9fc
+index 0000000..68a9162
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
-@@ -0,0 +1,1755 @@
+@@ -0,0 +1,1801 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -13593,6 +13976,7 @@ index 0000000..128f9fc
 +        private readonly PlaybackEngine _engine = new();
 +        private readonly TypingTimer _previewTimer = new();
 +        private readonly HashSet<Guid> _expandedFolders = [];
++        private readonly HashSet<global::Windows.System.VirtualKey> _previewHeldKeys = [];
 +        private TextLibrary _library = new();
 +        private Guid? _activeFolderId;
 +        private Guid? _editorFolderId;
@@ -13608,6 +13992,7 @@ index 0000000..128f9fc
 +        private bool _pausePreviewRequested;
 +        private bool _previewSpaceDown;
 +        private PausedTyping _pausedPreview;
++        private SemaphoreSlim _previewKeyPresses;
 +        private double _previewDelaySeconds;
 +        private object _previewDescription;
 +        private string _lastPreviewTime;
@@ -13659,6 +14044,11 @@ index 0000000..128f9fc
 +            SpeedSlider.RegisterPropertyChangedCallback(Slider.ValueProperty, (_, _) => EditorOptionChanged());
 +            NaturalPausesToggle.RegisterPropertyChangedCallback(ToggleSwitch.IsOnProperty, (_, _) => EditorOptionChanged());
 +            DelayBox.RegisterPropertyChangedCallback(NumberBox.ValueProperty, (_, _) => EditorOptionChanged());
++            KeyDrivenToggle.RegisterPropertyChangedCallback(ToggleSwitch.IsOnProperty, (_, _) =>
++            {
++                UpdateKeyDrivenOptions();
++                EditorOptionChanged();
++            });
 +
 +            // The read-only preview handles its own pointer and key input, so listen to handled events too.
 +            PreviewBox.AddHandler(PointerPressedEvent, new PointerEventHandler(PreviewBox_PointerPressed), handledEventsToo: true);
@@ -14138,6 +14528,7 @@ index 0000000..128f9fc
 +            SpeedSlider.Value = text.WordsPerMinute;
 +            NaturalPausesToggle.IsOn = text.NaturalPauses;
 +            DelayBox.Value = text.StartDelayMilliseconds / 1000.0;
++            KeyDrivenToggle.IsOn = text.KeyDriven;
 +            var shortcut = text.Shortcut;
 +            TextShortcutControl.HotkeySettings = shortcut is null ? new HotkeySettings() :
 +                new HotkeySettings(
@@ -14276,6 +14667,7 @@ index 0000000..128f9fc
 +            {
 +                FolderId = _editorFolderId,
 +                TitleColor = _baseline?.TitleColor,
++                KeyDriven = KeyDrivenToggle.IsOn,
 +            };
 +            if (text.Text.Length == 0)
 +            {
@@ -14310,6 +14702,7 @@ index 0000000..128f9fc
 +        private bool HasUnsavedChanges() => _baseline is SavedText baseline &&
 +            (NameBox.Text != baseline.Name || ContentBox.Text != _loadedContent ||
 +            SpeedSlider.Value != baseline.WordsPerMinute || NaturalPausesToggle.IsOn != baseline.NaturalPauses ||
++            KeyDrivenToggle.IsOn != baseline.KeyDriven ||
 +            ReadEditorDelay() != baseline.StartDelayMilliseconds / 1000.0 || ReadShortcut() != baseline.Shortcut ||
 +            _editorFolderId != baseline.FolderId ||
 +            (!Texts.Any(text => text.Id == baseline.Id) && ContentBox.Text.Length > 0));
@@ -14841,7 +15234,7 @@ index 0000000..128f9fc
 +
 +        private void PreviewBox_KeyDown(object sender, KeyRoutedEventArgs e)
 +        {
-+            if (e.Key is not (global::Windows.System.VirtualKey.Space or global::Windows.System.VirtualKey.Escape or
++            if (_previewKeyPresses is null && e.Key is not (global::Windows.System.VirtualKey.Space or global::Windows.System.VirtualKey.Escape or
 +                global::Windows.System.VirtualKey.Tab or global::Windows.System.VirtualKey.Shift or
 +                global::Windows.System.VirtualKey.Control or global::Windows.System.VirtualKey.Menu or
 +                global::Windows.System.VirtualKey.LeftWindows or global::Windows.System.VirtualKey.RightWindows))
@@ -14857,6 +15250,26 @@ index 0000000..128f9fc
 +        {
 +            if (_preview is null && _pausedPreview is null)
 +            {
++                return;
++            }
++
++            // A preview typed by key presses types the next character for each typing key pressed anywhere in the card,
++            // and Esc stops it. Tab types too, so keyboard focus stays in the card until the preview ends.
++            if (_previewKeyPresses is SemaphoreSlim keyPresses && e.Key != global::Windows.System.VirtualKey.Escape)
++            {
++                var ctrl = global::Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(global::Windows.System.VirtualKey.Control);
++                var menu = global::Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(global::Windows.System.VirtualKey.Menu);
++                var held = ((ctrl | menu) & global::Windows.UI.Core.CoreVirtualKeyStates.Down) != 0;
++                if (InputInterruptionMonitor.IsTypingKey((uint)e.Key, held))
++                {
++                    e.Handled = true;
++                    _previewHeldKeys.Add(e.Key);
++                    if (keyPresses.CurrentCount < InputInterruptionMonitor.MaxPendingKeyPresses)
++                    {
++                        keyPresses.Release();
++                    }
++                }
++
 +                return;
 +            }
 +
@@ -14878,6 +15291,12 @@ index 0000000..128f9fc
 +
 +        private void PreviewCard_PreviewKeyUp(object sender, KeyRoutedEventArgs e)
 +        {
++            if (_previewHeldKeys.Remove(e.Key))
++            {
++                e.Handled = true;
++                return;
++            }
++
 +            if (e.Key == global::Windows.System.VirtualKey.Space && _previewSpaceDown)
 +            {
 +                _previewSpaceDown = false;
@@ -14913,12 +15332,15 @@ index 0000000..128f9fc
 +            if (resumeFrom == 0)
 +            {
 +                _previewTimer.Start();
-+                _previewDelaySeconds = text.StartDelayMilliseconds / 1000.0;
++                _previewDelaySeconds = text.KeyDriven ? 0 : text.StartDelayMilliseconds / 1000.0;
 +                ShowLastPreviewTime(null);
 +            }
 +
 +            using var cancellation = new CancellationTokenSource();
++            using var keyPresses = text.KeyDriven ? new SemaphoreSlim(0, InputInterruptionMonitor.MaxPendingKeyPresses) : null;
 +            _preview = cancellation;
++            _previewKeyPresses = keyPresses;
++            _previewHeldKeys.Clear();
 +            _pausedPreview = null;
 +            _pausePreviewRequested = false;
 +            var progress = new PlaybackProgress { TypedElements = resumeFrom };
@@ -14929,7 +15351,7 @@ index 0000000..128f9fc
 +            UpdatePreviewButtons();
 +
 +            // The button that started the preview now stops it, so move focus to Pause preview, where Enter matches Space.
-+            if (PreviewButton.FocusState is not FocusState.Unfocused and var focus)
++            if (!text.KeyDriven && PreviewButton.FocusState is not FocusState.Unfocused and var focus)
 +            {
 +                PausePreviewButton.Focus(focus);
 +            }
@@ -14950,7 +15372,7 @@ index 0000000..128f9fc
 +
 +            try
 +            {
-+                await CountDownPreviewAsync(text.StartDelayMilliseconds, resuming: resumeFrom > 0, cancellation.Token);
++                await CountDownPreviewAsync(text.KeyDriven ? 0 : text.StartDelayMilliseconds, resuming: resumeFrom > 0, cancellation.Token);
 +                PreviewBox.PlaceholderText = placeholder;
 +                _previewTimer.Continue();
 +                PageLog.Info(TypeThatLog.Event(
@@ -14959,8 +15381,10 @@ index 0000000..128f9fc
 +                    ("textId", _editingId),
 +                    ("from", resumeFrom),
 +                    ("total", new StringInfo(TypingPlan.GetTypedText(text.Text)).LengthInTextElements),
-+                    ("wpm", text.WordsPerMinute)));
-+                await _engine.PlayAsync(text with { StartDelayMilliseconds = 0 }, output, progress, cancellation.Token);
++                    ("wpm", text.WordsPerMinute),
++                    ("mode", text.KeyDriven ? "keys" : "timed")));
++                Func<CancellationToken, Task> nextKeyPress = keyPresses is null ? null : keyPresses.WaitAsync;
++                await _engine.PlayAsync(text with { StartDelayMilliseconds = 0 }, output, progress, nextKeyPress, cancellation.Token);
 +                PageLog.Info(TypeThatLog.Event("typing.finish", ("source", "preview"), ("textId", _editingId), ("typed", progress.TypedElements)));
 +                if (_previewGeneration == generation && _previewTimer.Finish() is { } time && IsLoaded)
 +                {
@@ -14999,6 +15423,11 @@ index 0000000..128f9fc
 +            finally
 +            {
 +                _preview = null;
++                if (_previewKeyPresses == keyPresses)
++                {
++                    _previewKeyPresses = null;
++                }
++
 +                PreviewBox.PlaceholderText = placeholder;
 +                UpdatePreviewButtons();
 +            }
@@ -15061,7 +15490,7 @@ index 0000000..128f9fc
 +
 +        private void PausePreview()
 +        {
-+            if (_preview is not null)
++            if (_preview is not null && _previewKeyPresses is null)
 +            {
 +                _previewTimer.Pause();
 +                _pausePreviewRequested = true;
@@ -15078,11 +15507,11 @@ index 0000000..128f9fc
 +            AutomationProperties.SetName(PreviewButton, label);
 +            AutomationProperties.SetAcceleratorKey(PreviewButton, active ? GetString("EscKey") : null);
 +            ToolTipService.SetToolTip(PreviewButton, active ? GetString("StopPreviewTip") : null);
-+            var keys = active ? GetString("PreviewKeys") : null;
++            var keys = active ? GetString(_previewKeyPresses is null ? "PreviewKeys" : "PreviewKeysDriven") : null;
 +            AutomationProperties.SetHelpText(PreviewButton, keys);
 +            AutomationProperties.SetHelpText(PausePreviewButton, keys);
 +            AutomationProperties.SetHelpText(PreviewBox, keys);
-+            if (active)
++            if (active && _previewKeyPresses is null)
 +            {
 +                var playing = _preview is not null;
 +                var pauseLabel = GetString(playing ? "PausePreview" : "ResumePreview");
@@ -15296,7 +15725,7 @@ index 0000000..128f9fc
 +    }
 +}
 diff --git a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
-index c7c62a3..29c48db 100644
+index c7c62a3..040bd52 100644
 --- a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
 +++ b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
 @@ -1,4 +1,4 @@
@@ -15305,7 +15734,7 @@ index c7c62a3..29c48db 100644
  <root>
    <!--
      Microsoft ResX Schema
-@@ -6989,4 +6989,284 @@ Text uses the current drawing color.</value>
+@@ -6989,4 +6989,289 @@ Text uses the current drawing color.</value>
    <data name="MouseWithoutBorders_PairingUpdateFailed.Message" xml:space="preserve">
      <value>Pairing could not be loaded or updated. Try again.</value>
    </data>
@@ -15328,6 +15757,11 @@ index c7c62a3..29c48db 100644
 +  <data name="TypeThatLibrary_ShortcutControl.Header" xml:space="preserve"><value>Keyboard shortcut for this saved text</value></data>
 +  <data name="TypeThatLibrary_ShortcutControl.CaptureDescription" xml:space="preserve"><value>Press Ctrl, Alt, or Windows with another key. Use Clear to remove an assigned shortcut.</value></data>
 +  <data name="TypeThatLibrary_ShortcutControl.Tooltip" xml:space="preserve"><value>Change the keyboard shortcut for this saved text</value></data>
++  <data name="TypeThatLibrary_KeyDriven.Header" xml:space="preserve"><value>Type as I press keys</value></data>
++  <data name="TypeThatLibrary_KeyDriven.Description" xml:space="preserve"><value>Each key you press types the next character.</value></data>
++  <data name="TypeThatLibrary_TypingFollowsKeys" xml:space="preserve"><value>Typing follows your key presses.</value><comment>Shown under Typing options when Type as I press keys is on, instead of the typing time.</comment></data>
++  <data name="TypeThatLibrary_PreviewKeyDriven" xml:space="preserve"><value>Types this text here as you press keys.</value><comment>Description of the typing preview when the text is typed by key presses.</comment></data>
++  <data name="TypeThatLibrary_PreviewKeysDriven" xml:space="preserve"><value>Press any key to type the next character, or Esc to stop.</value><comment>Shown while a typing preview waits for key presses. Esc is the keyboard key.</comment></data>
 +  <data name="TypeThatLibrary_Speed.Header" xml:space="preserve"><value>Typing speed</value></data>
 +  <data name="TypeThatLibrary_Speed.Description" xml:space="preserve"><value>Words per minute</value></data>
 +  <data name="TypeThatLibrary_Pauses.Header" xml:space="preserve"><value>Natural pauses</value></data>

@@ -64,7 +64,7 @@ namespace TypeThat.Core
                 await using (stream.ConfigureAwait(false))
                 {
                     using var bounded = new BoundedStream(stream);
-                    await JsonSerializer.SerializeAsync(bounded, new Bundle(Format, Version, library), Options, cancellationToken).ConfigureAwait(false);
+                    await JsonSerializer.SerializeAsync(bounded, new Bundle(Format, Version, library with { Version = library.RequiredVersion }), Options, cancellationToken).ConfigureAwait(false);
                     stream.Flush(flushToDisk: true);
                 }
 

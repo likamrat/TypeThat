@@ -640,7 +640,7 @@ namespace TypeThat.UI
                     await Task.Delay(20, cancellation.Token);
                 }
 
-                using var interruption = new InputInterruptionMonitor();
+                using var interruption = new InputInterruptionMonitor(driveTyping: text.KeyDriven);
                 _interruption = interruption;
                 target.MonitorInterruption(interruption);
                 _interruptTimer.Start();
@@ -651,8 +651,10 @@ namespace TypeThat.UI
                     ("textId", text.Id),
                     ("from", resumeFrom),
                     ("total", new System.Globalization.StringInfo(TypingPlan.GetTypedText(text.Text)).LengthInTextElements),
-                    ("wpm", text.WordsPerMinute)));
-                await Task.Run(() => _engine.PlayAsync(text, target, progress, cancellation.Token), cancellation.Token);
+                    ("wpm", text.WordsPerMinute),
+                    ("mode", text.KeyDriven ? "keys" : "timed")));
+                Func<CancellationToken, Task>? nextKeyPress = text.KeyDriven ? interruption.WaitForKeyPressAsync : null;
+                await Task.Run(() => _engine.PlayAsync(text, target, progress, nextKeyPress, cancellation.Token), cancellation.Token);
                 _paused = null;
                 RecordUse(text);
                 Logger.LogInfo(TypeThatLog.Event("typing.finish", ("textId", text.Id), ("typed", progress.TypedElements), ("duration", timer.Elapsed)));
@@ -736,6 +738,7 @@ namespace TypeThat.UI
             : _closed ? "Closed"
             : _stopRequested ? "LibraryChanged"
             : _interruption?.StopRequested == true ? "Escape"
+            : _interruption?.IdleTimedOut == true ? "Idle"
             : _interruption?.Interrupted == true ? "Input"
             : _target?.IsCurrent() == false ? "FocusChanged"
             : "Canceled";

@@ -5,6 +5,7 @@ TypeThat runs inside a PowerToys build that includes it. See [Build and try Type
 ## Contents
 
 - [Type a saved text](#type-a-saved-text)
+- [Type as you press keys](#type-as-you-press-keys)
 - [What gets typed](#what-gets-typed)
 - [Settings](#settings)
 - [Organize saved texts](#organize-saved-texts)
@@ -33,7 +34,7 @@ TypeThat runs inside a PowerToys build that includes it. See [Build and try Type
 
    <picture>
      <source media="(prefers-color-scheme: dark)" srcset="images/typethat-options-dark.png">
-     <img src="images/typethat-options-light.png" alt="The lower part of the editor: typing options with speed at 50 words per minute, natural pauses on, a 2-second delay, a line under Typing options saying that typing takes about 36 seconds, including the 2-second delay, the keyboard shortcut Ctrl+Alt+1 for this text, the typing preview with its Preview typing button, and Save text at the bottom" width="540">
+     <img src="images/typethat-options-light.png" alt="The lower part of the editor: typing options with Type as I press keys off, speed at 50 words per minute, natural pauses on, a 2-second delay, a line under Typing options saying that typing takes about 36 seconds, including the 2-second delay, the keyboard shortcut Ctrl+Alt+1 for this text, the typing preview with its Preview typing button, and Save text at the bottom" width="540">
    </picture>
 
 6. Select **Save text** at the bottom of the editor. The picker and saved-text shortcuts use only saved texts and values.
@@ -90,6 +91,24 @@ If you change **Text to type** after the preview starts, it can't resume, and th
 
 Saved-text shortcuts keep working after Settings closes and after PowerToys restarts, as long as TypeThat is enabled.
 
+## Type as you press keys
+
+To type a text at your own pace, turn on **Type as I press keys** under **Typing options** and save the text. Each key you press then types the next character of the text in place of the key you pressed. Speed, natural pauses and the delay before typing don't apply, so Settings dims them, and the line under **Typing options** reads **Typing follows your key presses.**
+
+Start the text from the picker or with its shortcut. Nothing is typed until you press a key:
+
+- Letters, numbers, punctuation, <kbd>Space</kbd>, <kbd>Enter</kbd>, <kbd>Tab</kbd> and <kbd>Backspace</kbd> each type the next character. A tab in the text, typed as four spaces, takes one key press.
+- <kbd>Shift</kbd>, <kbd>Caps Lock</kbd> and the other modifier and lock keys do nothing on their own.
+- <kbd>Esc</kbd> stops typing.
+- Other keys, such as the arrow keys or a key pressed with <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd>, pause typing, and so do mouse clicks and switching to another window or field. That key or click still reaches the app.
+- If you don't press a key for 30 seconds, typing pauses.
+
+The keys that type the text never reach the app. Once the last character is typed, or typing stops or pauses, your keys work as usual again. To continue a paused text, resume it from the picker or with its shortcut, as described in [Type a saved text](#type-a-saved-text). Typing continues with your next key press.
+
+**Preview typing** works the same way inside Settings. While the preview waits for keys, **Typing preview** says to press any key to type the next character, or <kbd>Esc</kbd> to stop. Typing keys pressed anywhere in the card type into the preview box, including <kbd>Tab</kbd>, so focus stays in the card until the preview ends. To stop, press <kbd>Esc</kbd> or select **Stop preview**. This preview doesn't pause.
+
+Saving a text with **Type as I press keys** on writes the library in format version 4. TypeThat v0.1.7 and earlier can't open that library or a backup exported from it. To write version 3 again, turn the option off for every text and save.
+
 ## What gets typed
 
 - Plain Unicode text. Fonts, colors and syntax highlighting come from the app you type into.
@@ -107,6 +126,7 @@ TypeThat refuses administrator windows, password fields, and read-only or disabl
 | Typing speed (per text) | 50 words per minute | 20 to 1,000 |
 | Natural pauses (per text) | On | Varies each delay by ±25% and pauses longer after `. , ! ?` and line breaks |
 | Delay before typing (per text) | 2 seconds | 0 to 10 seconds |
+| Type as I press keys (per text) | Off | When on, each key you press types the next character, and speed, natural pauses and the delay don't apply |
 | Keyboard shortcut for this text (optional) | None | <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd> plus a letter, number or F1 to F24. One text per shortcut. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> and the picker shortcut are reserved |
 
 The 50-word-per-minute default is rounded from [a large keyboard-transcription study](https://userinterfaces.aalto.fi/136Mkeystrokes/) that reported a mean of 51.56. It is a starting pace, not a speed that represents everyone.

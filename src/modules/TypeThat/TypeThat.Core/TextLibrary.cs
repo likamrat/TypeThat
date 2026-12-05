@@ -13,7 +13,11 @@ namespace TypeThat.Core
 
         public const int ImportedFileNameVersion = 2;
 
-        public const int CurrentVersion = 3;
+        public const int FoldersVersion = 3;
+
+        public const int KeyDrivenVersion = 4;
+
+        public const int CurrentVersion = KeyDrivenVersion;
 
         private static readonly SearchValues<char> TitleColorHexDigits = SearchValues.Create("0123456789ABCDEFabcdef");
 
@@ -24,6 +28,11 @@ namespace TypeThat.Core
         public SavedText[] Texts { get; init; } = [];
 
         public TextFolder[] Folders { get; init; } = [];
+
+        // The oldest format that can hold this library. Saving with it keeps libraries without key-driven texts
+        // readable by builds that know only version 3.
+        [JsonIgnore]
+        public int RequiredVersion => Texts.Any(text => text.KeyDriven) ? KeyDrivenVersion : FoldersVersion;
 
         public string SuggestFolderCopyName(string sourceName, string copySuffix)
         {
@@ -84,7 +93,7 @@ namespace TypeThat.Core
 
         public void Validate()
         {
-            if (Version is not (LegacyVersion or ImportedFileNameVersion or CurrentVersion))
+            if (Version is not (LegacyVersion or ImportedFileNameVersion or FoldersVersion or CurrentVersion))
             {
                 throw new InvalidDataException("This text library version is not supported.");
             }
@@ -99,7 +108,7 @@ namespace TypeThat.Core
                 throw new InvalidDataException("The saved text folder list is missing.");
             }
 
-            if (Version < CurrentVersion && Folders.Length > 0)
+            if (Version < FoldersVersion && Folders.Length > 0)
             {
                 throw new InvalidDataException("Older libraries cannot contain folders.");
             }
@@ -137,6 +146,10 @@ namespace TypeThat.Core
                 }
 
                 ValidateTitleColor(text.TitleColor);
+                if (Version < KeyDrivenVersion && text.KeyDriven)
+                {
+                    throw new InvalidDataException("Older libraries cannot contain texts typed by key presses.");
+                }
 
                 if (text.FolderId is Guid folderId && !folderIdentifiers.Contains(folderId))
                 {
@@ -162,7 +175,7 @@ namespace TypeThat.Core
                 return;
             }
 
-            if (Version < CurrentVersion)
+            if (Version < FoldersVersion)
             {
                 throw new InvalidDataException("Older libraries cannot contain title colors.");
             }

@@ -81,5 +81,27 @@ namespace TypeThat.UnitTests
             Assert.AreEqual(0x0006u, releases[0].Keyboard.Flags);
             Assert.AreEqual(NativeMethods.InputTag, releases[0].Keyboard.ExtraInfo);
         }
+
+        [TestMethod]
+        public void KeyDrivenTypingAdvancesOnlyOnTypingKeysWithoutCommandModifiers()
+        {
+            foreach (var key in new uint[] { 0x41, 0x5A, 0x30, 0x20, 0x0D, 0x09, 0x08, 0x60, 0xBA, 0xDE, 0xE2 })
+            {
+                Assert.AreEqual(InputInterruptionMonitor.KeyRole.Advance, InputInterruptionMonitor.Classify(key, commandModifierHeld: false), $"Key {key:X2}");
+                Assert.AreEqual(InputInterruptionMonitor.KeyRole.Interrupt, InputInterruptionMonitor.Classify(key, commandModifierHeld: true), $"Key {key:X2} with Ctrl");
+            }
+
+            foreach (var key in new uint[] { 0x10, 0xA1, 0x11, 0xA2, 0x12, 0xA5, 0x5B, 0x14 })
+            {
+                Assert.AreEqual(InputInterruptionMonitor.KeyRole.Ignore, InputInterruptionMonitor.Classify(key, commandModifierHeld: true), $"Key {key:X2}");
+            }
+
+            foreach (var key in new uint[] { 0x25, 0x28, 0x2E, 0x70, 0x24, 0x5D, 0xAD })
+            {
+                Assert.AreEqual(InputInterruptionMonitor.KeyRole.Interrupt, InputInterruptionMonitor.Classify(key, commandModifierHeld: false), $"Key {key:X2}");
+            }
+
+            Assert.AreEqual(InputInterruptionMonitor.KeyRole.Stop, InputInterruptionMonitor.Classify(0x1B, commandModifierHeld: true));
+        }
     }
 }

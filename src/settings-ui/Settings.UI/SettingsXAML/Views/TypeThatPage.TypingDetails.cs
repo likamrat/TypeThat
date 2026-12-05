@@ -39,6 +39,12 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         {
             var content = ContentBox.Text;
             _typingOptionsDescription ??= TypingOptionsExpander.Description;
+            if (KeyDrivenToggle.IsOn)
+            {
+                TypingOptionsExpander.Description = GetString("TypingFollowsKeys");
+                return;
+            }
+
             if (content.Length == 0)
             {
                 TypingOptionsExpander.Description = _typingOptionsDescription;
@@ -73,9 +79,19 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         private void UpdatePreviewDescription()
         {
             _previewDescription ??= PreviewExpander.Description;
-            PreviewExpander.Description = _preview is not null || _pausedPreview is not null
-                ? GetString("PreviewKeys")
-                : _lastPreviewTime ?? _previewDescription;
+            PreviewExpander.Description = _previewKeyPresses is not null ? GetString("PreviewKeysDriven")
+                : _preview is not null || _pausedPreview is not null ? GetString("PreviewKeys")
+                : _lastPreviewTime ?? (KeyDrivenToggle.IsOn ? GetString("PreviewKeyDriven") : _previewDescription);
+        }
+
+        // Speed, natural pauses and the start delay don't apply when key presses drive typing.
+        private void UpdateKeyDrivenOptions()
+        {
+            var timed = !KeyDrivenToggle.IsOn;
+            SpeedCard.IsEnabled = timed;
+            PausesCard.IsEnabled = timed;
+            DelayCard.IsEnabled = timed;
+            UpdatePreviewDescription();
         }
 
         private string FormatPreviewTime(TimeSpan typing, TimeSpan paused)

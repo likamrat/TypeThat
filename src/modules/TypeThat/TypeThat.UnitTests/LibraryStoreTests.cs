@@ -179,7 +179,7 @@ namespace TypeThat.UnitTests
         [TestMethod]
         public async Task UnsupportedVersionIsReported()
         {
-            await File.WriteAllTextAsync(Path.Combine(_directory, "library.json"), "{\"Version\":4,\"Texts\":[]}");
+            await File.WriteAllTextAsync(Path.Combine(_directory, "library.json"), "{\"Version\":5,\"Texts\":[]}");
 
             await Assert.ThrowsAsync<InvalidDataException>(() => Store().LoadAsync());
         }
@@ -223,6 +223,33 @@ namespace TypeThat.UnitTests
         public async Task VersionOneLibraryCannotCarryImportedFileNames()
         {
             await File.WriteAllTextAsync(Path.Combine(_directory, "library.json"), $$$"""{"Version":1,"Texts":[{"Id":"{{{Guid.NewGuid()}}}","Name":"A","Text":"B","SourceFileName":"a.txt"}]}""");
+
+            await Assert.ThrowsAsync<InvalidDataException>(() => Store().LoadAsync());
+        }
+
+        [TestMethod]
+        public async Task OnlyLibrariesWithKeyDrivenTextsSaveAsVersionFour()
+        {
+            var path = Path.Combine(_directory, "library.json");
+            var text = new SavedText(Guid.NewGuid(), "A", "B");
+            var store = Store();
+
+            await store.SaveAsync(new TextLibrary { Texts = [text] });
+            var timed = JsonElement.Parse(await File.ReadAllTextAsync(path));
+            await store.SaveAsync(new TextLibrary { Texts = [text with { KeyDriven = true }] });
+            var keyDriven = JsonElement.Parse(await File.ReadAllTextAsync(path));
+
+            Assert.AreEqual(3, timed.GetProperty("Version").GetInt32());
+            Assert.IsFalse(timed.GetProperty("Texts")[0].TryGetProperty("KeyDriven", out _));
+            Assert.AreEqual(4, keyDriven.GetProperty("Version").GetInt32());
+            Assert.IsTrue(keyDriven.GetProperty("Texts")[0].GetProperty("KeyDriven").GetBoolean());
+            Assert.IsTrue((await store.LoadAsync()).Texts.Single().KeyDriven);
+        }
+
+        [TestMethod]
+        public async Task VersionThreeLibraryCannotCarryKeyDrivenTexts()
+        {
+            await File.WriteAllTextAsync(Path.Combine(_directory, "library.json"), $$$"""{"Version":3,"Texts":[{"Id":"{{{Guid.NewGuid()}}}","Name":"A","Text":"B","KeyDriven":true}],"Folders":[]}""");
 
             await Assert.ThrowsAsync<InvalidDataException>(() => Store().LoadAsync());
         }
