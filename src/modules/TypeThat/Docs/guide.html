@@ -17,6 +17,7 @@
   kbd { font-family: inherit; border: 1px solid currentColor; border-radius: 4px; padding: 0 0.3em; font-size: 0.9em; opacity: 0.85; }
   table { border-collapse: collapse; width: 100%; }
   th, td { text-align: left; vertical-align: top; padding: 0.4rem 0.6rem; border-bottom: 1px solid rgba(128, 128, 128, 0.35); }
+  pre { padding: 0.6rem 0.8rem; border: 1px solid rgba(128, 128, 128, 0.35); border-radius: 4px; overflow-x: auto; }
 </style>
 </head>
 <body>
@@ -27,6 +28,7 @@
 <h2 id="contents">Contents</h2>
 <ul>
   <li><a href="#get-started">Get started</a></li>
+  <li><a href="#type-in-parts">Type a text in parts</a></li>
   <li><a href="#what-gets-typed">What gets typed: line breaks, tabs, and typing limits</a></li>
   <li><a href="#settings">Settings</a></li>
   <li><a href="#organize-saved-texts">Organize saved texts</a>
@@ -72,6 +74,21 @@
 <p>If you change <b>Text to type</b> after the preview starts, it can't resume, and the next preview starts from the beginning. The finished time leaves out the time the preview was paused, counted until typing continues after the delay, and says how long that was.</p>
 <p>Saved-text shortcuts keep working after Settings closes and after PowerToys restarts, as long as TypeThat is enabled.</p>
 
+<h2 id="type-in-parts">Type a text in parts</h2>
+<p>To type a text a part at a time, put <code>[end]</code> on a line by itself between the parts. A presenter can type part 1, talk about it, then type part 2. The <b>Text to type</b> card shows this tip under its name. A text without such a line types in one run, and blank lines are typed as usual.</p>
+<pre>Thanks for joining the call. Today we'll cover:
+[end]
+1. Your goals for the quarter
+[end]
+2. A short product demo</pre>
+<p>TypeThat never types the <code>[end]</code> lines. Each part keeps the line break before its <code>[end]</code> line, so the next part starts on a new line. Case and spaces around <code>[end]</code> don't matter. An <code>[end]</code> line at the start or end of the text, or two in a row, adds no empty part. The line under <b>Typing options</b> shows how many parts the text has, and its time includes the delay before each part.</p>
+<ul>
+  <li>To type the next part, press the text's shortcut or choose the text in the picker. Each part waits the delay before typing.</li>
+  <li>Between parts, the picker shows <b>Part 2 of 4 next</b> above the list. Select <b>Type part 2</b> to type it, or <b>Back</b> to go back one part without typing.</li>
+  <li>To go back one part from another app, press the text's shortcut with <kbd>Shift</kbd> added, such as <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> for <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>1</kbd>. This works only when the text's shortcut has no <kbd>Shift</kbd> and nothing else uses the combination. Another saved text can still take it as its own shortcut. When it works, the tooltip on <b>Back</b> shows it.</li>
+</ul>
+<p>Pausing works within a part. The picker shows <b>Part 2 of 4 paused</b>, and <b>Resume</b> or the text's shortcut types the rest of that part. Choosing the text in the picker types that part again from its start. <kbd>Esc</kbd> stops the part, and the next part to type is the same one, from its start. <kbd>Esc</kbd> in the first part starts the text over.</p>
+<p>TypeThat goes back to the first part after it types the last one, and when you close the bar, start another text, change the text's content or exit PowerToys. <b>Preview typing</b> types all the parts in one run, without the <code>[end]</code> lines.</p>
 <h2 id="what-gets-typed">What gets typed</h2>
 <ul>
   <li>Plain Unicode text. Fonts, colors and syntax highlighting come from the app you type into.</li>

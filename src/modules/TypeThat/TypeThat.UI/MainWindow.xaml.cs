@@ -45,6 +45,7 @@ namespace TypeThat.UI
         private CancellationTokenSource? _playback;
         private InputInterruptionMonitor? _interruption;
         private PausedTyping? _paused;
+        private PartPosition? _next;
         private bool _stopRequested;
         private bool _ready;
         private bool _hotkeyRegistered;
@@ -88,6 +89,10 @@ namespace TypeThat.UI
                 {
                     ActivateTextShortcut((int)id);
                 }
+                else if (_shortcuts.FindBack((int)id) is not null)
+                {
+                    ActivateBackShortcut((int)id);
+                }
 
                 return true;
             });
@@ -117,12 +122,17 @@ namespace TypeThat.UI
         private void RootGrid_ActualThemeChanged(FrameworkElement sender, object? args) =>
             TitleBarHelper.SetPreferredTheme(this, sender.ActualTheme == ElementTheme.Dark ? TitleBarTheme.Dark : TitleBarTheme.Light);
 
-        private void Report(string key, InfoBarSeverity severity = InfoBarSeverity.Informational)
+        private void Report(string key, InfoBarSeverity severity = InfoBarSeverity.Informational) => ReportMessage(GetString(key), severity);
+
+        private void ReportMessage(string message, InfoBarSeverity severity = InfoBarSeverity.Informational)
         {
-            StatusBar.Message = GetString(key);
+            StatusBar.Message = message;
             StatusBar.Severity = severity;
             StatusBar.IsOpen = true;
         }
+
+        private string Format(string key, params object[] values) =>
+            string.Format(System.Globalization.CultureInfo.CurrentCulture, GetString(key), values);
 
         private static bool IsExpectedError(Exception exception) =>
             exception is IOException or InvalidDataException or UnauthorizedAccessException or JsonException or ArgumentException or
@@ -231,6 +241,7 @@ namespace TypeThat.UI
                 {
                     _stopRequested = true;
                     _paused = null;
+                    _next = null;
                     _playback?.Cancel();
                     _shortcuts.Apply(new TextLibrary());
                 }
@@ -475,27 +486,109 @@ namespace TypeThat.UI
 
         private void Type_Click(object sender, RoutedEventArgs e) => TypeSelectedText(0);
 
-        // Shows the paused text above the list, and forgets it once its content changed or it was deleted.
+        // Shows the paused text, or the next part of a text in parts, above the list. Forgets either once the text's
+        // content changed or it was deleted.
         private void RefreshPaused()
         {
-            var text = _paused is null ? null : _texts.FirstOrDefault(item => item.Id == _paused.TextId);
-            if (_paused?.CanResume(text) == false)
+            var pausedText = _paused is null ? null : _texts.FirstOrDefault(item => item.Id == _paused.TextId);
+            if (_paused?.CanResume(pausedText) == false)
             {
                 _paused = null;
             }
 
-            PausedBar.IsOpen = _paused is not null;
-            if (_paused is not null && text is not null)
+            var nextText = _next is null ? null : _texts.FirstOrDefault(item => item.Id == _next.TextId);
+            if (_next?.CanContinue(nextText) == false)
             {
-                PausedBar.Message = string.Format(System.Globalization.CultureInfo.CurrentCulture, GetString("PausedMessage"), text.Name, _paused.TypedElements, _paused.TotalElements);
+                _next = null;
             }
+
+            SavedText? text = null;
+            var count = 1;
+            var part = 0;
+            if (_paused is { } paused && pausedText is not null)
+            {
+                text = pausedText;
+                count = TextParts.Count(paused.Text);
+                part = paused.Part;
+                PausedBar.Title = count > 1 ? Format("PausedPartTitle", part + 1, count) : GetString("PausedBar/Title");
+                PausedBar.Message = count > 1
+                    ? Format("PausedPartMessage", text.Name, paused.TypedElements, paused.TotalElements, part + 1)
+                    : Format("PausedMessage", text.Name, paused.TypedElements, paused.TotalElements);
+                ResumeButton.Content = GetString("ResumeButton/Content");
+            }
+            else if (_next is { } next && nextText is not null)
+            {
+                text = nextText;
+                count = next.Count;
+                part = next.Next;
+                PausedBar.Title = Format("PartNextTitle", part + 1, count);
+                PausedBar.Message = part > 0 ? Format("PartNextMessage", text.Name, part, part + 1) : Format("PartFirstMessage", text.Name);
+                ResumeButton.Content = Format("TypePartButton", part + 1);
+            }
+
+            PausedBar.IsOpen = text is not null;
+            BackButton.Visibility = count > 1 ? Visibility.Visible : Visibility.Collapsed;
+            BackButton.IsEnabled = part > 0;
+            var backTip = text is not null && _shortcuts.HasBackShortcut(text.Id) && TextParts.BackShortcut(text) is { } back
+                ? Format("BackShortcutTip", back.ToString().Replace(" + ", "+", StringComparison.Ordinal))
+                : GetString("BackTip");
+            ToolTipService.SetToolTip(BackButton, backTip);
         }
 
         private void PausedBar_CloseButtonClick(InfoBar sender, object args)
         {
             _paused = null;
+            _next = null;
         }
 
+        // The part of a text that types next, counted from 0: the paused part, the next part or else the first.
+        private int CurrentPart(SavedText text) =>
+            _paused is { } paused && paused.CanResume(text) ? paused.Part
+            : _next is { } next && next.CanContinue(text) ? next.Next
+            : 0;
+
+        // Moves back one part without typing. Going back from a paused part forgets the pause.
+        private void GoBack(SavedText text, string source)
+        {
+            var current = CurrentPart(text);
+            if (current > 0)
+            {
+                _paused = null;
+                _next = new PartPosition(text.Id, text.Text, current - 1);
+                Logger.LogInfo(TypeThatLog.Event("typing.part", ("source", source), ("textId", text.Id), ("next", current), ("parts", _next.Count)));
+            }
+        }
+
+        private void Back_Click(object sender, RoutedEventArgs e)
+        {
+            if (_playback is null && (_paused?.TextId ?? _next?.TextId) is Guid id && _texts.FirstOrDefault(item => item.Id == id) is SavedText text)
+            {
+                GoBack(text, "picker");
+            }
+
+            RefreshPaused();
+            if (!BackButton.IsEnabled)
+            {
+                ResumeButton.Focus(FocusState.Keyboard);
+            }
+        }
+
+        private async void ActivateBackShortcut(int id)
+        {
+            if (_playback is not null)
+            {
+                Report("Busy", InfoBarSeverity.Warning);
+                return;
+            }
+
+            if (await EnsureLibraryAsync() && _playback is null && _shortcuts.FindBack(id) is SavedText text)
+            {
+                GoBack(text, "shortcut");
+                RefreshPaused();
+            }
+        }
+
+        // Resume types the rest of the paused text or part; for a text in parts that isn't paused, it types the next part.
         private async void Resume_Click(object sender, RoutedEventArgs e)
         {
             if (_playback is not null)
@@ -511,8 +604,9 @@ namespace TypeThat.UI
             }
 
             var paused = _paused;
+            var next = _next;
             var selection = _library;
-            if (paused is null)
+            if (paused is null && next is null)
             {
                 RefreshPaused();
                 return;
@@ -520,11 +614,17 @@ namespace TypeThat.UI
 
             if (await EnsureLibraryAsync() && _playback is null && _library is not null && selection?.IsSameSelection(_library) == true)
             {
-                var text = _texts.FirstOrDefault(item => item.Id == paused.TextId);
-                if (ReferenceEquals(_paused, paused) && paused.CanResume(text))
+                var id = paused?.TextId ?? next!.TextId;
+                var text = _texts.FirstOrDefault(item => item.Id == id);
+
+                // A keyboard-activated button clicks on Enter key-down, so wait for its release.
+                if (paused is not null && ReferenceEquals(_paused, paused) && paused.CanResume(text))
                 {
-                    // A keyboard-activated button clicks on Enter key-down, so wait for its release.
-                    await TypeTextAsync(text!, (uint)global::Windows.System.VirtualKey.Enter, paused.TypedElements, "resume");
+                    await TypeTextAsync(text!, (uint)global::Windows.System.VirtualKey.Enter, paused.TypedElements, "resume", paused.Part);
+                }
+                else if (paused is null && next is not null && ReferenceEquals(_next, next) && next.CanContinue(text))
+                {
+                    await TypeTextAsync(text!, (uint)global::Windows.System.VirtualKey.Enter, 0, "picker", next.Next);
                 }
                 else
                 {
@@ -563,7 +663,7 @@ namespace TypeThat.UI
             var selection = _library;
             if (await EnsureLibraryAsync() && _playback is null && _library is not null && selection?.IsSameSelection(_library) == true && _texts.Contains(text))
             {
-                await TypeTextAsync(text, activationKey, 0, "picker");
+                await TypeTextAsync(text, activationKey, 0, "picker", CurrentPart(text));
             }
             else if (_ready)
             {
@@ -586,9 +686,10 @@ namespace TypeThat.UI
                 {
                     _target = target;
 
-                    // The shortcut of a paused text resumes it; any other text starts from the beginning.
+                    // The shortcut of a paused text resumes it, and that of a text in parts types its next part; any other
+                    // text starts from the beginning.
                     var resumeFrom = _paused is { } paused && paused.CanResume(text) ? paused.TypedElements : 0;
-                    await TypeTextAsync(text, text.Shortcut?.Key ?? 0, resumeFrom, "shortcut");
+                    await TypeTextAsync(text, text.Shortcut?.Key ?? 0, resumeFrom, "shortcut", CurrentPart(text));
                 }
             }
             catch (Exception exception) when (IsExpectedError(exception))
@@ -600,9 +701,13 @@ namespace TypeThat.UI
         }
 
         // resumeFrom is the number of text elements already typed by a paused run of the same text, or 0 to start over.
-        // source names what started the run in the log: picker, resume or shortcut.
-        private async Task TypeTextAsync(SavedText text, uint activationKey, int resumeFrom, string source)
+        // source names what started the run in the log: picker, resume or shortcut. part is the part of a text in
+        // parts to type, counted from 0; a text without parts has only part 0.
+        private async Task TypeTextAsync(SavedText text, uint activationKey, int resumeFrom, string source, int part = 0)
         {
+            var parts = TextParts.Split(text.Text);
+            part = Math.Clamp(part, 0, parts.Length - 1);
+            var typing = text with { Text = parts[part] };
             var progress = new PlaybackProgress { TypedElements = resumeFrom };
             if (resumeFrom == 0)
             {
@@ -645,23 +750,37 @@ namespace TypeThat.UI
                 target.MonitorInterruption(interruption);
                 _interruptTimer.Start();
                 started = true;
-                Logger.LogInfo(TypeThatLog.Event(
-                    "typing.start",
+
+                // Typing a part of a text in parts makes it the text whose parts the picker shows.
+                _next = parts.Length > 1 ? new PartPosition(text.Id, text.Text, part) : null;
+                (string Key, object? Value)[] fields =
+                [
                     ("source", source),
                     ("textId", text.Id),
                     ("from", resumeFrom),
-                    ("total", new System.Globalization.StringInfo(TypingPlan.GetTypedText(text.Text)).LengthInTextElements),
-                    ("wpm", text.WordsPerMinute)));
-                await Task.Run(() => _engine.PlayAsync(text, target, progress, cancellation.Token), cancellation.Token);
+                    ("total", new System.Globalization.StringInfo(TypingPlan.GetTypedText(typing.Text)).LengthInTextElements),
+                    ("wpm", text.WordsPerMinute),
+                ];
+                Logger.LogInfo(TypeThatLog.Event("typing.start", parts.Length > 1 ? [.. fields, ("part", part + 1), ("parts", parts.Length)] : fields));
+                await Task.Run(() => _engine.PlayAsync(typing, target, progress, cancellation.Token), cancellation.Token);
                 _paused = null;
+                _next = PartPosition.After(text, part);
                 RecordUse(text);
                 Logger.LogInfo(TypeThatLog.Event("typing.finish", ("textId", text.Id), ("typed", progress.TypedElements), ("duration", timer.Elapsed)));
-                Report("Finished");
+                if (_next is not null)
+                {
+                    ReportMessage(Format("PartFinished", part + 1, parts.Length));
+                }
+                else
+                {
+                    Report("Finished");
+                }
             }
             catch (Exception exception) when (IsPause(exception, progress, resumeFrom))
             {
                 // Input or a focus change pauses typing; keep the position so the text can resume there.
-                _paused = PausedTyping.After(text, progress.TypedElements);
+                _paused = PausedTyping.After(text, progress.TypedElements, part);
+                StopPart(part);
                 if (started)
                 {
                     RecordUse(text);
@@ -678,6 +797,7 @@ namespace TypeThat.UI
             catch (OperationCanceledException exception)
             {
                 _paused = null;
+                StopPart(part);
                 if (started)
                 {
                     RecordUse(text);
@@ -722,6 +842,16 @@ namespace TypeThat.UI
 
                 _interruption = null;
                 _playback = null;
+            }
+        }
+
+        // A stopped part types again from its start, so the picker keeps showing it, unless it was the first part or the
+        // library was switched. A pause keeps the position too, for after the pause is closed.
+        private void StopPart(int part)
+        {
+            if (_stopRequested || (part == 0 && _paused is null))
+            {
+                _next = null;
             }
         }
 

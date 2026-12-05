@@ -43,6 +43,13 @@ namespace TypeThat.Core
                 return new(Kind.Text, other.Name);
             }
 
+            // The TypeThat app also registers Shift with the shortcut of a text in parts to go back one part. A text's
+            // own shortcut takes that key combination over, so Windows isn't asked about it.
+            if (saved.Length == 0 && texts.Any(text => TextParts.BackShortcut(text) == shortcut))
+            {
+                return null;
+            }
+
             return saved.Length == 0 && !isAvailable(shortcut) ? new(Kind.Windows) : null;
         }
     }

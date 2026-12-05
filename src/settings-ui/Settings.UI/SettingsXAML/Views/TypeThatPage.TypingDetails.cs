@@ -48,10 +48,17 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             var delay = DelayBox.Value;
             delay = double.IsFinite(delay) ? Math.Clamp(delay, 0, 10) : 0;
             var speed = (int)Math.Clamp(SpeedSlider.Value, 20, SavedText.MaxWordsPerMinute);
-            var total = TypingPlan.EstimateTypingTime(content, speed, NaturalPausesToggle.IsOn) + TimeSpan.FromSeconds(delay);
-            TypingOptionsExpander.Description = delay > 0
-                ? string.Format(CultureInfo.CurrentCulture, GetString("TypingEstimateWithDelay"), FormatDuration(total), delay)
-                : string.Format(CultureInfo.CurrentCulture, GetString("TypingEstimate"), FormatDuration(total));
+
+            // Each part of a text in parts waits the delay before typing.
+            var parts = TextParts.Split(content);
+            var total = parts.Aggregate(TimeSpan.Zero, (sum, part) => sum + TypingPlan.EstimateTypingTime(part, speed, NaturalPausesToggle.IsOn) + TimeSpan.FromSeconds(delay));
+            TypingOptionsExpander.Description = (parts.Length > 1, delay > 0) switch
+            {
+                (true, true) => string.Format(CultureInfo.CurrentCulture, GetString("TypingEstimatePartsWithDelay"), parts.Length, FormatDuration(total), delay),
+                (true, false) => string.Format(CultureInfo.CurrentCulture, GetString("TypingEstimateParts"), parts.Length, FormatDuration(total)),
+                (false, true) => string.Format(CultureInfo.CurrentCulture, GetString("TypingEstimateWithDelay"), FormatDuration(total), delay),
+                _ => string.Format(CultureInfo.CurrentCulture, GetString("TypingEstimate"), FormatDuration(total)),
+            };
         }
 
         // A finished preview reports its time in the status bar and keeps it in the preview card's description until the

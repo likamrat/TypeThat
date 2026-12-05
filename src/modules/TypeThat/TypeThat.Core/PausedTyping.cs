@@ -7,15 +7,16 @@ using System.Globalization;
 namespace TypeThat.Core
 {
     // Where typing of a saved text was interrupted. Kept in memory only.
-    // TypedElements counts elements of the typed text, in which each tab is already spaces.
-    public sealed record PausedTyping(Guid TextId, string Text, int TypedElements)
+    // Part is the part of a text in parts that was typing, counted from 0. TypedElements counts elements of that part
+    // as typed, in which each tab is already spaces.
+    public sealed record PausedTyping(Guid TextId, string Text, int TypedElements, int Part = 0)
     {
-        public int TotalElements => new StringInfo(TypingPlan.GetTypedText(Text)).LengthInTextElements;
+        public int TotalElements => new StringInfo(TypingPlan.GetTypedText(TextParts.Split(Text)[Part])).LengthInTextElements;
 
-        public static PausedTyping? After(SavedText text, int typedElements)
+        public static PausedTyping? After(SavedText text, int typedElements, int part = 0)
         {
             ArgumentNullException.ThrowIfNull(text);
-            var paused = new PausedTyping(text.Id, text.Text, typedElements);
+            var paused = new PausedTyping(text.Id, text.Text, typedElements, part);
             return typedElements > 0 && typedElements < paused.TotalElements ? paused : null;
         }
 
