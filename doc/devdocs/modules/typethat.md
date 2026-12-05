@@ -7,6 +7,8 @@ Status: not part of any PowerToys release. TypeThat has no installer, signing, G
 ## Contents
 
 - [Using TypeThat](#using-typethat)
+  - [Type a text in parts](#type-a-text-in-parts)
+  - [Type as you press keys](#type-as-you-press-keys)
   - [What gets typed](#what-gets-typed)
   - [Settings](#settings)
   - [Organize saved texts](#organize-saved-texts)
@@ -64,6 +66,52 @@ If you change **Text to type** after the preview starts, it can't resume, and th
 
 Saved-text shortcuts keep working after Settings closes and after PowerToys restarts, as long as the module is enabled.
 
+### Type a text in parts
+
+To type a text a part at a time, put `[end]` on a line by itself between the parts. A presenter can type part 1, talk about it, then type part 2. The **Text to type** card shows this tip under its name. A text without such a line types in one run, and blank lines are typed as usual.
+
+```text
+Thanks for joining the call. Today we'll cover:
+[end]
+1. Your goals for the quarter
+[end]
+2. A short product demo
+```
+
+TypeThat never types the `[end]` lines. Each part keeps the line break before its `[end]` line, so the next part starts on a new line. Case and spaces around `[end]` don't matter. An `[end]` line at the start or end of the text, or two in a row, adds no empty part. The line under **Typing options** shows how many parts the text has, and its time includes the delay before each part.
+
+- To type the next part, press the text's shortcut or choose the text in the picker. Each part waits the delay before typing, unless the text types as you press keys.
+- Between parts, the picker shows **Part 2 of 4 next** above the list. Select **Type part 2** to type it, or **Back** to go back one part without typing.
+- To go back one part from another app, press the text's shortcut with <kbd>Shift</kbd> added, such as <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> for <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>1</kbd>. This works only when the text's shortcut has no <kbd>Shift</kbd> and nothing else uses the combination. Another saved text can still take it as its own shortcut. When it works, the tooltip on **Back** shows it.
+
+Pausing works within a part:
+
+- The picker shows **Part 2 of 4 paused**. **Resume** or the text's shortcut types the rest of that part.
+- Choosing the text in the picker types that part again from its start.
+- <kbd>Esc</kbd> stops the part, and the next part to type is the same one, from its start. <kbd>Esc</kbd> in the first part starts the text over.
+
+TypeThat goes back to the first part after it types the last one, and when you close the bar, start another text, change the text's content or exit PowerToys. **Preview typing** types all the parts in one run, without the `[end]` lines.
+
+### Type as you press keys
+
+To type a text at your own pace, turn on **Type as I press keys** under **Typing options** and save the text. Each key you press then types the next character of the text in place of the key you pressed. Speed, natural pauses and the delay before typing don't apply, so Settings dims them, and the line under **Typing options** reads **Typing follows your key presses.**
+
+Start the text from the picker or with its shortcut. Nothing is typed until you press a key:
+
+- Letters, numbers, punctuation, <kbd>Space</kbd>, <kbd>Enter</kbd>, <kbd>Tab</kbd> and <kbd>Backspace</kbd> each type the next character. A tab in the text, typed as four spaces, takes one key press.
+- <kbd>Shift</kbd>, <kbd>Caps Lock</kbd> and the other modifier and lock keys do nothing on their own.
+- <kbd>Esc</kbd> stops typing.
+- Other keys, such as the arrow keys or a key pressed with <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd>, pause typing, and so do mouse clicks and switching to another window or field. That key or click still reaches the app.
+- If you don't press a key for 30 seconds, typing pauses.
+
+The keys that type the text never reach the app. Once the last character is typed, or typing stops or pauses, your keys work as usual again. To continue a paused text, resume it from the picker or with its shortcut, as described in [Using TypeThat](#using-typethat). Typing continues with your next key press.
+
+**Preview typing** works the same way inside Settings. While the preview waits for keys, **Typing preview** says to press any key to type the next character, or <kbd>Esc</kbd> to stop. Typing keys pressed anywhere in the card type into the preview box, including <kbd>Tab</kbd>, so focus stays in the card until the preview ends. To stop, press <kbd>Esc</kbd> or select **Stop preview**. This preview doesn't pause.
+
+With a text in parts, your key presses type one part at a time. The text's shortcut or the picker starts the next part without a delay, and your key presses type it. Once the part is typed, your keys work as usual until you start the next part. <kbd>Esc</kbd>, pausing, **Resume** and **Back** work as described in [Type a text in parts](#type-a-text-in-parts). The line under **Typing options** shows the number of parts, such as **In 3 parts. Typing follows your key presses.**
+
+Saving a text with **Type as I press keys** on writes the library in format version 4. TypeThat builds without this option can't open that library or a backup exported from it. To write version 3 again, turn the option off for every text and save.
+
 ### What gets typed
 
 - Plain Unicode text. Fonts, colors and syntax highlighting come from the app you type into.
@@ -81,6 +129,7 @@ TypeThat refuses administrator windows, password fields, and read-only or disabl
 | Typing speed (per text) | 50 words per minute | 20 to 1,000 |
 | Natural pauses (per text) | On | Varies each delay by ±25% and pauses longer after `. , ! ?` and line breaks |
 | Delay before typing (per text) | 2 seconds | 0 to 10 seconds |
+| Type as I press keys (per text) | Off | When on, each key you press types the next character, and speed, natural pauses and the delay don't apply |
 | Keyboard shortcut for this text (optional) | None | <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd> plus a letter, number or F1 to F24. One text per shortcut. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> and the picker shortcut are reserved |
 
 The 50-word-per-minute default is rounded from [a large keyboard-transcription study](https://userinterfaces.aalto.fi/136Mkeystrokes/) that reported a mean of 51.56. It is a starting pace, not a speed that represents everyone.
@@ -179,6 +228,7 @@ If the Settings page doesn't open, do one of these instead:
 - When you press <kbd>Esc</kbd> or switch windows, one more character can still appear. The same can happen when another key or a click pauses typing.
 - Windows Terminal, Visual Studio Code and fields TypeThat doesn't recognize accept single-line text only. A text with line breaks is refused before the first character.
 - TypeThat refuses administrator windows, password fields, and read-only or disabled fields.
+- With **Type as I press keys** on, a key pressed with <kbd>Ctrl</kbd> or <kbd>Alt</kbd> pauses typing instead of typing the next character. This includes keys typed with <kbd>AltGr</kbd> on keyboard layouts that use it.
 - Another PowerToys page may say a shortcut is used by the system when a saved text uses it.
 
 ## Architecture
@@ -187,7 +237,7 @@ If the Settings page doesn't open, do one of these instead:
 |---|---|---|
 | Module interface (C++) | [`TypeThatModuleInterface`](/src/modules/TypeThat/TypeThatModuleInterface/dllmain.cpp) | Runner module. Registers the picker shortcut through `GetHotkeyEx`, starts the app on demand, forwards events and opens Settings. Disabled by default. |
 | App (WinUI 3) | [`TypeThat.UI`](/src/modules/TypeThat/TypeThat.UI) | `WinUI3Apps\PowerToys.TypeThat.exe`. Background broker and quick picker. Registers saved-text shortcuts with `RegisterHotKey`. |
-| Core | [`TypeThat.Core`](/src/modules/TypeThat/TypeThat.Core) | Library model, folders and validation, `ActiveLibraryStore` and shared publications, `TextLibraryBundle` (`.typethat` export and import) and `TextLibraryMerge`, `PlaybackEngine` pacing, `TypingPlan` (tabs typed as spaces and the time estimate), `TypingTimer` (preview time without pauses), `TextShortcutConflict`, `DestinationInputPolicy`, `TextFileImport`. No Win32 dependencies. |
+| Core | [`TypeThat.Core`](/src/modules/TypeThat/TypeThat.Core) | Library model, folders and validation, `ActiveLibraryStore` (the locked library file Settings and the app share), `TextLibraryBundle` (`.typethat` export and import) and `TextLibraryMerge`, `PlaybackEngine` pacing and key-driven typing, `TypingPlan` (tabs typed as spaces and the time estimate), `TypingTimer` (preview time without pauses), `TextParts` and `PartPosition` (typing in parts), `TextShortcutConflict`, `DestinationInputPolicy`, `TextFileImport`. No Win32 dependencies. |
 | Windows input | [`TypeThat.Windows`](/src/modules/TypeThat/TypeThat.Windows) | `WindowsPlaybackTarget` (UI Automation capture and checks, `SendInput`), `InputInterruptionMonitor`, `TextShortcutRegistry`. |
 | Settings | [`TypeThatPage.xaml`](/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml), [`TypeThatViewModel.cs`](/src/settings-ui/Settings.UI/ViewModels/TypeThatViewModel.cs), [`TypeThatSettings.cs`](/src/settings-ui/Settings.UI.Library/TypeThatSettings.cs) | Saved texts list and editor, **Add files** and **Add folder** pickers, OneDrive folder lookup, backups, preview and picker shortcut. |
 
@@ -196,26 +246,27 @@ Runner and Settings registration: `knownModules` in [`main.cpp`](https://github.
 ### Process flow
 
 1. The picker shortcut makes the module signal `Local\PowerToys.TypeThat.ShowPicker`. If the app is not running (single-instance mutex `Local\PowerToys.TypeThat.Internal`), the module starts it non-elevated with `--background`, then forwards the request as `Local\PowerToys.TypeThat.App.ShowPicker`.
-2. If the shared library is active or any local text has a shortcut, enabling the module starts the app in the background. Otherwise no TypeThat process runs until first use.
-3. After a save or library switch, Settings sends the `LibraryChanged` custom action. The module signals `Local\PowerToys.TypeThat.App.LibraryChanged`, and the app reloads the active library and its shortcuts. The app also checks for shared changes while it runs.
+2. If any saved text has a shortcut, enabling the module starts the app in the background. Otherwise no TypeThat process runs until first use.
+3. After a save, Settings sends the `LibraryChanged` custom action. The module signals `Local\PowerToys.TypeThat.App.LibraryChanged`, and the app reloads the library and its shortcuts. The app also rereads the library every 5 seconds while it runs, in case a signal was missed.
 4. Disabling the module or exiting Runner signals `Local\PowerToys.TypeThat.Shutdown`.
 
 ### Typing pipeline
 
 1. When the app handles a picker request or a saved-text shortcut, capture the foreground window and its focused UI Automation `Edit` or `Document` element. The one exception is Windows Terminal's input control, which is accepted as a `Text` element only when its class is exactly `TermControl` and its provider is the `WindowsTerminal` process; no other `Text` element is accepted, here or in the per-character checks. This happens when the request is handled, not at the physical key press. On a cold start, the app launches first, so the foreground can change in between. Reject TypeThat's own windows, elevated processes, password, disabled or read-only fields, and providers in another session. Classify the destination as terminal, multiline editor, multiline web prompt or single-line.
 2. After a text is chosen, restore the destination window. Some apps, such as Windows Terminal, give keyboard focus back to the field a moment later, so check up to 50 times, 20 ms apart, until the same captured field (same window and runtime ID) is focused again. No other field is adopted; if focus doesn't return, the validation in step 3 stops with an error. Then wait for the shortcut keys to be released.
-3. Validate the whole text against the destination, then wait for the start delay.
+3. Validate the whole text against the destination, then wait for the start delay. A key-driven text has no delay; see step 7.
 4. For each text element (one user-perceived character): confirm the same window, owner process and focused element runtime ID; stop on <kbd>Esc</kbd>, and pause on any other user input seen by the low-level keyboard and mouse hooks or when the window or field changes; then send it with `SendInput`. TypeThat tags its own input so the hooks ignore it.
 5. If Windows accepts only part of a `SendInput` batch, release any keys the accepted part left down and stop without retrying. Input Windows already accepted is not retracted.
-6. A pause keeps the text ID, its content and the number of text elements typed, in memory only. Resuming from the picker or the text's shortcut runs steps 1 to 4 again for the field focused at that moment, validates only the rest of the text and skips the typed elements. Positions count elements of the text as typed, with each tab already turned into four spaces. A change to the text's content, a switched library, <kbd>Esc</kbd> or starting any text from the beginning discards the pause.
+6. A pause keeps the text ID, its content and the number of text elements typed, in memory only. Resuming from the picker or the text's shortcut runs steps 1 to 4 again for the field focused at that moment, validates only the rest of the text and skips the typed elements. Positions count elements of the text as typed, with each tab already turned into four spaces. A change to the text's content, <kbd>Esc</kbd> or starting any text from the beginning discards the pause.
+7. For a text with `KeyDriven` set, `InputInterruptionMonitor` runs in key-driven mode and `PlaybackEngine` waits for a key press before each text element instead of pacing itself, except for the spaces after the first that a tab becomes. The keyboard hook swallows a typing key (a character key, <kbd>Space</kbd>, <kbd>Enter</kbd>, <kbd>Tab</kbd> or <kbd>Backspace</kbd> without <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd>) and its release, and releases a semaphore that holds up to 16 waiting presses. The hook only records the key; the playback thread runs the step 4 checks and calls `SendInput`. Modifier and lock keys pass through and are ignored, <kbd>Esc</kbd> stops, and any other key or click passes through and pauses. If no key comes for 30 seconds, typing pauses with reason `Idle`. The hooks are released when the run ends, however it ends.
+8. `TextParts.Split` splits a text at lines that contain only `[end]`. The app types one part per run as its own text, so validation, the delay and pause positions apply to that part. `PartPosition` keeps the ID, content and next part of one text in memory, beside the pause, and is discarded with the same changes or after the last part. `TextShortcutRegistry` registers <kbd>Shift</kbd> plus the shortcut of each text in parts, after all texts' own shortcuts, and skips a combination that is already taken. For a key-driven text in parts, each run waits for key presses only until its part is typed; after that, the hooks are released and keys reach the app until the next part starts.
 
 ### Settings and data
 
 - `%LOCALAPPDATA%\Microsoft\PowerToys\TypeThat\settings.json` holds only `activation_shortcut`.
-- Saved texts live in `library.json` under `WinUI3Apps\TypeThat.LocalData\` next to the binaries. Version 3 stores `Texts[]` and `Folders[]`. Texts refer to folders by stable ID; no ID means Unfiled. Texts and folders can have an optional `TitleColor` (`#RRGGBB`). Unknown members are rejected. Versions 1 and 2 load without changing the file and are written as version 3 on the next save. This is a development location; see [Upstream contribution requirements](#upstream-contribution-requirements). The app accepts `--data-directory <path>` to use another folder.
-- `picker.json` beside the local library holds the picker's `Pinned` and `Recent` text IDs (`PickerState`). Only the app writes it. It belongs to the PC, so it isn't part of the library format, exports or a shared library. A missing or damaged file loads as empty, and the app drops IDs of texts that no longer exist when it loads the library.
-- The connected folder, active selection, verified shared copy and device shortcuts are stored in `connected-library.json` beside the local library. A local file lease coordinates Settings and the picker; no cross-PC file lock is assumed. Settings has no command to connect a folder; only `ActiveLibraryStoreTests` call `ActiveLibraryStore.ConnectAsync`.
-- `.typethat-library-v1` in the selected folder holds immutable publications. Causal predecessors and observed publication IDs catch known reordering or missing data. Cleanup preserves metadata and still-live payloads before removing obsolete contents. Metadata, including deletion markers, does not contain titles, saved texts or shortcuts. A fresh reader cannot detect an independent publication that has never been delivered.
+- Saved texts live in `library.json` under `WinUI3Apps\TypeThat.LocalData\` next to the binaries. Version 3 stores `Texts[]` and `Folders[]`. Version 4 adds `KeyDriven` to texts, written only when `true`, and a save writes version 4 only when a text has it; otherwise it writes version 3, so builds without key-driven typing can still open the file. The same applies to `.typethat` exports. Texts refer to folders by stable ID; no ID means Unfiled. Texts and folders can have an optional `TitleColor` (`#RRGGBB`). Unknown members are rejected. Versions 1 and 2 load without changing the file and are written as version 3 or 4 on the next save. This is a development location; see [Upstream contribution requirements](#upstream-contribution-requirements). The app accepts `--data-directory <path>` to use another folder.
+- `picker.json` beside the local library holds the picker's `Pinned` and `Recent` text IDs (`PickerState`). Only the app writes it. It belongs to the PC, so it isn't part of the library format or exports. A missing or damaged file loads as empty, and the app drops IDs of texts that no longer exist when it loads the library.
+- `library.lock` beside the library is a file lease that Settings holds while it reads and saves. A save is refused if the library changed since Settings read it. The picker reads without the lease, because a save replaces the file in one step.
 - A library export (`.typethat`) is JSON of the form `{ "Format": "TypeThat.Library", "Version": 1, "Library": { ... } }`. `TextLibraryBundle` validates the whole file and limits it to 64 MB, 10,000 texts and 10,000 folders. `TextLibraryMerge` adds incoming texts by ID, gives changed texts a derived ID so a repeated import adds nothing new, and drops shortcuts that are taken or can't be registered.
 
 ### Logging
@@ -237,7 +288,7 @@ Every TypeThat log line has the form `TypeThat <event> key=value ...`, and every
 Levels:
 
 - Error: an operation failed or an exception went unhandled. The entry includes the exception.
-- Warning: TypeThat refused or skipped something and carried on, such as a destination it won't type into, a skipped import file or an unavailable shared folder.
+- Warning: TypeThat refused or skipped something and carried on, such as a destination it won't type into or a skipped import file.
 - Info: lifecycle events and the result of a user action.
 
 Events:
@@ -246,15 +297,15 @@ Events:
 |---|---|
 | `app.start`, `app.exit` | `version`, `pid`, `background`, `minimized`, `defaultData` |
 | `module.load`, `module.enable`, `module.disable`, `app.launch` | `version` on load |
-| `library.load`, `library.save` | `texts`, `folders`, `shortcuts`, `shared`, `writable` |
+| `library.load`, `library.save` | `texts`, `folders`; `shortcuts` on save and in the app |
 | `library.import`, `library.import.skip`, `library.export` | `kind`, counts per outcome, `reason` |
 | `logs.export` | `files`: the number of log files in the zip |
 | `logs.export.reveal` | none; written when **Show in folder** opens File Explorer |
-| `library.shared.status` | `state`: `Unavailable` or `CleanupPending` |
 | `onedrive.folder` | `source`: where the Actions menu found the OneDrive folder (`Shell`, `Environment`, `Registry` or `None`); written when it changes |
 | `picker.open` | `texts`, `paused` |
-| `typing.start` | `source` (`picker`, `resume`, `shortcut` or `preview`), `textId`, `from`, `total`, `wpm` |
-| `typing.finish`, `typing.pause`, `typing.stop` | `textId`, `typed`, `reason`, `duration` |
+| `typing.start` | `source` (`picker`, `resume`, `shortcut` or `preview`), `textId`, `from`, `total`, `wpm`, `mode` (`timed` or `keys`); for a text in parts also `part` and `parts`, with `from` and `total` counting that part |
+| `typing.part` | `source` (`picker` or `shortcut`), `textId`, `next`: the part that types next after going back, and `parts` |
+| `typing.finish`, `typing.pause`, `typing.stop` | `textId`, `typed`, `reason` (`Idle` when a key-driven text waited 30 seconds for a key), `duration` |
 | `typing.refuse` | `textId`, `source`, `reason` (a `TypeThatProblemException.Kind`) |
 | `shortcut.register`, `shortcut.set` | `kind` |
 | `settings.done` | `result`: the confirmation shown, such as `Saved` or `Deleted` |
@@ -289,7 +340,7 @@ If a build fails, look for `build.debug.x64.errors.log` or `build.debug.arm64.er
 
 Tests run with `vstest.console.exe` (from a Visual Studio Developer PowerShell), not `dotnet test`. Build each test project from its folder first.
 
-- `src\modules\TypeThat\TypeThat.UnitTests` covers destination policy, input encoding, storage, shared folders, backups and merge, adding text files, picker order, pacing, pausing and resuming, preview timing, cancellation and shortcuts. From the repository root, run `vstest.console.exe "$Platform\Debug\tests\TypeThat.UnitTests\TypeThat.UnitTests.dll"`.
+- `src\modules\TypeThat\TypeThat.UnitTests` covers destination policy, input encoding, storage, backups and merge, adding text files, picker order, pacing, pausing and resuming, typing in parts, preview timing, cancellation and shortcuts. From the repository root, run `vstest.console.exe "$Platform\Debug\tests\TypeThat.UnitTests\TypeThat.UnitTests.dll"`.
 - `src\settings-ui\Settings.UI.UnitTests` holds the TypeThat view model, Saved texts entry and OneDrive folder lookup tests and the settings serialization round trip. Run `vstest.console.exe "Debug\$Platform\tests\SettingsTests\net11.0-windows10.0.26100.0\Settings.UI.UnitTests.dll" /TestCaseFilter:"FullyQualifiedName~TypeThat"`.
 
 `TypeThat.FuzzTests` contains library, backup and text-file import fuzz targets plus a local smoke test. It is not registered with OneFuzz.

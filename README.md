@@ -4,7 +4,7 @@
 
 # TypeThat
 
-Save text in PowerToys Settings, click a field in another app and press a shortcut. TypeThat types the saved text one character at a time, at the speed you choose.
+Save text in PowerToys Settings, click a field in another app and press a shortcut. TypeThat types the saved text one character at a time, at the speed you choose or [one character per key you press](docs/usage.md#type-as-you-press-keys). A long text can also be [typed in parts](docs/usage.md#type-a-text-in-parts), one part each time you press its shortcut.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/typethat-overview-dark.png">
@@ -51,7 +51,7 @@ Press <kbd>Esc</kbd> to stop typing. Any other key or a click pauses it, and the
 
 ## Guides
 
-- [Use TypeThat](docs/usage.md): save and type texts, organize them in folders, add text files and back up your library
+- [Use TypeThat](docs/usage.md): save and type texts, type them in parts or as you press keys, organize them in folders, add text files and back up your library
 - [Known limitations](docs/limitations.md)
 - [Find logs and report a problem](docs/usage.md#find-logs-and-report-a-problem): where TypeThat writes its logs and what to attach to a bug report
 - [Build and try TypeThat](docs/development.md)

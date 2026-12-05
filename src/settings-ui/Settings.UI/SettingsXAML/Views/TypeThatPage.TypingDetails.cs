@@ -39,6 +39,15 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         {
             var content = ContentBox.Text;
             _typingOptionsDescription ??= TypingOptionsExpander.Description;
+            if (KeyDrivenToggle.IsOn)
+            {
+                var partCount = TextParts.Split(content).Length;
+                TypingOptionsExpander.Description = partCount > 1
+                    ? string.Format(CultureInfo.CurrentCulture, GetString("TypingFollowsKeysParts"), partCount)
+                    : GetString("TypingFollowsKeys");
+                return;
+            }
+
             if (content.Length == 0)
             {
                 TypingOptionsExpander.Description = _typingOptionsDescription;
@@ -48,10 +57,17 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             var delay = DelayBox.Value;
             delay = double.IsFinite(delay) ? Math.Clamp(delay, 0, 10) : 0;
             var speed = (int)Math.Clamp(SpeedSlider.Value, 20, SavedText.MaxWordsPerMinute);
-            var total = TypingPlan.EstimateTypingTime(content, speed, NaturalPausesToggle.IsOn) + TimeSpan.FromSeconds(delay);
-            TypingOptionsExpander.Description = delay > 0
-                ? string.Format(CultureInfo.CurrentCulture, GetString("TypingEstimateWithDelay"), FormatDuration(total), delay)
-                : string.Format(CultureInfo.CurrentCulture, GetString("TypingEstimate"), FormatDuration(total));
+
+            // Each part of a text in parts waits the delay before typing.
+            var parts = TextParts.Split(content);
+            var total = parts.Aggregate(TimeSpan.Zero, (sum, part) => sum + TypingPlan.EstimateTypingTime(part, speed, NaturalPausesToggle.IsOn) + TimeSpan.FromSeconds(delay));
+            TypingOptionsExpander.Description = (parts.Length > 1, delay > 0) switch
+            {
+                (true, true) => string.Format(CultureInfo.CurrentCulture, GetString("TypingEstimatePartsWithDelay"), parts.Length, FormatDuration(total), delay),
+                (true, false) => string.Format(CultureInfo.CurrentCulture, GetString("TypingEstimateParts"), parts.Length, FormatDuration(total)),
+                (false, true) => string.Format(CultureInfo.CurrentCulture, GetString("TypingEstimateWithDelay"), FormatDuration(total), delay),
+                _ => string.Format(CultureInfo.CurrentCulture, GetString("TypingEstimate"), FormatDuration(total)),
+            };
         }
 
         // A finished preview reports its time in the status bar and keeps it in the preview card's description until the
@@ -73,9 +89,19 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         private void UpdatePreviewDescription()
         {
             _previewDescription ??= PreviewExpander.Description;
-            PreviewExpander.Description = _preview is not null || _pausedPreview is not null
-                ? GetString("PreviewKeys")
-                : _lastPreviewTime ?? _previewDescription;
+            PreviewExpander.Description = _previewKeyPresses is not null ? GetString("PreviewKeysDriven")
+                : _preview is not null || _pausedPreview is not null ? GetString("PreviewKeys")
+                : _lastPreviewTime ?? (KeyDrivenToggle.IsOn ? GetString("PreviewKeyDriven") : _previewDescription);
+        }
+
+        // Speed, natural pauses and the start delay don't apply when key presses drive typing.
+        private void UpdateKeyDrivenOptions()
+        {
+            var timed = !KeyDrivenToggle.IsOn;
+            SpeedCard.IsEnabled = timed;
+            PausesCard.IsEnabled = timed;
+            DelayCard.IsEnabled = timed;
+            UpdatePreviewDescription();
         }
 
         private string FormatPreviewTime(TimeSpan typing, TimeSpan paused)

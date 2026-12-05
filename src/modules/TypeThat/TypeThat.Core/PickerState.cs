@@ -7,8 +7,8 @@ using System.Text.Json.Serialization;
 
 namespace TypeThat.Core
 {
-    // Picker pins and recent use belong to this PC, like the picker shortcut, so they stay out of the library,
-    // its backups and shared libraries.
+    // Picker pins and recent use belong to this PC, like the picker shortcut, so they stay out of the library and its
+    // backups.
     public sealed record PickerState
     {
         public const int RecentCount = 5;

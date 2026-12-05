@@ -64,13 +64,6 @@ namespace Microsoft.PowerToys.Settings.UI.Helpers
                 .ToArray();
         }
 
-        internal static Location FindProvider(string path, IEnumerable<Location> locations) =>
-            locations.Where(root =>
-            {
-                var relative = Path.GetRelativePath(root.Path, path);
-                return !Path.IsPathRooted(relative) && relative != ".." && !relative.StartsWith($"..{Path.DirectorySeparatorChar}", StringComparison.Ordinal);
-            }).OrderByDescending(root => root.Path.Length).FirstOrDefault();
-
         internal static string PickFolder(nint owner)
         {
             var dialog = (IFileDialog)new FileOpenDialog();

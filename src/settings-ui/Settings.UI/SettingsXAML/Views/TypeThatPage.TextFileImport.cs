@@ -22,7 +22,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         private async Task AddTextFilesAsync(bool fromFolder)
         {
-            if (_saving || _confirmingDiscard || !_locationWritable)
+            if (_saving || _confirmingDiscard || !_ready)
             {
                 return;
             }

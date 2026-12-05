@@ -16,11 +16,10 @@ namespace CommonLibTest
         public void ShellLocationWorksWithoutAnyRegisteredRoots()
         {
             const string root = @"C:\Demo\Test Storage";
-            var locations = TypeThatFolderLocations.MergeLocations([], root);
 
-            Assert.AreEqual(new TypeThatFolderLocations.Location(root, "OneDrive"), locations.Single());
-            Assert.AreEqual("OneDrive", TypeThatFolderLocations.FindProvider(root, locations)?.Provider);
-            Assert.AreEqual("OneDrive", TypeThatFolderLocations.FindProvider(root + @"\Library\Nested", locations)?.Provider);
+            Assert.AreEqual(new TypeThatFolderLocations.Location(root, "OneDrive"), TypeThatFolderLocations.MergeLocations([], root + "\\").Single());
+            Assert.AreEqual(0, TypeThatFolderLocations.MergeLocations([], null).Length);
+            Assert.AreEqual(0, TypeThatFolderLocations.MergeLocations([], "OneDrive").Length);
         }
 
         [TestMethod]
@@ -35,26 +34,13 @@ namespace CommonLibTest
                 ],
                 root.ToUpperInvariant());
 
-            Assert.AreEqual(2, locations.Length);
-            Assert.AreEqual("OneDrive", TypeThatFolderLocations.FindProvider(root, locations)?.Provider);
-            Assert.AreEqual("Dropbox", TypeThatFolderLocations.FindProvider(dropbox, locations)?.Provider);
+            CollectionAssert.AreEqual(
+                new[] { new TypeThatFolderLocations.Location(dropbox, "Dropbox"), new TypeThatFolderLocations.Location(root.ToUpperInvariant(), "OneDrive") },
+                locations);
 
             var alreadyNamed = TypeThatFolderLocations.MergeLocations(
                 [new TypeThatFolderLocations.Location(root, "OneDrive")], root);
             Assert.AreEqual(new TypeThatFolderLocations.Location(root, "OneDrive"), alreadyNamed.Single());
-        }
-
-        [TestMethod]
-        public void UnrelatedPathsAreNotIdentifiedByPrefixOrFolderName()
-        {
-            const string root = @"C:\Demo\OneDrive";
-            var locations = TypeThatFolderLocations.MergeLocations([], root);
-
-            Assert.IsNull(TypeThatFolderLocations.FindProvider(@"C:\Demo\OneDrive Backup\Library", locations));
-            Assert.IsNull(TypeThatFolderLocations.FindProvider(@"C:\Elsewhere\OneDrive\Library", locations));
-            Assert.IsNull(TypeThatFolderLocations.FindProvider(@"D:\Demo\OneDrive\Library", locations));
-            Assert.AreEqual(0, TypeThatFolderLocations.MergeLocations([], null).Length);
-            Assert.AreEqual(0, TypeThatFolderLocations.MergeLocations([], "OneDrive").Length);
         }
 
         [TestMethod]

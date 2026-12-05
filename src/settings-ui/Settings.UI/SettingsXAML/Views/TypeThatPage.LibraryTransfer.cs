@@ -49,7 +49,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 var path = PickLocalFile(LibraryFileFilter, GetString("ExportLibraryTitle"), export: true);
                 if (path is not null)
                 {
-                    var exported = (await Task.Run(() => _store.ReadAsync())).Library;
+                    var exported = await Task.Run(() => _store.ReadAsync());
                     await TextLibraryBundle.ExportAsync(path, exported);
                     PageLog.Info(TypeThatLog.Event("library.export", ("texts", exported.Texts.Length), ("folders", exported.Folders.Length)));
                     Confirm("LibraryExported");

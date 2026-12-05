@@ -117,21 +117,15 @@ namespace TypeThat.UnitTests
 
             public void RunAll()
             {
-                for (var idle = 0; idle < 200; idle++)
+                while (true)
                 {
                     (SendOrPostCallback Callback, object? State) next;
                     lock (_work)
                     {
                         if (!_work.TryDequeue(out next))
                         {
-                            next = default;
+                            return;
                         }
-                    }
-
-                    if (next.Callback is null)
-                    {
-                        Thread.Sleep(10);
-                        continue;
                     }
 
                     try

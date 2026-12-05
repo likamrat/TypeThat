@@ -773,8 +773,7 @@
                             <Grid
                                 Margin="16,0"
                                 ColumnDefinitions="Auto,*"
-                                ColumnSpacing="8"
-                                RowDefinitions="Auto,Auto,Auto">
+                                ColumnSpacing="8">
                                 <TextBlock
                                     x:Uid="TypeThatLibrary_Heading"
                                     Margin="4,0,0,0"
@@ -839,33 +838,6 @@
                                         </MenuFlyout>
                                     </DropDownButton.Flyout>
                                 </DropDownButton>
-                                <Grid
-                                    x:Name="SharedLocation"
-                                    Grid.Row="1"
-                                    Grid.ColumnSpan="2"
-                                    Margin="4,0,0,0"
-                                    ColumnDefinitions="Auto,*"
-                                    ColumnSpacing="6"
-                                    Visibility="Collapsed">
-                                    <ContentPresenter x:Name="LibraryLocationIcon" VerticalAlignment="Center" />
-                                    <TextBlock
-                                        x:Name="LibraryLocationName"
-                                        Grid.Column="1"
-                                        VerticalAlignment="Center"
-                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                        Style="{ThemeResource CaptionTextBlockStyle}"
-                                        TextTrimming="CharacterEllipsis" />
-                                </Grid>
-                                <TextBlock
-                                    x:Name="LibraryLocationStatus"
-                                    Grid.Row="2"
-                                    Grid.ColumnSpan="2"
-                                    Margin="0,4,0,0"
-                                    AutomationProperties.LiveSetting="Polite"
-                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                    Style="{ThemeResource CaptionTextBlockStyle}"
-                                    TextWrapping="Wrap"
-                                    Visibility="Collapsed" />
                             </Grid>
                             <TextBox
                                 x:Name="LibrarySearch"
@@ -1254,7 +1226,14 @@
                                         HeaderIcon="{ui:FontIcon Glyph=&#xE916;}"
                                         IsExpanded="True">
                                         <toolkit:SettingsExpander.Items>
-                                            <toolkit:SettingsCard x:Uid="TypeThatLibrary_Speed">
+                                            <toolkit:SettingsCard x:Uid="TypeThatLibrary_KeyDriven">
+                                                <ToggleSwitch
+                                                    x:Name="KeyDrivenToggle"
+                                                    x:Uid="ToggleSwitch"
+                                                    AutomationProperties.AutomationId="TypeThatKeyDriven"
+                                                    AutomationProperties.Name="Type as I press keys" />
+                                            </toolkit:SettingsCard>
+                                            <toolkit:SettingsCard x:Name="SpeedCard" x:Uid="TypeThatLibrary_Speed">
                                                 <StackPanel Orientation="Horizontal" Spacing="12">
                                                     <TextBlock
                                                         MinWidth="28"
@@ -1274,7 +1253,7 @@
                                                         Value="{x:Bind core:SavedText.DefaultWordsPerMinute}" />
                                                 </StackPanel>
                                             </toolkit:SettingsCard>
-                                            <toolkit:SettingsCard x:Uid="TypeThatLibrary_Pauses">
+                                            <toolkit:SettingsCard x:Name="PausesCard" x:Uid="TypeThatLibrary_Pauses">
                                                 <ToggleSwitch
                                                     x:Name="NaturalPausesToggle"
                                                     x:Uid="ToggleSwitch"
@@ -1282,7 +1261,7 @@
                                                     AutomationProperties.Name="Natural pauses"
                                                     IsOn="True" />
                                             </toolkit:SettingsCard>
-                                            <toolkit:SettingsCard x:Uid="TypeThatLibrary_Delay">
+                                            <toolkit:SettingsCard x:Name="DelayCard" x:Uid="TypeThatLibrary_Delay">
                                                 <NumberBox
                                                     x:Name="DelayBox"
                                                     MinWidth="{StaticResource SettingActionControlMinWidth}"

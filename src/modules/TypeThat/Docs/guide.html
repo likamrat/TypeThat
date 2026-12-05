@@ -17,6 +17,7 @@
   kbd { font-family: inherit; border: 1px solid currentColor; border-radius: 4px; padding: 0 0.3em; font-size: 0.9em; opacity: 0.85; }
   table { border-collapse: collapse; width: 100%; }
   th, td { text-align: left; vertical-align: top; padding: 0.4rem 0.6rem; border-bottom: 1px solid rgba(128, 128, 128, 0.35); }
+  pre { padding: 0.6rem 0.8rem; border: 1px solid rgba(128, 128, 128, 0.35); border-radius: 4px; overflow-x: auto; }
 </style>
 </head>
 <body>
@@ -27,6 +28,8 @@
 <h2 id="contents">Contents</h2>
 <ul>
   <li><a href="#get-started">Get started</a></li>
+  <li><a href="#type-in-parts">Type a text in parts</a></li>
+  <li><a href="#type-as-you-press-keys">Type as you press keys</a></li>
   <li><a href="#what-gets-typed">What gets typed: line breaks, tabs, and typing limits</a></li>
   <li><a href="#settings">Settings</a></li>
   <li><a href="#organize-saved-texts">Organize saved texts</a>
@@ -72,6 +75,42 @@
 <p>If you change <b>Text to type</b> after the preview starts, it can't resume, and the next preview starts from the beginning. The finished time leaves out the time the preview was paused, counted until typing continues after the delay, and says how long that was.</p>
 <p>Saved-text shortcuts keep working after Settings closes and after PowerToys restarts, as long as TypeThat is enabled.</p>
 
+<h2 id="type-in-parts">Type a text in parts</h2>
+<p>To type a text a part at a time, put <code>[end]</code> on a line by itself between the parts. A presenter can type part 1, talk about it, then type part 2. The <b>Text to type</b> card shows this tip under its name. A text without such a line types in one run, and blank lines are typed as usual.</p>
+<pre>Thanks for joining the call. Today we'll cover:
+[end]
+1. Your goals for the quarter
+[end]
+2. A short product demo</pre>
+<p>TypeThat never types the <code>[end]</code> lines. Each part keeps the line break before its <code>[end]</code> line, so the next part starts on a new line. Case and spaces around <code>[end]</code> don't matter. An <code>[end]</code> line at the start or end of the text, or two in a row, adds no empty part. The line under <b>Typing options</b> shows how many parts the text has, and its time includes the delay before each part.</p>
+<ul>
+  <li>To type the next part, press the text's shortcut or choose the text in the picker. Each part waits the delay before typing, unless the text types as you press keys.</li>
+  <li>Between parts, the picker shows <b>Part 2 of 4 next</b> above the list. Select <b>Type part 2</b> to type it, or <b>Back</b> to go back one part without typing.</li>
+  <li>To go back one part from another app, press the text's shortcut with <kbd>Shift</kbd> added, such as <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> for <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>1</kbd>. This works only when the text's shortcut has no <kbd>Shift</kbd> and nothing else uses the combination. Another saved text can still take it as its own shortcut. When it works, the tooltip on <b>Back</b> shows it.</li>
+</ul>
+<p>Pausing works within a part:</p>
+<ul>
+  <li>The picker shows <b>Part 2 of 4 paused</b>. <b>Resume</b> or the text's shortcut types the rest of that part.</li>
+  <li>Choosing the text in the picker types that part again from its start.</li>
+  <li><kbd>Esc</kbd> stops the part, and the next part to type is the same one, from its start. <kbd>Esc</kbd> in the first part starts the text over.</li>
+</ul>
+<p>TypeThat goes back to the first part after it types the last one, and when you close the bar, start another text, change the text's content or exit PowerToys. <b>Preview typing</b> types all the parts in one run, without the <code>[end]</code> lines.</p>
+
+<h2 id="type-as-you-press-keys">Type as you press keys</h2>
+<p>To type a text at your own pace, turn on <b>Type as I press keys</b> under <b>Typing options</b> and save the text. Each key you press then types the next character of the text in place of the key you pressed. Speed, natural pauses and the delay before typing don't apply, so Settings dims them, and the line under <b>Typing options</b> reads <b>Typing follows your key presses.</b></p>
+<p>Start the text from the picker or with its shortcut. Nothing is typed until you press a key:</p>
+<ul>
+  <li>Letters, numbers, punctuation, <kbd>Space</kbd>, <kbd>Enter</kbd>, <kbd>Tab</kbd> and <kbd>Backspace</kbd> each type the next character. A tab in the text, typed as four spaces, takes one key press.</li>
+  <li><kbd>Shift</kbd>, <kbd>Caps Lock</kbd> and the other modifier and lock keys do nothing on their own.</li>
+  <li><kbd>Esc</kbd> stops typing.</li>
+  <li>Other keys, such as the arrow keys or a key pressed with <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd>, pause typing, and so do mouse clicks and switching to another window or field. That key or click still reaches the app.</li>
+  <li>If you don't press a key for 30 seconds, typing pauses.</li>
+</ul>
+<p>The keys that type the text never reach the app. Once the last character is typed, or typing stops or pauses, your keys work as usual again. To continue a paused text, resume it from the picker or with its shortcut, as described in <a href="#get-started">Get started</a>. Typing continues with your next key press.</p>
+<p><b>Preview typing</b> works the same way inside Settings. While the preview waits for keys, <b>Typing preview</b> says to press any key to type the next character, or <kbd>Esc</kbd> to stop. Typing keys pressed anywhere in the card type into the preview box, including <kbd>Tab</kbd>, so focus stays in the card until the preview ends. To stop, press <kbd>Esc</kbd> or select <b>Stop preview</b>. This preview doesn't pause.</p>
+<p>With a text in parts, your key presses type one part at a time. The text's shortcut or the picker starts the next part without a delay, and your key presses type it. Once the part is typed, your keys work as usual until you start the next part. <kbd>Esc</kbd>, pausing, <b>Resume</b> and <b>Back</b> work as described in <a href="#type-in-parts">Type a text in parts</a>. The line under <b>Typing options</b> shows the number of parts, such as <b>In 3 parts. Typing follows your key presses.</b></p>
+<p>Saving a text with <b>Type as I press keys</b> on writes the library in format version 4. TypeThat builds without this option can't open that library or a backup exported from it. To write version 3 again, turn the option off for every text and save.</p>
+
 <h2 id="what-gets-typed">What gets typed</h2>
 <ul>
   <li>Plain Unicode text. Fonts, colors and syntax highlighting come from the app you type into.</li>
@@ -88,6 +127,7 @@
   <tr><td>Typing speed (per text)</td><td>50 words per minute</td><td>20 to 1,000</td></tr>
   <tr><td>Natural pauses (per text)</td><td>On</td><td>Varies each delay by up to 25% and pauses longer after <code>. , ! ?</code> and line breaks</td></tr>
   <tr><td>Delay before typing (per text)</td><td>2 seconds</td><td>0 to 10 seconds</td></tr>
+  <tr><td>Type as I press keys (per text)</td><td>Off</td><td>When on, each key you press types the next character, and speed, natural pauses and the delay don't apply</td></tr>
   <tr><td>Keyboard shortcut for this text (optional)</td><td>None</td><td><kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd> plus a letter, number or F1 to F24. One text per shortcut. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> and the picker shortcut are reserved</td></tr>
 </table>
 <p>The default is a starting pace, not a speed that represents everyone.</p>
@@ -158,6 +198,7 @@
   <li>When you press <kbd>Esc</kbd> or switch windows, one more character can still appear. The same can happen when another key or a click pauses typing.</li>
   <li>Windows Terminal, Visual Studio Code and fields TypeThat doesn't recognize accept single-line text only. A text with line breaks is refused before the first character.</li>
   <li>TypeThat refuses administrator windows, password fields, and read-only or disabled fields.</li>
+  <li>With <b>Type as I press keys</b> on, a key pressed with <kbd>Ctrl</kbd> or <kbd>Alt</kbd> pauses typing instead of typing the next character. This includes keys typed with <kbd>AltGr</kbd> on keyboard layouts that use it.</li>
   <li>Another PowerToys page may say a shortcut is used by the system when a saved text uses it.</li>
 </ul>
 </body>

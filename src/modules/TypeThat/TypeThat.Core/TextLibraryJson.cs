@@ -37,7 +37,7 @@ namespace TypeThat.Core
                 throw new InvalidDataException("Only the current text library version can be saved.");
             }
 
-            return JsonSerializer.SerializeAsync(stream, library, Options, cancellationToken);
+            return JsonSerializer.SerializeAsync(stream, library with { Version = library.RequiredVersion }, Options, cancellationToken);
         }
 
         internal static TextLibrary Validate(TextLibrary? library)

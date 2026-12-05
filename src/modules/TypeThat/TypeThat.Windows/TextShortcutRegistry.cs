@@ -11,10 +11,16 @@ namespace TypeThat.Windows
     public sealed class TextShortcutRegistry(nint window) : IDisposable
     {
         private readonly Dictionary<TextShortcut, int> _registrations = [];
+        private readonly Dictionary<int, SavedText> _backTexts = [];
         private Dictionary<int, SavedText> _texts = [];
         private int _nextId = 100;
 
         public SavedText? Find(int id) => _texts.GetValueOrDefault(id);
+
+        // The text whose back shortcut has this ID. See TextParts.BackShortcut.
+        public SavedText? FindBack(int id) => _backTexts.GetValueOrDefault(id);
+
+        public bool HasBackShortcut(Guid textId) => _backTexts.Values.Any(text => text.Id == textId);
 
         public int Count => _registrations.Count;
 
@@ -40,6 +46,9 @@ namespace TypeThat.Windows
             library.Validate();
             var desired = library.Texts.Where(text => text.Shortcut is not null).ToDictionary(text => text.Shortcut!);
             var added = new Dictionary<TextShortcut, int>();
+
+            // Back shortcuts give way to texts' own shortcuts, so release them first and register them again after.
+            ReleaseBackShortcuts();
             try
             {
                 foreach (var shortcut in desired.Keys.Where(shortcut => !_registrations.ContainsKey(shortcut)))
@@ -62,6 +71,7 @@ namespace TypeThat.Windows
                     Release(id);
                 }
 
+                RegisterBackShortcuts();
                 throw;
             }
 
@@ -77,10 +87,12 @@ namespace TypeThat.Windows
             }
 
             _texts = desired.ToDictionary(item => _registrations[item.Key], item => item.Value);
+            RegisterBackShortcuts();
         }
 
         public void Dispose()
         {
+            ReleaseBackShortcuts();
             foreach (var id in _registrations.Values)
             {
                 Release(id);
@@ -88,6 +100,32 @@ namespace TypeThat.Windows
 
             _registrations.Clear();
             _texts.Clear();
+        }
+
+        // A back shortcut that another app or utility already uses is skipped; going back stays available in the picker.
+        private void RegisterBackShortcuts()
+        {
+            foreach (var text in _texts.Values)
+            {
+                if (TextParts.BackShortcut(text) is { } shortcut && !_registrations.ContainsKey(shortcut))
+                {
+                    var id = _nextId++;
+                    if (TryRegister(shortcut, id))
+                    {
+                        _backTexts.Add(id, text);
+                    }
+                }
+            }
+        }
+
+        private void ReleaseBackShortcuts()
+        {
+            foreach (var id in _backTexts.Keys)
+            {
+                Release(id);
+            }
+
+            _backTexts.Clear();
         }
 
         private bool TryRegister(TextShortcut shortcut, int id) =>

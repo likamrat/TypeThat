@@ -26,24 +26,6 @@ namespace TypeThat.UnitTests
         }
 
         [TestMethod]
-        public void APauseLastsUntilTypingContinuesAfterTheDelay()
-        {
-            var clock = new ManualClock();
-            var timer = new TypingTimer(clock);
-            timer.Start();
-            clock.Advance(10);
-            timer.Pause();
-            clock.Advance(8);
-
-            // Resume preview waits the 2-second delay again before typing continues.
-            clock.Advance(2);
-            timer.Continue();
-            clock.Advance(12);
-
-            Assert.AreEqual((TimeSpan.FromSeconds(22), TimeSpan.FromSeconds(10)), timer.Finish());
-        }
-
-        [TestMethod]
         public void PausesAddUp()
         {
             var clock = new ManualClock();

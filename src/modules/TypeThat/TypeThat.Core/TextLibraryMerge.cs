@@ -111,6 +111,11 @@ namespace TypeThat.Core
                     // Preserve the deterministic IDs of previously imported texts without a custom color.
                     fields.Write(source.TitleColor.ToUpperInvariant());
                 }
+
+                if (source.KeyDriven)
+                {
+                    fields.Write("KeyDriven");
+                }
             }
 
             crypto.FlushFinalBlock();

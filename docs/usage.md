@@ -5,6 +5,8 @@ TypeThat runs inside a PowerToys build that includes it. See [Build and try Type
 ## Contents
 
 - [Type a saved text](#type-a-saved-text)
+- [Type a text in parts](#type-a-text-in-parts)
+- [Type as you press keys](#type-as-you-press-keys)
 - [What gets typed](#what-gets-typed)
 - [Settings](#settings)
 - [Organize saved texts](#organize-saved-texts)
@@ -22,7 +24,7 @@ TypeThat runs inside a PowerToys build that includes it. See [Build and try Type
 
    <picture>
      <source media="(prefers-color-scheme: dark)" srcset="images/typethat-overview-dark.png">
-     <img src="images/typethat-overview-light.png" alt="The Saved texts section with sample data: the Actions menu button, a search box, an expanded folder with two colored titles, a collapsed folder and two texts with no folder; the selected text is open in the editor with New text, Title, Folder and Text to type" width="760">
+     <img src="images/typethat-overview-light.png" alt="The Saved texts section with sample data: the Actions menu button, a search box, an expanded folder with two colored titles, a collapsed folder and six texts with no folder. The selected text is open in the editor with New text, Title, Folder and Text to type, and its text has [end] lines between its parts" width="760">
    </picture>
 
    *Saved texts and the editor, with sample data.*
@@ -33,7 +35,7 @@ TypeThat runs inside a PowerToys build that includes it. See [Build and try Type
 
    <picture>
      <source media="(prefers-color-scheme: dark)" srcset="images/typethat-options-dark.png">
-     <img src="images/typethat-options-light.png" alt="The lower part of the editor: typing options with speed at 50 words per minute, natural pauses on, a 2-second delay, a line under Typing options saying that typing takes about 36 seconds, including the 2-second delay, the keyboard shortcut Ctrl+Alt+1 for this text, the typing preview with its Preview typing button, and Save text at the bottom" width="540">
+     <img src="images/typethat-options-light.png" alt="The lower part of the editor: a line under Typing options saying the text is in 4 parts and typing takes about 39 seconds, including a 2-second delay before each part, then Type as I press keys off, speed at 50 words per minute, natural pauses on, a 2-second delay, the keyboard shortcut Ctrl+Alt+1 for this text, the typing preview with its Preview typing button, and Save text at the bottom" width="540">
    </picture>
 
 6. Select **Save text** at the bottom of the editor. The picker and saved-text shortcuts use only saved texts and values.
@@ -90,6 +92,59 @@ If you change **Text to type** after the preview starts, it can't resume, and th
 
 Saved-text shortcuts keep working after Settings closes and after PowerToys restarts, as long as TypeThat is enabled.
 
+## Type a text in parts
+
+To type a text a part at a time, put `[end]` on a line by itself between the parts. A presenter can type part 1, talk about it, then type part 2. The **Text to type** card shows this tip under its name. A text without such a line types in one run, and blank lines are typed as usual.
+
+```text
+Thanks for joining the call. Today we'll cover:
+[end]
+1. Your goals for the quarter
+[end]
+2. A short product demo
+```
+
+TypeThat never types the `[end]` lines. Each part keeps the line break before its `[end]` line, so the next part starts on a new line. Case and spaces around `[end]` don't matter. An `[end]` line at the start or end of the text, or two in a row, adds no empty part. The line under **Typing options** shows how many parts the text has, and its time includes the delay before each part.
+
+- To type the next part, press the text's shortcut or choose the text in the picker. Each part waits the delay before typing, unless the text types as you press keys.
+- Between parts, the picker shows **Part 2 of 4 next** above the list. Select **Type part 2** to type it, or **Back** to go back one part without typing.
+- To go back one part from another app, press the text's shortcut with <kbd>Shift</kbd> added, such as <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> for <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>1</kbd>. This works only when the text's shortcut has no <kbd>Shift</kbd> and nothing else uses the combination. Another saved text can still take it as its own shortcut. When it works, the tooltip on **Back** shows it.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/typethat-picker-parts-dark.png">
+  <img src="images/typethat-picker-parts-light.png" alt="The text picker with a bar above the list that says Part 2 of 4 next and Part 1 of Welcome script typed, with Type part 2 and Back buttons" width="320">
+</picture>
+
+*The picker between two parts of a text.*
+
+Pausing works within a part:
+
+- The picker shows **Part 2 of 4 paused**. **Resume** or the text's shortcut types the rest of that part.
+- Choosing the text in the picker types that part again from its start.
+- <kbd>Esc</kbd> stops the part, and the next part to type is the same one, from its start. <kbd>Esc</kbd> in the first part starts the text over.
+
+TypeThat goes back to the first part after it types the last one, and when you close the bar, start another text, change the text's content or exit PowerToys. **Preview typing** types all the parts in one run, without the `[end]` lines.
+
+## Type as you press keys
+
+To type a text at your own pace, turn on **Type as I press keys** under **Typing options** and save the text. Each key you press then types the next character of the text in place of the key you pressed. Speed, natural pauses and the delay before typing don't apply, so Settings dims them, and the line under **Typing options** reads **Typing follows your key presses.**
+
+Start the text from the picker or with its shortcut. Nothing is typed until you press a key:
+
+- Letters, numbers, punctuation, <kbd>Space</kbd>, <kbd>Enter</kbd>, <kbd>Tab</kbd> and <kbd>Backspace</kbd> each type the next character. A tab in the text, typed as four spaces, takes one key press.
+- <kbd>Shift</kbd>, <kbd>Caps Lock</kbd> and the other modifier and lock keys do nothing on their own.
+- <kbd>Esc</kbd> stops typing.
+- Other keys, such as the arrow keys or a key pressed with <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd>, pause typing, and so do mouse clicks and switching to another window or field. That key or click still reaches the app.
+- If you don't press a key for 30 seconds, typing pauses.
+
+The keys that type the text never reach the app. Once the last character is typed, or typing stops or pauses, your keys work as usual again. To continue a paused text, resume it from the picker or with its shortcut, as described in [Type a saved text](#type-a-saved-text). Typing continues with your next key press.
+
+**Preview typing** works the same way inside Settings. While the preview waits for keys, **Typing preview** says to press any key to type the next character, or <kbd>Esc</kbd> to stop. Typing keys pressed anywhere in the card type into the preview box, including <kbd>Tab</kbd>, so focus stays in the card until the preview ends. To stop, press <kbd>Esc</kbd> or select **Stop preview**. This preview doesn't pause.
+
+With a text in parts, your key presses type one part at a time. The text's shortcut or the picker starts the next part without a delay, and your key presses type it. Once the part is typed, your keys work as usual until you start the next part. <kbd>Esc</kbd>, pausing, **Resume** and **Back** work as described in [Type a text in parts](#type-a-text-in-parts). The line under **Typing options** shows the number of parts, such as **In 3 parts. Typing follows your key presses.**
+
+Saving a text with **Type as I press keys** on writes the library in format version 4. TypeThat builds without this option can't open that library or a backup exported from it. To write version 3 again, turn the option off for every text and save.
+
 ## What gets typed
 
 - Plain Unicode text. Fonts, colors and syntax highlighting come from the app you type into.
@@ -107,6 +162,7 @@ TypeThat refuses administrator windows, password fields, and read-only or disabl
 | Typing speed (per text) | 50 words per minute | 20 to 1,000 |
 | Natural pauses (per text) | On | Varies each delay by ±25% and pauses longer after `. , ! ?` and line breaks |
 | Delay before typing (per text) | 2 seconds | 0 to 10 seconds |
+| Type as I press keys (per text) | Off | When on, each key you press types the next character, and speed, natural pauses and the delay don't apply |
 | Keyboard shortcut for this text (optional) | None | <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd> plus a letter, number or F1 to F24. One text per shortcut. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> and the picker shortcut are reserved |
 
 The 50-word-per-minute default is rounded from [a large keyboard-transcription study](https://userinterfaces.aalto.fi/136Mkeystrokes/) that reported a mean of 51.56. It is a starting pace, not a speed that represents everyone.

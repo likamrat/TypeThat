@@ -30,12 +30,27 @@ namespace TypeThat.Core
 
         // Starts after progress.TypedElements text elements and advances it after each element the output accepts,
         // so a stopped run can be resumed where it left off.
-        public async Task PlayAsync(SavedText text, IPlaybackOutput output, PlaybackProgress progress, CancellationToken cancellationToken = default)
+        public Task PlayAsync(SavedText text, IPlaybackOutput output, PlaybackProgress progress, CancellationToken cancellationToken = default) =>
+            PlayAsync(text, output, progress, null, cancellationToken);
+
+        // A key-driven text waits for nextKeyPress before each text element instead of pacing itself, and has no start
+        // delay. The rest of a tab's spaces follow its first space without another key press.
+        public async Task PlayAsync(
+            SavedText text,
+            IPlaybackOutput output,
+            PlaybackProgress progress,
+            Func<CancellationToken, Task>? nextKeyPress,
+            CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(text);
             ArgumentNullException.ThrowIfNull(output);
             ArgumentNullException.ThrowIfNull(progress);
             text.Validate();
+            if (text.KeyDriven && nextKeyPress is null)
+            {
+                throw new ArgumentException("A text typed by key presses needs a source of key presses.", nameof(nextKeyPress));
+            }
+
             var typed = TypingPlan.GetTypedText(text.Text);
             var starts = StringInfo.ParseCombiningCharacters(typed);
             ArgumentOutOfRangeException.ThrowIfNegative(progress.TypedElements);
@@ -51,6 +66,12 @@ namespace TypeThat.Core
             {
                 var remaining = typed[starts[progress.TypedElements]..];
                 output.ValidateTarget(remaining);
+                if (text.KeyDriven)
+                {
+                    await PlayByKeyPressesAsync(text, remaining, output, progress, nextKeyPress!, cancellationToken).ConfigureAwait(false);
+                    return;
+                }
+
                 if (text.StartDelayMilliseconds > 0)
                 {
                     await _delay(TimeSpan.FromMilliseconds(text.StartDelayMilliseconds), cancellationToken).ConfigureAwait(false);
@@ -86,6 +107,31 @@ namespace TypeThat.Core
             finally
             {
                 Volatile.Write(ref _isPlaying, 0);
+            }
+        }
+
+        private static async Task PlayByKeyPressesAsync(
+            SavedText text,
+            string remaining,
+            IPlaybackOutput output,
+            PlaybackProgress progress,
+            Func<CancellationToken, Task> nextKeyPress,
+            CancellationToken cancellationToken)
+        {
+            var continuations = TypingPlan.GetTabContinuations(text.Text);
+            var elements = StringInfo.GetTextElementEnumerator(remaining);
+            var first = true;
+            while (elements.MoveNext())
+            {
+                if (first || !continuations[progress.TypedElements])
+                {
+                    await nextKeyPress(cancellationToken).ConfigureAwait(false);
+                }
+
+                cancellationToken.ThrowIfCancellationRequested();
+                output.WriteTextElement(elements.GetTextElement());
+                progress.TypedElements++;
+                first = false;
             }
         }
     }

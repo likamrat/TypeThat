@@ -84,27 +84,7 @@ class TypeThatModule final : public PowertoyModuleIface
 
     bool has_text_shortcuts() const
     {
-        const auto directory = get_module_folderpath() + L"\\WinUI3Apps\\TypeThat.LocalData\\";
-        const auto connection = directory + L"connected-library.json";
-        if (GetFileAttributesW(connection.c_str()) != INVALID_FILE_ATTRIBUTES)
-        {
-            const auto state = json::from_file(connection);
-            try
-            {
-                // A shared library needs its own background refresh even before it has shortcuts.
-                if (state && state->GetNamedBoolean(L"Active"))
-                {
-                    return true;
-                }
-            }
-            catch (const winrt::hresult_error& error)
-            {
-                Logger::error(L"TypeThat operation.failed operation=ReadSharedSelection hresult={:#010x}", static_cast<uint32_t>(error.code().value));
-                return true;
-            }
-        }
-
-        const auto path = directory + L"library.json";
+        const auto path = get_module_folderpath() + L"\\WinUI3Apps\\TypeThat.LocalData\\library.json";
         if (GetFileAttributesW(path.c_str()) == INVALID_FILE_ATTRIBUTES)
         {
             const auto error = GetLastError();

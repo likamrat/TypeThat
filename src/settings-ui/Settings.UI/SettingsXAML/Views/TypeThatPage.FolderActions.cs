@@ -50,7 +50,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         }
 
         private TypeThatLibraryEntry GetSavedTextRowMenuEntry() =>
-            _ready && _locationWritable && !_saving && !_confirmingDiscard && !_refreshing &&
+            _ready && !_saving && !_confirmingDiscard && !_refreshing &&
             SavedTextRowMenu.Target is ListViewItem row &&
             TextList.ItemFromContainer(row) is TypeThatLibraryEntry { Text: not null } entry &&
             ReferenceEquals(entry, _textMenuEntry) ? entry : null;
@@ -62,7 +62,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             TextList.ItemFromContainer(row) is TypeThatLibraryEntry { IsFolderTarget: true } entry ? entry : null;
 
         private TextFolder GetFolderRowMenuTarget() =>
-            _ready && _locationWritable && !_saving && !_confirmingDiscard && !_refreshing &&
+            _ready && !_saving && !_confirmingDiscard && !_refreshing &&
             _folderMenuEntry is TypeThatLibraryEntry entry && ReferenceEquals(GetFolderRowMenuEntry(), entry)
                 ? _library.Folders.FirstOrDefault(folder => folder.Id == entry.Folder.Id)
                 : null;

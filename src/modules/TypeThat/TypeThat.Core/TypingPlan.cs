@@ -25,6 +25,28 @@ namespace TypeThat.Core
 
         public static bool PausesAfter(string? textElement) => textElement is "." or "," or "!" or "?" or "\r" or "\n" or "\r\n";
 
+        // For each text element of the typed text, whether it is one of the spaces after the first that a tab becomes.
+        // Typing driven by key presses types a whole tab with one key.
+        public static bool[] GetTabContinuations(string text)
+        {
+            ArgumentNullException.ThrowIfNull(text);
+            var continuations = new List<bool>();
+            var elements = StringInfo.GetTextElementEnumerator(text);
+            while (elements.MoveNext())
+            {
+                continuations.Add(false);
+                if (elements.GetTextElement() == "\t")
+                {
+                    for (var space = 1; space < SpacesPerTab; space++)
+                    {
+                        continuations.Add(true);
+                    }
+                }
+            }
+
+            return [.. continuations];
+        }
+
         // Natural pauses vary each delay by ±25% around the same average, so the estimate uses that average.
         public static TimeSpan EstimateTypingTime(string text, int wordsPerMinute, bool naturalPauses)
         {

@@ -30,6 +30,10 @@ namespace TypeThat.Core
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? TitleColor { get; init; }
 
+        // Each key the user presses types the next text element, so speed, natural pauses and the start delay don't apply.
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool KeyDriven { get; init; }
+
         public SavedText DuplicateAsDraft(string name) =>
             this with { Id = Guid.NewGuid(), Name = name, Shortcut = null };
 
