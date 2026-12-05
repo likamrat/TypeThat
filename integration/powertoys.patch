@@ -46,7 +46,7 @@ index 123293e..adf6179 100644
  | [ZoomIt](zoomit.md) | Screen zoom and annotation tool |
 diff --git a/doc/devdocs/modules/typethat.md b/doc/devdocs/modules/typethat.md
 new file mode 100644
-index 0000000..54565b4
+index 0000000..b391ff0
 --- /dev/null
 +++ b/doc/devdocs/modules/typethat.md
 @@ -0,0 +1,368 @@
@@ -277,7 +277,7 @@ index 0000000..54565b4
 +
 +### Known limitations
 +
-+- When you press <kbd>Esc</kbd> or switch windows, one more character can still appear. The same can happen when another key or a click pauses typing.
++- If you stop or pause typing partway, or switch to another window, the character being typed at that moment can still appear, sometimes in the other window.
 +- Windows Terminal, Visual Studio Code and fields TypeThat doesn't recognize accept single-line text only. A text with line breaks is refused before the first character.
 +- TypeThat refuses administrator windows, password fields, and read-only or disabled fields.
 +- With **Type as I press keys** on, a key pressed with <kbd>Ctrl</kbd> or <kbd>Alt</kbd> pauses typing instead of typing the next character. This includes keys typed with <kbd>AltGr</kbd> on keyboard layouts that use it.
@@ -520,7 +520,7 @@ index 0000000..3c068d1
 +</svg>
 diff --git a/src/modules/TypeThat/Docs/guide.html b/src/modules/TypeThat/Docs/guide.html
 new file mode 100644
-index 0000000..f7701e1
+index 0000000..9f479c8
 --- /dev/null
 +++ b/src/modules/TypeThat/Docs/guide.html
 @@ -0,0 +1,205 @@
@@ -721,7 +721,7 @@ index 0000000..f7701e1
 +</ul>
 +<h2 id="limitations">Limitations</h2>
 +<ul>
-+  <li>When you press <kbd>Esc</kbd> or switch windows, one more character can still appear. The same can happen when another key or a click pauses typing.</li>
++  <li>If you stop or pause typing partway, or switch to another window, the character being typed at that moment can still appear, sometimes in the other window.</li>
 +  <li>Windows Terminal, Visual Studio Code and fields TypeThat doesn't recognize accept single-line text only. A text with line breaks is refused before the first character.</li>
 +  <li>TypeThat refuses administrator windows, password fields, and read-only or disabled fields.</li>
 +  <li>With <b>Type as I press keys</b> on, a key pressed with <kbd>Ctrl</kbd> or <kbd>Alt</kbd> pauses typing instead of typing the next character. This includes keys typed with <kbd>AltGr</kbd> on keyboard layouts that use it.</li>
