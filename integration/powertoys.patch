@@ -46,10 +46,10 @@ index 123293e..e38d3b9 100644
  | [ZoomIt](zoomit.md) | Screen zoom and annotation tool |
 diff --git a/doc/devdocs/modules/typethat.md b/doc/devdocs/modules/typethat.md
 new file mode 100644
-index 0000000..fb40e23
+index 0000000..0a82f59
 --- /dev/null
 +++ b/doc/devdocs/modules/typethat.md
-@@ -0,0 +1,339 @@
+@@ -0,0 +1,366 @@
 +# TypeThat
 +
 +TypeThat types saved text into the active app at a set pace. You keep a library of texts in PowerToys Settings, click into a field in another app, and press a shortcut. TypeThat then types the text one character at a time until it finishes or you stop it.
@@ -59,6 +59,7 @@ index 0000000..fb40e23
 +## Contents
 +
 +- [Using TypeThat](#using-typethat)
++  - [Type a text in parts](#type-a-text-in-parts)
 +  - [Type as you press keys](#type-as-you-press-keys)
 +  - [What gets typed](#what-gets-typed)
 +  - [Settings](#settings)
@@ -117,6 +118,28 @@ index 0000000..fb40e23
 +
 +Saved-text shortcuts keep working after Settings closes and after PowerToys restarts, as long as the module is enabled.
 +
++### Type a text in parts
++
++To type a text a part at a time, put `[end]` on a line by itself between the parts. A presenter can type part 1, talk about it, then type part 2. The **Text to type** card shows this tip under its name. A text without such a line types in one run, and blank lines are typed as usual.
++
++```text
++Thanks for joining the call. Today we'll cover:
++[end]
++1. Your goals for the quarter
++[end]
++2. A short product demo
++```
++
++TypeThat never types the `[end]` lines. Each part keeps the line break before its `[end]` line, so the next part starts on a new line. Case and spaces around `[end]` don't matter. An `[end]` line at the start or end of the text, or two in a row, adds no empty part. The line under **Typing options** shows how many parts the text has, and its time includes the delay before each part.
++
++- To type the next part, press the text's shortcut or choose the text in the picker. Each part waits the delay before typing, unless the text types as you press keys.
++- Between parts, the picker shows **Part 2 of 4 next** above the list. Select **Type part 2** to type it, or **Back** to go back one part without typing.
++- To go back one part from another app, press the text's shortcut with <kbd>Shift</kbd> added, such as <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> for <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>1</kbd>. This works only when the text's shortcut has no <kbd>Shift</kbd> and nothing else uses the combination. Another saved text can still take it as its own shortcut. When it works, the tooltip on **Back** shows it.
++
++Pausing works within a part. The picker shows **Part 2 of 4 paused**, and **Resume** or the text's shortcut types the rest of that part. Choosing the text in the picker types that part again from its start. <kbd>Esc</kbd> stops the part, and the next part to type is the same one, from its start. <kbd>Esc</kbd> in the first part starts the text over.
++
++TypeThat goes back to the first part after it types the last one, and when you close the bar, start another text, change the text's content or exit PowerToys. **Preview typing** types all the parts in one run, without the `[end]` lines.
++
 +### Type as you press keys
 +
 +To type a text at your own pace, turn on **Type as I press keys** under **Typing options** and save the text. Each key you press then types the next character of the text in place of the key you pressed. Speed, natural pauses and the delay before typing don't apply, so Settings dims them, and the line under **Typing options** reads **Typing follows your key presses.**
@@ -132,6 +155,8 @@ index 0000000..fb40e23
 +The keys that type the text never reach the app. Once the last character is typed, or typing stops or pauses, your keys work as usual again. To continue a paused text, resume it from the picker or with its shortcut, as described in [Using TypeThat](#using-typethat). Typing continues with your next key press.
 +
 +**Preview typing** works the same way inside Settings. While the preview waits for keys, **Typing preview** says to press any key to type the next character, or <kbd>Esc</kbd> to stop. Typing keys pressed anywhere in the card type into the preview box, including <kbd>Tab</kbd>, so focus stays in the card until the preview ends. To stop, press <kbd>Esc</kbd> or select **Stop preview**. This preview doesn't pause.
++
++With a text in parts, your key presses type one part at a time. The text's shortcut or the picker starts the next part without a delay, and your key presses type it. Once the part is typed, your keys work as usual until you start the next part. <kbd>Esc</kbd>, pausing, **Resume** and **Back** work as described in [Type a text in parts](#type-a-text-in-parts). The line under **Typing options** shows the number of parts, such as **In 3 parts. Typing follows your key presses.**
 +
 +Saving a text with **Type as I press keys** on writes the library in format version 4. TypeThat v0.1.7 and earlier can't open that library or a backup exported from it. To write version 3 again, turn the option off for every text and save.
 +
@@ -260,7 +285,7 @@ index 0000000..fb40e23
 +|---|---|---|
 +| Module interface (C++) | [`TypeThatModuleInterface`](/src/modules/TypeThat/TypeThatModuleInterface/dllmain.cpp) | Runner module. Registers the picker shortcut through `GetHotkeyEx`, starts the app on demand, forwards events and opens Settings. Disabled by default. |
 +| App (WinUI 3) | [`TypeThat.UI`](/src/modules/TypeThat/TypeThat.UI) | `WinUI3Apps\PowerToys.TypeThat.exe`. Background broker and quick picker. Registers saved-text shortcuts with `RegisterHotKey`. |
-+| Core | [`TypeThat.Core`](/src/modules/TypeThat/TypeThat.Core) | Library model, folders and validation, `ActiveLibraryStore` and shared publications, `TextLibraryBundle` (`.typethat` export and import) and `TextLibraryMerge`, `PlaybackEngine` pacing and key-driven typing, `TypingPlan` (tabs typed as spaces and the time estimate), `TypingTimer` (preview time without pauses), `TextShortcutConflict`, `DestinationInputPolicy`, `TextFileImport`. No Win32 dependencies. |
++| Core | [`TypeThat.Core`](/src/modules/TypeThat/TypeThat.Core) | Library model, folders and validation, `ActiveLibraryStore` and shared publications, `TextLibraryBundle` (`.typethat` export and import) and `TextLibraryMerge`, `PlaybackEngine` pacing and key-driven typing, `TypingPlan` (tabs typed as spaces and the time estimate), `TypingTimer` (preview time without pauses), `TextParts` and `PartPosition` (typing in parts), `TextShortcutConflict`, `DestinationInputPolicy`, `TextFileImport`. No Win32 dependencies. |
 +| Windows input | [`TypeThat.Windows`](/src/modules/TypeThat/TypeThat.Windows) | `WindowsPlaybackTarget` (UI Automation capture and checks, `SendInput`), `InputInterruptionMonitor`, `TextShortcutRegistry`. |
 +| Settings | [`TypeThatPage.xaml`](/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml), [`TypeThatViewModel.cs`](/src/settings-ui/Settings.UI/ViewModels/TypeThatViewModel.cs), [`TypeThatSettings.cs`](/src/settings-ui/Settings.UI.Library/TypeThatSettings.cs) | Saved texts list and editor, **Add files** and **Add folder** pickers, OneDrive folder lookup, backups, preview and picker shortcut. |
 +
@@ -282,6 +307,7 @@ index 0000000..fb40e23
 +5. If Windows accepts only part of a `SendInput` batch, release any keys the accepted part left down and stop without retrying. Input Windows already accepted is not retracted.
 +6. A pause keeps the text ID, its content and the number of text elements typed, in memory only. Resuming from the picker or the text's shortcut runs steps 1 to 4 again for the field focused at that moment, validates only the rest of the text and skips the typed elements. Positions count elements of the text as typed, with each tab already turned into four spaces. A change to the text's content, a switched library, <kbd>Esc</kbd> or starting any text from the beginning discards the pause.
 +7. For a text with `KeyDriven` set, `InputInterruptionMonitor` runs in key-driven mode and `PlaybackEngine` waits for a key press before each text element instead of pacing itself, except for the spaces after the first that a tab becomes. The keyboard hook swallows a typing key (a character key, <kbd>Space</kbd>, <kbd>Enter</kbd>, <kbd>Tab</kbd> or <kbd>Backspace</kbd> without <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd>) and its release, and releases a semaphore that holds up to 16 waiting presses. The hook only records the key; the playback thread runs the step 4 checks and calls `SendInput`. Modifier and lock keys pass through and are ignored, <kbd>Esc</kbd> stops, and any other key or click passes through and pauses. If no key comes for 30 seconds, typing pauses with reason `Idle`. The hooks are released when the run ends, however it ends.
++8. `TextParts.Split` splits a text at lines that contain only `[end]`. The app types one part per run as its own text, so validation, the delay and pause positions apply to that part. `PartPosition` keeps the ID, content and next part of one text in memory, beside the pause, and is discarded with the same changes or after the last part. `TextShortcutRegistry` registers <kbd>Shift</kbd> plus the shortcut of each text in parts, after all texts' own shortcuts, and skips a combination that is already taken. For a key-driven text in parts, each run waits for key presses only until its part is typed; after that, the hooks are released and keys reach the app until the next part starts.
 +
 +### Settings and data
 +
@@ -327,7 +353,8 @@ index 0000000..fb40e23
 +| `library.shared.status` | `state`: `Unavailable` or `CleanupPending` |
 +| `onedrive.folder` | `source`: where the Actions menu found the OneDrive folder (`Shell`, `Environment`, `Registry` or `None`); written when it changes |
 +| `picker.open` | `texts`, `paused` |
-+| `typing.start` | `source` (`picker`, `resume`, `shortcut` or `preview`), `textId`, `from`, `total`, `wpm`, `mode` (`timed` or `keys`) |
++| `typing.start` | `source` (`picker`, `resume`, `shortcut` or `preview`), `textId`, `from`, `total`, `wpm`, `mode` (`timed` or `keys`); for a text in parts also `part` and `parts`, with `from` and `total` counting that part |
++| `typing.part` | `source` (`picker` or `shortcut`), `textId`, `next`: the part that types next after going back, and `parts` |
 +| `typing.finish`, `typing.pause`, `typing.stop` | `textId`, `typed`, `reason` (`Idle` when a key-driven text waited 30 seconds for a key), `duration` |
 +| `typing.refuse` | `textId`, `source`, `reason` (a `TypeThatProblemException.Kind`) |
 +| `shortcut.register`, `shortcut.set` | `kind` |
@@ -363,7 +390,7 @@ index 0000000..fb40e23
 +
 +Tests run with `vstest.console.exe` (from a Visual Studio Developer PowerShell), not `dotnet test`. Build each test project from its folder first.
 +
-+- `src\modules\TypeThat\TypeThat.UnitTests` covers destination policy, input encoding, storage, shared folders, backups and merge, adding text files, picker order, pacing, pausing and resuming, preview timing, cancellation and shortcuts. From the repository root, run `vstest.console.exe "$Platform\Debug\tests\TypeThat.UnitTests\TypeThat.UnitTests.dll"`.
++- `src\modules\TypeThat\TypeThat.UnitTests` covers destination policy, input encoding, storage, shared folders, backups and merge, adding text files, picker order, pacing, pausing and resuming, typing in parts, preview timing, cancellation and shortcuts. From the repository root, run `vstest.console.exe "$Platform\Debug\tests\TypeThat.UnitTests\TypeThat.UnitTests.dll"`.
 +- `src\settings-ui\Settings.UI.UnitTests` holds the TypeThat view model, Saved texts entry and OneDrive folder lookup tests and the settings serialization round trip. Run `vstest.console.exe "Debug\$Platform\tests\SettingsTests\net11.0-windows10.0.26100.0\Settings.UI.UnitTests.dll" /TestCaseFilter:"FullyQualifiedName~TypeThat"`.
 +
 +`TypeThat.FuzzTests` contains library, backup and text-file import fuzz targets plus a local smoke test. It is not registered with OneFuzz.
@@ -491,10 +518,10 @@ index 0000000..3c068d1
 +</svg>
 diff --git a/src/modules/TypeThat/Docs/guide.html b/src/modules/TypeThat/Docs/guide.html
 new file mode 100644
-index 0000000..1bd2789
+index 0000000..4793f3c
 --- /dev/null
 +++ b/src/modules/TypeThat/Docs/guide.html
-@@ -0,0 +1,181 @@
+@@ -0,0 +1,200 @@
 +<!DOCTYPE html>
 +<!-- Copyright (c) Microsoft Corporation. The Microsoft Corporation licenses this file to you under the MIT license. -->
 +<!-- User-facing copy of "Using TypeThat" in doc/devdocs/modules/typethat.md. Keep both in sync. -->
@@ -514,6 +541,7 @@ index 0000000..1bd2789
 +  kbd { font-family: inherit; border: 1px solid currentColor; border-radius: 4px; padding: 0 0.3em; font-size: 0.9em; opacity: 0.85; }
 +  table { border-collapse: collapse; width: 100%; }
 +  th, td { text-align: left; vertical-align: top; padding: 0.4rem 0.6rem; border-bottom: 1px solid rgba(128, 128, 128, 0.35); }
++  pre { padding: 0.6rem 0.8rem; border: 1px solid rgba(128, 128, 128, 0.35); border-radius: 4px; overflow-x: auto; }
 +</style>
 +</head>
 +<body>
@@ -524,6 +552,7 @@ index 0000000..1bd2789
 +<h2 id="contents">Contents</h2>
 +<ul>
 +  <li><a href="#get-started">Get started</a></li>
++  <li><a href="#type-in-parts">Type a text in parts</a></li>
 +  <li><a href="#type-as-you-press-keys">Type as you press keys</a></li>
 +  <li><a href="#what-gets-typed">What gets typed: line breaks, tabs, and typing limits</a></li>
 +  <li><a href="#settings">Settings</a></li>
@@ -570,6 +599,22 @@ index 0000000..1bd2789
 +<p>If you change <b>Text to type</b> after the preview starts, it can't resume, and the next preview starts from the beginning. The finished time leaves out the time the preview was paused, counted until typing continues after the delay, and says how long that was.</p>
 +<p>Saved-text shortcuts keep working after Settings closes and after PowerToys restarts, as long as TypeThat is enabled.</p>
 +
++<h2 id="type-in-parts">Type a text in parts</h2>
++<p>To type a text a part at a time, put <code>[end]</code> on a line by itself between the parts. A presenter can type part 1, talk about it, then type part 2. The <b>Text to type</b> card shows this tip under its name. A text without such a line types in one run, and blank lines are typed as usual.</p>
++<pre>Thanks for joining the call. Today we'll cover:
++[end]
++1. Your goals for the quarter
++[end]
++2. A short product demo</pre>
++<p>TypeThat never types the <code>[end]</code> lines. Each part keeps the line break before its <code>[end]</code> line, so the next part starts on a new line. Case and spaces around <code>[end]</code> don't matter. An <code>[end]</code> line at the start or end of the text, or two in a row, adds no empty part. The line under <b>Typing options</b> shows how many parts the text has, and its time includes the delay before each part.</p>
++<ul>
++  <li>To type the next part, press the text's shortcut or choose the text in the picker. Each part waits the delay before typing, unless the text types as you press keys.</li>
++  <li>Between parts, the picker shows <b>Part 2 of 4 next</b> above the list. Select <b>Type part 2</b> to type it, or <b>Back</b> to go back one part without typing.</li>
++  <li>To go back one part from another app, press the text's shortcut with <kbd>Shift</kbd> added, such as <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> for <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>1</kbd>. This works only when the text's shortcut has no <kbd>Shift</kbd> and nothing else uses the combination. Another saved text can still take it as its own shortcut. When it works, the tooltip on <b>Back</b> shows it.</li>
++</ul>
++<p>Pausing works within a part. The picker shows <b>Part 2 of 4 paused</b>, and <b>Resume</b> or the text's shortcut types the rest of that part. Choosing the text in the picker types that part again from its start. <kbd>Esc</kbd> stops the part, and the next part to type is the same one, from its start. <kbd>Esc</kbd> in the first part starts the text over.</p>
++<p>TypeThat goes back to the first part after it types the last one, and when you close the bar, start another text, change the text's content or exit PowerToys. <b>Preview typing</b> types all the parts in one run, without the <code>[end]</code> lines.</p>
++
 +<h2 id="type-as-you-press-keys">Type as you press keys</h2>
 +<p>To type a text at your own pace, turn on <b>Type as I press keys</b> under <b>Typing options</b> and save the text. Each key you press then types the next character of the text in place of the key you pressed. Speed, natural pauses and the delay before typing don't apply, so Settings dims them, and the line under <b>Typing options</b> reads <b>Typing follows your key presses.</b></p>
 +<p>Start the text from the picker or with its shortcut. Nothing is typed until you press a key:</p>
@@ -582,6 +627,7 @@ index 0000000..1bd2789
 +</ul>
 +<p>The keys that type the text never reach the app. Once the last character is typed, or typing stops or pauses, your keys work as usual again. To continue a paused text, resume it from the picker or with its shortcut, as described in <a href="#get-started">Get started</a>. Typing continues with your next key press.</p>
 +<p><b>Preview typing</b> works the same way inside Settings. While the preview waits for keys, <b>Typing preview</b> says to press any key to type the next character, or <kbd>Esc</kbd> to stop. Typing keys pressed anywhere in the card type into the preview box, including <kbd>Tab</kbd>, so focus stays in the card until the preview ends. To stop, press <kbd>Esc</kbd> or select <b>Stop preview</b>. This preview doesn't pause.</p>
++<p>With a text in parts, your key presses type one part at a time. The text's shortcut or the picker starts the next part without a delay, and your key presses type it. Once the part is typed, your keys work as usual until you start the next part. <kbd>Esc</kbd>, pausing, <b>Resume</b> and <b>Back</b> work as described in <a href="#type-in-parts">Type a text in parts</a>. The line under <b>Typing options</b> shows the number of parts, such as <b>In 3 parts. Typing follows your key presses.</b></p>
 +<p>Saving a text with <b>Type as I press keys</b> on writes the library in format version 4. TypeThat v0.1.7 and earlier can't open that library or a backup exported from it. To write version 3 again, turn the option off for every text and save.</p>
 +
 +<h2 id="what-gets-typed">What gets typed</h2>
@@ -1380,12 +1426,44 @@ index 0000000..a54dcaa
 +        }
 +    }
 +}
+diff --git a/src/modules/TypeThat/TypeThat.Core/PartPosition.cs b/src/modules/TypeThat/TypeThat.Core/PartPosition.cs
+new file mode 100644
+index 0000000..62ff0af
+--- /dev/null
++++ b/src/modules/TypeThat/TypeThat.Core/PartPosition.cs
+@@ -0,0 +1,26 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++namespace TypeThat.Core
++{
++    // Which part of a saved text in parts types next, counted from 0. Kept in memory only, like PausedTyping.
++    public sealed record PartPosition(Guid TextId, string Text, int Next)
++    {
++        public int Count => TextParts.Count(Text);
++
++        // The position after typing a part, or null once the last part is typed or the text has only one part.
++        public static PartPosition? After(SavedText text, int typedPart)
++        {
++            ArgumentNullException.ThrowIfNull(text);
++            var position = new PartPosition(text.Id, text.Text, typedPart + 1);
++            return position.Next < position.Count ? position : null;
++        }
++
++        public PartPosition Back() => this with { Next = Math.Max(0, Next - 1) };
++
++        // Like a pause, the position holds only while the saved text's content is unchanged.
++        public bool CanContinue(SavedText? current) =>
++            current is not null && current.Id == TextId && string.Equals(current.Text, Text, StringComparison.Ordinal) && Next < Count;
++    }
++}
 diff --git a/src/modules/TypeThat/TypeThat.Core/PausedTyping.cs b/src/modules/TypeThat/TypeThat.Core/PausedTyping.cs
 new file mode 100644
-index 0000000..8822f86
+index 0000000..be4837a
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Core/PausedTyping.cs
-@@ -0,0 +1,26 @@
+@@ -0,0 +1,27 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -1395,15 +1473,16 @@ index 0000000..8822f86
 +namespace TypeThat.Core
 +{
 +    // Where typing of a saved text was interrupted. Kept in memory only.
-+    // TypedElements counts elements of the typed text, in which each tab is already spaces.
-+    public sealed record PausedTyping(Guid TextId, string Text, int TypedElements)
++    // Part is the part of a text in parts that was typing, counted from 0. TypedElements counts elements of that part
++    // as typed, in which each tab is already spaces.
++    public sealed record PausedTyping(Guid TextId, string Text, int TypedElements, int Part = 0)
 +    {
-+        public int TotalElements => new StringInfo(TypingPlan.GetTypedText(Text)).LengthInTextElements;
++        public int TotalElements => new StringInfo(TypingPlan.GetTypedText(TextParts.Split(Text)[Part])).LengthInTextElements;
 +
-+        public static PausedTyping? After(SavedText text, int typedElements)
++        public static PausedTyping? After(SavedText text, int typedElements, int part = 0)
 +        {
 +            ArgumentNullException.ThrowIfNull(text);
-+            var paused = new PausedTyping(text.Id, text.Text, typedElements);
++            var paused = new PausedTyping(text.Id, text.Text, typedElements, part);
 +            return typedElements > 0 && typedElements < paused.TotalElements ? paused : null;
 +        }
 +
@@ -3378,6 +3457,78 @@ index 0000000..9c24ef5
 +        public sealed record FolderChange(string IncomingName, string DestinationName, bool KeptExisting, bool KeptExistingColor = false);
 +    }
 +}
+diff --git a/src/modules/TypeThat/TypeThat.Core/TextParts.cs b/src/modules/TypeThat/TypeThat.Core/TextParts.cs
+new file mode 100644
+index 0000000..2586f25
+--- /dev/null
++++ b/src/modules/TypeThat/TypeThat.Core/TextParts.cs
+@@ -0,0 +1,66 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++namespace TypeThat.Core
++{
++    // A line that contains only [end], the marker ZoomIt's DemoType uses, splits a saved text into parts that are
++    // typed one at a time. The marker line is never typed; the line break before it stays with the earlier part.
++    public static class TextParts
++    {
++        public const string Marker = "[end]";
++
++        private const uint Shift = 4;
++
++        // Returns the parts without empty ones, so a marker at the start, at the end or twice in a row adds none.
++        // A text without a marker, or with nothing but markers, is one part: the text itself.
++        public static string[] Split(string text)
++        {
++            ArgumentNullException.ThrowIfNull(text);
++            var parts = new List<string>();
++            var partStart = 0;
++            var lineStart = 0;
++            while (lineStart <= text.Length)
++            {
++                var lineEnd = text.AsSpan(lineStart).IndexOfAny('\r', '\n');
++                lineEnd = lineEnd < 0 ? text.Length : lineStart + lineEnd;
++                var next = lineEnd == text.Length ? text.Length + 1
++                    : text[lineEnd] == '\r' && lineEnd + 1 < text.Length && text[lineEnd + 1] == '\n' ? lineEnd + 2
++                    : lineEnd + 1;
++                if (text.AsSpan(lineStart, lineEnd - lineStart).Trim().Equals(Marker, StringComparison.OrdinalIgnoreCase))
++                {
++                    if (lineStart > partStart)
++                    {
++                        parts.Add(text[partStart..lineStart]);
++                    }
++
++                    partStart = Math.Min(next, text.Length);
++                }
++
++                lineStart = next;
++            }
++
++            if (partStart < text.Length)
++            {
++                parts.Add(text[partStart..]);
++            }
++
++            return parts.Count == 0 ? [text] : [.. parts];
++        }
++
++        public static int Count(string text) => Split(text).Length;
++
++        // The text as a single run, without its marker lines, as the Settings preview types it.
++        public static string WithoutMarkers(string text) => string.Concat(Split(text));
++
++        // Shift added to a text's own shortcut goes back one part. Only texts in parts whose shortcut doesn't already
++        // use Shift have one.
++        public static TextShortcut? BackShortcut(SavedText text)
++        {
++            ArgumentNullException.ThrowIfNull(text);
++            return text.Shortcut is { } shortcut && (shortcut.Modifiers & Shift) == 0 && Count(text.Text) > 1
++                ? shortcut with { Modifiers = shortcut.Modifiers | Shift }
++                : null;
++        }
++    }
++}
 diff --git a/src/modules/TypeThat/TypeThat.Core/TextShortcut.cs b/src/modules/TypeThat/TypeThat.Core/TextShortcut.cs
 new file mode 100644
 index 0000000..e08a350
@@ -3435,10 +3586,10 @@ index 0000000..e08a350
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Core/TextShortcutConflict.cs b/src/modules/TypeThat/TypeThat.Core/TextShortcutConflict.cs
 new file mode 100644
-index 0000000..0a9eebb
+index 0000000..b6325cb
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Core/TextShortcutConflict.cs
-@@ -0,0 +1,49 @@
+@@ -0,0 +1,56 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -3482,6 +3633,13 @@ index 0000000..0a9eebb
 +            if (saved.FirstOrDefault(text => text.Id != textId) is SavedText other)
 +            {
 +                return new(Kind.Text, other.Name);
++            }
++
++            // The TypeThat app also registers Shift with the shortcut of a text in parts to go back one part. A text's
++            // own shortcut takes that key combination over, so Windows isn't asked about it.
++            if (saved.Length == 0 && texts.Any(text => TextParts.BackShortcut(text) == shortcut))
++            {
++                return null;
 +            }
 +
 +            return saved.Length == 0 && !isAvailable(shortcut) ? new(Kind.Windows) : null;
@@ -4410,10 +4568,10 @@ index 0000000..1ba8c0b
 +}
 diff --git a/src/modules/TypeThat/TypeThat.UI/MainWindow.xaml b/src/modules/TypeThat/TypeThat.UI/MainWindow.xaml
 new file mode 100644
-index 0000000..bb80d5d
+index 0000000..d0143fa
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UI/MainWindow.xaml
-@@ -0,0 +1,137 @@
+@@ -0,0 +1,149 @@
 +<winuiex:WindowEx
 +    x:Class="TypeThat.UI.MainWindow"
 +    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -4449,12 +4607,24 @@ index 0000000..bb80d5d
 +            IsClosable="True"
 +            IsOpen="False"
 +            Severity="Informational">
-+            <InfoBar.ActionButton>
-+                <Button
-+                    x:Uid="ResumeButton"
-+                    AutomationProperties.AutomationId="TypeThatResume"
-+                    Click="Resume_Click" />
-+            </InfoBar.ActionButton>
++            <InfoBar.Content>
++                <StackPanel
++                    Margin="0,0,0,16"
++                    Orientation="Horizontal"
++                    Spacing="8">
++                    <Button
++                        x:Name="ResumeButton"
++                        x:Uid="ResumeButton"
++                        AutomationProperties.AutomationId="TypeThatResume"
++                        Click="Resume_Click" />
++                    <Button
++                        x:Name="BackButton"
++                        x:Uid="BackButton"
++                        AutomationProperties.AutomationId="TypeThatPartBack"
++                        Click="Back_Click"
++                        Visibility="Collapsed" />
++                </StackPanel>
++            </InfoBar.Content>
 +        </InfoBar>
 +        <Grid
 +            Grid.Row="2"
@@ -4553,10 +4723,10 @@ index 0000000..bb80d5d
 +</winuiex:WindowEx>
 diff --git a/src/modules/TypeThat/TypeThat.UI/MainWindow.xaml.cs b/src/modules/TypeThat/TypeThat.UI/MainWindow.xaml.cs
 new file mode 100644
-index 0000000..d43357f
+index 0000000..012563a
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UI/MainWindow.xaml.cs
-@@ -0,0 +1,823 @@
+@@ -0,0 +1,953 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -4604,6 +4774,7 @@ index 0000000..d43357f
 +        private CancellationTokenSource? _playback;
 +        private InputInterruptionMonitor? _interruption;
 +        private PausedTyping? _paused;
++        private PartPosition? _next;
 +        private bool _stopRequested;
 +        private bool _ready;
 +        private bool _hotkeyRegistered;
@@ -4647,6 +4818,10 @@ index 0000000..d43357f
 +                {
 +                    ActivateTextShortcut((int)id);
 +                }
++                else if (_shortcuts.FindBack((int)id) is not null)
++                {
++                    ActivateBackShortcut((int)id);
++                }
 +
 +                return true;
 +            });
@@ -4676,12 +4851,17 @@ index 0000000..d43357f
 +        private void RootGrid_ActualThemeChanged(FrameworkElement sender, object? args) =>
 +            TitleBarHelper.SetPreferredTheme(this, sender.ActualTheme == ElementTheme.Dark ? TitleBarTheme.Dark : TitleBarTheme.Light);
 +
-+        private void Report(string key, InfoBarSeverity severity = InfoBarSeverity.Informational)
++        private void Report(string key, InfoBarSeverity severity = InfoBarSeverity.Informational) => ReportMessage(GetString(key), severity);
++
++        private void ReportMessage(string message, InfoBarSeverity severity = InfoBarSeverity.Informational)
 +        {
-+            StatusBar.Message = GetString(key);
++            StatusBar.Message = message;
 +            StatusBar.Severity = severity;
 +            StatusBar.IsOpen = true;
 +        }
++
++        private string Format(string key, params object[] values) =>
++            string.Format(System.Globalization.CultureInfo.CurrentCulture, GetString(key), values);
 +
 +        private static bool IsExpectedError(Exception exception) =>
 +            exception is IOException or InvalidDataException or UnauthorizedAccessException or JsonException or ArgumentException or
@@ -4790,6 +4970,7 @@ index 0000000..d43357f
 +                {
 +                    _stopRequested = true;
 +                    _paused = null;
++                    _next = null;
 +                    _playback?.Cancel();
 +                    _shortcuts.Apply(new TextLibrary());
 +                }
@@ -5034,27 +5215,109 @@ index 0000000..d43357f
 +
 +        private void Type_Click(object sender, RoutedEventArgs e) => TypeSelectedText(0);
 +
-+        // Shows the paused text above the list, and forgets it once its content changed or it was deleted.
++        // Shows the paused text, or the next part of a text in parts, above the list. Forgets either once the text's
++        // content changed or it was deleted.
 +        private void RefreshPaused()
 +        {
-+            var text = _paused is null ? null : _texts.FirstOrDefault(item => item.Id == _paused.TextId);
-+            if (_paused?.CanResume(text) == false)
++            var pausedText = _paused is null ? null : _texts.FirstOrDefault(item => item.Id == _paused.TextId);
++            if (_paused?.CanResume(pausedText) == false)
 +            {
 +                _paused = null;
 +            }
 +
-+            PausedBar.IsOpen = _paused is not null;
-+            if (_paused is not null && text is not null)
++            var nextText = _next is null ? null : _texts.FirstOrDefault(item => item.Id == _next.TextId);
++            if (_next?.CanContinue(nextText) == false)
 +            {
-+                PausedBar.Message = string.Format(System.Globalization.CultureInfo.CurrentCulture, GetString("PausedMessage"), text.Name, _paused.TypedElements, _paused.TotalElements);
++                _next = null;
 +            }
++
++            SavedText? text = null;
++            var count = 1;
++            var part = 0;
++            if (_paused is { } paused && pausedText is not null)
++            {
++                text = pausedText;
++                count = TextParts.Count(paused.Text);
++                part = paused.Part;
++                PausedBar.Title = count > 1 ? Format("PausedPartTitle", part + 1, count) : GetString("PausedBar/Title");
++                PausedBar.Message = count > 1
++                    ? Format("PausedPartMessage", text.Name, paused.TypedElements, paused.TotalElements, part + 1)
++                    : Format("PausedMessage", text.Name, paused.TypedElements, paused.TotalElements);
++                ResumeButton.Content = GetString("ResumeButton/Content");
++            }
++            else if (_next is { } next && nextText is not null)
++            {
++                text = nextText;
++                count = next.Count;
++                part = next.Next;
++                PausedBar.Title = Format("PartNextTitle", part + 1, count);
++                PausedBar.Message = part > 0 ? Format("PartNextMessage", text.Name, part, part + 1) : Format("PartFirstMessage", text.Name);
++                ResumeButton.Content = Format("TypePartButton", part + 1);
++            }
++
++            PausedBar.IsOpen = text is not null;
++            BackButton.Visibility = count > 1 ? Visibility.Visible : Visibility.Collapsed;
++            BackButton.IsEnabled = part > 0;
++            var backTip = text is not null && _shortcuts.HasBackShortcut(text.Id) && TextParts.BackShortcut(text) is { } back
++                ? Format("BackShortcutTip", back.ToString().Replace(" + ", "+", StringComparison.Ordinal))
++                : GetString("BackTip");
++            ToolTipService.SetToolTip(BackButton, backTip);
 +        }
 +
 +        private void PausedBar_CloseButtonClick(InfoBar sender, object args)
 +        {
 +            _paused = null;
++            _next = null;
 +        }
 +
++        // The part of a text that types next, counted from 0: the paused part, the next part or else the first.
++        private int CurrentPart(SavedText text) =>
++            _paused is { } paused && paused.CanResume(text) ? paused.Part
++            : _next is { } next && next.CanContinue(text) ? next.Next
++            : 0;
++
++        // Moves back one part without typing. Going back from a paused part forgets the pause.
++        private void GoBack(SavedText text, string source)
++        {
++            var current = CurrentPart(text);
++            if (current > 0)
++            {
++                _paused = null;
++                _next = new PartPosition(text.Id, text.Text, current - 1);
++                Logger.LogInfo(TypeThatLog.Event("typing.part", ("source", source), ("textId", text.Id), ("next", current), ("parts", _next.Count)));
++            }
++        }
++
++        private void Back_Click(object sender, RoutedEventArgs e)
++        {
++            if (_playback is null && (_paused?.TextId ?? _next?.TextId) is Guid id && _texts.FirstOrDefault(item => item.Id == id) is SavedText text)
++            {
++                GoBack(text, "picker");
++            }
++
++            RefreshPaused();
++            if (!BackButton.IsEnabled)
++            {
++                ResumeButton.Focus(FocusState.Keyboard);
++            }
++        }
++
++        private async void ActivateBackShortcut(int id)
++        {
++            if (_playback is not null)
++            {
++                Report("Busy", InfoBarSeverity.Warning);
++                return;
++            }
++
++            if (await EnsureLibraryAsync() && _playback is null && _shortcuts.FindBack(id) is SavedText text)
++            {
++                GoBack(text, "shortcut");
++                RefreshPaused();
++            }
++        }
++
++        // Resume types the rest of the paused text or part; for a text in parts that isn't paused, it types the next part.
 +        private async void Resume_Click(object sender, RoutedEventArgs e)
 +        {
 +            if (_playback is not null)
@@ -5070,8 +5333,9 @@ index 0000000..d43357f
 +            }
 +
 +            var paused = _paused;
++            var next = _next;
 +            var selection = _library;
-+            if (paused is null)
++            if (paused is null && next is null)
 +            {
 +                RefreshPaused();
 +                return;
@@ -5079,11 +5343,17 @@ index 0000000..d43357f
 +
 +            if (await EnsureLibraryAsync() && _playback is null && _library is not null && selection?.IsSameSelection(_library) == true)
 +            {
-+                var text = _texts.FirstOrDefault(item => item.Id == paused.TextId);
-+                if (ReferenceEquals(_paused, paused) && paused.CanResume(text))
++                var id = paused?.TextId ?? next!.TextId;
++                var text = _texts.FirstOrDefault(item => item.Id == id);
++
++                // A keyboard-activated button clicks on Enter key-down, so wait for its release.
++                if (paused is not null && ReferenceEquals(_paused, paused) && paused.CanResume(text))
 +                {
-+                    // A keyboard-activated button clicks on Enter key-down, so wait for its release.
-+                    await TypeTextAsync(text!, (uint)global::Windows.System.VirtualKey.Enter, paused.TypedElements, "resume");
++                    await TypeTextAsync(text!, (uint)global::Windows.System.VirtualKey.Enter, paused.TypedElements, "resume", paused.Part);
++                }
++                else if (paused is null && next is not null && ReferenceEquals(_next, next) && next.CanContinue(text))
++                {
++                    await TypeTextAsync(text!, (uint)global::Windows.System.VirtualKey.Enter, 0, "picker", next.Next);
 +                }
 +                else
 +                {
@@ -5122,7 +5392,7 @@ index 0000000..d43357f
 +            var selection = _library;
 +            if (await EnsureLibraryAsync() && _playback is null && _library is not null && selection?.IsSameSelection(_library) == true && _texts.Contains(text))
 +            {
-+                await TypeTextAsync(text, activationKey, 0, "picker");
++                await TypeTextAsync(text, activationKey, 0, "picker", CurrentPart(text));
 +            }
 +            else if (_ready)
 +            {
@@ -5145,9 +5415,10 @@ index 0000000..d43357f
 +                {
 +                    _target = target;
 +
-+                    // The shortcut of a paused text resumes it; any other text starts from the beginning.
++                    // The shortcut of a paused text resumes it, and that of a text in parts types its next part; any other
++                    // text starts from the beginning.
 +                    var resumeFrom = _paused is { } paused && paused.CanResume(text) ? paused.TypedElements : 0;
-+                    await TypeTextAsync(text, text.Shortcut?.Key ?? 0, resumeFrom, "shortcut");
++                    await TypeTextAsync(text, text.Shortcut?.Key ?? 0, resumeFrom, "shortcut", CurrentPart(text));
 +                }
 +            }
 +            catch (Exception exception) when (IsExpectedError(exception))
@@ -5159,9 +5430,13 @@ index 0000000..d43357f
 +        }
 +
 +        // resumeFrom is the number of text elements already typed by a paused run of the same text, or 0 to start over.
-+        // source names what started the run in the log: picker, resume or shortcut.
-+        private async Task TypeTextAsync(SavedText text, uint activationKey, int resumeFrom, string source)
++        // source names what started the run in the log: picker, resume or shortcut. part is the part of a text in
++        // parts to type, counted from 0; a text without parts has only part 0.
++        private async Task TypeTextAsync(SavedText text, uint activationKey, int resumeFrom, string source, int part = 0)
 +        {
++            var parts = TextParts.Split(text.Text);
++            part = Math.Clamp(part, 0, parts.Length - 1);
++            var typing = text with { Text = parts[part] };
 +            var progress = new PlaybackProgress { TypedElements = resumeFrom };
 +            if (resumeFrom == 0)
 +            {
@@ -5204,25 +5479,39 @@ index 0000000..d43357f
 +                target.MonitorInterruption(interruption);
 +                _interruptTimer.Start();
 +                started = true;
-+                Logger.LogInfo(TypeThatLog.Event(
-+                    "typing.start",
++
++                // Typing a part of a text in parts makes it the text whose parts the picker shows.
++                _next = parts.Length > 1 ? new PartPosition(text.Id, text.Text, part) : null;
++                (string Key, object? Value)[] fields =
++                [
 +                    ("source", source),
 +                    ("textId", text.Id),
 +                    ("from", resumeFrom),
-+                    ("total", new System.Globalization.StringInfo(TypingPlan.GetTypedText(text.Text)).LengthInTextElements),
++                    ("total", new System.Globalization.StringInfo(TypingPlan.GetTypedText(typing.Text)).LengthInTextElements),
 +                    ("wpm", text.WordsPerMinute),
-+                    ("mode", text.KeyDriven ? "keys" : "timed")));
++                    ("mode", text.KeyDriven ? "keys" : "timed"),
++                ];
++                Logger.LogInfo(TypeThatLog.Event("typing.start", parts.Length > 1 ? [.. fields, ("part", part + 1), ("parts", parts.Length)] : fields));
 +                Func<CancellationToken, Task>? nextKeyPress = text.KeyDriven ? interruption.WaitForKeyPressAsync : null;
-+                await Task.Run(() => _engine.PlayAsync(text, target, progress, nextKeyPress, cancellation.Token), cancellation.Token);
++                await Task.Run(() => _engine.PlayAsync(typing, target, progress, nextKeyPress, cancellation.Token), cancellation.Token);
 +                _paused = null;
++                _next = PartPosition.After(text, part);
 +                RecordUse(text);
 +                Logger.LogInfo(TypeThatLog.Event("typing.finish", ("textId", text.Id), ("typed", progress.TypedElements), ("duration", timer.Elapsed)));
-+                Report("Finished");
++                if (_next is not null)
++                {
++                    ReportMessage(Format("PartFinished", part + 1, parts.Length));
++                }
++                else
++                {
++                    Report("Finished");
++                }
 +            }
 +            catch (Exception exception) when (IsPause(exception, progress, resumeFrom))
 +            {
 +                // Input or a focus change pauses typing; keep the position so the text can resume there.
-+                _paused = PausedTyping.After(text, progress.TypedElements);
++                _paused = PausedTyping.After(text, progress.TypedElements, part);
++                StopPart(part);
 +                if (started)
 +                {
 +                    RecordUse(text);
@@ -5239,6 +5528,7 @@ index 0000000..d43357f
 +            catch (OperationCanceledException exception)
 +            {
 +                _paused = null;
++                StopPart(part);
 +                if (started)
 +                {
 +                    RecordUse(text);
@@ -5283,6 +5573,16 @@ index 0000000..d43357f
 +
 +                _interruption = null;
 +                _playback = null;
++            }
++        }
++
++        // A stopped part types again from its start, so the picker keeps showing it, unless it was the first part or the
++        // library was switched. A pause keeps the position too, for after the pause is closed.
++        private void StopPart(int part)
++        {
++            if (_stopRequested || (part == 0 && _paused is null))
++            {
++                _next = null;
 +            }
 +        }
 +
@@ -5403,10 +5703,10 @@ index 0000000..b38af51
 +}
 diff --git a/src/modules/TypeThat/TypeThat.UI/Strings/en-us/Resources.resw b/src/modules/TypeThat/TypeThat.UI/Strings/en-us/Resources.resw
 new file mode 100644
-index 0000000..1a646be
+index 0000000..cfcf9da
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UI/Strings/en-us/Resources.resw
-@@ -0,0 +1,47 @@
+@@ -0,0 +1,57 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<root>
 +  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
@@ -5440,6 +5740,16 @@ index 0000000..1a646be
 +  <data name="PausedBar.Title" xml:space="preserve"><value>Typing paused</value></data>
 +  <data name="PausedMessage" xml:space="preserve"><value>{1} of {2} characters of “{0}” typed. Resume types the rest into the field you opened the picker from.</value><comment>{0} is the saved text title. {1} is the number of characters typed and {2} the total.</comment></data>
 +  <data name="ResumeButton.Content" xml:space="preserve"><value>Resume</value></data>
++  <data name="PausedPartTitle" xml:space="preserve"><value>Part {0} of {1} paused</value><comment>{0} is the number of the part that was typing. {1} is the number of parts.</comment></data>
++  <data name="PausedPartMessage" xml:space="preserve"><value>{1} of {2} characters of “{0}” typed. Resume types the rest of part {3} into the field you opened the picker from.</value><comment>{0} is the saved text title. {1} is the number of characters of the part typed and {2} the part's total. {3} is the number of the part.</comment></data>
++  <data name="PartNextTitle" xml:space="preserve"><value>Part {0} of {1} next</value><comment>{0} is the number of the part that types next. {1} is the number of parts.</comment></data>
++  <data name="PartNextMessage" xml:space="preserve"><value>Part {1} of “{0}” typed. Type part {2} types the next part into the field you opened the picker from.</value><comment>{0} is the saved text title. {1} is the number of the part typed last. {2} is the number of the part that types next.</comment></data>
++  <data name="PartFirstMessage" xml:space="preserve"><value>Type part 1 types the first part of “{0}” into the field you opened the picker from.</value><comment>{0} is the saved text title.</comment></data>
++  <data name="TypePartButton" xml:space="preserve"><value>Type part {0}</value><comment>{0} is the number of the part that types next.</comment></data>
++  <data name="BackButton.Content" xml:space="preserve"><value>Back</value></data>
++  <data name="BackTip" xml:space="preserve"><value>Go back one part</value></data>
++  <data name="BackShortcutTip" xml:space="preserve"><value>Go back one part ({0})</value><comment>{0} is the keyboard shortcut that goes back, such as Ctrl+Alt+Shift+1.</comment></data>
++  <data name="PartFinished" xml:space="preserve"><value>Part {0} of {1} typed. To type the next part, press the text’s shortcut or open the picker.</value><comment>{0} is the number of the part typed. {1} is the number of parts.</comment></data>
 +  <data name="PausedTextChanged" xml:space="preserve"><value>The paused text was changed or deleted, so it can’t resume. Choose it to type it from the start.</value></data>
 +  <data name="Finished" xml:space="preserve"><value>Typing finished. No final Enter was added.</value></data>
 +  <data name="Busy" xml:space="preserve"><value>TypeThat is loading or already typing.</value></data>
@@ -7268,6 +7578,183 @@ index 0000000..05b670f
 +        private static string CopyName(string name) => $"{name} (imported copy)";
 +    }
 +}
+diff --git a/src/modules/TypeThat/TypeThat.UnitTests/TextPartsTests.cs b/src/modules/TypeThat/TypeThat.UnitTests/TextPartsTests.cs
+new file mode 100644
+index 0000000..0cd6b56
+--- /dev/null
++++ b/src/modules/TypeThat/TypeThat.UnitTests/TextPartsTests.cs
+@@ -0,0 +1,171 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++using Microsoft.VisualStudio.TestTools.UnitTesting;
++using TypeThat.Core;
++
++namespace TypeThat.UnitTests
++{
++    [TestClass]
++    public sealed class TextPartsTests
++    {
++        [TestMethod]
++        public void MarkerLinesSplitTheTextAndKeepTheLineBreakBeforeThem()
++        {
++            Assert.AreEqual("Hello\r\n|First point\n|Second point", Parts("Hello\r\n[end]\r\nFirst point\n  [END]\t\nSecond point"));
++        }
++
++        [TestMethod]
++        public void MarkersAddNoEmptyParts()
++        {
++            Assert.AreEqual("A\n|B\n", Parts("[end]\nA\n[end]\n[end]\nB\n[end]\n"));
++            Assert.AreEqual("A\r\n|\r\n|B\r\n", Parts("A\r\n[end]\r\n\r\n[end]\r\nB\r\n[end]"));
++        }
++
++        [TestMethod]
++        [DataRow("One paragraph.\n\nAnother paragraph.")]
++        [DataRow("Say [end] when done.\n[end]x\n[ end ]")]
++        [DataRow("[end]")]
++        [DataRow("[end]\n[end]")]
++        public void TextWithoutAMarkerLineIsOnePart(string text)
++        {
++            Assert.AreEqual(text, Parts(text));
++        }
++
++        [TestMethod]
++        public void WithoutMarkersJoinsThePartsAsOneRun()
++        {
++            Assert.AreEqual("a\nb\n", TextParts.WithoutMarkers("a\n[end]\nb\n[end]\n"));
++        }
++
++        [TestMethod]
++        public void PositionAdvancesGoesBackAndEndsAfterTheLastPart()
++        {
++            var text = CreateText("a\n[end]\nb\n[end]\nc");
++
++            var next = PartPosition.After(text, 0)!;
++            Assert.AreEqual(1, next.Next);
++            Assert.AreEqual(3, next.Count);
++            Assert.AreEqual(0, next.Back().Back().Next);
++            Assert.IsNull(PartPosition.After(text, 2));
++            Assert.IsNull(PartPosition.After(CreateText("no parts"), 0));
++            Assert.IsTrue(next.CanContinue(text with { WordsPerMinute = 90 }));
++            Assert.IsFalse(next.CanContinue(text with { Text = "a\n[end]\nb\n[end]\nc!" }));
++            Assert.IsFalse(next.CanContinue(text with { Text = "a\nb\nc" }));
++            Assert.IsFalse(next.CanContinue(null));
++        }
++
++        [TestMethod]
++        public void PauseCountsCharactersOfThePausedPartOnly()
++        {
++            var text = CreateText("abc\n[end]\nde");
++
++            Assert.AreEqual(4, PausedTyping.After(text, 1)!.TotalElements);
++            Assert.AreEqual(2, PausedTyping.After(text, 1, part: 1)!.TotalElements);
++            Assert.IsNull(PausedTyping.After(text, 2, part: 1));
++        }
++
++        [TestMethod]
++        public async Task EachPartTypesOnItsOwn()
++        {
++            var text = CreateText("Intro\n[end]\nDemo");
++            var typed = new List<string>();
++            var engine = new PlaybackEngine((_, _) => Task.CompletedTask, () => 0.5);
++
++            foreach (var part in TextParts.Split(text.Text))
++            {
++                var output = new Output();
++                await engine.PlayAsync(text with { Text = part }, output);
++                typed.Add(output.Typed);
++            }
++
++            Assert.AreEqual("Intro\n|Demo", string.Join("|", typed));
++        }
++
++        [TestMethod]
++        public async Task KeyDrivenPartTypesOnlyThatPartOneKeyPressPerCharacterWithoutDelay()
++        {
++            var text = CreateText("ab\n[end]\ncd") with { KeyDriven = true, StartDelayMilliseconds = 2000 };
++            var engine = new PlaybackEngine((_, _) => throw new AssertFailedException("A key-driven part must not wait."), () => 0.5);
++            var typed = new List<string>();
++            var presses = new List<int>();
++
++            foreach (var part in TextParts.Split(text.Text))
++            {
++                var output = new Output();
++                var count = 0;
++                await engine.PlayAsync(text with { Text = part }, output, new PlaybackProgress(), _ =>
++                {
++                    count++;
++                    return Task.CompletedTask;
++                });
++                typed.Add(output.Typed);
++                presses.Add(count);
++            }
++
++            Assert.AreEqual("ab\n|cd", string.Join("|", typed));
++            CollectionAssert.AreEqual(new List<int> { 3, 2 }, presses);
++            Assert.AreEqual(1, PartPosition.After(text, 0)!.Next);
++            Assert.IsNull(PartPosition.After(text, 1));
++        }
++
++        [TestMethod]
++        public async Task PausedKeyDrivenPartResumesTheRestOfThatPartWithKeyPresses()
++        {
++            var text = CreateText("ab\n[end]\ncde") with { KeyDriven = true };
++            var paused = PausedTyping.After(text, 1, part: 1)!;
++            var output = new Output();
++            var presses = 0;
++
++            Assert.IsTrue(paused.CanResume(text with { KeyDriven = false }));
++            await new PlaybackEngine((_, _) => Task.CompletedTask, () => 0.5).PlayAsync(
++                text with { Text = TextParts.Split(text.Text)[paused.Part] },
++                output,
++                new PlaybackProgress { TypedElements = paused.TypedElements },
++                _ =>
++                {
++                    presses++;
++                    return Task.CompletedTask;
++                });
++
++            Assert.AreEqual("de", output.Typed);
++            Assert.AreEqual(2, presses);
++        }
++
++        [TestMethod]
++        public void BackShortcutAddsShiftOnlyForTextsInPartsWithoutShift()
++        {
++            var parts = CreateText("a\n[end]\nb") with { Shortcut = new TextShortcut(3, 0x31) };
++
++            Assert.AreEqual(new TextShortcut(7, 0x31), TextParts.BackShortcut(parts));
++            Assert.IsNull(TextParts.BackShortcut(parts with { Shortcut = new TextShortcut(7, 0x31) }));
++            Assert.IsNull(TextParts.BackShortcut(parts with { Shortcut = null }));
++            Assert.IsNull(TextParts.BackShortcut(parts with { Text = "a\nb" }));
++        }
++
++        [TestMethod]
++        public void ATextCanTakeAnotherTextsBackShortcut()
++        {
++            var parts = CreateText("a\n[end]\nb") with { Shortcut = new TextShortcut(3, 0x31) };
++            Func<TextShortcut, bool> taken = _ => throw new AssertFailedException("Windows must not be asked.");
++
++            Assert.IsNull(TextShortcutConflict.Find([parts], Guid.NewGuid(), new TextShortcut(7, 0x31), null, taken));
++        }
++
++        private static string Parts(string text) => string.Join("|", TextParts.Split(text));
++
++        private static SavedText CreateText(string text) => new(Guid.NewGuid(), "Demo", text, StartDelayMilliseconds: 0);
++
++        private sealed class Output : IPlaybackOutput
++        {
++            public string Typed { get; private set; } = string.Empty;
++
++            public void ValidateTarget(string text)
++            {
++            }
++
++            public void WriteTextElement(string textElement) => Typed += textElement;
++        }
++    }
++}
 diff --git a/src/modules/TypeThat/TypeThat.UnitTests/TextShortcutTests.cs b/src/modules/TypeThat/TypeThat.UnitTests/TextShortcutTests.cs
 new file mode 100644
 index 0000000..0b09ca2
@@ -8275,10 +8762,10 @@ index 0000000..3450546
 +UIA_PROPERTY_ID
 diff --git a/src/modules/TypeThat/TypeThat.Windows/TextShortcutRegistry.cs b/src/modules/TypeThat/TypeThat.Windows/TextShortcutRegistry.cs
 new file mode 100644
-index 0000000..c31eb64
+index 0000000..5925c29
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Windows/TextShortcutRegistry.cs
-@@ -0,0 +1,104 @@
+@@ -0,0 +1,142 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -8292,10 +8779,16 @@ index 0000000..c31eb64
 +    public sealed class TextShortcutRegistry(nint window) : IDisposable
 +    {
 +        private readonly Dictionary<TextShortcut, int> _registrations = [];
++        private readonly Dictionary<int, SavedText> _backTexts = [];
 +        private Dictionary<int, SavedText> _texts = [];
 +        private int _nextId = 100;
 +
 +        public SavedText? Find(int id) => _texts.GetValueOrDefault(id);
++
++        // The text whose back shortcut has this ID. See TextParts.BackShortcut.
++        public SavedText? FindBack(int id) => _backTexts.GetValueOrDefault(id);
++
++        public bool HasBackShortcut(Guid textId) => _backTexts.Values.Any(text => text.Id == textId);
 +
 +        public int Count => _registrations.Count;
 +
@@ -8321,6 +8814,9 @@ index 0000000..c31eb64
 +            library.Validate();
 +            var desired = library.Texts.Where(text => text.Shortcut is not null).ToDictionary(text => text.Shortcut!);
 +            var added = new Dictionary<TextShortcut, int>();
++
++            // Back shortcuts give way to texts' own shortcuts, so release them first and register them again after.
++            ReleaseBackShortcuts();
 +            try
 +            {
 +                foreach (var shortcut in desired.Keys.Where(shortcut => !_registrations.ContainsKey(shortcut)))
@@ -8343,6 +8839,7 @@ index 0000000..c31eb64
 +                    Release(id);
 +                }
 +
++                RegisterBackShortcuts();
 +                throw;
 +            }
 +
@@ -8358,10 +8855,12 @@ index 0000000..c31eb64
 +            }
 +
 +            _texts = desired.ToDictionary(item => _registrations[item.Key], item => item.Value);
++            RegisterBackShortcuts();
 +        }
 +
 +        public void Dispose()
 +        {
++            ReleaseBackShortcuts();
 +            foreach (var id in _registrations.Values)
 +            {
 +                Release(id);
@@ -8369,6 +8868,32 @@ index 0000000..c31eb64
 +
 +            _registrations.Clear();
 +            _texts.Clear();
++        }
++
++        // A back shortcut that another app or utility already uses is skipped; going back stays available in the picker.
++        private void RegisterBackShortcuts()
++        {
++            foreach (var text in _texts.Values)
++            {
++                if (TextParts.BackShortcut(text) is { } shortcut && !_registrations.ContainsKey(shortcut))
++                {
++                    var id = _nextId++;
++                    if (TryRegister(shortcut, id))
++                    {
++                        _backTexts.Add(id, text);
++                    }
++                }
++            }
++        }
++
++        private void ReleaseBackShortcuts()
++        {
++            foreach (var id in _backTexts.Keys)
++            {
++                Release(id);
++            }
++
++            _backTexts.Clear();
 +        }
 +
 +        private bool TryRegister(TextShortcut shortcut, int id) =>
@@ -12248,10 +12773,10 @@ index 0000000..5322cda
 +}
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.TypingDetails.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.TypingDetails.cs
 new file mode 100644
-index 0000000..fdef904
+index 0000000..bb549d9
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.TypingDetails.cs
-@@ -0,0 +1,215 @@
+@@ -0,0 +1,225 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -12295,7 +12820,10 @@ index 0000000..fdef904
 +            _typingOptionsDescription ??= TypingOptionsExpander.Description;
 +            if (KeyDrivenToggle.IsOn)
 +            {
-+                TypingOptionsExpander.Description = GetString("TypingFollowsKeys");
++                var partCount = TextParts.Split(content).Length;
++                TypingOptionsExpander.Description = partCount > 1
++                    ? string.Format(CultureInfo.CurrentCulture, GetString("TypingFollowsKeysParts"), partCount)
++                    : GetString("TypingFollowsKeys");
 +                return;
 +            }
 +
@@ -12308,10 +12836,17 @@ index 0000000..fdef904
 +            var delay = DelayBox.Value;
 +            delay = double.IsFinite(delay) ? Math.Clamp(delay, 0, 10) : 0;
 +            var speed = (int)Math.Clamp(SpeedSlider.Value, 20, SavedText.MaxWordsPerMinute);
-+            var total = TypingPlan.EstimateTypingTime(content, speed, NaturalPausesToggle.IsOn) + TimeSpan.FromSeconds(delay);
-+            TypingOptionsExpander.Description = delay > 0
-+                ? string.Format(CultureInfo.CurrentCulture, GetString("TypingEstimateWithDelay"), FormatDuration(total), delay)
-+                : string.Format(CultureInfo.CurrentCulture, GetString("TypingEstimate"), FormatDuration(total));
++
++            // Each part of a text in parts waits the delay before typing.
++            var parts = TextParts.Split(content);
++            var total = parts.Aggregate(TimeSpan.Zero, (sum, part) => sum + TypingPlan.EstimateTypingTime(part, speed, NaturalPausesToggle.IsOn) + TimeSpan.FromSeconds(delay));
++            TypingOptionsExpander.Description = (parts.Length > 1, delay > 0) switch
++            {
++                (true, true) => string.Format(CultureInfo.CurrentCulture, GetString("TypingEstimatePartsWithDelay"), parts.Length, FormatDuration(total), delay),
++                (true, false) => string.Format(CultureInfo.CurrentCulture, GetString("TypingEstimateParts"), parts.Length, FormatDuration(total)),
++                (false, true) => string.Format(CultureInfo.CurrentCulture, GetString("TypingEstimateWithDelay"), FormatDuration(total), delay),
++                _ => string.Format(CultureInfo.CurrentCulture, GetString("TypingEstimate"), FormatDuration(total)),
++            };
 +        }
 +
 +        // A finished preview reports its time in the status bar and keeps it in the preview card's description until the
@@ -13919,10 +14454,10 @@ index 0000000..803e9b6
 \ No newline at end of file
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
 new file mode 100644
-index 0000000..68a9162
+index 0000000..8af00f1
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
-@@ -0,0 +1,1801 @@
+@@ -0,0 +1,1803 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -15311,7 +15846,9 @@ index 0000000..68a9162
 +            SavedText text;
 +            try
 +            {
++                // A preview types the parts of a text in parts in one run, without their [end] lines.
 +                text = ReadEditor();
++                text = text with { Text = TextParts.WithoutMarkers(text.Text) };
 +            }
 +            catch (Exception exception) when (IsExpectedError(exception))
 +            {
@@ -15725,7 +16262,7 @@ index 0000000..68a9162
 +    }
 +}
 diff --git a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
-index c7c62a3..040bd52 100644
+index c7c62a3..e8f8506 100644
 --- a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
 +++ b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
 @@ -1,4 +1,4 @@
@@ -15734,7 +16271,7 @@ index c7c62a3..040bd52 100644
  <root>
    <!--
      Microsoft ResX Schema
-@@ -6989,4 +6989,289 @@ Text uses the current drawing color.</value>
+@@ -6989,4 +6989,293 @@ Text uses the current drawing color.</value>
    <data name="MouseWithoutBorders_PairingUpdateFailed.Message" xml:space="preserve">
      <value>Pairing could not be loaded or updated. Try again.</value>
    </data>
@@ -15760,6 +16297,7 @@ index c7c62a3..040bd52 100644
 +  <data name="TypeThatLibrary_KeyDriven.Header" xml:space="preserve"><value>Type as I press keys</value></data>
 +  <data name="TypeThatLibrary_KeyDriven.Description" xml:space="preserve"><value>Each key you press types the next character.</value></data>
 +  <data name="TypeThatLibrary_TypingFollowsKeys" xml:space="preserve"><value>Typing follows your key presses.</value><comment>Shown under Typing options when Type as I press keys is on, instead of the typing time.</comment></data>
++  <data name="TypeThatLibrary_TypingFollowsKeysParts" xml:space="preserve"><value>In {0} parts. Typing follows your key presses.</value><comment>Shown under Typing options when Type as I press keys is on and the text is in parts. {0} is the number of parts, 2 or more.</comment></data>
 +  <data name="TypeThatLibrary_PreviewKeyDriven" xml:space="preserve"><value>Types this text here as you press keys.</value><comment>Description of the typing preview when the text is typed by key presses.</comment></data>
 +  <data name="TypeThatLibrary_PreviewKeysDriven" xml:space="preserve"><value>Press any key to type the next character, or Esc to stop.</value><comment>Shown while a typing preview waits for key presses. Esc is the keyboard key.</comment></data>
 +  <data name="TypeThatLibrary_Speed.Header" xml:space="preserve"><value>Typing speed</value></data>
@@ -15846,6 +16384,7 @@ index c7c62a3..040bd52 100644
 +  <data name="TypeThatLibrary_NameCard.Header" xml:space="preserve"><value>Title</value></data>
 +  <data name="TypeThatLibrary_Name.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Title</value></data>
 +  <data name="TypeThatLibrary_ContentCard.Header" xml:space="preserve"><value>Text to type</value></data>
++  <data name="TypeThatLibrary_ContentCard.Description" xml:space="preserve"><value>To type in parts, put [end] on a line by itself between them.</value><comment>[end] is typed as is and is not translated.</comment></data>
 +  <data name="TypeThatLibrary_Content.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Text to type</value></data>
 +  <data name="TypeThatLibrary_TypingOptions.Header" xml:space="preserve"><value>Typing options</value></data>
 +  <data name="TypeThatLibrary_TypingOptions.Description" xml:space="preserve"><value>Speed, natural pauses, and start delay for this text.</value></data>
@@ -16007,6 +16546,8 @@ index c7c62a3..040bd52 100644
 +  <data name="TypeThatLibrary_MovePostSaveFailed" xml:space="preserve"><value>The text was moved, but TypeThat couldn’t refresh the list. Reopen TypeThat Settings to see it.</value></data>
 +  <data name="TypeThatLibrary_TypingEstimate" xml:space="preserve"><value>Typing takes about {0}.</value><comment>{0} is a duration, such as 45 seconds or 2 minutes and 10 seconds.</comment></data>
 +  <data name="TypeThatLibrary_TypingEstimateWithDelay" xml:space="preserve"><value>Typing takes about {0}, including the {1:0.#}-second delay.</value><comment>{0} is a duration, such as 45 seconds or 2 minutes and 10 seconds. {1} is the delay before typing in seconds.</comment></data>
++  <data name="TypeThatLibrary_TypingEstimateParts" xml:space="preserve"><value>In {0} parts. Typing takes about {1}.</value><comment>{0} is the number of parts, 2 or more. {1} is a duration, such as 45 seconds or 2 minutes and 10 seconds.</comment></data>
++  <data name="TypeThatLibrary_TypingEstimatePartsWithDelay" xml:space="preserve"><value>In {0} parts. Typing takes about {1}, including a {2:0.#}-second delay before each part.</value><comment>{0} is the number of parts, 2 or more. {1} is a duration, such as 45 seconds or 2 minutes and 10 seconds. {2} is the delay before typing in seconds.</comment></data>
 +  <data name="TypeThatLibrary_DurationSecond" xml:space="preserve"><value>{0} second</value><comment>{0} is 1.</comment></data>
 +  <data name="TypeThatLibrary_DurationSeconds" xml:space="preserve"><value>{0} seconds</value><comment>{0} is a number of seconds other than 1.</comment></data>
 +  <data name="TypeThatLibrary_DurationMinute" xml:space="preserve"><value>{0} minute</value><comment>{0} is 1.</comment></data>

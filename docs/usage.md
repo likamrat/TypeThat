@@ -5,6 +5,7 @@ TypeThat runs inside a PowerToys build that includes it. See [Build and try Type
 ## Contents
 
 - [Type a saved text](#type-a-saved-text)
+- [Type a text in parts](#type-a-text-in-parts)
 - [Type as you press keys](#type-as-you-press-keys)
 - [What gets typed](#what-gets-typed)
 - [Settings](#settings)
@@ -91,6 +92,28 @@ If you change **Text to type** after the preview starts, it can't resume, and th
 
 Saved-text shortcuts keep working after Settings closes and after PowerToys restarts, as long as TypeThat is enabled.
 
+## Type a text in parts
+
+To type a text a part at a time, put `[end]` on a line by itself between the parts. A presenter can type part 1, talk about it, then type part 2. The **Text to type** card shows this tip under its name. A text without such a line types in one run, and blank lines are typed as usual.
+
+```text
+Thanks for joining the call. Today we'll cover:
+[end]
+1. Your goals for the quarter
+[end]
+2. A short product demo
+```
+
+TypeThat never types the `[end]` lines. Each part keeps the line break before its `[end]` line, so the next part starts on a new line. Case and spaces around `[end]` don't matter. An `[end]` line at the start or end of the text, or two in a row, adds no empty part. The line under **Typing options** shows how many parts the text has, and its time includes the delay before each part.
+
+- To type the next part, press the text's shortcut or choose the text in the picker. Each part waits the delay before typing, unless the text types as you press keys.
+- Between parts, the picker shows **Part 2 of 4 next** above the list. Select **Type part 2** to type it, or **Back** to go back one part without typing.
+- To go back one part from another app, press the text's shortcut with <kbd>Shift</kbd> added, such as <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd> for <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>1</kbd>. This works only when the text's shortcut has no <kbd>Shift</kbd> and nothing else uses the combination. Another saved text can still take it as its own shortcut. When it works, the tooltip on **Back** shows it.
+
+Pausing works within a part. The picker shows **Part 2 of 4 paused**, and **Resume** or the text's shortcut types the rest of that part. Choosing the text in the picker types that part again from its start. <kbd>Esc</kbd> stops the part, and the next part to type is the same one, from its start. <kbd>Esc</kbd> in the first part starts the text over.
+
+TypeThat goes back to the first part after it types the last one, and when you close the bar, start another text, change the text's content or exit PowerToys. **Preview typing** types all the parts in one run, without the `[end]` lines.
+
 ## Type as you press keys
 
 To type a text at your own pace, turn on **Type as I press keys** under **Typing options** and save the text. Each key you press then types the next character of the text in place of the key you pressed. Speed, natural pauses and the delay before typing don't apply, so Settings dims them, and the line under **Typing options** reads **Typing follows your key presses.**
@@ -106,6 +129,8 @@ Start the text from the picker or with its shortcut. Nothing is typed until you 
 The keys that type the text never reach the app. Once the last character is typed, or typing stops or pauses, your keys work as usual again. To continue a paused text, resume it from the picker or with its shortcut, as described in [Type a saved text](#type-a-saved-text). Typing continues with your next key press.
 
 **Preview typing** works the same way inside Settings. While the preview waits for keys, **Typing preview** says to press any key to type the next character, or <kbd>Esc</kbd> to stop. Typing keys pressed anywhere in the card type into the preview box, including <kbd>Tab</kbd>, so focus stays in the card until the preview ends. To stop, press <kbd>Esc</kbd> or select **Stop preview**. This preview doesn't pause.
+
+With a text in parts, your key presses type one part at a time. The text's shortcut or the picker starts the next part without a delay, and your key presses type it. Once the part is typed, your keys work as usual until you start the next part. <kbd>Esc</kbd>, pausing, **Resume** and **Back** work as described in [Type a text in parts](#type-a-text-in-parts). The line under **Typing options** shows the number of parts, such as **In 3 parts. Typing follows your key presses.**
 
 Saving a text with **Type as I press keys** on writes the library in format version 4. TypeThat v0.1.7 and earlier can't open that library or a backup exported from it. To write version 3 again, turn the option off for every text and save.
 

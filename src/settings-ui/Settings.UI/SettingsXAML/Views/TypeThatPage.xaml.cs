@@ -1386,7 +1386,9 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             SavedText text;
             try
             {
+                // A preview types the parts of a text in parts in one run, without their [end] lines.
                 text = ReadEditor();
+                text = text with { Text = TextParts.WithoutMarkers(text.Text) };
             }
             catch (Exception exception) when (IsExpectedError(exception))
             {

@@ -170,7 +170,7 @@ The integration patch adds TypeThat to Runner's module list, the Settings naviga
 
 Build each test project from its folder with `build.ps1` without `/p:BuildTests=false`. Run these commands from the PowerToys root in the same Developer PowerShell:
 
-- `src\modules\TypeThat\TypeThat.UnitTests`: destination rules, input encoding, storage, backups and merge, adding text files, picker order, pacing, pausing and resuming, preview timing, cancellation and shortcuts. Run `vstest.console.exe "$Platform\Debug\tests\TypeThat.UnitTests\TypeThat.UnitTests.dll"`.
+- `src\modules\TypeThat\TypeThat.UnitTests`: destination rules, input encoding, storage, backups and merge, adding text files, picker order, pacing, typing as keys are pressed, pausing and resuming, typing in parts, preview timing, cancellation and shortcuts. Run `vstest.console.exe "$Platform\Debug\tests\TypeThat.UnitTests\TypeThat.UnitTests.dll"`.
 - `src\settings-ui\Settings.UI.UnitTests`: view model, Saved texts entry and OneDrive folder lookup tests and the settings round trip. Run `vstest.console.exe "Debug\$Platform\tests\SettingsTests\net11.0-windows10.0.26100.0\Settings.UI.UnitTests.dll" /TestCaseFilter:"FullyQualifiedName~TypeThat"`.
 - `src\modules\TypeThat\TypeThat.FuzzTests`: library, backup and file-import fuzz targets with a local smoke test. Run `vstest.console.exe "$Platform\Debug\tests\TypeThat.FuzzTests\TypeThat.FuzzTests.dll"`.
 
