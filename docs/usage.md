@@ -153,7 +153,7 @@ Saving a text with **Type as I press keys** on writes the library in format vers
 - Line breaks only in fields TypeThat recognizes as multiline: native Windows multiline edit controls (sent as <kbd>Enter</kbd>) and web text boxes that declare themselves multiline (sent as <kbd>Shift</kbd>+<kbd>Enter</kbd>). Terminals, Visual Studio Code and any other field are treated as single-line, and a text with line breaks is refused before the first character.
 - Tabs are typed as four spaces. A <kbd>Tab</kbd> key press moves focus between controls in most apps, so TypeThat never types one.
 
-TypeThat refuses administrator windows, password fields, and read-only or disabled fields. It never falls back to pasting, does not read or write the clipboard, and has no macros.
+TypeThat types into the field that has keyboard focus: a text box in a Windows app, or a text box or rich text editor, such as a chat box, on a web page or in an app built on web content, such as an Electron or WebView2 app. It refuses administrator windows, password fields, and read-only or disabled fields. It never falls back to pasting, does not read or write the clipboard, and has no macros.
 
 ## Settings
 

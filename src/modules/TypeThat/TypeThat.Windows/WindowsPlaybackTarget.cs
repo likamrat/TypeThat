@@ -45,17 +45,12 @@ namespace TypeThat.Windows
 
             using var process = Process.GetProcessById((int)processId);
             EnsureNotElevated(process);
-            var element = AutomationElement.FromHandle(window).FindFirst(
-                TreeScope.Subtree,
-                new AndCondition(
-                    new PropertyCondition(AutomationElement.HasKeyboardFocusProperty, true),
-                    new OrCondition(
-                        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit),
-                        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Document),
-                        new AndCondition(
-                            new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Text),
-                            new PropertyCondition(AutomationElement.ClassNameProperty, DestinationInputPolicy.WindowsTerminalTextControlClass)))))
-                ?? throw new TypeThatProblemException(TypeThatProblemException.Kind.NoTextField);
+
+            // Read the element that has keyboard focus rather than searching the window for one. In apps that host
+            // web content (WebView2, Electron), the web content's root document can also report keyboard focus, and
+            // a search finds that read-only document before the text box inside it.
+            var element = AutomationElement.FocusedElement ?? throw new TypeThatProblemException(TypeThatProblemException.Kind.NoTextField);
+            var windowClass = FindDestinationWindowClass(element, window) ?? throw new TypeThatProblemException(TypeThatProblemException.Kind.NoTextField);
             var providerProcessId = element.Current.ProcessId;
             string providerProcessName;
             using (var providerProcess = Process.GetProcessById(providerProcessId))
@@ -64,7 +59,6 @@ namespace TypeThat.Windows
             }
 
             ValidateElement(element, providerProcessId, providerProcessName);
-            var windowClass = GetDestinationWindowClass(element, window);
             if (providerProcessId != processId)
             {
                 using var provider = Process.GetProcessById(providerProcessId);
@@ -183,24 +177,34 @@ namespace TypeThat.Windows
         private static void ValidateElement(AutomationElement element, int processId, string providerProcessName)
         {
             var properties = element.Current;
-            if (properties.ProcessId != processId || properties.IsPassword || !properties.IsEnabled || !properties.IsKeyboardFocusable)
+            if (properties.ProcessId != processId)
             {
                 throw new TypeThatProblemException(TypeThatProblemException.Kind.NoTextField);
             }
 
-            if (properties.ControlType != ControlType.Edit && properties.ControlType != ControlType.Document &&
-                !(properties.ControlType == ControlType.Text && DestinationInputPolicy.IsWindowsTerminalTextControl(providerProcessName, properties.ClassName)))
+            var controlType = properties.ControlType;
+            var type = controlType == ControlType.Edit ? FocusedFieldType.Edit
+                : controlType == ControlType.Document ? FocusedFieldType.Document
+                : controlType == ControlType.Text ? FocusedFieldType.Text
+                : FocusedFieldType.Other;
+            bool? valueIsReadOnly = element.TryGetCurrentPattern(ValuePattern.Pattern, out var pattern) ? ((ValuePattern)pattern).Current.IsReadOnly : null;
+            var field = new FocusedField(
+                type,
+                properties.ClassName,
+                properties.FrameworkId,
+                providerProcessName,
+                properties.IsPassword,
+                properties.IsEnabled,
+                properties.IsKeyboardFocusable,
+                valueIsReadOnly,
+                type == FocusedFieldType.Other && (bool)element.GetCurrentPropertyValue(AutomationElement.IsTextPatternAvailableProperty));
+            if (DestinationInputPolicy.CheckFocusedField(field) is { } problem)
             {
-                throw new TypeThatProblemException(TypeThatProblemException.Kind.NoTextField);
-            }
-
-            if (element.TryGetCurrentPattern(ValuePattern.Pattern, out var pattern) && ((ValuePattern)pattern).Current.IsReadOnly)
-            {
-                throw new TypeThatProblemException(TypeThatProblemException.Kind.ReadOnly);
+                throw new TypeThatProblemException(problem);
             }
         }
 
-        private static string GetDestinationWindowClass(AutomationElement element, nint window)
+        private static string? FindDestinationWindowClass(AutomationElement element, nint window)
         {
             var current = element;
             for (var depth = 0; current is not null && depth < 64; depth++)
@@ -214,7 +218,7 @@ namespace TypeThat.Windows
                 current = TreeWalker.ControlViewWalker.GetParent(current);
             }
 
-            throw new TypeThatProblemException(TypeThatProblemException.Kind.DestinationChanged);
+            return null;
         }
 
         private static TextDestinationKind ClassifyDestination(string processName, AutomationElement element, string windowClass)

@@ -68,6 +68,37 @@ namespace TypeThat.UnitTests
         }
 
         [TestMethod]
+        public void ChromiumEditableRegionWithoutATextboxRoleIsAccepted()
+        {
+            Assert.IsNull(DestinationInputPolicy.CheckFocusedField(Field(FocusedFieldType.Other, framework: "Chrome", textPattern: true)));
+        }
+
+        [TestMethod]
+        public void OtherElementsNeedChromiumAndTheTextPatternToBeAccepted()
+        {
+            Assert.AreEqual(TypeThatProblemException.Kind.NoTextField, DestinationInputPolicy.CheckFocusedField(Field(FocusedFieldType.Other, framework: "Chrome", textPattern: false)));
+            Assert.AreEqual(TypeThatProblemException.Kind.NoTextField, DestinationInputPolicy.CheckFocusedField(Field(FocusedFieldType.Other, framework: "XAML", textPattern: true)));
+            Assert.AreEqual(TypeThatProblemException.Kind.NoTextField, DestinationInputPolicy.CheckFocusedField(Field(FocusedFieldType.Other, framework: null, textPattern: true)));
+            Assert.AreEqual(TypeThatProblemException.Kind.ReadOnly, DestinationInputPolicy.CheckFocusedField(Field(FocusedFieldType.Other, framework: "Chrome", textPattern: true, readOnly: true)));
+        }
+
+        [TestMethod]
+        public void ReadOnlyPasswordAndDisabledFieldsAreStillRefused()
+        {
+            foreach (var type in new[] { FocusedFieldType.Edit, FocusedFieldType.Document })
+            {
+                Assert.IsNull(DestinationInputPolicy.CheckFocusedField(Field(type, readOnly: false)));
+                Assert.IsNull(DestinationInputPolicy.CheckFocusedField(Field(type)));
+                Assert.AreEqual(TypeThatProblemException.Kind.ReadOnly, DestinationInputPolicy.CheckFocusedField(Field(type, readOnly: true)));
+                Assert.AreEqual(TypeThatProblemException.Kind.NoTextField, DestinationInputPolicy.CheckFocusedField(Field(type) with { IsPassword = true }));
+                Assert.AreEqual(TypeThatProblemException.Kind.NoTextField, DestinationInputPolicy.CheckFocusedField(Field(type) with { IsEnabled = false }));
+                Assert.AreEqual(TypeThatProblemException.Kind.NoTextField, DestinationInputPolicy.CheckFocusedField(Field(type) with { IsKeyboardFocusable = false }));
+            }
+
+            Assert.AreEqual(TypeThatProblemException.Kind.NoTextField, DestinationInputPolicy.CheckFocusedField(Field(FocusedFieldType.Other, framework: "Chrome", textPattern: true) with { IsPassword = true }));
+        }
+
+        [TestMethod]
         public void TerminalHostsAreRecognizedByProcessOrConsoleWindowClass()
         {
             foreach (var process in new[] { "WindowsTerminal", "OpenConsole", "conhost", "WINDOWSTERMINAL" })
@@ -98,6 +129,9 @@ namespace TypeThat.UnitTests
 
             Assert.AreEqual(0, output.Writes);
         }
+
+        private static FocusedField Field(FocusedFieldType type, string? framework = null, bool textPattern = false, bool? readOnly = null) =>
+            new(type, ClassName: null, framework, ProviderProcessName: "app", IsPassword: false, IsEnabled: true, IsKeyboardFocusable: true, readOnly, textPattern);
 
         private sealed class TerminalOutput : IPlaybackOutput
         {

@@ -119,7 +119,7 @@ Saving a text with **Type as I press keys** on writes the library in format vers
 - Line breaks only in fields TypeThat recognizes as multiline: native Windows multiline edit controls (sent as <kbd>Enter</kbd>) and web text boxes that declare themselves multiline (sent as <kbd>Shift</kbd>+<kbd>Enter</kbd>). Terminals, Visual Studio Code and any other field are treated as single-line, and a text with line breaks is refused before the first character.
 - Tabs are typed as four spaces. A <kbd>Tab</kbd> key press moves focus between controls in most apps, so TypeThat never types one.
 
-TypeThat refuses administrator windows, password fields, and read-only or disabled fields. It never falls back to pasting, does not read or write the clipboard, and has no macros.
+TypeThat types into the field that has keyboard focus: a text box in a Windows app, or a text box or rich text editor, such as a chat box, on a web page or in an app built on web content, such as an Electron or WebView2 app. It refuses administrator windows, password fields, and read-only or disabled fields. It never falls back to pasting, does not read or write the clipboard, and has no macros.
 
 ### Settings
 
@@ -241,7 +241,7 @@ If the Settings page doesn't open, do one of these instead:
 ### Known limitations
 
 - If you stop or pause typing partway, or switch to another window, the character being typed at that moment can still appear, sometimes in the other window.
-- Windows Terminal, Visual Studio Code and fields TypeThat doesn't recognize accept single-line text only. A text with line breaks is refused before the first character.
+- Windows Terminal, Visual Studio Code, web rich text editors that don't declare themselves multiline, and fields TypeThat doesn't recognize accept single-line text only. A text with line breaks is refused before the first character.
 - TypeThat refuses administrator windows, password fields, and read-only or disabled fields.
 - With **Type as I press keys** on, a key pressed with <kbd>Ctrl</kbd> or <kbd>Alt</kbd> pauses typing instead of typing the next character. This includes keys typed with <kbd>AltGr</kbd> on keyboard layouts that use it.
 - Another PowerToys page may say a shortcut is used by the system when a saved text uses it.
@@ -267,7 +267,12 @@ Runner and Settings registration: `knownModules` in [`main.cpp`](https://github.
 
 ### Typing pipeline
 
-1. When the app handles a picker request or a saved-text shortcut, capture the foreground window and its focused UI Automation `Edit` or `Document` element. The one exception is Windows Terminal's input control, which is accepted as a `Text` element only when its class is exactly `TermControl` and its provider is the `WindowsTerminal` process; no other `Text` element is accepted, here or in the per-character checks. This happens when the request is handled, not at the physical key press. On a cold start, the app launches first, so the foreground can change in between. Reject TypeThat's own windows, elevated processes, password, disabled or read-only fields, and providers in another session. Classify the destination as terminal, multiline editor, multiline web prompt or single-line.
+1. When the app handles a picker request or a saved-text shortcut, capture the foreground window and the UI Automation element that has keyboard focus (`AutomationElement.FocusedElement`), which must be inside that window. Don't search the window for a focused element instead: in apps that host web content, such as WebView2 and Electron apps, the content's root `Document` can also report keyboard focus, and it's read-only. `DestinationInputPolicy.CheckFocusedField` decides whether the element takes text, here and in the per-character checks:
+   - An `Edit` or `Document` element is accepted unless its Value pattern is read-only.
+   - Windows Terminal's input control is accepted as a `Text` element only when its class is exactly `TermControl` and its provider is the `WindowsTerminal` process. No other `Text` element is accepted.
+   - Chromium (browsers, Electron and WebView2 apps) exposes an editable region without a textbox role, such as a `contenteditable` chat box, as another control type. Such an element is accepted when its framework is `Chrome` and it supports the Text pattern; Chromium doesn't offer the Text pattern on regions that can't be edited.
+
+   This happens when the request is handled, not at the physical key press. On a cold start, the app launches first, so the foreground can change in between. Reject TypeThat's own windows, elevated processes, password, disabled or read-only fields, and providers in another session. Classify the destination as terminal, multiline editor, multiline web prompt or single-line.
 2. After a text is chosen, restore the destination window. Some apps, such as Windows Terminal, give keyboard focus back to the field a moment later, so check up to 50 times, 20 ms apart, until the same captured field (same window and runtime ID) is focused again. No other field is adopted; if focus doesn't return, the validation in step 3 stops with an error. Then wait for the shortcut keys to be released.
 3. Validate the whole text against the destination, then wait for the start delay. A key-driven text has no delay; see step 7.
 4. For each text element (one user-perceived character): confirm the same window, owner process and focused element runtime ID; stop on <kbd>Esc</kbd>, and pause on any other user input seen by the low-level keyboard and mouse hooks or when the window or field changes; then send it with `SendInput`. TypeThat tags its own input so the hooks ignore it.
