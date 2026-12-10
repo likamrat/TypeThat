@@ -116,7 +116,11 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             SetCommandHelp(OneDriveMenuItem, "OneDriveTip");
             SetCommandHelp(ImportLibraryMenuItem, "ImportBackupTip");
             SetCommandHelp(ExportLibraryMenuItem, "ExportBackupTip");
-            SpeedSlider.RegisterPropertyChangedCallback(Slider.ValueProperty, (_, _) => EditorOptionChanged());
+            SpeedSlider.RegisterPropertyChangedCallback(Slider.ValueProperty, (_, _) =>
+            {
+                SpeedBox.Value = SpeedSlider.Value;
+                EditorOptionChanged();
+            });
             NaturalPausesToggle.RegisterPropertyChangedCallback(ToggleSwitch.IsOnProperty, (_, _) => EditorOptionChanged());
             DelayBox.RegisterPropertyChangedCallback(NumberBox.ValueProperty, (_, _) => EditorOptionChanged());
             KeyDrivenToggle.RegisterPropertyChangedCallback(ToggleSwitch.IsOnProperty, (_, _) =>
@@ -689,6 +693,39 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         }
 
         private TextShortcut ReadShortcut() => ToTextShortcut(TextShortcutControl.HotkeySettings);
+
+        private void SpeedBox_ValueChanged(NumberBox sender, NumberBoxValueChangedEventArgs args)
+        {
+            var speed = SavedText.CoerceWordsPerMinute(args.NewValue, (int)SpeedSlider.Value);
+            SpeedSlider.Value = speed;
+            if (sender.Value != speed)
+            {
+                sender.Value = speed;
+            }
+        }
+
+        // A NumberBox commits what the user typed on Enter or when it loses focus. Ctrl+S does neither, so commit it here.
+        private static void CommitTypedNumber(NumberBox box)
+        {
+            if (box.FindDescendant("InputBox") is TextBox input && input.Text != box.Text)
+            {
+                box.Text = input.Text;
+            }
+        }
+
+        // Ctrl+S saves like the Save text button, wherever focus is on the page. It's ignored while a dialog is open.
+        private void SaveAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+        {
+            args.Handled = true;
+            if (XamlRoot is null || VisualTreeHelper.GetOpenPopupsForXamlRoot(XamlRoot).Any(popup => popup.Child is ContentDialog))
+            {
+                return;
+            }
+
+            CommitTypedNumber(SpeedBox);
+            CommitTypedNumber(DelayBox);
+            Save_Click(SaveTextButton, null);
+        }
 
         private void DelayBox_ValueChanged(NumberBox sender, NumberBoxValueChangedEventArgs args)
         {

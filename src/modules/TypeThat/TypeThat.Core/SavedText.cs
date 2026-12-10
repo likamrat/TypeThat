@@ -20,6 +20,8 @@ namespace TypeThat.Core
     {
         public const int DefaultWordsPerMinute = 50;
 
+        public const int MinWordsPerMinute = 20;
+
         public const int MaxWordsPerMinute = 1000;
 
         public const int MaxSourceFileNameLength = 255;
@@ -34,6 +36,11 @@ namespace TypeThat.Core
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public bool KeyDriven { get; init; }
 
+        // A speed the user types is rounded to whole words and kept in range. An empty or invalid entry keeps the current speed.
+        public static int CoerceWordsPerMinute(double value, int current) => double.IsFinite(value)
+            ? (int)Math.Clamp(Math.Round(value, MidpointRounding.AwayFromZero), MinWordsPerMinute, MaxWordsPerMinute)
+            : current;
+
         public SavedText DuplicateAsDraft(string name) =>
             this with { Id = Guid.NewGuid(), Name = name, Shortcut = null };
 
@@ -46,7 +53,7 @@ namespace TypeThat.Core
 
             ArgumentException.ThrowIfNullOrWhiteSpace(Name);
             ArgumentException.ThrowIfNullOrEmpty(Text);
-            ArgumentOutOfRangeException.ThrowIfLessThan(WordsPerMinute, 20);
+            ArgumentOutOfRangeException.ThrowIfLessThan(WordsPerMinute, MinWordsPerMinute);
             ArgumentOutOfRangeException.ThrowIfGreaterThan(WordsPerMinute, MaxWordsPerMinute);
             ArgumentOutOfRangeException.ThrowIfNegative(StartDelayMilliseconds);
             ArgumentOutOfRangeException.ThrowIfGreaterThan(StartDelayMilliseconds, 10000);

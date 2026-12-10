@@ -29,7 +29,7 @@ TypeThat runs inside a PowerToys build that includes it. See [Build and try Type
 
    *Saved texts and the editor, with sample data.*
 
-3. Adjust the typing speed, natural pauses and delay before typing. Clear the delay to use 0 seconds. Each saved text keeps its own values. The line under **Typing options** shows about how long typing takes, including the delay, and updates as you edit.
+3. Adjust the typing speed, natural pauses and delay before typing. Type a speed in the box next to the slider or drag the slider. A typed speed outside 20 to 1,000 changes to the nearest limit. Clear the delay to use 0 seconds. Each saved text keeps its own values. The line under **Typing options** shows about how long typing takes, including the delay, and updates as you edit.
 4. Optionally, assign a keyboard shortcut that types this text directly. If the picker, another saved text, another PowerToys utility, Windows or another app already uses it, Settings says which one under the shortcut. Of these, you can save only a shortcut that another PowerToys utility uses, and that utility might act on it instead.
 5. Select **Preview typing** to try the text inside the Settings page. Preview uses what is in the editor when you select it, saved or not, including the delay before typing. Edits made while it plays apply when you resume it or start it again. You can also pause the preview, as described below. Turning off **Enable TypeThat** stops a running preview and keeps your draft. When a preview finishes, the status bar shows how long it took, and **Typing preview** keeps that time under its name until you start another preview or change the text or its options. Compare it with the estimate under **Typing options**.
 
@@ -38,7 +38,7 @@ TypeThat runs inside a PowerToys build that includes it. See [Build and try Type
      <img src="images/typethat-options-light.png" alt="The lower part of the editor: a line under Typing options saying the text is in 4 parts and typing takes about 39 seconds, including a 2-second delay before each part, then Type as I press keys off, speed at 50 words per minute, natural pauses on, a 2-second delay, the keyboard shortcut Ctrl+Alt+1 for this text, the typing preview with its Preview typing button, and Save text at the bottom" width="540">
    </picture>
 
-6. Select **Save text** at the bottom of the editor. The picker and saved-text shortcuts use only saved texts and values.
+6. Select **Save text** at the bottom of the editor, or press <kbd>Ctrl</kbd>+<kbd>S</kbd>. The picker and saved-text shortcuts use only saved texts and values.
 7. In another app, click a text field and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>. Search the picker by name or content, choose a text and press <kbd>Enter</kbd> or select **Type selected text**. Or press that text's own shortcut to skip the picker.
 
 Settings reports results in a bar below **Saved texts** and the editor. When an action finishes, such as saving a text, its confirmation closes after about 5 seconds unless you point at it or move focus to it. A confirmation with a button, such as **Show in folder** after you export logs, stays for about 7 seconds. Warnings and errors stay until you close them.
