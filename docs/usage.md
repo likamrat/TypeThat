@@ -60,7 +60,7 @@ The first nine texts in the picker show a number, counting from the top; folders
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/typethat-picker-dark.png">
-  <img src="images/typethat-picker-light.png" alt="The TypeThat text picker with a search box. Welcome script and Follow-up email are pinned at the top and show their folder, Customer calls, followed by recent texts. Under All texts, the Customer calls folder is closed and the Release demos folder is open with its texts. Texts show the numbers 1 to 9, and Type selected text and PowerToys Settings are at the bottom" width="320">
+  <img src="images/typethat-picker-light.png" alt="The TypeThat text picker with a search box. Welcome script and Follow-up email are pinned at the top in their title colors and show their folder, Customer calls, followed by the recent text Support reply. Under All texts, the Customer calls folder is closed and the Release demos folder is open with three texts. Texts show the numbers 1 to 7, and Type selected text and PowerToys Settings are at the bottom" width="320">
 </picture>
 
 *The picker with pinned and recent texts, then folders.*
