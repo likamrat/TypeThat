@@ -46,7 +46,7 @@ index 123293e..adf6179 100644
  | [ZoomIt](zoomit.md) | Screen zoom and annotation tool |
 diff --git a/doc/devdocs/modules/typethat.md b/doc/devdocs/modules/typethat.md
 new file mode 100644
-index 0000000..669fb7d
+index 0000000..8e87f95
 --- /dev/null
 +++ b/doc/devdocs/modules/typethat.md
 @@ -0,0 +1,397 @@
@@ -329,9 +329,9 @@ index 0000000..669fb7d
 +### Typing pipeline
 +
 +1. When the app handles a picker request or a saved-text shortcut, capture the foreground window and the UI Automation element that has keyboard focus (`AutomationElement.FocusedElement`), which must be inside that window. Don't search the window for a focused element instead: in apps that host web content, such as WebView2 and Electron apps, the content's root `Document` can also report keyboard focus, and it's read-only. `DestinationInputPolicy.CheckFocusedField` decides whether the element takes text, here and in the per-character checks:
-+   - An `Edit` or `Document` element is accepted unless its Value pattern is read-only.
++   - An `Edit` or `Document` element is accepted unless it is read-only. Its Value pattern decides when it has one. A native edit control (`Edit`, `RichEdit*` or a WinForms text box) is also read-only when its window has the `ES_READONLY` style, because a multiline one has no Value pattern. An element without a Value pattern is also read-only when its MSAA state includes `STATE_SYSTEM_READONLY` or its Text pattern reports the read-only attribute for its whole text.
 +   - Windows Terminal's input control is accepted as a `Text` element only when its class is exactly `TermControl` and its provider is the `WindowsTerminal` process. No other `Text` element is accepted.
-+   - Chromium (browsers, Electron and WebView2 apps) exposes an editable region without a textbox role, such as a `contenteditable` chat box, as another control type. Such an element is accepted when its framework is `Chrome` and it supports the Text pattern; Chromium doesn't offer the Text pattern on regions that can't be edited.
++   - Chromium (browsers, Electron and WebView2 apps) exposes an editable region without a textbox role, such as a `contenteditable` chat box, as another control type. Such an element is accepted when its framework is `Chrome` and it supports the Text pattern; Chromium doesn't offer the Text pattern on regions that can't be edited. The same read-only checks apply.
 +
 +   This happens when the request is handled, not at the physical key press. On a cold start, the app launches first, so the foreground can change in between. Reject TypeThat's own windows, elevated processes, password, disabled or read-only fields, and providers in another session. Classify the destination as terminal, multiline editor, multiline web prompt or single-line.
 +2. After a text is chosen, restore the destination window. Some apps, such as Windows Terminal, give keyboard focus back to the field a moment later, so check up to 50 times, 20 ms apart, until the same captured field (same window and runtime ID) is focused again. No other field is adopted; if focus doesn't return, the validation in step 3 stops with an error. Then wait for the shortcut keys to be released.
@@ -895,10 +895,10 @@ index 0000000..192bcf1
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Core/DestinationInputPolicy.cs b/src/modules/TypeThat/TypeThat.Core/DestinationInputPolicy.cs
 new file mode 100644
-index 0000000..ec386ac
+index 0000000..0d99ae5
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Core/DestinationInputPolicy.cs
-@@ -0,0 +1,115 @@
+@@ -0,0 +1,144 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -910,6 +910,12 @@ index 0000000..ec386ac
 +        public const string WindowsTerminalTextControlClass = "TermControl";
 +
 +        public const string ChromiumFrameworkId = "Chrome";
++
++        // ES_READONLY, an edit control window style.
++        private const long EditReadOnlyStyle = 0x0800;
++
++        // STATE_SYSTEM_READONLY, an MSAA state.
++        private const int AccessibleReadOnlyState = 0x40;
 +
 +        public static bool IsTerminalHost(string? processName, string? windowClass) =>
 +            string.Equals(processName, "WindowsTerminal", StringComparison.OrdinalIgnoreCase) ||
@@ -924,10 +930,9 @@ index 0000000..ec386ac
 +            string.Equals(className, WindowsTerminalTextControlClass, StringComparison.Ordinal);
 +
 +        // Decides whether the focused UI Automation element can take typed text. Returns null when it can,
-+        // or the problem to report. Edit and Document elements are read-only when their Value pattern says so.
-+        // Chromium (browsers, Electron and WebView2 apps) exposes an editable region without a textbox role,
-+        // such as a contenteditable chat box, as another control type that supports the Text pattern;
-+        // a region that isn't editable doesn't support it.
++        // or the problem to report. Chromium (browsers, Electron and WebView2 apps) exposes an editable region
++        // without a textbox role, such as a contenteditable chat box, as another control type that supports
++        // the Text pattern; a region that isn't editable doesn't support it.
 +        public static TypeThatProblemException.Kind? CheckFocusedField(FocusedField field)
 +        {
 +            ArgumentNullException.ThrowIfNull(field);
@@ -940,7 +945,7 @@ index 0000000..ec386ac
 +            {
 +                case FocusedFieldType.Edit:
 +                case FocusedFieldType.Document:
-+                    return field.ValueIsReadOnly == true ? TypeThatProblemException.Kind.ReadOnly : null;
++                    return IsReadOnly(field) ? TypeThatProblemException.Kind.ReadOnly : null;
 +                case FocusedFieldType.Text:
 +                    return IsWindowsTerminalTextControl(field.ProviderProcessName, field.ClassName) ? null : TypeThatProblemException.Kind.NoTextField;
 +                default:
@@ -949,8 +954,32 @@ index 0000000..ec386ac
 +                        return TypeThatProblemException.Kind.NoTextField;
 +                    }
 +
-+                    return field.ValueIsReadOnly == true ? TypeThatProblemException.Kind.ReadOnly : null;
++                    return IsReadOnly(field) ? TypeThatProblemException.Kind.ReadOnly : null;
 +            }
++        }
++
++        // Native Win32 edit controls: the classic Edit and RichEdit classes, and WinForms TextBox and RichTextBox.
++        public static bool IsNativeEditClass(string? className) =>
++            className is not null &&
++            (className.Equals("Edit", StringComparison.OrdinalIgnoreCase) ||
++            className.StartsWith("RichEdit", StringComparison.OrdinalIgnoreCase) ||
++            className.StartsWith("WindowsForms10.EDIT.", StringComparison.OrdinalIgnoreCase) ||
++            className.StartsWith("WindowsForms10.RichEdit", StringComparison.OrdinalIgnoreCase));
++
++        // The Value pattern decides when the element has one. Some providers have none, such as a multiline
++        // Win32 edit control, so the control's ES_READONLY style, the MSAA read-only state and the Text pattern's
++        // read-only attribute are checked too. ES_READONLY applies to native edit controls only; in other window
++        // classes that bit means something else.
++        private static bool IsReadOnly(FocusedField field)
++        {
++            if (field.ValueIsReadOnly == true ||
++                (IsNativeEditClass(field.ClassName) && (field.WindowStyle & EditReadOnlyStyle) != 0))
++            {
++                return true;
++            }
++
++            return field.ValueIsReadOnly is null &&
++                ((field.AccessibleState & AccessibleReadOnlyState) != 0 || field.TextIsReadOnly == true);
 +        }
 +
 +        public static bool DeclaresMultilineTextbox(string? role, string? properties)
@@ -1016,10 +1045,10 @@ index 0000000..ec386ac
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Core/FocusedField.cs b/src/modules/TypeThat/TypeThat.Core/FocusedField.cs
 new file mode 100644
-index 0000000..7984cf8
+index 0000000..3393bff
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Core/FocusedField.cs
-@@ -0,0 +1,27 @@
+@@ -0,0 +1,32 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -1035,7 +1064,9 @@ index 0000000..7984cf8
 +    }
 +
 +    // What UI Automation reports about the element that has keyboard focus. ValueIsReadOnly is null
-+    // when the element has no Value pattern.
++    // when the element has no Value pattern. WindowStyle is the GWL_STYLE of the element's own window,
++    // or 0 when it has none. AccessibleState is its MSAA state, or 0 when unknown. TextIsReadOnly is the
++    // Text pattern's read-only attribute for the whole text, or null when unknown or mixed.
 +    public sealed record FocusedField(
 +        FocusedFieldType Type,
 +        string? ClassName,
@@ -1045,7 +1076,10 @@ index 0000000..7984cf8
 +        bool IsEnabled,
 +        bool IsKeyboardFocusable,
 +        bool? ValueIsReadOnly,
-+        bool SupportsTextPattern);
++        bool SupportsTextPattern,
++        long WindowStyle = 0,
++        int AccessibleState = 0,
++        bool? TextIsReadOnly = null);
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Core/IPlaybackOutput.cs b/src/modules/TypeThat/TypeThat.Core/IPlaybackOutput.cs
 new file mode 100644
@@ -5584,10 +5618,10 @@ index 0000000..de4d5db
 +</assembly>
 diff --git a/src/modules/TypeThat/TypeThat.UnitTests/DestinationInputPolicyTests.cs b/src/modules/TypeThat/TypeThat.UnitTests/DestinationInputPolicyTests.cs
 new file mode 100644
-index 0000000..f3c8b57
+index 0000000..7435335
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UnitTests/DestinationInputPolicyTests.cs
-@@ -0,0 +1,145 @@
+@@ -0,0 +1,170 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -5686,6 +5720,31 @@ index 0000000..f3c8b57
 +            }
 +
 +            Assert.AreEqual(TypeThatProblemException.Kind.NoTextField, DestinationInputPolicy.CheckFocusedField(Field(FocusedFieldType.Other, framework: "Chrome", textPattern: true) with { IsPassword = true }));
++        }
++
++        [TestMethod]
++        public void NativeEditControlWithTheReadOnlyStyleIsRefusedWithoutAValuePattern()
++        {
++            const long multiline = 0x0004, readOnly = 0x0800;
++            foreach (var className in new[] { "Edit", "RichEdit20W", "WindowsForms10.EDIT.app.0.141b42a_r8_ad1", "WindowsForms10.RichEdit20W.app.0.141b42a_r8_ad1" })
++            {
++                Assert.AreEqual(TypeThatProblemException.Kind.ReadOnly, DestinationInputPolicy.CheckFocusedField(Field(FocusedFieldType.Edit) with { ClassName = className, WindowStyle = multiline | readOnly }), className);
++                Assert.IsNull(DestinationInputPolicy.CheckFocusedField(Field(FocusedFieldType.Edit) with { ClassName = className, WindowStyle = multiline }), className);
++            }
++
++            // The same bit means something else in other window classes.
++            Assert.IsNull(DestinationInputPolicy.CheckFocusedField(Field(FocusedFieldType.Document) with { ClassName = "Notepad", WindowStyle = readOnly }));
++        }
++
++        [TestMethod]
++        public void AccessibleStateAndTextAttributeDecideOnlyWithoutAValuePattern()
++        {
++            const int accessibleReadOnly = 0x40;
++            Assert.AreEqual(TypeThatProblemException.Kind.ReadOnly, DestinationInputPolicy.CheckFocusedField(Field(FocusedFieldType.Edit) with { AccessibleState = accessibleReadOnly }));
++            Assert.AreEqual(TypeThatProblemException.Kind.ReadOnly, DestinationInputPolicy.CheckFocusedField(Field(FocusedFieldType.Document) with { TextIsReadOnly = true }));
++            Assert.AreEqual(TypeThatProblemException.Kind.ReadOnly, DestinationInputPolicy.CheckFocusedField(Field(FocusedFieldType.Other, framework: "Chrome", textPattern: true) with { TextIsReadOnly = true }));
++            Assert.IsNull(DestinationInputPolicy.CheckFocusedField(Field(FocusedFieldType.Edit) with { TextIsReadOnly = false }));
++            Assert.IsNull(DestinationInputPolicy.CheckFocusedField(Field(FocusedFieldType.Edit, readOnly: false) with { AccessibleState = accessibleReadOnly, TextIsReadOnly = true }));
 +        }
 +
 +        [TestMethod]
@@ -8127,15 +8186,16 @@ index 0000000..9432ae8
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Windows/NativeAccessibility.cs b/src/modules/TypeThat/TypeThat.Windows/NativeAccessibility.cs
 new file mode 100644
-index 0000000..feaee5d
+index 0000000..0238cd3
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Windows/NativeAccessibility.cs
-@@ -0,0 +1,44 @@
+@@ -0,0 +1,72 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
 +
 +using System.Runtime.InteropServices;
++using TypeThat.Core;
 +using Windows.Win32;
 +using Windows.Win32.System.Com;
 +using Windows.Win32.UI.Accessibility;
@@ -8144,6 +8204,33 @@ index 0000000..feaee5d
 +{
 +    internal static class NativeAccessibility
 +    {
++        internal static int ReadFocusedAccessibleState(int[] expectedRuntimeId)
++        {
++            var classId = new Guid("ff48dba4-60ef-4201-aa87-54103eef594e");
++            PInvoke.CoCreateInstance(classId, null!, CLSCTX.CLSCTX_INPROC_SERVER, out IUIAutomation automation).ThrowOnFailure();
++            IUIAutomationElement? focused = null;
++            try
++            {
++                focused = automation.GetFocusedElement();
++                if (focused.GetCurrentPropertyValue(UIA_PROPERTY_ID.UIA_RuntimeIdPropertyId) is not int[] runtimeId ||
++                    !runtimeId.AsSpan().SequenceEqual(expectedRuntimeId))
++                {
++                    throw new TypeThatProblemException(TypeThatProblemException.Kind.DestinationChanged);
++                }
++
++                return focused.GetCurrentPropertyValue(UIA_PROPERTY_ID.UIA_LegacyIAccessibleStatePropertyId) is int state ? state : 0;
++            }
++            finally
++            {
++                if (focused is not null)
++                {
++                    Marshal.ReleaseComObject(focused);
++                }
++
++                Marshal.ReleaseComObject(automation);
++            }
++        }
++
 +        internal static unsafe (string? Role, string? Properties) ReadFocusedAria(int[] expectedRuntimeId)
 +        {
 +            // CUIAutomation, as declared by the Windows SDK's UIAutomationClient.h.
@@ -8464,10 +8551,10 @@ index 0000000..bf3a6e8
 +</Project>
 diff --git a/src/modules/TypeThat/TypeThat.Windows/WindowsPlaybackTarget.cs b/src/modules/TypeThat/TypeThat.Windows/WindowsPlaybackTarget.cs
 new file mode 100644
-index 0000000..d56146f
+index 0000000..82ad2d0
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Windows/WindowsPlaybackTarget.cs
-@@ -0,0 +1,343 @@
+@@ -0,0 +1,363 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -8658,6 +8745,23 @@ index 0000000..d56146f
 +                : controlType == ControlType.Text ? FocusedFieldType.Text
 +                : FocusedFieldType.Other;
 +            bool? valueIsReadOnly = element.TryGetCurrentPattern(ValuePattern.Pattern, out var pattern) ? ((ValuePattern)pattern).Current.IsReadOnly : null;
++            var supportsTextPattern = (bool)element.GetCurrentPropertyValue(AutomationElement.IsTextPatternAvailableProperty);
++            var windowStyle = properties.NativeWindowHandle != 0 && DestinationInputPolicy.IsNativeEditClass(properties.ClassName)
++                ? (long)NativeMethods.GetWindowLongPtr(properties.NativeWindowHandle, -16)
++                : 0;
++
++            // Only read when the Value pattern can't answer, since these take extra calls into the destination.
++            var accessibleState = 0;
++            bool? textIsReadOnly = null;
++            if (valueIsReadOnly is null && type != FocusedFieldType.Text)
++            {
++                accessibleState = NativeAccessibility.ReadFocusedAccessibleState(element.GetRuntimeId());
++                if (supportsTextPattern && element.TryGetCurrentPattern(TextPattern.Pattern, out var text))
++                {
++                    textIsReadOnly = ((TextPattern)text).DocumentRange.GetAttributeValue(TextPattern.IsReadOnlyAttribute) as bool?;
++                }
++            }
++
 +            var field = new FocusedField(
 +                type,
 +                properties.ClassName,
@@ -8667,7 +8771,10 @@ index 0000000..d56146f
 +                properties.IsEnabled,
 +                properties.IsKeyboardFocusable,
 +                valueIsReadOnly,
-+                type == FocusedFieldType.Other && (bool)element.GetCurrentPropertyValue(AutomationElement.IsTextPatternAvailableProperty));
++                type == FocusedFieldType.Other && supportsTextPattern,
++                windowStyle,
++                accessibleState,
++                textIsReadOnly);
 +            if (DestinationInputPolicy.CheckFocusedField(field) is { } problem)
 +            {
 +                throw new TypeThatProblemException(problem);

@@ -99,6 +99,31 @@ namespace TypeThat.UnitTests
         }
 
         [TestMethod]
+        public void NativeEditControlWithTheReadOnlyStyleIsRefusedWithoutAValuePattern()
+        {
+            const long multiline = 0x0004, readOnly = 0x0800;
+            foreach (var className in new[] { "Edit", "RichEdit20W", "WindowsForms10.EDIT.app.0.141b42a_r8_ad1", "WindowsForms10.RichEdit20W.app.0.141b42a_r8_ad1" })
+            {
+                Assert.AreEqual(TypeThatProblemException.Kind.ReadOnly, DestinationInputPolicy.CheckFocusedField(Field(FocusedFieldType.Edit) with { ClassName = className, WindowStyle = multiline | readOnly }), className);
+                Assert.IsNull(DestinationInputPolicy.CheckFocusedField(Field(FocusedFieldType.Edit) with { ClassName = className, WindowStyle = multiline }), className);
+            }
+
+            // The same bit means something else in other window classes.
+            Assert.IsNull(DestinationInputPolicy.CheckFocusedField(Field(FocusedFieldType.Document) with { ClassName = "Notepad", WindowStyle = readOnly }));
+        }
+
+        [TestMethod]
+        public void AccessibleStateAndTextAttributeDecideOnlyWithoutAValuePattern()
+        {
+            const int accessibleReadOnly = 0x40;
+            Assert.AreEqual(TypeThatProblemException.Kind.ReadOnly, DestinationInputPolicy.CheckFocusedField(Field(FocusedFieldType.Edit) with { AccessibleState = accessibleReadOnly }));
+            Assert.AreEqual(TypeThatProblemException.Kind.ReadOnly, DestinationInputPolicy.CheckFocusedField(Field(FocusedFieldType.Document) with { TextIsReadOnly = true }));
+            Assert.AreEqual(TypeThatProblemException.Kind.ReadOnly, DestinationInputPolicy.CheckFocusedField(Field(FocusedFieldType.Other, framework: "Chrome", textPattern: true) with { TextIsReadOnly = true }));
+            Assert.IsNull(DestinationInputPolicy.CheckFocusedField(Field(FocusedFieldType.Edit) with { TextIsReadOnly = false }));
+            Assert.IsNull(DestinationInputPolicy.CheckFocusedField(Field(FocusedFieldType.Edit, readOnly: false) with { AccessibleState = accessibleReadOnly, TextIsReadOnly = true }));
+        }
+
+        [TestMethod]
         public void TerminalHostsAreRecognizedByProcessOrConsoleWindowClass()
         {
             foreach (var process in new[] { "WindowsTerminal", "OpenConsole", "conhost", "WINDOWSTERMINAL" })

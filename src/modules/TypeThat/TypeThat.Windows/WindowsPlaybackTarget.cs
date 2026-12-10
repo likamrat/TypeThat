@@ -188,6 +188,23 @@ namespace TypeThat.Windows
                 : controlType == ControlType.Text ? FocusedFieldType.Text
                 : FocusedFieldType.Other;
             bool? valueIsReadOnly = element.TryGetCurrentPattern(ValuePattern.Pattern, out var pattern) ? ((ValuePattern)pattern).Current.IsReadOnly : null;
+            var supportsTextPattern = (bool)element.GetCurrentPropertyValue(AutomationElement.IsTextPatternAvailableProperty);
+            var windowStyle = properties.NativeWindowHandle != 0 && DestinationInputPolicy.IsNativeEditClass(properties.ClassName)
+                ? (long)NativeMethods.GetWindowLongPtr(properties.NativeWindowHandle, -16)
+                : 0;
+
+            // Only read when the Value pattern can't answer, since these take extra calls into the destination.
+            var accessibleState = 0;
+            bool? textIsReadOnly = null;
+            if (valueIsReadOnly is null && type != FocusedFieldType.Text)
+            {
+                accessibleState = NativeAccessibility.ReadFocusedAccessibleState(element.GetRuntimeId());
+                if (supportsTextPattern && element.TryGetCurrentPattern(TextPattern.Pattern, out var text))
+                {
+                    textIsReadOnly = ((TextPattern)text).DocumentRange.GetAttributeValue(TextPattern.IsReadOnlyAttribute) as bool?;
+                }
+            }
+
             var field = new FocusedField(
                 type,
                 properties.ClassName,
@@ -197,7 +214,10 @@ namespace TypeThat.Windows
                 properties.IsEnabled,
                 properties.IsKeyboardFocusable,
                 valueIsReadOnly,
-                type == FocusedFieldType.Other && (bool)element.GetCurrentPropertyValue(AutomationElement.IsTextPatternAvailableProperty));
+                type == FocusedFieldType.Other && supportsTextPattern,
+                windowStyle,
+                accessibleState,
+                textIsReadOnly);
             if (DestinationInputPolicy.CheckFocusedField(field) is { } problem)
             {
                 throw new TypeThatProblemException(problem);
