@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for more information.
 
 using System;
-using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.WinUI;
@@ -53,57 +52,13 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             title.Foreground = new SolidColorBrush(EnsureTitleContrast(ParseTitleColor(hex), background));
         }
 
-        private static Color ParseTitleColor(string hex)
-        {
-            var rgb = uint.Parse(hex.AsSpan(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
-            return Color.FromArgb(255, (byte)(rgb >> 16), (byte)((rgb >> 8) & 0xFF), (byte)(rgb & 0xFF));
-        }
+        private static Color ParseTitleColor(string hex) => ToColor(TitleColor.Parse(hex));
 
-        private static Color EnsureTitleContrast(Color color, Color background)
-        {
-            // The theme samples bound the neutral Library card and its native hover, pressed, and selected fills.
-            var backgroundLuminance = Luminance(background);
-            var neutral = backgroundLuminance > 0.5 ? 0 : 255;
-            if (HasContrast(color))
-            {
-                return color;
-            }
+        // The theme samples bound the neutral Library card and its native hover, pressed, and selected fills.
+        private static Color EnsureTitleContrast(Color color, Color background) =>
+            ToColor(new TitleColor(color.R, color.G, color.B).Readable(new TitleColor(background.R, background.G, background.B)));
 
-            var lower = 1;
-            var upper = 255;
-            while (lower < upper)
-            {
-                var middle = (lower + upper) / 2;
-                if (HasContrast(Blend(middle)))
-                {
-                    upper = middle;
-                }
-                else
-                {
-                    lower = middle + 1;
-                }
-            }
-
-            return Blend(lower);
-
-            Color Blend(int amount) => Color.FromArgb(255, Channel(color.R, amount), Channel(color.G, amount), Channel(color.B, amount));
-
-            byte Channel(byte value, int amount) => (byte)(((value * (255 - amount)) + (neutral * amount)) / 255);
-
-            bool HasContrast(Color value)
-            {
-                var foreground = Luminance(value);
-                return (Math.Max(foreground, backgroundLuminance) + 0.05) / (Math.Min(foreground, backgroundLuminance) + 0.05) >= 4.5;
-            }
-
-            static double Luminance(Color value) => (0.2126 * Linear(value.R)) + (0.7152 * Linear(value.G)) + (0.0722 * Linear(value.B));
-
-            static double Linear(byte value)
-            {
-                var channel = value / 255.0;
-                return channel <= 0.04045 ? channel / 12.92 : Math.Pow((channel + 0.055) / 1.055, 2.4);
-            }
-        }
+        private static Color ToColor(TitleColor color) => Color.FromArgb(255, color.R, color.G, color.B);
 
         private static void TitleColorPicker_Loaded(object sender, RoutedEventArgs e)
         {

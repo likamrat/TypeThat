@@ -12,6 +12,22 @@
         <MicaBackdrop />
     </Window.SystemBackdrop>
     <Grid x:Name="RootGrid">
+        <Grid.Resources>
+            <ResourceDictionary>
+                <ResourceDictionary.ThemeDictionaries>
+                    <!--  Settings uses the same samples, so a title color shows the same shade in both.  -->
+                    <ResourceDictionary x:Key="Default">
+                        <Color x:Key="TypeThatTitleContrastBackground">#FF505050</Color>
+                    </ResourceDictionary>
+                    <ResourceDictionary x:Key="Light">
+                        <Color x:Key="TypeThatTitleContrastBackground">#FFD0D0D0</Color>
+                    </ResourceDictionary>
+                    <ResourceDictionary x:Key="HighContrast">
+                        <Color x:Key="TypeThatTitleContrastBackground">#00000000</Color>
+                    </ResourceDictionary>
+                </ResourceDictionary.ThemeDictionaries>
+            </ResourceDictionary>
+        </Grid.Resources>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -72,7 +88,80 @@
                 x:Name="PickerList"
                 Grid.Row="1"
                 AutomationProperties.AutomationId="TypeThatPickerList"
-                ContainerContentChanging="PickerList_ContainerContentChanging">
+                ContainerContentChanging="PickerList_ContainerContentChanging"
+                SelectionChanged="PickerList_SelectionChanged"
+                Tapped="PickerList_Tapped">
+                <ListView.GroupStyle>
+                    <GroupStyle>
+                        <GroupStyle.HeaderContainerStyle>
+                            <Style TargetType="ListViewHeaderItem">
+                                <Setter Property="IsTabStop" Value="False" />
+                                <Setter Property="Margin" Value="0" />
+                                <Setter Property="Padding" Value="0" />
+                                <Setter Property="MinHeight" Value="0" />
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListViewHeaderItem">
+                                            <ContentPresenter
+                                                HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                Content="{TemplateBinding Content}"
+                                                ContentTemplate="{TemplateBinding ContentTemplate}" />
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </GroupStyle.HeaderContainerStyle>
+                        <GroupStyle.HeaderTemplate>
+                            <DataTemplate x:DataType="local:PickerItemGroup">
+                                <Grid Visibility="{x:Bind HeaderVisibility}">
+                                    <StackPanel Margin="16,4,16,2" Visibility="{x:Bind LabelVisibility}">
+                                        <Rectangle
+                                            Height="1"
+                                            Margin="0,0,0,8"
+                                            HorizontalAlignment="Stretch"
+                                            Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                                        <TextBlock
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            Style="{ThemeResource BodyStrongTextBlockStyle}"
+                                            Text="{x:Bind HeaderName}" />
+                                    </StackPanel>
+                                    <Grid
+                                        Margin="16,8,28,0"
+                                        ColumnSpacing="12"
+                                        Visibility="{x:Bind FolderVisibility}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <FontIcon
+                                            VerticalAlignment="Center"
+                                            AutomationProperties.AccessibilityView="Raw"
+                                            FontSize="16"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            Glyph="&#xE8B7;" />
+                                        <TextBlock
+                                            Grid.Column="1"
+                                            VerticalAlignment="Center"
+                                            local:PickerTitle.Color="{x:Bind TitleColor}"
+                                            local:PickerTitle.ContrastBackground="{ThemeResource TypeThatTitleContrastBackground}"
+                                            Style="{ThemeResource BodyStrongTextBlockStyle}"
+                                            Text="{x:Bind HeaderName}"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <TextBlock
+                                            Grid.Column="2"
+                                            VerticalAlignment="Center"
+                                            AutomationProperties.AccessibilityView="Raw"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            Style="{ThemeResource CaptionTextBlockStyle}"
+                                            Text="{x:Bind RowCount}" />
+                                    </Grid>
+                                </Grid>
+                            </DataTemplate>
+                        </GroupStyle.HeaderTemplate>
+                    </GroupStyle>
+                </ListView.GroupStyle>
                 <ListView.ItemTemplate>
                     <DataTemplate x:DataType="local:PickerItem">
                         <Grid Padding="0,8" ColumnSpacing="12">
@@ -81,29 +170,64 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <FontIcon
-                                VerticalAlignment="Center"
-                                AutomationProperties.AccessibilityView="Raw"
-                                FontSize="16"
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Glyph="{x:Bind local:MainWindow.SourceGlyph(Text.SourceFileName)}"
-                                ToolTipService.ToolTip="{x:Bind local:MainWindow.SourceDescription(Text.SourceFileName)}" />
+                            <StackPanel
+                                Margin="{x:Bind Indent}"
+                                Orientation="Horizontal"
+                                Spacing="12">
+                                <FontIcon
+                                    Width="16"
+                                    VerticalAlignment="Center"
+                                    AutomationProperties.AccessibilityView="Raw"
+                                    FontSize="10"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Glyph="{x:Bind ChevronGlyph}"
+                                    MirroredWhenRightToLeft="True"
+                                    ToolTipService.ToolTip="{x:Bind local:MainWindow.ChevronTip(IsExpanded)}"
+                                    Visibility="{x:Bind ChevronVisibility}" />
+                                <FontIcon
+                                    VerticalAlignment="Center"
+                                    AutomationProperties.AccessibilityView="Raw"
+                                    FontSize="16"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Glyph="{x:Bind Glyph}"
+                                    ToolTipService.ToolTip="{x:Bind local:MainWindow.RowIconTip(Text)}" />
+                            </StackPanel>
                             <TextBlock
                                 x:Name="NameText"
                                 Grid.Column="1"
                                 VerticalAlignment="Center"
-                                Text="{x:Bind Text.Name}"
+                                local:PickerTitle.Color="{x:Bind TitleColor}"
+                                local:PickerTitle.ContrastBackground="{ThemeResource TypeThatTitleContrastBackground}"
+                                Text="{x:Bind Name}"
                                 TextTrimming="CharacterEllipsis">
                                 <ToolTipService.ToolTip>
                                     <ToolTip IsEnabled="{Binding IsTextTrimmed, ElementName=NameText, Mode=OneWay}">
-                                        <TextBlock Text="{x:Bind Text.Name}" TextWrapping="Wrap" />
+                                        <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
+                                    </ToolTip>
+                                </ToolTipService.ToolTip>
+                            </TextBlock>
+                            <TextBlock
+                                x:Name="FolderText"
+                                Grid.Column="2"
+                                MaxWidth="140"
+                                VerticalAlignment="Center"
+                                AutomationProperties.AccessibilityView="Raw"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{ThemeResource CaptionTextBlockStyle}"
+                                Text="{x:Bind FolderCaption}"
+                                TextTrimming="CharacterEllipsis"
+                                Visibility="{x:Bind CaptionVisibility}">
+                                <ToolTipService.ToolTip>
+                                    <ToolTip IsEnabled="{Binding IsTextTrimmed, ElementName=FolderText, Mode=OneWay}">
+                                        <TextBlock Text="{x:Bind FolderCaption}" TextWrapping="Wrap" />
                                     </ToolTip>
                                 </ToolTipService.ToolTip>
                             </TextBlock>
                             <FontIcon
                                 x:Uid="PinnedIcon"
-                                Grid.Column="2"
+                                Grid.Column="3"
                                 VerticalAlignment="Center"
                                 AutomationProperties.AccessibilityView="Raw"
                                 FontSize="14"
@@ -111,13 +235,13 @@
                                 Glyph="&#xE718;"
                                 Visibility="{x:Bind PinVisibility}" />
                             <TextBlock
-                                Grid.Column="3"
+                                Grid.Column="4"
                                 MinWidth="8"
                                 VerticalAlignment="Center"
                                 AutomationProperties.AccessibilityView="Raw"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                 Style="{ThemeResource CaptionTextBlockStyle}"
-                                Text="{x:Bind Number}"
+                                Text="{x:Bind CountOrNumber}"
                                 TextAlignment="Right"
                                 ToolTipService.ToolTip="{x:Bind local:MainWindow.NumberTip(Number)}" />
                         </Grid>
@@ -129,6 +253,7 @@
                 Orientation="Horizontal"
                 Spacing="12">
                 <Button
+                    x:Name="TypeButton"
                     x:Uid="TypeButton"
                     AutomationProperties.AutomationId="TypeThatType"
                     Click="Type_Click"

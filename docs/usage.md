@@ -46,18 +46,27 @@ Settings reports results in a bar below **Saved texts** and the editor. When an 
 
 The picker follows the PowerToys theme. Its **PowerToys Settings** button opens the TypeThat page.
 
-The picker lists pinned texts first, in the order you pinned them, then the 5 texts you used last, then the rest in library order. To pin a text, right-click it in the picker, or select it and press <kbd>Shift</kbd>+<kbd>F10</kbd>, and choose **Pin to top**. A pin icon marks it until you choose **Unpin from top**. Each time TypeThat types a text, from the picker, with its own shortcut or by resuming it, the text moves to the top of the recent texts, even if you stop or pause it partway. Search keeps the same order.
+The picker lists pinned texts first, in the order you pinned them, then the 5 texts you used last. Each of these shows its folder name in gray. Below them, under **All texts**, come your folders in library order, then the other texts with no folder. To pin a text, right-click it in the picker, or select it and press <kbd>Shift</kbd>+<kbd>F10</kbd>, and choose **Pin to top**. A pin icon marks it until you choose **Unpin from top**. Each time TypeThat types a text, from the picker, with its own shortcut or by resuming it, the text moves to the top of the recent texts, even if you stop or pause it partway.
 
-The first nine texts in the picker show a number. Press that number to type the text right away. This works while the search box is empty or a text in the list has focus. Once you type in the search box, numbers go into the search.
+Folders in the picker work like **Saved texts** in Settings:
+
+- Select a folder, or press <kbd>Enter</kbd> or <kbd>Right</kbd> on it, to show its texts. Select it again, or press <kbd>Enter</kbd> or <kbd>Left</kbd>, to hide them. <kbd>Left</kbd> on a text in a folder moves to the folder.
+- The number beside a folder counts its texts. An open folder lists all of them, so a pinned or recent text also appears in its folder.
+- The picker remembers which folders are open.
+- Folders and titles have the colors you chose in Settings.
+
+Search matches text titles and contents, and folder names. Results are grouped under their folders, with texts that have no folder last, and a folder whose name matches lists all its texts. Within each group, pinned and recent texts come first.
+
+The first nine texts in the picker show a number, counting from the top; folders don't get one. Press that number to type the text right away. This works while the search box is empty or a text in the list has focus. Once you type in the search box, numbers go into the search.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/typethat-picker-dark.png">
-  <img src="images/typethat-picker-light.png" alt="The TypeThat text picker with a search box and ten sample texts. Welcome script and Follow-up email are pinned at the top, followed by recent texts. The first nine texts show the numbers 1 to 9, and Type selected text and PowerToys Settings are at the bottom" width="320">
+  <img src="images/typethat-picker-light.png" alt="The TypeThat text picker with a search box. Welcome script and Follow-up email are pinned at the top in their title colors and show their folder, Customer calls, followed by the recent text Support reply. Under All texts, the Customer calls folder is closed and the Release demos folder is open with three texts. Texts show the numbers 1 to 7, and Type selected text and PowerToys Settings are at the bottom" width="320">
 </picture>
 
-*The picker with two pinned texts, then recent texts.*
+*The picker with pinned and recent texts, then folders.*
 
-Pins and recent texts are kept for this PC in `picker.json`, next to `library.json`. Backups don't include them. Deleting a text removes it from both lists, and copies of a text start unpinned.
+Pins, recent texts and open folders are kept for this PC in `picker.json`, next to `library.json`. Backups don't include them. Deleting a text removes it from the pinned and recent texts, and copies of a text start unpinned.
 
 To see more of a long text, drag the grip under **Text to type** or **Typing preview**, or press <kbd>Tab</kbd> to reach it and use the <kbd>Up</kbd> and <kbd>Down</kbd> arrow keys. Each box stops at a maximum height, and longer text scrolls. The sizes reset when you reopen Settings.
 
@@ -205,7 +214,7 @@ Right-click a text, or select it and press <kbd>Shift</kbd>+<kbd>F10</kbd>, for 
 - **Move to folder** moves the text right away, to the end of that folder.
 - **Move up** and **Move down** move the text one place within its folder, or within the texts with no folder.
 - **Duplicate to folder** starts an unsaved copy in the folder you choose.
-- **Change title color** sets the color of its title in **Saved texts**.
+- **Change title color** sets the color of its title in **Saved texts** and the picker.
 - **Delete** asks before removing the text. For an unsaved text, it discards the draft.
 
 Each command applies to the row you right-clicked, even when a different text is open in the editor. Title changes you type in the editor show in the list right away and are saved when you select **Save text**.
@@ -228,7 +237,7 @@ The order is saved in the library file, so backups and libraries in OneDrive kee
 
 ### Search
 
-The search box matches folder names and text titles and contents. Selecting a folder result clears the search and opens the folder. Text results show where the text came from (**Entered in TypeThat** or **From file**) and its folder. Folders and title colors appear only in Settings; the quick picker lists every saved text, with pinned and recent texts first.
+The search box matches folder names and text titles and contents. Selecting a folder result clears the search and opens the folder. Text results show where the text came from (**Entered in TypeThat** or **From file**) and its folder. The picker shows the same folders and title colors, as described in [Type a saved text](#type-a-saved-text).
 
 ### Title colors
 
@@ -239,7 +248,7 @@ The search box matches folder names and text titles and contents. Selecting a fo
 
 *Title color dialog.*
 
-Choose **Change folder color…** or **Change title color**, pick a color on the ring or enter a hex value, and select **Apply**. The change is saved right away. A text with no color of its own uses its folder's color, and keeps its own color when you move or duplicate it. To remove a text's own color, open the dialog again and select **Use folder color**, or **Use default color** if its folder has no color. If a color would be hard to read on the current theme, **Saved texts** shows a lighter or darker shade of it.
+Choose **Change folder color…** or **Change title color**, pick a color on the ring or enter a hex value, and select **Apply**. The change is saved right away. A text with no color of its own uses its folder's color, and keeps its own color when you move or duplicate it. To remove a text's own color, open the dialog again and select **Use folder color**, or **Use default color** if its folder has no color. If a color would be hard to read on the current theme, **Saved texts** and the picker show a lighter or darker shade of it.
 
 ## Add text files
 
