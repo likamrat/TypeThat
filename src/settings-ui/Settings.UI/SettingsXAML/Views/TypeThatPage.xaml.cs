@@ -713,7 +713,8 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             }
         }
 
-        // Ctrl+S saves like the Save text button, wherever focus is on the page. It's ignored while a dialog is open.
+        // Ctrl+S saves like the Save text button, wherever focus is on the page. It's ignored while a dialog is open
+        // and when nothing in the editor has changed.
         private void SaveAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
         {
             args.Handled = true;
@@ -724,6 +725,11 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
             CommitTypedNumber(SpeedBox);
             CommitTypedNumber(DelayBox);
+            if (!HasUnsavedChanges())
+            {
+                return;
+            }
+
             Save_Click(SaveTextButton, null);
         }
 

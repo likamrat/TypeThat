@@ -14115,10 +14115,10 @@ index 0000000..7c3b953
 \ No newline at end of file
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
 new file mode 100644
-index 0000000..bcd2721
+index 0000000..fc5069e
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
-@@ -0,0 +1,1834 @@
+@@ -0,0 +1,1840 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -14834,7 +14834,8 @@ index 0000000..bcd2721
 +            }
 +        }
 +
-+        // Ctrl+S saves like the Save text button, wherever focus is on the page. It's ignored while a dialog is open.
++        // Ctrl+S saves like the Save text button, wherever focus is on the page. It's ignored while a dialog is open
++        // and when nothing in the editor has changed.
 +        private void SaveAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
 +        {
 +            args.Handled = true;
@@ -14845,6 +14846,11 @@ index 0000000..bcd2721
 +
 +            CommitTypedNumber(SpeedBox);
 +            CommitTypedNumber(DelayBox);
++            if (!HasUnsavedChanges())
++            {
++                return;
++            }
++
 +            Save_Click(SaveTextButton, null);
 +        }
 +
