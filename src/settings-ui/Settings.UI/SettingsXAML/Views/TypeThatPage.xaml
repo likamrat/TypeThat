@@ -25,6 +25,18 @@
                 Click="RenameFolder_Click"
                 Icon="{ui:FontIcon Glyph=&#xE70F;}" />
             <MenuFlyoutItem
+                x:Name="MoveFolderUpMenuItem"
+                x:Uid="TypeThatLibrary_MoveUpCommand"
+                AutomationProperties.AutomationId="TypeThatMoveFolderUp"
+                Click="MoveFolderUp_Click"
+                Icon="{ui:FontIcon Glyph=&#xE74A;}" />
+            <MenuFlyoutItem
+                x:Name="MoveFolderDownMenuItem"
+                x:Uid="TypeThatLibrary_MoveDownCommand"
+                AutomationProperties.AutomationId="TypeThatMoveFolderDown"
+                Click="MoveFolderDown_Click"
+                Icon="{ui:FontIcon Glyph=&#xE74B;}" />
+            <MenuFlyoutItem
                 x:Uid="TypeThatLibrary_ChangeFolderColor"
                 AutomationProperties.AutomationId="TypeThatFolderRowColor"
                 Click="ChangeFolderColor_Click"
@@ -52,6 +64,18 @@
                 x:Uid="TypeThatLibrary_MoveToFolder"
                 AutomationProperties.AutomationId="TypeThatMoveToFolder"
                 Icon="{ui:FontIcon Glyph=&#xE8DE;}" />
+            <MenuFlyoutItem
+                x:Name="MoveTextUpMenuItem"
+                x:Uid="TypeThatLibrary_MoveUpCommand"
+                AutomationProperties.AutomationId="TypeThatMoveTextUp"
+                Click="MoveTextUp_Click"
+                Icon="{ui:FontIcon Glyph=&#xE74A;}" />
+            <MenuFlyoutItem
+                x:Name="MoveTextDownMenuItem"
+                x:Uid="TypeThatLibrary_MoveDownCommand"
+                AutomationProperties.AutomationId="TypeThatMoveTextDown"
+                Click="MoveTextDown_Click"
+                Icon="{ui:FontIcon Glyph=&#xE74B;}" />
             <MenuFlyoutSubItem
                 x:Name="DuplicateToFolderMenu"
                 x:Uid="TypeThatLibrary_DuplicateToFolder"
@@ -877,6 +901,7 @@
                                 IsItemClickEnabled="True"
                                 ItemClick="TextList_ItemClick"
                                 KeyDown="TextList_KeyDown"
+                                PreviewKeyDown="TextList_PreviewKeyDown"
                                 ScrollViewer.HorizontalScrollMode="Disabled"
                                 ScrollViewer.VerticalScrollBarVisibility="Auto"
                                 SelectionChanged="TextList_SelectionChanged"
@@ -1024,6 +1049,52 @@
                                                 CornerRadius="{ThemeResource ControlCornerRadius}"
                                                 IsHitTestVisible="False"
                                                 Visibility="Collapsed" />
+                                            <Grid
+                                                x:Name="RowInsertBefore"
+                                                Grid.ColumnSpan="4"
+                                                Height="8"
+                                                Margin="-8,-6,-12,0"
+                                                VerticalAlignment="Top"
+                                                IsHitTestVisible="False"
+                                                Visibility="Collapsed">
+                                                <Rectangle
+                                                    Height="2"
+                                                    Margin="4,0,0,0"
+                                                    VerticalAlignment="Center"
+                                                    Fill="{ThemeResource AccentFillColorDefaultBrush}"
+                                                    RadiusX="1"
+                                                    RadiusY="1" />
+                                                <Ellipse
+                                                    Width="8"
+                                                    Height="8"
+                                                    HorizontalAlignment="Left"
+                                                    Fill="{ThemeResource SolidBackgroundFillColorBaseBrush}"
+                                                    Stroke="{ThemeResource AccentFillColorDefaultBrush}"
+                                                    StrokeThickness="2" />
+                                            </Grid>
+                                            <Grid
+                                                x:Name="RowInsertAfter"
+                                                Grid.ColumnSpan="4"
+                                                Height="8"
+                                                Margin="-8,0,-12,-6"
+                                                VerticalAlignment="Bottom"
+                                                IsHitTestVisible="False"
+                                                Visibility="Collapsed">
+                                                <Rectangle
+                                                    Height="2"
+                                                    Margin="4,0,0,0"
+                                                    VerticalAlignment="Center"
+                                                    Fill="{ThemeResource AccentFillColorDefaultBrush}"
+                                                    RadiusX="1"
+                                                    RadiusY="1" />
+                                                <Ellipse
+                                                    Width="8"
+                                                    Height="8"
+                                                    HorizontalAlignment="Left"
+                                                    Fill="{ThemeResource SolidBackgroundFillColorBaseBrush}"
+                                                    Stroke="{ThemeResource AccentFillColorDefaultBrush}"
+                                                    StrokeThickness="2" />
+                                            </Grid>
                                         </Grid>
                                     </DataTemplate>
                                 </ListView.ItemTemplate>

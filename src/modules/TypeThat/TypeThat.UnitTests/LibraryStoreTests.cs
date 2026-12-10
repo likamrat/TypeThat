@@ -69,6 +69,51 @@ namespace TypeThat.UnitTests
         }
 
         [TestMethod]
+        public async Task ReorderedTextsAndFoldersKeepTheirOrderThroughSaveAndLoadWithoutAFormatChange()
+        {
+            var first = new TextFolder(Guid.NewGuid(), "First");
+            var second = new TextFolder(Guid.NewGuid(), "Second");
+            var a = new SavedText(Guid.NewGuid(), "A", "a") { FolderId = first.Id };
+            var b = new SavedText(Guid.NewGuid(), "B", "b") { FolderId = first.Id };
+            var c = new SavedText(Guid.NewGuid(), "C", "c");
+            var d = new SavedText(Guid.NewGuid(), "D", "d");
+            var library = new TextLibrary { Folders = [first, second], Texts = [a, b, c, d] }
+                .MoveFolder(second.Id, first.Id)
+                .MoveText(d.Id, null, c.Id)
+                .MoveText(c.Id, first.Id, b.Id);
+
+            CollectionAssert.AreEqual(new[] { second, first }, library.Folders);
+            CollectionAssert.AreEqual(new[] { a, c with { FolderId = first.Id }, b, d }, library.Texts);
+
+            var store = Store();
+            await store.SaveAsync(library);
+            Assert.AreEqual(TextLibrary.FoldersVersion, JsonDocument.Parse(await File.ReadAllBytesAsync(Path.Combine(_directory, "library.json"))).RootElement.GetProperty("Version").GetInt32());
+            var restored = await store.LoadAsync();
+            CollectionAssert.AreEqual(library.Folders, restored.Folders);
+            CollectionAssert.AreEqual(library.Texts, restored.Texts);
+        }
+
+        [TestMethod]
+        public void ShiftMovesOnePlaceWithinTheSameFolderAndStopsAtEitherEnd()
+        {
+            var folder = new TextFolder(Guid.NewGuid(), "Folder");
+            var other = new TextFolder(Guid.NewGuid(), "Other");
+            var a = new SavedText(Guid.NewGuid(), "A", "a") { FolderId = folder.Id };
+            var loose = new SavedText(Guid.NewGuid(), "Loose", "l");
+            var b = new SavedText(Guid.NewGuid(), "B", "b") { FolderId = folder.Id };
+            var library = new TextLibrary { Folders = [folder, other], Texts = [a, loose, b] };
+
+            CollectionAssert.AreEqual(new[] { loose, b, a }, library.ShiftText(a.Id, down: true)!.Texts);
+            CollectionAssert.AreEqual(new[] { b, a, loose }, library.ShiftText(b.Id, down: false)!.Texts);
+            Assert.IsNull(library.ShiftText(a.Id, down: false));
+            Assert.IsNull(library.ShiftText(b.Id, down: true));
+            Assert.IsNull(library.ShiftText(loose.Id, down: true));
+            CollectionAssert.AreEqual(new[] { other, folder }, library.ShiftFolder(folder.Id, down: true)!.Folders);
+            Assert.IsNull(library.ShiftFolder(other.Id, down: true));
+            Assert.ThrowsExactly<ArgumentException>(() => library.MoveText(a.Id, other.Id, b.Id));
+        }
+
+        [TestMethod]
         public void FolderCopySuggestsAnAvailableTitleAndRejectsAnInvalidOrTakenTitle()
         {
             var original = new TextFolder(Guid.NewGuid(), "Demo");

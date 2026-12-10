@@ -486,7 +486,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
         private void RefreshFolderOptions(Guid? editorFolderId)
         {
-            var folders = _library.Folders.OrderBy(folder => folder.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
+            var folders = _library.Folders;
             var folderIds = folders.Select(folder => folder.Id).ToHashSet();
             _expandedFolders.IntersectWith(folderIds);
             if (_activeFolderId is Guid active && !folderIds.Contains(active))

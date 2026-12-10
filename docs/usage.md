@@ -10,6 +10,7 @@ TypeThat runs inside a PowerToys build that includes it. See [Build and try Type
 - [What gets typed](#what-gets-typed)
 - [Settings](#settings)
 - [Organize saved texts](#organize-saved-texts)
+  - [Change the order](#change-the-order)
   - [Search](#search)
   - [Title colors](#title-colors)
 - [Add text files](#add-text-files)
@@ -195,20 +196,35 @@ Choose **Actions** > **New empty folder** to create a folder. Folder names can b
 
 To file a text, open the **Folder** menu in the editor. The current folder has a checkmark. Choose another folder, or choose **Remove from folder**, then select **Save text**. A text with no folder shows **No folder**.
 
-You can also drag a text onto a folder, or onto any text inside an expanded folder. To take it out of a folder, drop it on a text with no folder or on the empty space below the list. Valid targets are outlined while you drag. A text with unsaved edits can't be dragged; save it first, or use **Move to folder**, which asks before discarding the edits.
+You can also drag a text onto a folder, and drag texts and folders into the order you want. See [Change the order](#change-the-order).
 
 Right-click a text, or select it and press <kbd>Shift</kbd>+<kbd>F10</kbd>, for these commands:
 
 - **Rename** saves the new title right away, keeping any other unsaved edits in the editor. It won't accept a title another text in the same folder already uses. For an unsaved text, it changes only the draft.
 - **Duplicate** adds an unsaved copy with its title ready to edit. Select **Save text** to keep it.
-- **Move to folder** moves the text right away.
+- **Move to folder** moves the text right away, to the end of that folder.
+- **Move up** and **Move down** move the text one place within its folder, or within the texts with no folder.
 - **Duplicate to folder** starts an unsaved copy in the folder you choose.
 - **Change title color** sets the color of its title in **Saved texts**.
 - **Delete** asks before removing the text. For an unsaved text, it discards the draft.
 
 Each command applies to the row you right-clicked, even when a different text is open in the editor. Title changes you type in the editor show in the list right away and are saved when you select **Save text**.
 
-Right-click a folder for **Duplicate folder…**, **Rename folder**, **Change folder color…** and **Delete folder**. **Duplicate folder…** asks for a name, then copies every saved text in the folder; unsaved edits aren't copied. Deleting a folder moves its texts to Unfiled, the list of texts with no folder, and keeps their contents, options and shortcuts. Copies of texts never take the original's keyboard shortcut.
+Right-click a folder for **Duplicate folder…**, **Rename folder**, **Move up**, **Move down**, **Change folder color…** and **Delete folder**. **Duplicate folder…** asks for a name, then copies every saved text in the folder; unsaved edits aren't copied. Deleting a folder moves its texts to Unfiled, the list of texts with no folder, and keeps their contents, options and shortcuts. Copies of texts never take the original's keyboard shortcut.
+
+### Change the order
+
+Folders and texts stay in the order you put them in. A new folder or text goes at the end of its list.
+
+- **Move a text:** drag it over the top or bottom half of another text. A line shows where it goes. If that text is in another folder, your text moves into that folder too.
+- **Move a text into a folder:** drop it on the folder row, which is outlined while you drag. The text goes to the end of the folder.
+- **Take a text out of a folder:** drop it beside a text with no folder, or on the empty space below the list.
+- **Move a folder:** drag it over the top or bottom half of another folder. Dropping it below the last text of an open folder puts it after that folder. Folders always stay above texts with no folder.
+- **Use the keyboard:** select a text or folder and press <kbd>Alt</kbd>+<kbd>Up</kbd> or <kbd>Alt</kbd>+<kbd>Down</kbd>. A text moves within its folder.
+
+Clear the search to change the order. A text with unsaved edits can't be dragged; save it first, or use **Move to folder**, which asks before discarding the edits.
+
+The order is saved in the library file, so backups and libraries in OneDrive keep it. Search results and the quick picker follow it. TypeThat builds without reordering list folders from A to Z, but they keep your order when they save.
 
 ### Search
 

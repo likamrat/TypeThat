@@ -21,8 +21,9 @@ namespace Microsoft.PowerToys.Settings.UI.Views
     {
         private const string SavedTextDragToken = "PowerToys.TypeThat.SavedTextDragToken";
 
-        private (Guid TextId, string Token)? _savedTextDrag;
+        private LibraryDrag _libraryDrag;
         private Grid _highlightedDropTarget;
+        private LibraryDropCue _highlightedDropCue;
         private TypeThatLibraryEntry _folderMenuEntry;
         private TypeThatLibraryEntry _textMenuEntry;
 
@@ -75,6 +76,9 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             {
                 item.IsEnabled = enabled;
             }
+
+            MoveFolderUpMenuItem.IsEnabled = enabled && CanShift(_folderMenuEntry, down: false);
+            MoveFolderDownMenuItem.IsEnabled = enabled && CanShift(_folderMenuEntry, down: true);
         }
 
         private void SavedTextRowMenu_Opening(object sender, object args)
@@ -89,6 +93,8 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
             DuplicateSavedTextMenuItem.IsEnabled = entry is { IsDraft: false };
             TextTitleColorMenuItem.IsEnabled = entry is { IsDraft: false };
+            MoveTextUpMenuItem.IsEnabled = entry is { IsDraft: false } && CanShift(entry, down: false);
+            MoveTextDownMenuItem.IsEnabled = entry is { IsDraft: false } && CanShift(entry, down: true);
 
             MoveSavedTextMenu.Items.Clear();
             DuplicateToFolderMenu.Items.Clear();
@@ -100,7 +106,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                     AddDestination(source.Id, null, GetString("Unfiled"));
                 }
 
-                foreach (var folder in _library.Folders.OrderBy(folder => folder.Name, StringComparer.CurrentCultureIgnoreCase))
+                foreach (var folder in _library.Folders)
                 {
                     if (folder.Id != source.FolderId)
                     {
@@ -208,14 +214,15 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         private void TextList_DragItemsStarting(object sender, DragItemsStartingEventArgs e)
         {
             SetDropHighlight(null);
-            _savedTextDrag = null;
-            if (_saving || _confirmingDiscard || e.Items.Count != 1 || e.Items[0] is not TypeThatLibraryEntry { IsDraft: false, Text: SavedText text })
+            _libraryDrag = null;
+            if (_saving || _confirmingDiscard || e.Items.Count != 1 || e.Items[0] is not TypeThatLibraryEntry { IsDraft: false } entry ||
+                (entry.IsFolder && IsSearching))
             {
                 e.Cancel = true;
                 return;
             }
 
-            if (_editingId == text.Id && HasUnsavedChanges())
+            if (entry.Text is SavedText text && _editingId == text.Id && HasUnsavedChanges())
             {
                 e.Cancel = true;
                 Report("FinishEditingBeforeMove");
@@ -224,30 +231,32 @@ namespace Microsoft.PowerToys.Settings.UI.Views
 
             // Only a drag originating in this page can move a library row. Never put the saved text in the package.
             var token = Guid.NewGuid().ToString("N");
-            _savedTextDrag = (text.Id, token);
+            _libraryDrag = new LibraryDrag(entry.Text?.Id, entry.Folder?.Id, token);
             e.Data.Properties[SavedTextDragToken] = token;
             e.Data.RequestedOperation = DataPackageOperation.Move;
         }
 
         private void TextList_DragItemsCompleted(ListViewBase sender, DragItemsCompletedEventArgs e)
         {
-            _savedTextDrag = null;
+            _libraryDrag = null;
             SetDropHighlight(null);
         }
 
         private void LibraryTarget_DragOver(object sender, DragEventArgs e)
         {
             e.Handled = true;
-            var accepted = TryGetFolderDrop(sender, e, out _, out var folderId);
+            var accepted = TryGetLibraryDrop(sender, e, out var drop);
             e.AcceptedOperation = accepted ? DataPackageOperation.Move : DataPackageOperation.None;
             e.DragUIOverride.IsGlyphVisible = true;
             e.DragUIOverride.IsCaptionVisible = accepted;
             if (accepted)
             {
-                e.DragUIOverride.Caption = FormatFolderAction("MoveToFolderCue", GetDestinationName(folderId));
+                e.DragUIOverride.Caption = drop.FolderChanged
+                    ? FormatFolderAction("MoveToFolderCue", GetDestinationName(drop.DestinationFolderId))
+                    : GetString("MoveHereCue");
             }
 
-            SetDropHighlight(accepted ? sender as Grid : null);
+            SetDropHighlight(accepted ? sender as Grid : null, accepted ? drop.Cue : LibraryDropCue.None);
         }
 
         private void LibraryTarget_DragLeave(object sender, DragEventArgs e) => ClearDropHighlightFor(sender);
@@ -262,34 +271,41 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             }
         }
 
-        private void SetDropHighlight(Grid target)
+        private void SetDropHighlight(Grid target, LibraryDropCue cue = LibraryDropCue.None)
         {
-            if (ReferenceEquals(target, _highlightedDropTarget))
+            if (ReferenceEquals(target, _highlightedDropTarget) && cue == _highlightedDropCue)
             {
                 return;
             }
 
-            if (DropCueFor(_highlightedDropTarget) is Border previous)
+            if (DropCueFor(_highlightedDropTarget, _highlightedDropCue) is UIElement previous)
             {
                 previous.Visibility = Visibility.Collapsed;
             }
 
             _highlightedDropTarget = target;
-            if (DropCueFor(target) is Border next)
+            _highlightedDropCue = cue;
+            if (DropCueFor(target, cue) is UIElement next)
             {
                 next.Visibility = Visibility.Visible;
             }
         }
 
-        private Border DropCueFor(Grid target) =>
-            ReferenceEquals(target, UnfiledDropSpace) ? UnfiledDropCue : target?.FindName("RowDropCue") as Border;
+        private UIElement DropCueFor(Grid target, LibraryDropCue cue) => cue switch
+        {
+            LibraryDropCue.Outline when ReferenceEquals(target, UnfiledDropSpace) => UnfiledDropCue,
+            LibraryDropCue.Outline => target?.FindName("RowDropCue") as UIElement,
+            LibraryDropCue.Before => target?.FindName("RowInsertBefore") as UIElement,
+            LibraryDropCue.After => target?.FindName("RowInsertAfter") as UIElement,
+            _ => null,
+        };
 
         private async void LibraryTarget_Drop(object sender, DragEventArgs e)
         {
             e.Handled = true;
             e.AcceptedOperation = DataPackageOperation.None;
             SetDropHighlight(null);
-            if (!TryGetFolderDrop(sender, e, out var textId, out var folderId))
+            if (!TryGetLibraryDrop(sender, e, out var drop))
             {
                 return;
             }
@@ -297,7 +313,10 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             var deferral = e.GetDeferral();
             try
             {
-                if (await MoveSavedTextAsync(textId, folderId, confirmDiscard: false))
+                var moved = drop.TextId is Guid textId
+                    ? await MoveSavedTextAsync(textId, drop.DestinationFolderId, confirmDiscard: false, placed: drop.Library)
+                    : await SaveLibraryOrderAsync(drop.Library, drop.FolderId.Value, focusRow: false);
+                if (moved)
                 {
                     e.AcceptedOperation = DataPackageOperation.Move;
                 }
@@ -308,52 +327,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             }
         }
 
-        private bool TryGetFolderDrop(object sender, DragEventArgs e, out Guid textId, out Guid? folderId)
-        {
-            textId = default;
-            folderId = null;
-            if (_saving || _confirmingDiscard || _refreshing ||
-                _savedTextDrag is not { } drag ||
-                (_editingId == drag.TextId && HasUnsavedChanges()) ||
-                !e.DataView.Properties.TryGetValue(SavedTextDragToken, out var token) ||
-                token is not string value || value != drag.Token)
-            {
-                return false;
-            }
-
-            if (ReferenceEquals(sender, UnfiledDropSpace))
-            {
-                if (IsSearching)
-                {
-                    return false;
-                }
-            }
-            else
-            {
-                if (sender is not Grid { DataContext: TypeThatLibraryEntry entry } ||
-                    TextList.ContainerFromItem(entry) is not ListViewItem container ||
-                    !ReferenceEquals(container.ContentTemplateRoot, sender))
-                {
-                    return false;
-                }
-
-                folderId = entry.DropFolderId;
-                if (folderId is null && (IsSearching || entry is not { IsDraft: false, Text: { FolderId: null } }))
-                {
-                    return false;
-                }
-            }
-
-            if (FindTextForFolderAction(drag.TextId, folderId) is null)
-            {
-                return false;
-            }
-
-            textId = drag.TextId;
-            return true;
-        }
-
-        private async Task<bool> MoveSavedTextAsync(Guid textId, Guid? folderId, bool confirmDiscard = true)
+        private async Task<bool> MoveSavedTextAsync(Guid textId, Guid? folderId, bool confirmDiscard = true, TextLibrary placed = null)
         {
             if (_saving || _confirmingDiscard)
             {
@@ -363,7 +337,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
             var committed = false;
             try
             {
-                if (FindTextForFolderAction(textId, folderId) is null)
+                if (placed is null && FindTextForFolderAction(textId, folderId) is null)
                 {
                     return false;
                 }
@@ -382,7 +356,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                     }
                 }
 
-                if (FindTextForFolderAction(textId, folderId) is not SavedText source)
+                if ((placed is null ? FindTextForFolderAction(textId, folderId) : Texts.FirstOrDefault(text => text.Id == textId)) is not SavedText source)
                 {
                     return false;
                 }
@@ -390,12 +364,13 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                 SetEditingBusy(true);
                 try
                 {
-                    var moved = source with { FolderId = folderId };
-                    var library = _library with { Texts = Texts.Select(text => text.Id == textId ? moved : text).ToArray() };
+                    var folderChanged = source.FolderId != folderId;
+                    var library = placed ?? _library.MoveText(textId, folderId, beforeTextId: null);
+                    var moved = library.Texts.First(text => text.Id == textId);
                     await SaveActiveLibraryAsync(library);
                     committed = true;
 
-                    if (_editingId == textId)
+                    if (_editingId == textId && folderChanged)
                     {
                         _activeFolderId = folderId;
                         if (folderId is Guid id)
@@ -407,7 +382,7 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                     }
 
                     RefreshLibraryEntries();
-                    if (TryNotifyLibraryChanged())
+                    if (TryNotifyLibraryChanged() && folderChanged)
                     {
                         ShowStatus(FormatFolderAction("TextMovedToFolder", GetDestinationName(folderId)), InfoBarSeverity.Success, dismiss: true);
                     }

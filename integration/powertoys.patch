@@ -46,10 +46,10 @@ index 123293e..adf6179 100644
  | [ZoomIt](zoomit.md) | Screen zoom and annotation tool |
 diff --git a/doc/devdocs/modules/typethat.md b/doc/devdocs/modules/typethat.md
 new file mode 100644
-index 0000000..b391ff0
+index 0000000..add924e
 --- /dev/null
 +++ b/doc/devdocs/modules/typethat.md
-@@ -0,0 +1,368 @@
+@@ -0,0 +1,383 @@
 +# TypeThat
 +
 +TypeThat types saved text into the active app at a set pace. You keep a library of texts in PowerToys Settings, click into a field in another app, and press a shortcut. TypeThat then types the text one character at a time until it finishes or you stop it.
@@ -200,20 +200,35 @@ index 0000000..b391ff0
 +
 +To file a text, open the **Folder** menu in the editor. The current folder has a checkmark. Choose another folder, or choose **Remove from folder**, then select **Save text**. A text with no folder shows **No folder**.
 +
-+You can also drag a text onto a folder, or onto any text inside an expanded folder. To take it out of a folder, drop it on a text with no folder or on the empty space below the list. Valid targets are outlined while you drag. A text with unsaved edits can't be dragged; save it first, or use **Move to folder**, which asks before discarding the edits.
++You can also drag a text onto a folder, and drag texts and folders into the order you want. See [Change the order](#change-the-order).
 +
 +Right-click a text, or select it and press <kbd>Shift</kbd>+<kbd>F10</kbd>, for these commands:
 +
 +- **Rename** saves the new title right away, keeping any other unsaved edits in the editor. It won't accept a title another text in the same folder already uses. For an unsaved text, it changes only the draft.
 +- **Duplicate** adds an unsaved copy with its title ready to edit. Select **Save text** to keep it.
-+- **Move to folder** moves the text right away.
++- **Move to folder** moves the text right away, to the end of that folder.
++- **Move up** and **Move down** move the text one place within its folder, or within the texts with no folder.
 +- **Duplicate to folder** starts an unsaved copy in the folder you choose.
 +- **Change title color** sets the color of its title in **Saved texts**.
 +- **Delete** asks before removing the text. For an unsaved text, it discards the draft.
 +
 +Each command applies to the row you right-clicked, even when a different text is open in the editor. Title changes you type in the editor show in the list right away and are saved when you select **Save text**.
 +
-+Right-click a folder for **Duplicate folder…**, **Rename folder**, **Change folder color…** and **Delete folder**. **Duplicate folder…** asks for a name, then copies every saved text in the folder; unsaved edits aren't copied. Deleting a folder moves its texts to Unfiled, the list of texts with no folder, and keeps their contents, options and shortcuts. Copies of texts never take the original's keyboard shortcut.
++Right-click a folder for **Duplicate folder…**, **Rename folder**, **Move up**, **Move down**, **Change folder color…** and **Delete folder**. **Duplicate folder…** asks for a name, then copies every saved text in the folder; unsaved edits aren't copied. Deleting a folder moves its texts to Unfiled, the list of texts with no folder, and keeps their contents, options and shortcuts. Copies of texts never take the original's keyboard shortcut.
++
++#### Change the order
++
++Folders and texts stay in the order you put them in. A new folder or text goes at the end of its list.
++
++- **Move a text:** drag it over the top or bottom half of another text. A line shows where it goes. If that text is in another folder, your text moves into that folder too.
++- **Move a text into a folder:** drop it on the folder row, which is outlined while you drag. The text goes to the end of the folder.
++- **Take a text out of a folder:** drop it beside a text with no folder, or on the empty space below the list.
++- **Move a folder:** drag it over the top or bottom half of another folder. Dropping it below the last text of an open folder puts it after that folder. Folders always stay above texts with no folder.
++- **Use the keyboard:** select a text or folder and press <kbd>Alt</kbd>+<kbd>Up</kbd> or <kbd>Alt</kbd>+<kbd>Down</kbd>. A text moves within its folder.
++
++Clear the search to change the order. A text with unsaved edits can't be dragged; save it first, or use **Move to folder**, which asks before discarding the edits.
++
++The order is saved in the library file, so backups and libraries in OneDrive keep it. Search results and the quick picker follow it. TypeThat builds without reordering list folders from A to Z, but they keep your order when they save.
 +
 +#### Search
 +
@@ -316,7 +331,7 @@ index 0000000..b391ff0
 +### Settings and data
 +
 +- `%LOCALAPPDATA%\Microsoft\PowerToys\TypeThat\settings.json` holds only `activation_shortcut`.
-+- Saved texts live in `library.json` under `WinUI3Apps\TypeThat.LocalData\` next to the binaries. Version 3 stores `Texts[]` and `Folders[]`. Version 4 adds `KeyDriven` to texts, written only when `true`, and a save writes version 4 only when a text has it; otherwise it writes version 3, so builds without key-driven typing can still open the file. The same applies to `.typethat` exports. Texts refer to folders by stable ID; no ID means Unfiled. Texts and folders can have an optional `TitleColor` (`#RRGGBB`). Unknown members are rejected. Versions 1 and 2 load without changing the file and are written as version 3 or 4 on the next save. This is a development location; see [Upstream contribution requirements](#upstream-contribution-requirements). The app accepts `--data-directory <path>` to use another folder.
++- Saved texts live in `library.json` under `WinUI3Apps\TypeThat.LocalData\` next to the binaries. Version 3 stores `Texts[]` and `Folders[]`. Version 4 adds `KeyDriven` to texts, written only when `true`, and a save writes version 4 only when a text has it; otherwise it writes version 3, so builds without key-driven typing can still open the file. The same applies to `.typethat` exports. Texts refer to folders by stable ID; no ID means Unfiled. The array order is the library order: Settings lists folders in `Folders[]` order and each folder's texts, and then the Unfiled texts, in `Texts[]` order. Reordering changes only the arrays, so it needs no format change. Texts and folders can have an optional `TitleColor` (`#RRGGBB`). Unknown members are rejected. Versions 1 and 2 load without changing the file and are written as version 3 or 4 on the next save. This is a development location; see [Upstream contribution requirements](#upstream-contribution-requirements). The app accepts `--data-directory <path>` to use another folder.
 +- `picker.json` beside the local library holds the picker's `Pinned` and `Recent` text IDs (`PickerState`). Only the app writes it. It belongs to the PC, so it isn't part of the library format or exports. A missing or damaged file loads as empty, and the app drops IDs of texts that no longer exist when it loads the library.
 +- `library.lock` beside the library is a file lease that Settings holds while it reads and saves. A save is refused if the library changed since Settings read it. The picker reads without the lease, because a save replaces the file in one step.
 +- A library export (`.typethat`) is JSON of the form `{ "Format": "TypeThat.Library", "Version": 1, "Library": { ... } }`. `TextLibraryBundle` validates the whole file and limits it to 64 MB, 10,000 texts and 10,000 folders. `TextLibraryMerge` adds incoming texts by ID, gives changed texts a derived ID so a repeated import adds nothing new, and drops shortcuts that are taken or can't be registered.
@@ -520,10 +535,10 @@ index 0000000..3c068d1
 +</svg>
 diff --git a/src/modules/TypeThat/Docs/guide.html b/src/modules/TypeThat/Docs/guide.html
 new file mode 100644
-index 0000000..9f479c8
+index 0000000..1e0a9ea
 --- /dev/null
 +++ b/src/modules/TypeThat/Docs/guide.html
-@@ -0,0 +1,205 @@
+@@ -0,0 +1,218 @@
 +<!DOCTYPE html>
 +<!-- Copyright (c) Microsoft Corporation. The Microsoft Corporation licenses this file to you under the MIT license. -->
 +<!-- User-facing copy of "Using TypeThat" in doc/devdocs/modules/typethat.md. Keep both in sync. -->
@@ -560,6 +575,7 @@ index 0000000..9f479c8
 +  <li><a href="#settings">Settings</a></li>
 +  <li><a href="#organize-saved-texts">Organize saved texts</a>
 +    <ul>
++      <li><a href="#change-the-order">Change the order</a></li>
 +      <li><a href="#search">Search</a></li>
 +      <li><a href="#title-colors">Title colors</a></li>
 +    </ul>
@@ -664,18 +680,30 @@ index 0000000..9f479c8
 +<p><b>Saved texts</b> lists folders first, then texts with no folder. Select a folder to expand or collapse it; the number beside it counts its saved texts. A new text starts in the folder you last selected, or in the folder of the selected text.</p>
 +<p>Choose <b>Actions &gt; New empty folder</b> to create a folder. Folder names can be up to 80 characters, and two folders can't share a name, regardless of case.</p>
 +<p>To file a text, open the <b>Folder</b> menu in the editor. The current folder has a checkmark. Choose another folder, or choose <b>Remove from folder</b>, then select <b>Save text</b>. A text with no folder shows <b>No folder</b>.</p>
-+<p>You can also drag a text onto a folder, or onto any text inside an expanded folder. To take it out of a folder, drop it on a text with no folder or on the empty space below the list. Valid targets are outlined while you drag. A text with unsaved edits can't be dragged; save it first, or use <b>Move to folder</b>, which asks before discarding the edits.</p>
++<p>You can also drag a text onto a folder, and drag texts and folders into the order you want. See <a href="#change-the-order">Change the order</a>.</p>
 +<p>Right-click a text, or select it and press <kbd>Shift</kbd>+<kbd>F10</kbd>, for these commands:</p>
 +<ul>
 +  <li><b>Rename</b> saves the new title right away, keeping any other unsaved edits in the editor. It won't accept a title another text in the same folder already uses. For an unsaved text, it changes only the draft.</li>
 +  <li><b>Duplicate</b> adds an unsaved copy with its title ready to edit. Select <b>Save text</b> to keep it.</li>
-+  <li><b>Move to folder</b> moves the text right away.</li>
++  <li><b>Move to folder</b> moves the text right away, to the end of that folder.</li>
++  <li><b>Move up</b> and <b>Move down</b> move the text one place within its folder, or within the texts with no folder.</li>
 +  <li><b>Duplicate to folder</b> starts an unsaved copy in the folder you choose.</li>
 +  <li><b>Change title color</b> sets the color of its title in <b>Saved texts</b>.</li>
 +  <li><b>Delete</b> asks before removing the text. For an unsaved text, it discards the draft.</li>
 +</ul>
 +<p>Each command applies to the row you right-clicked, even when a different text is open in the editor. Title changes you type in the editor show in the list right away and are saved when you select <b>Save text</b>.</p>
-+<p>Right-click a folder for <b>Duplicate folder…</b>, <b>Rename folder</b>, <b>Change folder color…</b> and <b>Delete folder</b>. <b>Duplicate folder…</b> asks for a name, then copies every saved text in the folder; unsaved edits aren't copied. Deleting a folder moves its texts to Unfiled, the list of texts with no folder, and keeps their contents, options and shortcuts. Copies of texts never take the original's keyboard shortcut.</p>
++<p>Right-click a folder for <b>Duplicate folder…</b>, <b>Rename folder</b>, <b>Move up</b>, <b>Move down</b>, <b>Change folder color…</b> and <b>Delete folder</b>. <b>Duplicate folder…</b> asks for a name, then copies every saved text in the folder; unsaved edits aren't copied. Deleting a folder moves its texts to Unfiled, the list of texts with no folder, and keeps their contents, options and shortcuts. Copies of texts never take the original's keyboard shortcut.</p>
++<h3 id="change-the-order">Change the order</h3>
++<p>Folders and texts stay in the order you put them in. A new folder or text goes at the end of its list.</p>
++<ul>
++  <li><b>Move a text:</b> drag it over the top or bottom half of another text. A line shows where it goes. If that text is in another folder, your text moves into that folder too.</li>
++  <li><b>Move a text into a folder:</b> drop it on the folder row, which is outlined while you drag. The text goes to the end of the folder.</li>
++  <li><b>Take a text out of a folder:</b> drop it beside a text with no folder, or on the empty space below the list.</li>
++  <li><b>Move a folder:</b> drag it over the top or bottom half of another folder. Dropping it below the last text of an open folder puts it after that folder. Folders always stay above texts with no folder.</li>
++  <li><b>Use the keyboard:</b> select a text or folder and press <kbd>Alt</kbd>+<kbd>Up</kbd> or <kbd>Alt</kbd>+<kbd>Down</kbd>. A text moves within its folder.</li>
++</ul>
++<p>Clear the search to change the order. A text with unsaved edits can't be dragged; save it first, or use <b>Move to folder</b>, which asks before discarding the edits.</p>
++<p>The order is saved in the library file, so backups and libraries in OneDrive keep it. Search results and the quick picker follow it. TypeThat builds without reordering list folders from A to Z, but they keep your order when they save.</p>
 +<h3 id="search">Search</h3>
 +<p>The search box matches folder names and text titles and contents. Selecting a folder result clears the search and opens the folder. Text results show where the text came from (<b>Entered in TypeThat</b> or <b>From file</b>) and its folder. Folders and title colors appear only in Settings; the quick picker lists every saved text, with pinned and recent texts first.</p>
 +<h3 id="title-colors">Title colors</h3>
@@ -1781,10 +1809,10 @@ index 0000000..285ba0b
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Core/TextLibrary.cs b/src/modules/TypeThat/TypeThat.Core/TextLibrary.cs
 new file mode 100644
-index 0000000..478955d
+index 0000000..82624ee
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Core/TextLibrary.cs
-@@ -0,0 +1,189 @@
+@@ -0,0 +1,274 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -1861,6 +1889,91 @@ index 0000000..478955d
 +                Texts = [.. Texts, .. Texts.Where(text => text.FolderId == sourceId)
 +                    .Select(text => text.DuplicateAsDraft(text.Name) with { FolderId = duplicate.Id })],
 +            }, duplicate);
++        }
++
++        // The order of the Texts and Folders arrays is the library order. Older builds keep it when they save.
++        public TextLibrary MoveText(Guid textId, Guid? folderId, Guid? beforeTextId)
++        {
++            var source = Texts.FirstOrDefault(text => text.Id == textId) ??
++                throw new ArgumentException("The saved text does not exist.", nameof(textId));
++            if (folderId is Guid id && !Folders.Any(folder => folder.Id == id))
++            {
++                throw new ArgumentException("The folder does not exist.", nameof(folderId));
++            }
++
++            var texts = Texts.Where(text => text.Id != textId).ToList();
++            int index;
++            if (beforeTextId is Guid before)
++            {
++                index = texts.FindIndex(text => text.Id == before);
++                if (index < 0 || texts[index].FolderId != folderId)
++                {
++                    throw new ArgumentException("The text to insert before is not in the destination.", nameof(beforeTextId));
++                }
++            }
++            else
++            {
++                index = texts.FindLastIndex(text => text.FolderId == folderId) + 1;
++                if (index == 0)
++                {
++                    index = texts.Count;
++                }
++            }
++
++            texts.Insert(index, source with { FolderId = folderId });
++            return this with { Texts = [.. texts] };
++        }
++
++        public TextLibrary MoveFolder(Guid folderId, Guid? beforeFolderId)
++        {
++            var source = Folders.FirstOrDefault(folder => folder.Id == folderId) ??
++                throw new ArgumentException("The folder does not exist.", nameof(folderId));
++            var folders = Folders.Where(folder => folder.Id != folderId).ToList();
++            var index = folders.Count;
++            if (beforeFolderId is Guid before)
++            {
++                index = folders.FindIndex(folder => folder.Id == before);
++                if (index < 0)
++                {
++                    throw new ArgumentException("The folder to insert before does not exist.", nameof(beforeFolderId));
++                }
++            }
++
++            folders.Insert(index, source);
++            return this with { Folders = [.. folders] };
++        }
++
++        // Moves a text one place up or down among the texts that share its folder. Returns null at either end.
++        public TextLibrary? ShiftText(Guid textId, bool down)
++        {
++            var source = Texts.FirstOrDefault(text => text.Id == textId) ??
++                throw new ArgumentException("The saved text does not exist.", nameof(textId));
++            var siblings = Texts.Where(text => text.FolderId == source.FolderId).ToArray();
++            var index = Array.IndexOf(siblings, source);
++            if (down ? index == siblings.Length - 1 : index == 0)
++            {
++                return null;
++            }
++
++            var before = down ? (index + 2 < siblings.Length ? siblings[index + 2].Id : (Guid?)null) : siblings[index - 1].Id;
++            return MoveText(textId, source.FolderId, before);
++        }
++
++        public TextLibrary? ShiftFolder(Guid folderId, bool down)
++        {
++            var index = Array.FindIndex(Folders, folder => folder.Id == folderId);
++            if (index < 0)
++            {
++                throw new ArgumentException("The folder does not exist.", nameof(folderId));
++            }
++
++            if (down ? index == Folders.Length - 1 : index == 0)
++            {
++                return null;
++            }
++
++            var before = down ? (index + 2 < Folders.Length ? Folders[index + 2].Id : (Guid?)null) : Folders[index - 1].Id;
++            return MoveFolder(folderId, before);
 +        }
 +
 +        public TextLibrary RemoveFolder(Guid folderId)
@@ -4985,10 +5098,10 @@ index 0000000..197f2ab
 +}
 diff --git a/src/modules/TypeThat/TypeThat.UnitTests/LibraryStoreTests.cs b/src/modules/TypeThat/TypeThat.UnitTests/LibraryStoreTests.cs
 new file mode 100644
-index 0000000..ff5855f
+index 0000000..543251c
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UnitTests/LibraryStoreTests.cs
-@@ -0,0 +1,334 @@
+@@ -0,0 +1,379 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -5057,6 +5170,51 @@ index 0000000..ff5855f
 +            Assert.AreEqual(first with { Id = copies[0].Id, FolderId = copy.Id, Shortcut = null }, copies[0]);
 +            Assert.AreEqual(second with { Id = copies[1].Id, FolderId = copy.Id }, copies[1]);
 +            Assert.IsFalse(restored.Texts.Any(text => text.FolderId == emptyCopy.Id));
++        }
++
++        [TestMethod]
++        public async Task ReorderedTextsAndFoldersKeepTheirOrderThroughSaveAndLoadWithoutAFormatChange()
++        {
++            var first = new TextFolder(Guid.NewGuid(), "First");
++            var second = new TextFolder(Guid.NewGuid(), "Second");
++            var a = new SavedText(Guid.NewGuid(), "A", "a") { FolderId = first.Id };
++            var b = new SavedText(Guid.NewGuid(), "B", "b") { FolderId = first.Id };
++            var c = new SavedText(Guid.NewGuid(), "C", "c");
++            var d = new SavedText(Guid.NewGuid(), "D", "d");
++            var library = new TextLibrary { Folders = [first, second], Texts = [a, b, c, d] }
++                .MoveFolder(second.Id, first.Id)
++                .MoveText(d.Id, null, c.Id)
++                .MoveText(c.Id, first.Id, b.Id);
++
++            CollectionAssert.AreEqual(new[] { second, first }, library.Folders);
++            CollectionAssert.AreEqual(new[] { a, c with { FolderId = first.Id }, b, d }, library.Texts);
++
++            var store = Store();
++            await store.SaveAsync(library);
++            Assert.AreEqual(TextLibrary.FoldersVersion, JsonDocument.Parse(await File.ReadAllBytesAsync(Path.Combine(_directory, "library.json"))).RootElement.GetProperty("Version").GetInt32());
++            var restored = await store.LoadAsync();
++            CollectionAssert.AreEqual(library.Folders, restored.Folders);
++            CollectionAssert.AreEqual(library.Texts, restored.Texts);
++        }
++
++        [TestMethod]
++        public void ShiftMovesOnePlaceWithinTheSameFolderAndStopsAtEitherEnd()
++        {
++            var folder = new TextFolder(Guid.NewGuid(), "Folder");
++            var other = new TextFolder(Guid.NewGuid(), "Other");
++            var a = new SavedText(Guid.NewGuid(), "A", "a") { FolderId = folder.Id };
++            var loose = new SavedText(Guid.NewGuid(), "Loose", "l");
++            var b = new SavedText(Guid.NewGuid(), "B", "b") { FolderId = folder.Id };
++            var library = new TextLibrary { Folders = [folder, other], Texts = [a, loose, b] };
++
++            CollectionAssert.AreEqual(new[] { loose, b, a }, library.ShiftText(a.Id, down: true)!.Texts);
++            CollectionAssert.AreEqual(new[] { b, a, loose }, library.ShiftText(b.Id, down: false)!.Texts);
++            Assert.IsNull(library.ShiftText(a.Id, down: false));
++            Assert.IsNull(library.ShiftText(b.Id, down: true));
++            Assert.IsNull(library.ShiftText(loose.Id, down: true));
++            CollectionAssert.AreEqual(new[] { other, folder }, library.ShiftFolder(folder.Id, down: true)!.Folders);
++            Assert.IsNull(library.ShiftFolder(other.Id, down: true));
++            Assert.ThrowsExactly<ArgumentException>(() => library.MoveText(a.Id, other.Id, b.Id));
 +        }
 +
 +        [TestMethod]
@@ -8521,10 +8679,10 @@ index 0000000..13f1de0
 +}
 diff --git a/src/settings-ui/Settings.UI.UnitTests/ViewModelTests/TypeThatLibraryEntryTests.cs b/src/settings-ui/Settings.UI.UnitTests/ViewModelTests/TypeThatLibraryEntryTests.cs
 new file mode 100644
-index 0000000..90f1157
+index 0000000..b09fe18
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI.UnitTests/ViewModelTests/TypeThatLibraryEntryTests.cs
-@@ -0,0 +1,167 @@
+@@ -0,0 +1,170 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -8541,11 +8699,11 @@ index 0000000..90f1157
 +    [TestClass]
 +    public sealed class TypeThatLibraryEntryTests
 +    {
-+        private static readonly string[] ExpectedRootNames = ["Archive", "Demos", "Notes"];
++        private static readonly string[] ExpectedRootNames = ["Demos", "Archive", "Notes"];
 +        private static readonly HashSet<Guid> Collapsed = [];
 +
 +        [TestMethod]
-+        public void BrowsingRootShowsFoldersFirstThenStandaloneTexts()
++        public void BrowsingRootShowsFoldersFirstThenStandaloneTextsInLibraryOrder()
 +        {
 +            var demos = new TextFolder(Guid.NewGuid(), "Demos");
 +            var archive = new TextFolder(Guid.NewGuid(), "Archive");
@@ -8555,17 +8713,17 @@ index 0000000..90f1157
 +
 +            var (root, rootEmpty) = TypeThatLibraryEntry.Browse(library, Collapsed, string.Empty);
 +            CollectionAssert.AreEqual(ExpectedRootNames, root.Select(entry => entry.Name).ToArray());
-+            Assert.AreEqual("0", root[0].FolderCountLabel);
-+            Assert.AreEqual("1", root[1].FolderCountLabel);
++            Assert.AreEqual("1", root[0].FolderCountLabel);
++            Assert.AreEqual("0", root[1].FolderCountLabel);
 +            Assert.AreEqual(standalone, root[2].Text);
 +            Assert.IsNull(rootEmpty);
 +
 +            var (contents, _) = TypeThatLibraryEntry.Browse(library, new HashSet<Guid> { demos.Id }, string.Empty);
-+            Assert.AreEqual(archive, contents[0].Folder);
-+            Assert.IsTrue(contents[1].IsExpanded);
-+            Assert.AreEqual(filed, contents[2].Text);
-+            Assert.IsTrue(contents[2].IsIndented);
-+            Assert.IsNull(contents[2].ParentFolder);
++            Assert.IsTrue(contents[0].IsExpanded);
++            Assert.AreEqual(filed, contents[1].Text);
++            Assert.IsTrue(contents[1].IsIndented);
++            Assert.IsNull(contents[1].ParentFolder);
++            Assert.AreEqual(archive, contents[2].Folder);
 +            Assert.AreEqual(standalone, contents[3].Text);
 +        }
 +
@@ -8614,6 +8772,9 @@ index 0000000..90f1157
 +
 +            var (browse, _) = TypeThatLibraryEntry.Browse(library, expanded, string.Empty);
 +            Assert.AreEqual(second.Id, browse.Single(entry => entry.IsIndented).Text.Id);
++
++            var reordered = TypeThatLibraryEntry.Browse(library with { Folders = [two, one] }, expanded, "DEMO").Entries;
++            CollectionAssert.AreEqual(new[] { second, first, standalone }, reordered.Skip(1).Select(entry => entry.Text).ToArray());
 +        }
 +
 +        [TestMethod]
@@ -9763,10 +9924,10 @@ index 6d59687..42e6884 100644
  
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.FolderActions.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.FolderActions.cs
 new file mode 100644
-index 0000000..aa877c7
+index 0000000..a28fd62
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.FolderActions.cs
-@@ -0,0 +1,465 @@
+@@ -0,0 +1,440 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -9790,8 +9951,9 @@ index 0000000..aa877c7
 +    {
 +        private const string SavedTextDragToken = "PowerToys.TypeThat.SavedTextDragToken";
 +
-+        private (Guid TextId, string Token)? _savedTextDrag;
++        private LibraryDrag _libraryDrag;
 +        private Grid _highlightedDropTarget;
++        private LibraryDropCue _highlightedDropCue;
 +        private TypeThatLibraryEntry _folderMenuEntry;
 +        private TypeThatLibraryEntry _textMenuEntry;
 +
@@ -9844,6 +10006,9 @@ index 0000000..aa877c7
 +            {
 +                item.IsEnabled = enabled;
 +            }
++
++            MoveFolderUpMenuItem.IsEnabled = enabled && CanShift(_folderMenuEntry, down: false);
++            MoveFolderDownMenuItem.IsEnabled = enabled && CanShift(_folderMenuEntry, down: true);
 +        }
 +
 +        private void SavedTextRowMenu_Opening(object sender, object args)
@@ -9858,6 +10023,8 @@ index 0000000..aa877c7
 +
 +            DuplicateSavedTextMenuItem.IsEnabled = entry is { IsDraft: false };
 +            TextTitleColorMenuItem.IsEnabled = entry is { IsDraft: false };
++            MoveTextUpMenuItem.IsEnabled = entry is { IsDraft: false } && CanShift(entry, down: false);
++            MoveTextDownMenuItem.IsEnabled = entry is { IsDraft: false } && CanShift(entry, down: true);
 +
 +            MoveSavedTextMenu.Items.Clear();
 +            DuplicateToFolderMenu.Items.Clear();
@@ -9869,7 +10036,7 @@ index 0000000..aa877c7
 +                    AddDestination(source.Id, null, GetString("Unfiled"));
 +                }
 +
-+                foreach (var folder in _library.Folders.OrderBy(folder => folder.Name, StringComparer.CurrentCultureIgnoreCase))
++                foreach (var folder in _library.Folders)
 +                {
 +                    if (folder.Id != source.FolderId)
 +                    {
@@ -9977,14 +10144,15 @@ index 0000000..aa877c7
 +        private void TextList_DragItemsStarting(object sender, DragItemsStartingEventArgs e)
 +        {
 +            SetDropHighlight(null);
-+            _savedTextDrag = null;
-+            if (_saving || _confirmingDiscard || e.Items.Count != 1 || e.Items[0] is not TypeThatLibraryEntry { IsDraft: false, Text: SavedText text })
++            _libraryDrag = null;
++            if (_saving || _confirmingDiscard || e.Items.Count != 1 || e.Items[0] is not TypeThatLibraryEntry { IsDraft: false } entry ||
++                (entry.IsFolder && IsSearching))
 +            {
 +                e.Cancel = true;
 +                return;
 +            }
 +
-+            if (_editingId == text.Id && HasUnsavedChanges())
++            if (entry.Text is SavedText text && _editingId == text.Id && HasUnsavedChanges())
 +            {
 +                e.Cancel = true;
 +                Report("FinishEditingBeforeMove");
@@ -9993,30 +10161,32 @@ index 0000000..aa877c7
 +
 +            // Only a drag originating in this page can move a library row. Never put the saved text in the package.
 +            var token = Guid.NewGuid().ToString("N");
-+            _savedTextDrag = (text.Id, token);
++            _libraryDrag = new LibraryDrag(entry.Text?.Id, entry.Folder?.Id, token);
 +            e.Data.Properties[SavedTextDragToken] = token;
 +            e.Data.RequestedOperation = DataPackageOperation.Move;
 +        }
 +
 +        private void TextList_DragItemsCompleted(ListViewBase sender, DragItemsCompletedEventArgs e)
 +        {
-+            _savedTextDrag = null;
++            _libraryDrag = null;
 +            SetDropHighlight(null);
 +        }
 +
 +        private void LibraryTarget_DragOver(object sender, DragEventArgs e)
 +        {
 +            e.Handled = true;
-+            var accepted = TryGetFolderDrop(sender, e, out _, out var folderId);
++            var accepted = TryGetLibraryDrop(sender, e, out var drop);
 +            e.AcceptedOperation = accepted ? DataPackageOperation.Move : DataPackageOperation.None;
 +            e.DragUIOverride.IsGlyphVisible = true;
 +            e.DragUIOverride.IsCaptionVisible = accepted;
 +            if (accepted)
 +            {
-+                e.DragUIOverride.Caption = FormatFolderAction("MoveToFolderCue", GetDestinationName(folderId));
++                e.DragUIOverride.Caption = drop.FolderChanged
++                    ? FormatFolderAction("MoveToFolderCue", GetDestinationName(drop.DestinationFolderId))
++                    : GetString("MoveHereCue");
 +            }
 +
-+            SetDropHighlight(accepted ? sender as Grid : null);
++            SetDropHighlight(accepted ? sender as Grid : null, accepted ? drop.Cue : LibraryDropCue.None);
 +        }
 +
 +        private void LibraryTarget_DragLeave(object sender, DragEventArgs e) => ClearDropHighlightFor(sender);
@@ -10031,34 +10201,41 @@ index 0000000..aa877c7
 +            }
 +        }
 +
-+        private void SetDropHighlight(Grid target)
++        private void SetDropHighlight(Grid target, LibraryDropCue cue = LibraryDropCue.None)
 +        {
-+            if (ReferenceEquals(target, _highlightedDropTarget))
++            if (ReferenceEquals(target, _highlightedDropTarget) && cue == _highlightedDropCue)
 +            {
 +                return;
 +            }
 +
-+            if (DropCueFor(_highlightedDropTarget) is Border previous)
++            if (DropCueFor(_highlightedDropTarget, _highlightedDropCue) is UIElement previous)
 +            {
 +                previous.Visibility = Visibility.Collapsed;
 +            }
 +
 +            _highlightedDropTarget = target;
-+            if (DropCueFor(target) is Border next)
++            _highlightedDropCue = cue;
++            if (DropCueFor(target, cue) is UIElement next)
 +            {
 +                next.Visibility = Visibility.Visible;
 +            }
 +        }
 +
-+        private Border DropCueFor(Grid target) =>
-+            ReferenceEquals(target, UnfiledDropSpace) ? UnfiledDropCue : target?.FindName("RowDropCue") as Border;
++        private UIElement DropCueFor(Grid target, LibraryDropCue cue) => cue switch
++        {
++            LibraryDropCue.Outline when ReferenceEquals(target, UnfiledDropSpace) => UnfiledDropCue,
++            LibraryDropCue.Outline => target?.FindName("RowDropCue") as UIElement,
++            LibraryDropCue.Before => target?.FindName("RowInsertBefore") as UIElement,
++            LibraryDropCue.After => target?.FindName("RowInsertAfter") as UIElement,
++            _ => null,
++        };
 +
 +        private async void LibraryTarget_Drop(object sender, DragEventArgs e)
 +        {
 +            e.Handled = true;
 +            e.AcceptedOperation = DataPackageOperation.None;
 +            SetDropHighlight(null);
-+            if (!TryGetFolderDrop(sender, e, out var textId, out var folderId))
++            if (!TryGetLibraryDrop(sender, e, out var drop))
 +            {
 +                return;
 +            }
@@ -10066,7 +10243,10 @@ index 0000000..aa877c7
 +            var deferral = e.GetDeferral();
 +            try
 +            {
-+                if (await MoveSavedTextAsync(textId, folderId, confirmDiscard: false))
++                var moved = drop.TextId is Guid textId
++                    ? await MoveSavedTextAsync(textId, drop.DestinationFolderId, confirmDiscard: false, placed: drop.Library)
++                    : await SaveLibraryOrderAsync(drop.Library, drop.FolderId.Value, focusRow: false);
++                if (moved)
 +                {
 +                    e.AcceptedOperation = DataPackageOperation.Move;
 +                }
@@ -10077,52 +10257,7 @@ index 0000000..aa877c7
 +            }
 +        }
 +
-+        private bool TryGetFolderDrop(object sender, DragEventArgs e, out Guid textId, out Guid? folderId)
-+        {
-+            textId = default;
-+            folderId = null;
-+            if (_saving || _confirmingDiscard || _refreshing ||
-+                _savedTextDrag is not { } drag ||
-+                (_editingId == drag.TextId && HasUnsavedChanges()) ||
-+                !e.DataView.Properties.TryGetValue(SavedTextDragToken, out var token) ||
-+                token is not string value || value != drag.Token)
-+            {
-+                return false;
-+            }
-+
-+            if (ReferenceEquals(sender, UnfiledDropSpace))
-+            {
-+                if (IsSearching)
-+                {
-+                    return false;
-+                }
-+            }
-+            else
-+            {
-+                if (sender is not Grid { DataContext: TypeThatLibraryEntry entry } ||
-+                    TextList.ContainerFromItem(entry) is not ListViewItem container ||
-+                    !ReferenceEquals(container.ContentTemplateRoot, sender))
-+                {
-+                    return false;
-+                }
-+
-+                folderId = entry.DropFolderId;
-+                if (folderId is null && (IsSearching || entry is not { IsDraft: false, Text: { FolderId: null } }))
-+                {
-+                    return false;
-+                }
-+            }
-+
-+            if (FindTextForFolderAction(drag.TextId, folderId) is null)
-+            {
-+                return false;
-+            }
-+
-+            textId = drag.TextId;
-+            return true;
-+        }
-+
-+        private async Task<bool> MoveSavedTextAsync(Guid textId, Guid? folderId, bool confirmDiscard = true)
++        private async Task<bool> MoveSavedTextAsync(Guid textId, Guid? folderId, bool confirmDiscard = true, TextLibrary placed = null)
 +        {
 +            if (_saving || _confirmingDiscard)
 +            {
@@ -10132,7 +10267,7 @@ index 0000000..aa877c7
 +            var committed = false;
 +            try
 +            {
-+                if (FindTextForFolderAction(textId, folderId) is null)
++                if (placed is null && FindTextForFolderAction(textId, folderId) is null)
 +                {
 +                    return false;
 +                }
@@ -10151,7 +10286,7 @@ index 0000000..aa877c7
 +                    }
 +                }
 +
-+                if (FindTextForFolderAction(textId, folderId) is not SavedText source)
++                if ((placed is null ? FindTextForFolderAction(textId, folderId) : Texts.FirstOrDefault(text => text.Id == textId)) is not SavedText source)
 +                {
 +                    return false;
 +                }
@@ -10159,12 +10294,13 @@ index 0000000..aa877c7
 +                SetEditingBusy(true);
 +                try
 +                {
-+                    var moved = source with { FolderId = folderId };
-+                    var library = _library with { Texts = Texts.Select(text => text.Id == textId ? moved : text).ToArray() };
++                    var folderChanged = source.FolderId != folderId;
++                    var library = placed ?? _library.MoveText(textId, folderId, beforeTextId: null);
++                    var moved = library.Texts.First(text => text.Id == textId);
 +                    await SaveActiveLibraryAsync(library);
 +                    committed = true;
 +
-+                    if (_editingId == textId)
++                    if (_editingId == textId && folderChanged)
 +                    {
 +                        _activeFolderId = folderId;
 +                        if (folderId is Guid id)
@@ -10176,7 +10312,7 @@ index 0000000..aa877c7
 +                    }
 +
 +                    RefreshLibraryEntries();
-+                    if (TryNotifyLibraryChanged())
++                    if (TryNotifyLibraryChanged() && folderChanged)
 +                    {
 +                        ShowStatus(FormatFolderAction("TextMovedToFolder", GetDestinationName(folderId)), InfoBarSeverity.Success, dismiss: true);
 +                    }
@@ -10370,6 +10506,242 @@ index 0000000..0f07393
 +                ShowError(exception, "OneDriveOpenFailed");
 +            }
 +        }
++    }
++}
+diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.LibraryOrder.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.LibraryOrder.cs
+new file mode 100644
+index 0000000..a816d27
+--- /dev/null
++++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.LibraryOrder.cs
+@@ -0,0 +1,230 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++using System;
++using System.Linq;
++using System.Threading.Tasks;
++using Microsoft.PowerToys.Settings.UI.ViewModels;
++using Microsoft.UI.Input;
++using Microsoft.UI.Xaml;
++using Microsoft.UI.Xaml.Controls;
++using Microsoft.UI.Xaml.Input;
++using TypeThat.Core;
++using Windows.System;
++using Windows.UI.Core;
++
++namespace Microsoft.PowerToys.Settings.UI.Views
++{
++    public sealed partial class TypeThatPage
++    {
++        private enum LibraryDropCue
++        {
++            None,
++            Outline,
++            Before,
++            After,
++        }
++
++        private bool TryGetLibraryDrop(object sender, DragEventArgs e, out LibraryDrop drop)
++        {
++            drop = null;
++            if (_saving || _confirmingDiscard || _refreshing ||
++                _libraryDrag is not { } drag ||
++                (drag.TextId is Guid dragged && _editingId == dragged && HasUnsavedChanges()) ||
++                !e.DataView.Properties.TryGetValue(SavedTextDragToken, out var token) ||
++                token is not string value || value != drag.Token)
++            {
++                return false;
++            }
++
++            TypeThatLibraryEntry entry = null;
++            var upperHalf = false;
++            if (!ReferenceEquals(sender, UnfiledDropSpace))
++            {
++                if (sender is not Grid { DataContext: TypeThatLibraryEntry row } grid ||
++                    TextList.ContainerFromItem(row) is not ListViewItem container ||
++                    !ReferenceEquals(container.ContentTemplateRoot, sender))
++                {
++                    return false;
++                }
++
++                entry = row;
++                upperHalf = e.GetPosition(grid).Y < grid.ActualHeight / 2;
++            }
++
++            try
++            {
++                drop = drag.TextId is Guid textId ? GetTextDrop(textId, entry, upperHalf) : GetFolderDrop(drag.FolderId.Value, entry, upperHalf);
++            }
++            catch (ArgumentException)
++            {
++                drop = null;
++            }
++
++            // A drop that leaves the order as it is isn't offered.
++            if (drop is not null && drop.Library.Texts.SequenceEqual(Texts) && drop.Library.Folders.SequenceEqual(_library.Folders))
++            {
++                drop = null;
++            }
++
++            return drop is not null;
++        }
++
++        private LibraryDrop GetTextDrop(Guid textId, TypeThatLibraryEntry entry, bool upperHalf)
++        {
++            if (Texts.FirstOrDefault(text => text.Id == textId) is not SavedText source)
++            {
++                return null;
++            }
++
++            if (entry is null)
++            {
++                return IsSearching ? null : TextDrop(null, null, LibraryDropCue.Outline);
++            }
++
++            if (entry.IsFolderTarget)
++            {
++                return source.FolderId == entry.Folder.Id ? null : TextDrop(entry.Folder.Id, null, LibraryDropCue.Outline);
++            }
++
++            if (IsSearching || entry is not { IsDraft: false, Text: SavedText target } || target.Id == textId)
++            {
++                return null;
++            }
++
++            if (upperHalf)
++            {
++                return TextDrop(target.FolderId, target.Id, LibraryDropCue.Before);
++            }
++
++            var siblings = Texts.Where(text => text.FolderId == target.FolderId && text.Id != textId).ToList();
++            var next = siblings.IndexOf(target) + 1;
++            return TextDrop(target.FolderId, next < siblings.Count ? siblings[next].Id : null, LibraryDropCue.After);
++
++            LibraryDrop TextDrop(Guid? folderId, Guid? beforeTextId, LibraryDropCue cue) =>
++                new(_library.MoveText(textId, folderId, beforeTextId), textId, null, folderId, source.FolderId != folderId, cue);
++        }
++
++        private LibraryDrop GetFolderDrop(Guid folderId, TypeThatLibraryEntry entry, bool upperHalf)
++        {
++            if (IsSearching || entry is null)
++            {
++                return null;
++            }
++
++            Guid target;
++            bool after;
++            if (entry.IsFolderTarget)
++            {
++                target = entry.Folder.Id;
++                after = !upperHalf && !entry.IsExpanded;
++            }
++            else if (entry is { IsIndented: true, IsDraft: false, Text: { FolderId: Guid parent } text } && !upperHalf &&
++                Texts.LastOrDefault(item => item.FolderId == parent)?.Id == text.Id)
++            {
++                // Below the last text of an open folder means after that folder.
++                target = parent;
++                after = true;
++            }
++            else
++            {
++                return null;
++            }
++
++            if (target == folderId)
++            {
++                return null;
++            }
++
++            Guid? before = target;
++            if (after)
++            {
++                var others = _library.Folders.Where(folder => folder.Id != folderId).ToList();
++                var next = others.FindIndex(folder => folder.Id == target) + 1;
++                before = next < others.Count ? others[next].Id : null;
++            }
++
++            return new LibraryDrop(_library.MoveFolder(folderId, before), null, folderId, null, false, after ? LibraryDropCue.After : LibraryDropCue.Before);
++        }
++
++        private bool CanShift(TypeThatLibraryEntry entry, bool down) =>
++            !IsSearching && ShiftedLibrary(entry, down) is not null;
++
++        private TextLibrary ShiftedLibrary(TypeThatLibraryEntry entry, bool down) => entry switch
++        {
++            { IsDraft: false, IsFolderTarget: true } when _library.Folders.Any(folder => folder.Id == entry.Folder.Id) => _library.ShiftFolder(entry.Folder.Id, down),
++            { IsDraft: false, Text: SavedText text } when Texts.Any(item => item.Id == text.Id) => _library.ShiftText(text.Id, down),
++            _ => null,
++        };
++
++        // Preview: the list would otherwise take the arrow keys to move focus.
++        private void TextList_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
++        {
++            if (e.Key is not (VirtualKey.Up or VirtualKey.Down) ||
++                !InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Menu).HasFlag(CoreVirtualKeyStates.Down) ||
++                e.OriginalSource is not ListViewItem row || TextList.ItemFromContainer(row) is not TypeThatLibraryEntry entry)
++            {
++                return;
++            }
++
++            e.Handled = true;
++            _ = ShiftLibraryEntryAsync(entry, e.Key == VirtualKey.Down);
++        }
++
++        private async Task ShiftLibraryEntryAsync(TypeThatLibraryEntry entry, bool down)
++        {
++            if (!_ready || _saving || _confirmingDiscard || _refreshing || IsSearching || ShiftedLibrary(entry, down) is not TextLibrary library)
++            {
++                return;
++            }
++
++            await SaveLibraryOrderAsync(library, entry.Folder?.Id ?? entry.Text.Id, focusRow: true);
++        }
++
++        private async Task<bool> SaveLibraryOrderAsync(TextLibrary library, Guid movedId, bool focusRow)
++        {
++            var saved = false;
++            SetEditingBusy(true);
++            try
++            {
++                await SaveActiveLibraryAsync(library);
++                saved = true;
++                RefreshFolderOptions(_editorFolderId);
++                RefreshLibraryEntries();
++                TryNotifyLibraryChanged();
++            }
++            catch (Exception exception) when (IsExpectedError(exception))
++            {
++                ShowError(exception);
++            }
++            finally
++            {
++                SetEditingBusy(false);
++                RevealLibraryEntry(FindVisibleText(movedId) ?? FindVisibleFolder(movedId), focusRow);
++            }
++
++            return saved;
++        }
++
++        private async void MoveTextUp_Click(object sender, RoutedEventArgs e) => await ShiftFromMenuAsync(GetSavedTextRowMenuEntry(), down: false);
++
++        private async void MoveTextDown_Click(object sender, RoutedEventArgs e) => await ShiftFromMenuAsync(GetSavedTextRowMenuEntry(), down: true);
++
++        private async void MoveFolderUp_Click(object sender, RoutedEventArgs e) => await ShiftFromMenuAsync(GetFolderRowMenuTarget() is null ? null : _folderMenuEntry, down: false);
++
++        private async void MoveFolderDown_Click(object sender, RoutedEventArgs e) => await ShiftFromMenuAsync(GetFolderRowMenuTarget() is null ? null : _folderMenuEntry, down: true);
++
++        private async Task ShiftFromMenuAsync(TypeThatLibraryEntry entry, bool down)
++        {
++            if (entry is not null)
++            {
++                await ShiftLibraryEntryAsync(entry, down);
++            }
++        }
++
++        private sealed record LibraryDrag(Guid? TextId, Guid? FolderId, string Token);
++
++        private sealed record LibraryDrop(TextLibrary Library, Guid? TextId, Guid? FolderId, Guid? DestinationFolderId, bool FolderChanged, LibraryDropCue Cue);
 +    }
 +}
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.LibraryTransfer.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.LibraryTransfer.cs
@@ -11313,10 +11685,10 @@ index 0000000..bb549d9
 +}
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
 new file mode 100644
-index 0000000..d3370b5
+index 0000000..611dcee
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
-@@ -0,0 +1,1415 @@
+@@ -0,0 +1,1486 @@
 +<local:NavigablePage
 +    x:Class="Microsoft.PowerToys.Settings.UI.Views.TypeThatPage"
 +    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -11343,6 +11715,18 @@ index 0000000..d3370b5
 +                AutomationProperties.AutomationId="TypeThatRenameFolder"
 +                Click="RenameFolder_Click"
 +                Icon="{ui:FontIcon Glyph=&#xE70F;}" />
++            <MenuFlyoutItem
++                x:Name="MoveFolderUpMenuItem"
++                x:Uid="TypeThatLibrary_MoveUpCommand"
++                AutomationProperties.AutomationId="TypeThatMoveFolderUp"
++                Click="MoveFolderUp_Click"
++                Icon="{ui:FontIcon Glyph=&#xE74A;}" />
++            <MenuFlyoutItem
++                x:Name="MoveFolderDownMenuItem"
++                x:Uid="TypeThatLibrary_MoveDownCommand"
++                AutomationProperties.AutomationId="TypeThatMoveFolderDown"
++                Click="MoveFolderDown_Click"
++                Icon="{ui:FontIcon Glyph=&#xE74B;}" />
 +            <MenuFlyoutItem
 +                x:Uid="TypeThatLibrary_ChangeFolderColor"
 +                AutomationProperties.AutomationId="TypeThatFolderRowColor"
@@ -11371,6 +11755,18 @@ index 0000000..d3370b5
 +                x:Uid="TypeThatLibrary_MoveToFolder"
 +                AutomationProperties.AutomationId="TypeThatMoveToFolder"
 +                Icon="{ui:FontIcon Glyph=&#xE8DE;}" />
++            <MenuFlyoutItem
++                x:Name="MoveTextUpMenuItem"
++                x:Uid="TypeThatLibrary_MoveUpCommand"
++                AutomationProperties.AutomationId="TypeThatMoveTextUp"
++                Click="MoveTextUp_Click"
++                Icon="{ui:FontIcon Glyph=&#xE74A;}" />
++            <MenuFlyoutItem
++                x:Name="MoveTextDownMenuItem"
++                x:Uid="TypeThatLibrary_MoveDownCommand"
++                AutomationProperties.AutomationId="TypeThatMoveTextDown"
++                Click="MoveTextDown_Click"
++                Icon="{ui:FontIcon Glyph=&#xE74B;}" />
 +            <MenuFlyoutSubItem
 +                x:Name="DuplicateToFolderMenu"
 +                x:Uid="TypeThatLibrary_DuplicateToFolder"
@@ -12196,6 +12592,7 @@ index 0000000..d3370b5
 +                                IsItemClickEnabled="True"
 +                                ItemClick="TextList_ItemClick"
 +                                KeyDown="TextList_KeyDown"
++                                PreviewKeyDown="TextList_PreviewKeyDown"
 +                                ScrollViewer.HorizontalScrollMode="Disabled"
 +                                ScrollViewer.VerticalScrollBarVisibility="Auto"
 +                                SelectionChanged="TextList_SelectionChanged"
@@ -12343,6 +12740,52 @@ index 0000000..d3370b5
 +                                                CornerRadius="{ThemeResource ControlCornerRadius}"
 +                                                IsHitTestVisible="False"
 +                                                Visibility="Collapsed" />
++                                            <Grid
++                                                x:Name="RowInsertBefore"
++                                                Grid.ColumnSpan="4"
++                                                Height="8"
++                                                Margin="-8,-6,-12,0"
++                                                VerticalAlignment="Top"
++                                                IsHitTestVisible="False"
++                                                Visibility="Collapsed">
++                                                <Rectangle
++                                                    Height="2"
++                                                    Margin="4,0,0,0"
++                                                    VerticalAlignment="Center"
++                                                    Fill="{ThemeResource AccentFillColorDefaultBrush}"
++                                                    RadiusX="1"
++                                                    RadiusY="1" />
++                                                <Ellipse
++                                                    Width="8"
++                                                    Height="8"
++                                                    HorizontalAlignment="Left"
++                                                    Fill="{ThemeResource SolidBackgroundFillColorBaseBrush}"
++                                                    Stroke="{ThemeResource AccentFillColorDefaultBrush}"
++                                                    StrokeThickness="2" />
++                                            </Grid>
++                                            <Grid
++                                                x:Name="RowInsertAfter"
++                                                Grid.ColumnSpan="4"
++                                                Height="8"
++                                                Margin="-8,0,-12,-6"
++                                                VerticalAlignment="Bottom"
++                                                IsHitTestVisible="False"
++                                                Visibility="Collapsed">
++                                                <Rectangle
++                                                    Height="2"
++                                                    Margin="4,0,0,0"
++                                                    VerticalAlignment="Center"
++                                                    Fill="{ThemeResource AccentFillColorDefaultBrush}"
++                                                    RadiusX="1"
++                                                    RadiusY="1" />
++                                                <Ellipse
++                                                    Width="8"
++                                                    Height="8"
++                                                    HorizontalAlignment="Left"
++                                                    Fill="{ThemeResource SolidBackgroundFillColorBaseBrush}"
++                                                    Stroke="{ThemeResource AccentFillColorDefaultBrush}"
++                                                    StrokeThickness="2" />
++                                            </Grid>
 +                                        </Grid>
 +                                    </DataTemplate>
 +                                </ListView.ItemTemplate>
@@ -12735,7 +13178,7 @@ index 0000000..d3370b5
 \ No newline at end of file
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
 new file mode 100644
-index 0000000..692b4c7
+index 0000000..307852b
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
 @@ -0,0 +1,1797 @@
@@ -13227,7 +13670,7 @@ index 0000000..692b4c7
 +
 +        private void RefreshFolderOptions(Guid? editorFolderId)
 +        {
-+            var folders = _library.Folders.OrderBy(folder => folder.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
++            var folders = _library.Folders;
 +            var folderIds = folders.Select(folder => folder.Id).ToHashSet();
 +            _expandedFolders.IntersectWith(folderIds);
 +            if (_activeFolderId is Guid active && !folderIds.Contains(active))
@@ -14537,7 +14980,7 @@ index 0000000..692b4c7
 +    }
 +}
 diff --git a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
-index c7c62a3..b6b3f6a 100644
+index c7c62a3..fe574ae 100644
 --- a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
 +++ b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
 @@ -1,4 +1,4 @@
@@ -14546,7 +14989,7 @@ index c7c62a3..b6b3f6a 100644
  <root>
    <!--
      Microsoft ResX Schema
-@@ -6989,4 +6989,284 @@ Text uses the current drawing color.</value>
+@@ -6989,4 +6989,289 @@ Text uses the current drawing color.</value>
    <data name="MouseWithoutBorders_PairingUpdateFailed.Message" xml:space="preserve">
      <value>Pairing could not be loaded or updated. Try again.</value>
    </data>
@@ -14809,6 +15252,11 @@ index c7c62a3..b6b3f6a 100644
 +  <data name="TypeThatLibrary_TextMovedToFolder" xml:space="preserve"><value>Text moved to {0}.</value><comment>{0} is the destination folder name or Unfiled.</comment></data>
 +  <data name="TypeThatLibrary_DuplicateDraftInFolder" xml:space="preserve"><value>Select Save text to add this copy to {0}.</value><comment>{0} is the destination folder name or Unfiled.</comment></data>
 +  <data name="TypeThatLibrary_FinishEditingBeforeMove" xml:space="preserve"><value>Save this text before dragging it, or use Move to folder to discard its unsaved edits.</value></data>
++  <data name="TypeThatLibrary_MoveUpCommand.Text" xml:space="preserve"><value>Move up</value></data>
++  <data name="TypeThatLibrary_MoveUpCommand.KeyboardAcceleratorTextOverride" xml:space="preserve"><value>Alt+Up</value></data>
++  <data name="TypeThatLibrary_MoveDownCommand.Text" xml:space="preserve"><value>Move down</value></data>
++  <data name="TypeThatLibrary_MoveDownCommand.KeyboardAcceleratorTextOverride" xml:space="preserve"><value>Alt+Down</value></data>
++  <data name="TypeThatLibrary_MoveHereCue" xml:space="preserve"><value>Move here</value></data>
 +  <data name="TypeThatLibrary_MovePostSaveFailed" xml:space="preserve"><value>The text was moved, but TypeThat couldn’t refresh the list. Reopen TypeThat Settings to see it.</value></data>
 +  <data name="TypeThatLibrary_TypingEstimate" xml:space="preserve"><value>Typing takes about {0}.</value><comment>{0} is a duration, such as 45 seconds or 2 minutes and 10 seconds.</comment></data>
 +  <data name="TypeThatLibrary_TypingEstimateWithDelay" xml:space="preserve"><value>Typing takes about {0}, including the {1:0.#}-second delay.</value><comment>{0} is a duration, such as 45 seconds or 2 minutes and 10 seconds. {1} is the delay before typing in seconds.</comment></data>
@@ -14833,10 +15281,10 @@ index c7c62a3..b6b3f6a 100644
  </root>
 diff --git a/src/settings-ui/Settings.UI/ViewModels/TypeThatLibraryEntry.cs b/src/settings-ui/Settings.UI/ViewModels/TypeThatLibraryEntry.cs
 new file mode 100644
-index 0000000..0286669
+index 0000000..5dd7f1f
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/ViewModels/TypeThatLibraryEntry.cs
-@@ -0,0 +1,125 @@
+@@ -0,0 +1,128 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -14901,7 +15349,7 @@ index 0000000..0286669
 +            var textsByFolder = library.Texts.Where(text => text.FolderId.HasValue).ToLookup(text => text.FolderId.Value);
 +            var parents = library.Folders.ToDictionary(folder => folder.Id);
 +            var entries = new List<TypeThatLibraryEntry>();
-+            foreach (var folder in library.Folders.OrderBy(folder => folder.Name, StringComparer.CurrentCultureIgnoreCase))
++            foreach (var folder in library.Folders)
 +            {
 +                if (search && !Matches(folder.Name, query))
 +                {
@@ -14926,9 +15374,12 @@ index 0000000..0286669
 +                entries.Add(new TypeThatLibraryEntry(folderDraft, null, null, 0, search, draft: true));
 +            }
 +
++            // Search results follow the library order: folders in order, then texts without a folder.
++            var folderOrder = library.Folders.Select((folder, index) => (folder.Id, index)).ToDictionary(item => item.Id, item => item.index);
 +            var visibleTexts = library.Texts.Where(text => search
 +                ? Matches(text.Name, query) || Matches(text.Text, query)
-+                : !text.FolderId.HasValue);
++                : !text.FolderId.HasValue)
++                .OrderBy(text => text.FolderId is Guid id ? folderOrder[id] : int.MaxValue);
 +            entries.AddRange(visibleTexts.Select(text => TextEntry(text, ParentOf(text))));
 +            if (textDraft is not null && (search || !textDraft.FolderId.HasValue))
 +            {
