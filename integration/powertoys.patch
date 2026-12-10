@@ -12768,10 +12768,10 @@ index 0000000..047554c
 \ No newline at end of file
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
 new file mode 100644
-index 0000000..cb0ae9d
+index 0000000..fa5e697
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
-@@ -0,0 +1,1836 @@
+@@ -0,0 +1,1834 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -13471,13 +13471,11 @@ index 0000000..cb0ae9d
 +        private void SpeedBox_ValueChanged(NumberBox sender, NumberBoxValueChangedEventArgs args)
 +        {
 +            var speed = SavedText.CoerceWordsPerMinute(args.NewValue, (int)SpeedSlider.Value);
++            SpeedSlider.Value = speed;
 +            if (sender.Value != speed)
 +            {
 +                sender.Value = speed;
-+                return;
 +            }
-+
-+            SpeedSlider.Value = speed;
 +        }
 +
 +        // A NumberBox commits what the user typed on Enter or when it loses focus. Ctrl+S does neither, so commit it here.

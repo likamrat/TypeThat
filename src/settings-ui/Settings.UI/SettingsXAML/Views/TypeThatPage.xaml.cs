@@ -697,13 +697,11 @@ namespace Microsoft.PowerToys.Settings.UI.Views
         private void SpeedBox_ValueChanged(NumberBox sender, NumberBoxValueChangedEventArgs args)
         {
             var speed = SavedText.CoerceWordsPerMinute(args.NewValue, (int)SpeedSlider.Value);
+            SpeedSlider.Value = speed;
             if (sender.Value != speed)
             {
                 sender.Value = speed;
-                return;
             }
-
-            SpeedSlider.Value = speed;
         }
 
         // A NumberBox commits what the user typed on Enter or when it loses focus. Ctrl+S does neither, so commit it here.
