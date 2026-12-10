@@ -200,7 +200,7 @@ Settings asks before you save a title that another text in the same folder alrea
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/typethat-menus-dark.png">
-  <img src="images/typethat-menus-light.png" alt="Four TypeThat menus: the Actions menu with New empty folder, Add files, Add folder, OneDrive and Backups, which holds Import backup and Export backup; the folder row menu with Duplicate folder, Rename folder, Move up, Move down, Change folder color and Delete folder; the saved text row menu with Rename, Duplicate, Move to folder, Move up, Move down, Duplicate to folder, Change title color and Delete; and the editor Folder menu with a checkmark on the current folder and Remove from folder" width="900">
+  <img src="images/typethat-menus-light.png" alt="Four TypeThat menus: the Actions menu with New empty folder, Add files, Add folder, OneDrive and Backups, which holds Import backup and Export backup; the menu of the Release demos folder with Duplicate folder, Rename folder, Move up, Move down, Change folder color and Delete folder; the menu of the Meeting follow-up text with Rename, Duplicate, Move to folder, Move up, Move down, Duplicate to folder, Change title color and Delete; and the editor Folder menu with a checkmark on Customer calls, the other folders and Remove from folder" width="790">
 </picture>
 
 *The Actions menu, the folder and text row menus, and the editor Folder menu.*
