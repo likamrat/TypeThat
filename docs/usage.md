@@ -5,6 +5,8 @@ TypeThat runs inside a PowerToys build that includes it. See [Build and try Type
 ## Contents
 
 - [Type a saved text](#type-a-saved-text)
+  - [Pick a text](#pick-a-text)
+  - [Pause and resume](#pause-and-resume)
 - [Type a text in parts](#type-a-text-in-parts)
 - [Type as you press keys](#type-as-you-press-keys)
 - [What gets typed](#what-gets-typed)
@@ -42,11 +44,24 @@ TypeThat runs inside a PowerToys build that includes it. See [Build and try Type
 6. Select **Save text** at the bottom of the editor, or press <kbd>Ctrl</kbd>+<kbd>S</kbd>. The picker and saved-text shortcuts use only saved texts and values.
 7. In another app, click a text field and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>. Search the picker by name or content, choose a text and press <kbd>Enter</kbd> or select **Type selected text**. Or press that text's own shortcut to skip the picker.
 
+Saved-text shortcuts keep working after Settings closes and after PowerToys restarts, as long as TypeThat is enabled.
+
 Settings reports results in a bar below **Saved texts** and the editor. When an action finishes, such as saving a text, its confirmation closes after about 5 seconds unless you point at it or move focus to it. A confirmation with a button, such as **Show in folder** after you export logs, stays for about 7 seconds. Warnings and errors stay until you close them.
 
-The picker follows the PowerToys theme. Its **PowerToys Settings** button opens the TypeThat page.
+To see more of a long text, drag the grip under **Text to type** or **Typing preview**, or press <kbd>Tab</kbd> to reach it and use the <kbd>Up</kbd> and <kbd>Down</kbd> arrow keys. Each box stops at a maximum height, and longer text scrolls. The sizes reset when you reopen Settings.
 
-The picker lists pinned texts first, in the order you pinned them, then the 5 texts you used last. Each of these shows its folder name in gray. Below them, under **All texts**, come your folders and texts in the same order as **Saved texts** in Settings, then the other texts with no folder. To pin a text, right-click it in the picker, or select it and press <kbd>Shift</kbd>+<kbd>F10</kbd>, and choose **Pin to top**. A pin icon marks it until you choose **Unpin from top**. Each time TypeThat types a text, from the picker, with its own shortcut or by resuming it, the text moves to the top of the recent texts, even if you stop or pause it partway.
+### Pick a text
+
+The picker follows the PowerToys theme, and its **PowerToys Settings** button opens the TypeThat page. From the top, it lists:
+
+1. Pinned texts, in the order you pinned them.
+2. The 5 texts you used last.
+3. Under **All texts**, your folders and texts in the same order as **Saved texts** in Settings, then the texts with no folder.
+
+Pinned and recent texts show their folder name in gray.
+
+- To pin a text, right-click it, or select it and press <kbd>Shift</kbd>+<kbd>F10</kbd>, and choose **Pin to top**. A pin icon marks it until you choose **Unpin from top**.
+- Each time TypeThat types a text, from the picker, with its own shortcut or by resuming it, the text moves to the top of the recent texts, even if you stop or pause it partway.
 
 Folders in the picker work like **Saved texts** in Settings:
 
@@ -68,7 +83,7 @@ The first nine texts in the picker show a number, counting from the top; folders
 
 Pins, recent texts and open folders are kept for this PC in `picker.json`, next to `library.json`. Backups don't include them. Deleting a text removes it from the pinned and recent texts, and copies of a text start unpinned.
 
-To see more of a long text, drag the grip under **Text to type** or **Typing preview**, or press <kbd>Tab</kbd> to reach it and use the <kbd>Up</kbd> and <kbd>Down</kbd> arrow keys. Each box stops at a maximum height, and longer text scrolls. The sizes reset when you reopen Settings.
+### Pause and resume
 
 To stop typing, press <kbd>Esc</kbd>. Pressing any other key, clicking or scrolling the mouse, or switching to another window or field pauses typing instead. That key or click still reaches the app.
 
@@ -99,8 +114,6 @@ To try pausing before you type into another app, use **Preview typing** in Setti
 <kbd>Space</kbd> works wherever focus is in the card, including on its buttons. <kbd>Tab</kbd> and modifier keys such as <kbd>Shift</kbd> don't pause the preview, so you can still move focus with the keyboard.
 
 If you change **Text to type** after the preview starts, it can't resume, and the next preview starts from the beginning. The finished time leaves out the time the preview was paused, counted until typing continues after the delay, and says how long that was.
-
-Saved-text shortcuts keep working after Settings closes and after PowerToys restarts, as long as TypeThat is enabled.
 
 ## Type a text in parts
 
@@ -147,7 +160,7 @@ Start the text from the picker or with its shortcut. Nothing is typed until you 
 - Other keys, such as the arrow keys or a key pressed with <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd>, pause typing, and so do mouse clicks and switching to another window or field. That key or click still reaches the app.
 - If you don't press a key for 30 seconds, typing pauses.
 
-The keys that type the text never reach the app. Once the last character is typed, or typing stops or pauses, your keys work as usual again. To continue a paused text, resume it from the picker or with its shortcut, as described in [Type a saved text](#type-a-saved-text). Typing continues with your next key press.
+The keys that type the text never reach the app. Once the last character is typed, or typing stops or pauses, your keys work as usual again. To continue a paused text, resume it from the picker or with its shortcut, as described in [Pause and resume](#pause-and-resume). Typing continues with your next key press.
 
 **Preview typing** works the same way inside Settings. While the preview waits for keys, **Typing preview** says to press any key to type the next character, or <kbd>Esc</kbd> to stop. Typing keys pressed anywhere in the card type into the preview box, including <kbd>Tab</kbd>, so focus stays in the card until the preview ends. To stop, press <kbd>Esc</kbd> or select **Stop preview**. This preview doesn't pause.
 
@@ -225,7 +238,7 @@ Right-click a folder for **Duplicate folder…**, **Rename folder**, **Move up**
 
 Folders and texts stay in the order you put them in. A new folder or text goes at the end of its list.
 
-- **Move a text:** drag it over the top or bottom half of another text. A line shows where it goes. If that text is in another folder, your text moves into that folder too.
+- **Move a text:** drag it over the top or bottom half of another text. A line shows where it goes, and the label beside the pointer says **Move here**. If that text is in another folder, the label names the folder, and your text moves into that folder too.
 - **Move a text into a folder:** drop it on the folder row, which is outlined while you drag. The text goes to the end of the folder.
 - **Take a text out of a folder:** drop it beside a text with no folder, or on the empty space below the list.
 - **Move a folder:** drag it over the top or bottom half of another folder. Dropping it below the last text of an open folder puts it after that folder. Folders always stay above texts with no folder.
@@ -233,11 +246,11 @@ Folders and texts stay in the order you put them in. A new folder or text goes a
 
 Clear the search to change the order. A text with unsaved edits can't be dragged; save it first, or use **Move to folder**, which asks before discarding the edits.
 
-The order is saved in the library file, so backups and libraries in OneDrive keep it. Search results and the picker follow it. TypeThat builds without reordering list folders from A to Z, but they keep your order when they save.
+The order is saved in the library file, so backups and libraries in OneDrive keep it. Search results and the picker follow it.
 
 ### Search
 
-The search box matches folder names and text titles and contents. Selecting a folder result clears the search and opens the folder. Text results show where the text came from (**Entered in TypeThat** or **From file**) and its folder. The picker shows the same folders and title colors, as described in [Type a saved text](#type-a-saved-text).
+The search box matches folder names and text titles and contents. Selecting a folder result clears the search and opens the folder. Text results show where the text came from (**Entered in TypeThat** or **From file**) and its folder. The picker shows the same folders and title colors, as described in [Pick a text](#pick-a-text).
 
 ### Title colors
 

@@ -162,7 +162,7 @@ Paths are relative to the PowerToys tree.
 | App (WinUI 3) | `src\modules\TypeThat\TypeThat.UI` | `WinUI3Apps\PowerToys.TypeThat.exe`. Background broker and quick picker. Registers per-text shortcuts. |
 | Core | `src\modules\TypeThat\TypeThat.Core` | Library model, folders and storage, backups, pacing, destination rules, text file import. No Win32 dependencies. |
 | Windows input | `src\modules\TypeThat\TypeThat.Windows` | UI Automation destination checks, `SendInput` typing, interruption hooks. |
-| Settings | `src\settings-ui\...\TypeThatPage.xaml`, `TypeThatViewModel.cs`, `TypeThatSettings.cs` | Saved texts with folders, editor, title colors, backups, adding text files, preview and picker shortcut. |
+| Settings | `src\settings-ui\...\TypeThatPage.xaml`, `TypeThatViewModel.cs`, `TypeThatSettings.cs` | Saved texts with folders and their order, editor, title colors, backups, adding text files, preview and picker shortcut. |
 
 The integration patch adds TypeThat to Runner's module list, the Settings navigation and routing, Quick Access and the solution file, along with the TypeThat source.
 

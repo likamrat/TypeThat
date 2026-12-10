@@ -51,7 +51,7 @@ Press <kbd>Esc</kbd> to stop typing. Any other key or a click pauses it, and the
 
 ## Guides
 
-- [Use TypeThat](docs/usage.md): save and type texts, type them in parts or as you press keys, organize them in folders, add text files and back up your library
+- [Use TypeThat](docs/usage.md): save and type texts, type them in parts or as you press keys, organize them in folders in your own order, add text files and back up your library
 - [Known limitations](docs/limitations.md)
 - [Find logs and report a problem](docs/usage.md#find-logs-and-report-a-problem): where TypeThat writes its logs and what to attach to a bug report
 - [Build and try TypeThat](docs/development.md)
