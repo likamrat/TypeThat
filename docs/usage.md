@@ -244,6 +244,13 @@ Folders and texts stay in the order you put them in. A new folder or text goes a
 - **Move a folder:** drag it over the top or bottom half of another folder. Dropping it below the last text of an open folder puts it after that folder. Folders always stay above texts with no folder.
 - **Use the keyboard:** select a text or folder and press <kbd>Alt</kbd>+<kbd>Up</kbd> or <kbd>Alt</kbd>+<kbd>Down</kbd>. A text moves within its folder.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/typethat-reorder-dark.png">
+  <img src="images/typethat-reorder-light.png" alt="Saved texts while Support reply is dragged above Meeting follow-up. A line between install-steps and Meeting follow-up marks where it goes, and a Move here label appears beside the pointer" width="234">
+</picture>
+
+*Dragging a text to a new place.*
+
 Clear the search to change the order. A text with unsaved edits can't be dragged; save it first, or use **Move to folder**, which asks before discarding the edits.
 
 The order is saved in the library file, so backups and libraries in OneDrive keep it. Search results and the picker follow it.
