@@ -191,7 +191,7 @@ Right-click a folder for **Duplicate folder…**, **Rename folder**, **Move up**
 Folders and texts stay in the order you put them in. A new folder or text goes at the end of its list.
 
 - **Move a text:** drag it over the top or bottom half of another text. A line shows where it goes, and the label beside the pointer says **Move here**. If that text is in another folder, the label names the folder, and your text moves into that folder too.
-- **Move a text into a folder:** drop it on the folder row, which is outlined while you drag. The text goes to the end of the folder.
+- **Move a text into a folder:** drop it on the folder row, which is outlined while you drag. You can drop a text on a folder whether it's open or closed; the text goes to the end of the folder, and the folder stays as it was.
 - **Take a text out of a folder:** drop it beside a text with no folder, or on the empty space below the list.
 - **Move a folder:** drag it over the top or bottom half of another folder. Dropping it below the last text of an open folder puts it after that folder. Folders always stay above texts with no folder.
 - **Use the keyboard:** select a text or folder and press <kbd>Alt</kbd>+<kbd>Up</kbd> or <kbd>Alt</kbd>+<kbd>Down</kbd>. A text moves within its folder.
