@@ -13,6 +13,7 @@ using Microsoft.PowerToys.Common.UI.Controls.Window;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.Windows.ApplicationModel.Resources;
 using TypeThat.Core;
@@ -39,6 +40,8 @@ namespace TypeThat.UI
         private PickerState _pickerState;
         private PickerItem? _menuItem;
         private SavedText[] _texts = [];
+        private TextFolder[] _folders = [];
+        private PickerItem[] _items = [];
         private TextLibrary? _library;
         private Task<bool>? _reload;
         private WindowsPlaybackTarget? _target;
@@ -210,13 +213,15 @@ namespace TypeThat.UI
                     return false;
                 }
 
-                if (previous is null || !_ready || !_texts.SequenceEqual(next.Texts))
+                if (previous is null || !_ready || !_texts.SequenceEqual(next.Texts) || !_folders.SequenceEqual(next.Folders))
                 {
-                    var selected = (PickerList.SelectedItem as PickerItem)?.Text.Id;
+                    var selected = PickerList.SelectedItem is PickerItem item ? item.Text?.Id ?? item.Folder?.Id : null;
                     _shortcuts.Apply(next);
                     _texts = next.Texts;
-                    var pruned = _pickerState.Prune(_texts);
-                    if (pruned.Pinned.Length != _pickerState.Pinned.Length || pruned.Recent.Length != _pickerState.Recent.Length)
+                    _folders = next.Folders;
+                    var pruned = _pickerState.Prune(_texts, _folders);
+                    if (pruned.Pinned.Length != _pickerState.Pinned.Length || pruned.Recent.Length != _pickerState.Recent.Length ||
+                        pruned.Expanded.Length != _pickerState.Expanded.Length)
                     {
                         _pickerState = pruned;
                         SavePickerState(reportFailure: false);
@@ -241,6 +246,8 @@ namespace TypeThat.UI
                 {
                     _ready = false;
                     _texts = [];
+                    _folders = [];
+                    _items = [];
                     PickerList.ItemsSource = null;
                     try
                     {
@@ -261,19 +268,94 @@ namespace TypeThat.UI
 
         private void RefreshTexts(Guid? selected = null)
         {
-            var visible = _pickerState.Arrange(_texts).Where(text =>
-                text.Name.Contains(PickerSearch.Text, StringComparison.CurrentCultureIgnoreCase) ||
-                text.Text.Contains(PickerSearch.Text, StringComparison.CurrentCultureIgnoreCase))
-                .Select((text, index) => new PickerItem(
-                    text,
-                    index < PickerState.NumberedCount ? (index + 1).ToString(System.Globalization.CultureInfo.CurrentCulture) : string.Empty,
-                    _pickerState.IsPinned(text.Id)))
+            var groups = PickerLayout.Build(_pickerState, _texts, _folders, PickerSearch.Text)
+                .Select(group => new PickerItemGroup(group, GroupHeader(group), group.Rows.Select(row => new PickerItem(row)).ToArray()))
                 .ToArray();
-            PickerList.ItemsSource = visible;
-            if (visible.Length > 0)
+            _items = groups.SelectMany(group => group).ToArray();
+            PickerList.ItemsSource = new CollectionViewSource { Source = groups, IsSourceGrouped = true }.View;
+            if (_items.Length > 0)
             {
-                PickerList.SelectedItem = visible.FirstOrDefault(item => item.Text.Id == selected) ?? visible[0];
+                // A text can be listed twice, among pinned and recent texts and in its folder; keep the first.
+                PickerList.SelectedItem = _items.FirstOrDefault(item => (item.Text?.Id ?? item.Folder?.Id) == selected) ?? _items[0];
             }
+
+            UpdateTypeButton();
+        }
+
+        private string GroupHeader(PickerGroup group) => group.Kind switch
+        {
+            PickerGroupKind.AllTexts => GetString("AllTextsHeader"),
+            PickerGroupKind.NoFolder => GetString("NoFolderHeader"),
+            _ => group.Folder?.Name ?? string.Empty,
+        };
+
+        private void UpdateTypeButton() => TypeButton.IsEnabled = PickerList.SelectedItem is not PickerItem { IsFolder: true };
+
+        private void PickerList_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateTypeButton();
+
+        private void ToggleFolder(PickerItem item, bool? expand = null)
+        {
+            var expanded = expand ?? !item.IsExpanded;
+            if (!item.IsFolder || expanded == item.IsExpanded || !_ready)
+            {
+                return;
+            }
+
+            _pickerState = _pickerState.SetExpanded(item.Folder!.Id, expanded);
+            SavePickerState(reportFailure: false);
+            RefreshTexts(item.Folder.Id);
+            FocusSelectedRow();
+        }
+
+        private void FocusSelectedRow()
+        {
+            PickerList.UpdateLayout();
+            PickerList.ScrollIntoView(PickerList.SelectedItem);
+            (PickerList.ContainerFromItem(PickerList.SelectedItem) as ListViewItem)?.Focus(FocusState.Keyboard);
+        }
+
+        private void PickerList_Tapped(object sender, TappedRoutedEventArgs e)
+        {
+            if ((e.OriginalSource as FrameworkElement)?.DataContext is PickerItem { IsFolder: true } item)
+            {
+                e.Handled = true;
+                ToggleFolder(item);
+            }
+        }
+
+        // Left on a text in an open folder moves to the folder, so a second Left closes it.
+        private bool TryNavigateFolder(global::Windows.System.VirtualKey key)
+        {
+            if (PickerList.SelectedItem is not PickerItem item)
+            {
+                return false;
+            }
+
+            var left = key == global::Windows.System.VirtualKey.Left;
+            if (key is not (global::Windows.System.VirtualKey.Left or global::Windows.System.VirtualKey.Right) || IsModifierDown())
+            {
+                return false;
+            }
+
+            if (PickerList.FlowDirection == FlowDirection.RightToLeft)
+            {
+                left = !left;
+            }
+
+            if (item.IsFolder)
+            {
+                ToggleFolder(item, expand: !left);
+                return true;
+            }
+
+            if (left && item.Row.IsIndented && Array.FindLastIndex(_items, Array.IndexOf(_items, item), candidate => candidate.IsFolder) is var index and >= 0)
+            {
+                PickerList.SelectedItem = _items[index];
+                FocusSelectedRow();
+                return true;
+            }
+
+            return false;
         }
 
         private void SavePickerState(bool reportFailure)
@@ -314,16 +396,15 @@ namespace TypeThat.UI
 
         private void PinItem_Click(object sender, RoutedEventArgs e)
         {
-            if (_menuItem is not { } item || !_ready)
+            if (_menuItem is not { Text: { } text } item || !_ready)
             {
                 return;
             }
 
-            _pickerState = item.IsPinned ? _pickerState.Unpin(item.Text.Id) : _pickerState.Pin(item.Text.Id);
+            _pickerState = item.IsPinned ? _pickerState.Unpin(text.Id) : _pickerState.Pin(text.Id);
             SavePickerState(reportFailure: true);
-            RefreshTexts(item.Text.Id);
-            PickerList.UpdateLayout();
-            (PickerList.ContainerFromItem(PickerList.SelectedItem) as ListViewItem)?.Focus(FocusState.Keyboard);
+            RefreshTexts(text.Id);
+            FocusSelectedRow();
         }
 
         // Digits 1 to 9 type the text with that number. In the search box they do so only while it is empty, so a
@@ -336,12 +417,12 @@ namespace TypeThat.UI
                 >= global::Windows.System.VirtualKey.NumberPad1 and <= global::Windows.System.VirtualKey.NumberPad9 => key - global::Windows.System.VirtualKey.NumberPad1,
                 _ => -1,
             };
-            if (index < 0 || PickerList.ItemsSource is not PickerItem[] items || index >= items.Length || IsModifierDown())
+            if (index < 0 || _items.FirstOrDefault(item => item.Row.Number == index + 1) is not { } numbered || IsModifierDown())
             {
                 return false;
             }
 
-            PickerList.SelectedItem = items[index];
+            PickerList.SelectedItem = numbered;
             TypeSelectedText((uint)key);
             return true;
         }
@@ -369,16 +450,30 @@ namespace TypeThat.UI
             ? null
             : string.Format(System.Globalization.CultureInfo.CurrentCulture, SharedResources.GetString("TypeNumberTip"), number);
 
+        public static string? RowIconTip(SavedText? text) => text is null ? null : SourceDescription(text.SourceFileName);
+
+        public static string ChevronTip(bool expanded) => SharedResources.GetString(expanded ? "CollapseFolderTip" : "ExpandFolderTip");
+
         // Templated items otherwise expose the record's ToString() to assistive technology.
         private void PickerList_ContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
         {
             if (!args.InRecycleQueue && args.Item is PickerItem item)
             {
-                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(args.ItemContainer, item.Text.Name);
-                Microsoft.UI.Xaml.Automation.AutomationProperties.SetHelpText(args.ItemContainer, SourceDescription(item.Text.SourceFileName));
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(args.ItemContainer, item.Name);
                 Microsoft.UI.Xaml.Automation.AutomationProperties.SetAcceleratorKey(args.ItemContainer, item.Number);
-                Microsoft.UI.Xaml.Automation.AutomationProperties.SetItemStatus(args.ItemContainer, item.IsPinned ? GetString("PinnedStatus") : string.Empty);
-                args.ItemContainer.ContextFlyout = _itemMenu;
+                if (item.Text is { } text)
+                {
+                    var source = SourceDescription(text.SourceFileName);
+                    Microsoft.UI.Xaml.Automation.AutomationProperties.SetHelpText(args.ItemContainer, item.Row.ShowsFolder ? Format("TextInFolder", source, item.FolderCaption) : source);
+                    Microsoft.UI.Xaml.Automation.AutomationProperties.SetItemStatus(args.ItemContainer, item.IsPinned ? GetString("PinnedStatus") : string.Empty);
+                    args.ItemContainer.ContextFlyout = _itemMenu;
+                }
+                else
+                {
+                    Microsoft.UI.Xaml.Automation.AutomationProperties.SetHelpText(args.ItemContainer, Format("FolderDetails", item.CountOrNumber));
+                    Microsoft.UI.Xaml.Automation.AutomationProperties.SetItemStatus(args.ItemContainer, GetString(item.IsExpanded ? "FolderExpandedStatus" : "FolderCollapsedStatus"));
+                    args.ItemContainer.ContextFlyout = null;
+                }
             }
         }
 
@@ -617,7 +712,7 @@ namespace TypeThat.UI
                 return;
             }
 
-            if (PickerList.SelectedItem is not PickerItem { Text: var text })
+            if (PickerList.SelectedItem is not PickerItem { Text: { } text })
             {
                 Report("ChooseText", InfoBarSeverity.Warning);
                 return;
@@ -873,6 +968,16 @@ namespace TypeThat.UI
             else if (ReferenceEquals(sender, PickerList) && TryTypeNumber(e.Key))
             {
                 e.Handled = true;
+            }
+            else if (ReferenceEquals(sender, PickerList) && TryNavigateFolder(e.Key))
+            {
+                e.Handled = true;
+            }
+            else if (e.Key is global::Windows.System.VirtualKey.Enter or global::Windows.System.VirtualKey.Space &&
+                PickerList.SelectedItem is PickerItem { IsFolder: true } folder && (ReferenceEquals(sender, PickerList) || e.Key == global::Windows.System.VirtualKey.Enter))
+            {
+                e.Handled = true;
+                ToggleFolder(folder);
             }
             else if (e.Key == global::Windows.System.VirtualKey.Enter)
             {

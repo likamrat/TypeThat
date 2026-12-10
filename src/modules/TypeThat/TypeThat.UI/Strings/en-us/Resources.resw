@@ -54,4 +54,12 @@
   <data name="PinnedStatus" xml:space="preserve"><value>Pinned</value></data>
   <data name="PinnedIcon.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Pinned</value></data>
   <data name="PinFailed" xml:space="preserve"><value>Couldn’t save your pinned texts. Try again.</value></data>
+  <data name="AllTextsHeader" xml:space="preserve"><value>All texts</value><comment>Heading above the folders and texts, below the pinned and recent texts.</comment></data>
+  <data name="NoFolderHeader" xml:space="preserve"><value>No folder</value><comment>Heading above search results that are in no folder.</comment></data>
+  <data name="ExpandFolderTip" xml:space="preserve"><value>Expand folder (Right arrow)</value><comment>Right arrow is the keyboard key.</comment></data>
+  <data name="CollapseFolderTip" xml:space="preserve"><value>Collapse folder (Left arrow)</value><comment>Left arrow is the keyboard key.</comment></data>
+  <data name="FolderDetails" xml:space="preserve"><value>Folder. Saved texts: {0}.</value><comment>{0} is the formatted total number of texts in the folder.</comment></data>
+  <data name="FolderExpandedStatus" xml:space="preserve"><value>Expanded</value></data>
+  <data name="FolderCollapsedStatus" xml:space="preserve"><value>Collapsed</value></data>
+  <data name="TextInFolder" xml:space="preserve"><value>{0} · {1}</value><comment>{0} is where the text came from, such as Entered in TypeThat, and {1} is the name of its folder.</comment></data>
 </root>

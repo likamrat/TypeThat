@@ -40,11 +40,20 @@ Settings reports results in a bar below **Saved texts** and the editor. When an 
 
 The picker follows the PowerToys theme. Its **PowerToys Settings** button opens the TypeThat page.
 
-The picker lists pinned texts first, in the order you pinned them, then the 5 texts you used last, then the rest in library order. To pin a text, right-click it in the picker, or select it and press <kbd>Shift</kbd>+<kbd>F10</kbd>, and choose **Pin to top**. A pin icon marks it until you choose **Unpin from top**. Each time TypeThat types a text, from the picker, with its own shortcut or by resuming it, the text moves to the top of the recent texts, even if you stop or pause it partway. Search keeps the same order.
+The picker lists pinned texts first, in the order you pinned them, then the 5 texts you used last. Each of these shows its folder name in gray. Below them, under **All texts**, come your folders in library order, then the other texts with no folder. To pin a text, right-click it in the picker, or select it and press <kbd>Shift</kbd>+<kbd>F10</kbd>, and choose **Pin to top**. A pin icon marks it until you choose **Unpin from top**. Each time TypeThat types a text, from the picker, with its own shortcut or by resuming it, the text moves to the top of the recent texts, even if you stop or pause it partway.
 
-The first nine texts in the picker show a number. Press that number to type the text right away. This works while the search box is empty or a text in the list has focus. Once you type in the search box, numbers go into the search.
+Folders in the picker work like **Saved texts** in Settings:
 
-Pins and recent texts are kept for this PC in `picker.json`, next to `library.json`. Backups don't include them. Deleting a text removes it from both lists, and copies of a text start unpinned.
+- Select a folder, or press <kbd>Enter</kbd> or <kbd>Right</kbd> on it, to show its texts. Select it again, or press <kbd>Enter</kbd> or <kbd>Left</kbd>, to hide them. <kbd>Left</kbd> on a text in a folder moves to the folder.
+- The number beside a folder counts its texts. An open folder lists all of them, so a pinned or recent text also appears in its folder.
+- The picker remembers which folders are open.
+- Folders and titles have the colors you chose in Settings.
+
+Search matches text titles and contents, and folder names. Results are grouped under their folders, with texts that have no folder last, and a folder whose name matches lists all its texts. Within each group, pinned and recent texts come first.
+
+The first nine texts in the picker show a number, counting from the top; folders don't get one. Press that number to type the text right away. This works while the search box is empty or a text in the list has focus. Once you type in the search box, numbers go into the search.
+
+Pins, recent texts and open folders are kept for this PC in `picker.json`, next to `library.json`. Backups don't include them. Deleting a text removes it from the pinned and recent texts, and copies of a text start unpinned.
 
 To see more of a long text, drag the grip under **Text to type** or **Typing preview**, or press <kbd>Tab</kbd> to reach it and use the <kbd>Up</kbd> and <kbd>Down</kbd> arrow keys. Each box stops at a maximum height, and longer text scrolls. The sizes reset when you reopen Settings.
 
@@ -156,7 +165,7 @@ Right-click a text, or select it and press <kbd>Shift</kbd>+<kbd>F10</kbd>, for 
 - **Duplicate** adds an unsaved copy with its title ready to edit. Select **Save text** to keep it.
 - **Move to folder** moves the text right away.
 - **Duplicate to folder** starts an unsaved copy in the folder you choose.
-- **Change title color** sets the color of its title in **Saved texts**.
+- **Change title color** sets the color of its title in **Saved texts** and the picker.
 - **Delete** asks before removing the text. For an unsaved text, it discards the draft.
 
 Each command applies to the row you right-clicked, even when a different text is open in the editor. Title changes you type in the editor show in the list right away and are saved when you select **Save text**.
@@ -165,11 +174,11 @@ Right-click a folder for **Duplicate folder…**, **Rename folder**, **Change fo
 
 #### Search
 
-The search box matches folder names and text titles and contents. Selecting a folder result clears the search and opens the folder. Text results show where the text came from (**Entered in TypeThat** or **From file**) and its folder. Folders and title colors appear only in Settings; the quick picker lists every saved text, with pinned and recent texts first.
+The search box matches folder names and text titles and contents. Selecting a folder result clears the search and opens the folder. Text results show where the text came from (**Entered in TypeThat** or **From file**) and its folder. The picker shows the same folders and title colors, as described in [Using TypeThat](#using-typethat).
 
 #### Title colors
 
-Choose **Change folder color…** or **Change title color**, pick a color on the ring or enter a hex value, and select **Apply**. The change is saved right away. A text with no color of its own uses its folder's color, and keeps its own color when you move or duplicate it. To remove a text's own color, open the dialog again and select **Use folder color**, or **Use default color** if its folder has no color. If a color would be hard to read on the current theme, **Saved texts** shows a lighter or darker shade of it.
+Choose **Change folder color…** or **Change title color**, pick a color on the ring or enter a hex value, and select **Apply**. The change is saved right away. A text with no color of its own uses its folder's color, and keeps its own color when you move or duplicate it. To remove a text's own color, open the dialog again and select **Use folder color**, or **Use default color** if its folder has no color. If a color would be hard to read on the current theme, **Saved texts** and the picker show a lighter or darker shade of it.
 
 ### Add text files
 
@@ -265,7 +274,7 @@ Runner and Settings registration: `knownModules` in [`main.cpp`](https://github.
 
 - `%LOCALAPPDATA%\Microsoft\PowerToys\TypeThat\settings.json` holds only `activation_shortcut`.
 - Saved texts live in `library.json` under `WinUI3Apps\TypeThat.LocalData\` next to the binaries. Version 3 stores `Texts[]` and `Folders[]`. Version 4 adds `KeyDriven` to texts, written only when `true`, and a save writes version 4 only when a text has it; otherwise it writes version 3, so builds without key-driven typing can still open the file. The same applies to `.typethat` exports. Texts refer to folders by stable ID; no ID means Unfiled. Texts and folders can have an optional `TitleColor` (`#RRGGBB`). Unknown members are rejected. Versions 1 and 2 load without changing the file and are written as version 3 or 4 on the next save. This is a development location; see [Upstream contribution requirements](#upstream-contribution-requirements). The app accepts `--data-directory <path>` to use another folder.
-- `picker.json` beside the local library holds the picker's `Pinned` and `Recent` text IDs (`PickerState`). Only the app writes it. It belongs to the PC, so it isn't part of the library format or exports. A missing or damaged file loads as empty, and the app drops IDs of texts that no longer exist when it loads the library.
+- `picker.json` beside the local library holds the picker's `Pinned` and `Recent` text IDs and its open folders' IDs in `Expanded` (`PickerState`). `PickerLayout` builds the picker's rows and groups from it. Only the app writes it. It belongs to the PC, so it isn't part of the library format or exports. A missing or damaged file loads as empty, and the app drops IDs of texts and folders that no longer exist when it loads the library. Settings and the picker shade title colors with the same `TitleColor.Readable` contrast rule.
 - `library.lock` beside the library is a file lease that Settings holds while it reads and saves. A save is refused if the library changed since Settings read it. The picker reads without the lease, because a save replaces the file in one step.
 - A library export (`.typethat`) is JSON of the form `{ "Format": "TypeThat.Library", "Version": 1, "Library": { ... } }`. `TextLibraryBundle` validates the whole file and limits it to 64 MB, 10,000 texts and 10,000 folders. `TextLibraryMerge` adds incoming texts by ID, gives changed texts a derived ID so a repeated import adds nothing new, and drops shortcuts that are taken or can't be registered.
 
@@ -340,7 +349,7 @@ If a build fails, look for `build.debug.x64.errors.log` or `build.debug.arm64.er
 
 Tests run with `vstest.console.exe` (from a Visual Studio Developer PowerShell), not `dotnet test`. Build each test project from its folder first.
 
-- `src\modules\TypeThat\TypeThat.UnitTests` covers destination policy, input encoding, storage, backups and merge, adding text files, picker order, pacing, pausing and resuming, typing in parts, preview timing, cancellation and shortcuts. From the repository root, run `vstest.console.exe "$Platform\Debug\tests\TypeThat.UnitTests\TypeThat.UnitTests.dll"`.
+- `src\modules\TypeThat\TypeThat.UnitTests` covers destination policy, input encoding, storage, backups and merge, adding text files, picker order and folders, pacing, pausing and resuming, typing in parts, preview timing, cancellation and shortcuts. From the repository root, run `vstest.console.exe "$Platform\Debug\tests\TypeThat.UnitTests\TypeThat.UnitTests.dll"`.
 - `src\settings-ui\Settings.UI.UnitTests` holds the TypeThat view model, Saved texts entry and OneDrive folder lookup tests and the settings serialization round trip. Run `vstest.console.exe "Debug\$Platform\tests\SettingsTests\net11.0-windows10.0.26100.0\Settings.UI.UnitTests.dll" /TestCaseFilter:"FullyQualifiedName~TypeThat"`.
 
 `TypeThat.FuzzTests` contains library, backup and text-file import fuzz targets plus a local smoke test. It is not registered with OneFuzz.
