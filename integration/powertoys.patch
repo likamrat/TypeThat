@@ -46,10 +46,10 @@ index 123293e..adf6179 100644
  | [ZoomIt](zoomit.md) | Screen zoom and annotation tool |
 diff --git a/doc/devdocs/modules/typethat.md b/doc/devdocs/modules/typethat.md
 new file mode 100644
-index 0000000..b391ff0
+index 0000000..1d4b667
 --- /dev/null
 +++ b/doc/devdocs/modules/typethat.md
-@@ -0,0 +1,368 @@
+@@ -0,0 +1,373 @@
 +# TypeThat
 +
 +TypeThat types saved text into the active app at a set pace. You keep a library of texts in PowerToys Settings, click into a field in another app, and press a shortcut. TypeThat then types the text one character at a time until it finishes or you stop it.
@@ -171,7 +171,7 @@ index 0000000..b391ff0
 +- Line breaks only in fields TypeThat recognizes as multiline: native Windows multiline edit controls (sent as <kbd>Enter</kbd>) and web text boxes that declare themselves multiline (sent as <kbd>Shift</kbd>+<kbd>Enter</kbd>). Terminals, Visual Studio Code and any other field are treated as single-line, and a text with line breaks is refused before the first character.
 +- Tabs are typed as four spaces. A <kbd>Tab</kbd> key press moves focus between controls in most apps, so TypeThat never types one.
 +
-+TypeThat refuses administrator windows, password fields, and read-only or disabled fields. It never falls back to pasting, does not read or write the clipboard, and has no macros.
++TypeThat types into the field that has keyboard focus: a text box in a Windows app, or a text box or rich text editor, such as a chat box, on a web page or in an app built on web content, such as an Electron or WebView2 app. It refuses administrator windows, password fields, and read-only or disabled fields. It never falls back to pasting, does not read or write the clipboard, and has no macros.
 +
 +### Settings
 +
@@ -278,7 +278,7 @@ index 0000000..b391ff0
 +### Known limitations
 +
 +- If you stop or pause typing partway, or switch to another window, the character being typed at that moment can still appear, sometimes in the other window.
-+- Windows Terminal, Visual Studio Code and fields TypeThat doesn't recognize accept single-line text only. A text with line breaks is refused before the first character.
++- Windows Terminal, Visual Studio Code, web rich text editors that don't declare themselves multiline, and fields TypeThat doesn't recognize accept single-line text only. A text with line breaks is refused before the first character.
 +- TypeThat refuses administrator windows, password fields, and read-only or disabled fields.
 +- With **Type as I press keys** on, a key pressed with <kbd>Ctrl</kbd> or <kbd>Alt</kbd> pauses typing instead of typing the next character. This includes keys typed with <kbd>AltGr</kbd> on keyboard layouts that use it.
 +- Another PowerToys page may say a shortcut is used by the system when a saved text uses it.
@@ -304,7 +304,12 @@ index 0000000..b391ff0
 +
 +### Typing pipeline
 +
-+1. When the app handles a picker request or a saved-text shortcut, capture the foreground window and its focused UI Automation `Edit` or `Document` element. The one exception is Windows Terminal's input control, which is accepted as a `Text` element only when its class is exactly `TermControl` and its provider is the `WindowsTerminal` process; no other `Text` element is accepted, here or in the per-character checks. This happens when the request is handled, not at the physical key press. On a cold start, the app launches first, so the foreground can change in between. Reject TypeThat's own windows, elevated processes, password, disabled or read-only fields, and providers in another session. Classify the destination as terminal, multiline editor, multiline web prompt or single-line.
++1. When the app handles a picker request or a saved-text shortcut, capture the foreground window and the UI Automation element that has keyboard focus (`AutomationElement.FocusedElement`), which must be inside that window. Don't search the window for a focused element instead: in apps that host web content, such as WebView2 and Electron apps, the content's root `Document` can also report keyboard focus, and it's read-only. `DestinationInputPolicy.CheckFocusedField` decides whether the element takes text, here and in the per-character checks:
++   - An `Edit` or `Document` element is accepted unless its Value pattern is read-only.
++   - Windows Terminal's input control is accepted as a `Text` element only when its class is exactly `TermControl` and its provider is the `WindowsTerminal` process. No other `Text` element is accepted.
++   - Chromium (browsers, Electron and WebView2 apps) exposes an editable region without a textbox role, such as a `contenteditable` chat box, as another control type. Such an element is accepted when its framework is `Chrome` and it supports the Text pattern; Chromium doesn't offer the Text pattern on regions that can't be edited.
++
++   This happens when the request is handled, not at the physical key press. On a cold start, the app launches first, so the foreground can change in between. Reject TypeThat's own windows, elevated processes, password, disabled or read-only fields, and providers in another session. Classify the destination as terminal, multiline editor, multiline web prompt or single-line.
 +2. After a text is chosen, restore the destination window. Some apps, such as Windows Terminal, give keyboard focus back to the field a moment later, so check up to 50 times, 20 ms apart, until the same captured field (same window and runtime ID) is focused again. No other field is adopted; if focus doesn't return, the validation in step 3 stops with an error. Then wait for the shortcut keys to be released.
 +3. Validate the whole text against the destination, then wait for the start delay. A key-driven text has no delay; see step 7.
 +4. For each text element (one user-perceived character): confirm the same window, owner process and focused element runtime ID; stop on <kbd>Esc</kbd>, and pause on any other user input seen by the low-level keyboard and mouse hooks or when the window or field changes; then send it with `SendInput`. TypeThat tags its own input so the hooks ignore it.
@@ -520,7 +525,7 @@ index 0000000..3c068d1
 +</svg>
 diff --git a/src/modules/TypeThat/Docs/guide.html b/src/modules/TypeThat/Docs/guide.html
 new file mode 100644
-index 0000000..9f479c8
+index 0000000..8d331d1
 --- /dev/null
 +++ b/src/modules/TypeThat/Docs/guide.html
 @@ -0,0 +1,205 @@
@@ -644,7 +649,7 @@ index 0000000..9f479c8
 +  <li>Line breaks only in fields TypeThat recognizes as multiline. Terminals, Visual Studio Code and other fields are treated as single-line, and a text with line breaks is refused before the first character.</li>
 +  <li>Tabs are typed as four spaces. A <kbd>Tab</kbd> key press moves focus between controls in most apps, so TypeThat never types one.</li>
 +</ul>
-+<p>TypeThat refuses administrator windows, password fields, and read-only or disabled fields. It never falls back to pasting, does not read or write the clipboard, and has no macros.</p>
++<p>TypeThat types into the field that has keyboard focus: a text box in a Windows app, or a text box or rich text editor, such as a chat box, on a web page or in an app built on web content, such as an Electron or WebView2 app. It refuses administrator windows, password fields, and read-only or disabled fields. It never falls back to pasting, does not read or write the clipboard, and has no macros.</p>
 +
 +<h2 id="settings">Settings</h2>
 +<table>
@@ -722,7 +727,7 @@ index 0000000..9f479c8
 +<h2 id="limitations">Limitations</h2>
 +<ul>
 +  <li>If you stop or pause typing partway, or switch to another window, the character being typed at that moment can still appear, sometimes in the other window.</li>
-+  <li>Windows Terminal, Visual Studio Code and fields TypeThat doesn't recognize accept single-line text only. A text with line breaks is refused before the first character.</li>
++  <li>Windows Terminal, Visual Studio Code, web rich text editors that don't declare themselves multiline, and fields TypeThat doesn't recognize accept single-line text only. A text with line breaks is refused before the first character.</li>
 +  <li>TypeThat refuses administrator windows, password fields, and read-only or disabled fields.</li>
 +  <li>With <b>Type as I press keys</b> on, a key pressed with <kbd>Ctrl</kbd> or <kbd>Alt</kbd> pauses typing instead of typing the next character. This includes keys typed with <kbd>AltGr</kbd> on keyboard layouts that use it.</li>
 +  <li>Another PowerToys page may say a shortcut is used by the system when a saved text uses it.</li>
@@ -845,10 +850,10 @@ index 0000000..192bcf1
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Core/DestinationInputPolicy.cs b/src/modules/TypeThat/TypeThat.Core/DestinationInputPolicy.cs
 new file mode 100644
-index 0000000..3a7206f
+index 0000000..ec386ac
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Core/DestinationInputPolicy.cs
-@@ -0,0 +1,83 @@
+@@ -0,0 +1,115 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -858,6 +863,8 @@ index 0000000..3a7206f
 +    public static class DestinationInputPolicy
 +    {
 +        public const string WindowsTerminalTextControlClass = "TermControl";
++
++        public const string ChromiumFrameworkId = "Chrome";
 +
 +        public static bool IsTerminalHost(string? processName, string? windowClass) =>
 +            string.Equals(processName, "WindowsTerminal", StringComparison.OrdinalIgnoreCase) ||
@@ -870,6 +877,36 @@ index 0000000..3a7206f
 +        public static bool IsWindowsTerminalTextControl(string? processName, string? className) =>
 +            string.Equals(processName, "WindowsTerminal", StringComparison.OrdinalIgnoreCase) &&
 +            string.Equals(className, WindowsTerminalTextControlClass, StringComparison.Ordinal);
++
++        // Decides whether the focused UI Automation element can take typed text. Returns null when it can,
++        // or the problem to report. Edit and Document elements are read-only when their Value pattern says so.
++        // Chromium (browsers, Electron and WebView2 apps) exposes an editable region without a textbox role,
++        // such as a contenteditable chat box, as another control type that supports the Text pattern;
++        // a region that isn't editable doesn't support it.
++        public static TypeThatProblemException.Kind? CheckFocusedField(FocusedField field)
++        {
++            ArgumentNullException.ThrowIfNull(field);
++            if (field.IsPassword || !field.IsEnabled || !field.IsKeyboardFocusable)
++            {
++                return TypeThatProblemException.Kind.NoTextField;
++            }
++
++            switch (field.Type)
++            {
++                case FocusedFieldType.Edit:
++                case FocusedFieldType.Document:
++                    return field.ValueIsReadOnly == true ? TypeThatProblemException.Kind.ReadOnly : null;
++                case FocusedFieldType.Text:
++                    return IsWindowsTerminalTextControl(field.ProviderProcessName, field.ClassName) ? null : TypeThatProblemException.Kind.NoTextField;
++                default:
++                    if (!string.Equals(field.FrameworkId, ChromiumFrameworkId, StringComparison.Ordinal) || !field.SupportsTextPattern)
++                    {
++                        return TypeThatProblemException.Kind.NoTextField;
++                    }
++
++                    return field.ValueIsReadOnly == true ? TypeThatProblemException.Kind.ReadOnly : null;
++            }
++        }
 +
 +        public static bool DeclaresMultilineTextbox(string? role, string? properties)
 +        {
@@ -931,6 +968,39 @@ index 0000000..3a7206f
 +            }
 +        }
 +    }
++}
+diff --git a/src/modules/TypeThat/TypeThat.Core/FocusedField.cs b/src/modules/TypeThat/TypeThat.Core/FocusedField.cs
+new file mode 100644
+index 0000000..7984cf8
+--- /dev/null
++++ b/src/modules/TypeThat/TypeThat.Core/FocusedField.cs
+@@ -0,0 +1,27 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++namespace TypeThat.Core
++{
++    public enum FocusedFieldType
++    {
++        Edit,
++        Document,
++        Text,
++        Other,
++    }
++
++    // What UI Automation reports about the element that has keyboard focus. ValueIsReadOnly is null
++    // when the element has no Value pattern.
++    public sealed record FocusedField(
++        FocusedFieldType Type,
++        string? ClassName,
++        string? FrameworkId,
++        string? ProviderProcessName,
++        bool IsPassword,
++        bool IsEnabled,
++        bool IsKeyboardFocusable,
++        bool? ValueIsReadOnly,
++        bool SupportsTextPattern);
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Core/IPlaybackOutput.cs b/src/modules/TypeThat/TypeThat.Core/IPlaybackOutput.cs
 new file mode 100644
@@ -4755,10 +4825,10 @@ index 0000000..de4d5db
 +</assembly>
 diff --git a/src/modules/TypeThat/TypeThat.UnitTests/DestinationInputPolicyTests.cs b/src/modules/TypeThat/TypeThat.UnitTests/DestinationInputPolicyTests.cs
 new file mode 100644
-index 0000000..1297077
+index 0000000..f3c8b57
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UnitTests/DestinationInputPolicyTests.cs
-@@ -0,0 +1,111 @@
+@@ -0,0 +1,145 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -4829,6 +4899,37 @@ index 0000000..1297077
 +        }
 +
 +        [TestMethod]
++        public void ChromiumEditableRegionWithoutATextboxRoleIsAccepted()
++        {
++            Assert.IsNull(DestinationInputPolicy.CheckFocusedField(Field(FocusedFieldType.Other, framework: "Chrome", textPattern: true)));
++        }
++
++        [TestMethod]
++        public void OtherElementsNeedChromiumAndTheTextPatternToBeAccepted()
++        {
++            Assert.AreEqual(TypeThatProblemException.Kind.NoTextField, DestinationInputPolicy.CheckFocusedField(Field(FocusedFieldType.Other, framework: "Chrome", textPattern: false)));
++            Assert.AreEqual(TypeThatProblemException.Kind.NoTextField, DestinationInputPolicy.CheckFocusedField(Field(FocusedFieldType.Other, framework: "XAML", textPattern: true)));
++            Assert.AreEqual(TypeThatProblemException.Kind.NoTextField, DestinationInputPolicy.CheckFocusedField(Field(FocusedFieldType.Other, framework: null, textPattern: true)));
++            Assert.AreEqual(TypeThatProblemException.Kind.ReadOnly, DestinationInputPolicy.CheckFocusedField(Field(FocusedFieldType.Other, framework: "Chrome", textPattern: true, readOnly: true)));
++        }
++
++        [TestMethod]
++        public void ReadOnlyPasswordAndDisabledFieldsAreStillRefused()
++        {
++            foreach (var type in new[] { FocusedFieldType.Edit, FocusedFieldType.Document })
++            {
++                Assert.IsNull(DestinationInputPolicy.CheckFocusedField(Field(type, readOnly: false)));
++                Assert.IsNull(DestinationInputPolicy.CheckFocusedField(Field(type)));
++                Assert.AreEqual(TypeThatProblemException.Kind.ReadOnly, DestinationInputPolicy.CheckFocusedField(Field(type, readOnly: true)));
++                Assert.AreEqual(TypeThatProblemException.Kind.NoTextField, DestinationInputPolicy.CheckFocusedField(Field(type) with { IsPassword = true }));
++                Assert.AreEqual(TypeThatProblemException.Kind.NoTextField, DestinationInputPolicy.CheckFocusedField(Field(type) with { IsEnabled = false }));
++                Assert.AreEqual(TypeThatProblemException.Kind.NoTextField, DestinationInputPolicy.CheckFocusedField(Field(type) with { IsKeyboardFocusable = false }));
++            }
++
++            Assert.AreEqual(TypeThatProblemException.Kind.NoTextField, DestinationInputPolicy.CheckFocusedField(Field(FocusedFieldType.Other, framework: "Chrome", textPattern: true) with { IsPassword = true }));
++        }
++
++        [TestMethod]
 +        public void TerminalHostsAreRecognizedByProcessOrConsoleWindowClass()
 +        {
 +            foreach (var process in new[] { "WindowsTerminal", "OpenConsole", "conhost", "WINDOWSTERMINAL" })
@@ -4859,6 +4960,9 @@ index 0000000..1297077
 +
 +            Assert.AreEqual(0, output.Writes);
 +        }
++
++        private static FocusedField Field(FocusedFieldType type, string? framework = null, bool textPattern = false, bool? readOnly = null) =>
++            new(type, ClassName: null, framework, ProviderProcessName: "app", IsPassword: false, IsEnabled: true, IsKeyboardFocusable: true, readOnly, textPattern);
 +
 +        private sealed class TerminalOutput : IPlaybackOutput
 +        {
@@ -7450,10 +7554,10 @@ index 0000000..bf3a6e8
 +</Project>
 diff --git a/src/modules/TypeThat/TypeThat.Windows/WindowsPlaybackTarget.cs b/src/modules/TypeThat/TypeThat.Windows/WindowsPlaybackTarget.cs
 new file mode 100644
-index 0000000..02c6f12
+index 0000000..d56146f
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Windows/WindowsPlaybackTarget.cs
-@@ -0,0 +1,339 @@
+@@ -0,0 +1,343 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -7501,17 +7605,12 @@ index 0000000..02c6f12
 +
 +            using var process = Process.GetProcessById((int)processId);
 +            EnsureNotElevated(process);
-+            var element = AutomationElement.FromHandle(window).FindFirst(
-+                TreeScope.Subtree,
-+                new AndCondition(
-+                    new PropertyCondition(AutomationElement.HasKeyboardFocusProperty, true),
-+                    new OrCondition(
-+                        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit),
-+                        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Document),
-+                        new AndCondition(
-+                            new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Text),
-+                            new PropertyCondition(AutomationElement.ClassNameProperty, DestinationInputPolicy.WindowsTerminalTextControlClass)))))
-+                ?? throw new TypeThatProblemException(TypeThatProblemException.Kind.NoTextField);
++
++            // Read the element that has keyboard focus rather than searching the window for one. In apps that host
++            // web content (WebView2, Electron), the web content's root document can also report keyboard focus, and
++            // a search finds that read-only document before the text box inside it.
++            var element = AutomationElement.FocusedElement ?? throw new TypeThatProblemException(TypeThatProblemException.Kind.NoTextField);
++            var windowClass = FindDestinationWindowClass(element, window) ?? throw new TypeThatProblemException(TypeThatProblemException.Kind.NoTextField);
 +            var providerProcessId = element.Current.ProcessId;
 +            string providerProcessName;
 +            using (var providerProcess = Process.GetProcessById(providerProcessId))
@@ -7520,7 +7619,6 @@ index 0000000..02c6f12
 +            }
 +
 +            ValidateElement(element, providerProcessId, providerProcessName);
-+            var windowClass = GetDestinationWindowClass(element, window);
 +            if (providerProcessId != processId)
 +            {
 +                using var provider = Process.GetProcessById(providerProcessId);
@@ -7639,24 +7737,34 @@ index 0000000..02c6f12
 +        private static void ValidateElement(AutomationElement element, int processId, string providerProcessName)
 +        {
 +            var properties = element.Current;
-+            if (properties.ProcessId != processId || properties.IsPassword || !properties.IsEnabled || !properties.IsKeyboardFocusable)
++            if (properties.ProcessId != processId)
 +            {
 +                throw new TypeThatProblemException(TypeThatProblemException.Kind.NoTextField);
 +            }
 +
-+            if (properties.ControlType != ControlType.Edit && properties.ControlType != ControlType.Document &&
-+                !(properties.ControlType == ControlType.Text && DestinationInputPolicy.IsWindowsTerminalTextControl(providerProcessName, properties.ClassName)))
++            var controlType = properties.ControlType;
++            var type = controlType == ControlType.Edit ? FocusedFieldType.Edit
++                : controlType == ControlType.Document ? FocusedFieldType.Document
++                : controlType == ControlType.Text ? FocusedFieldType.Text
++                : FocusedFieldType.Other;
++            bool? valueIsReadOnly = element.TryGetCurrentPattern(ValuePattern.Pattern, out var pattern) ? ((ValuePattern)pattern).Current.IsReadOnly : null;
++            var field = new FocusedField(
++                type,
++                properties.ClassName,
++                properties.FrameworkId,
++                providerProcessName,
++                properties.IsPassword,
++                properties.IsEnabled,
++                properties.IsKeyboardFocusable,
++                valueIsReadOnly,
++                type == FocusedFieldType.Other && (bool)element.GetCurrentPropertyValue(AutomationElement.IsTextPatternAvailableProperty));
++            if (DestinationInputPolicy.CheckFocusedField(field) is { } problem)
 +            {
-+                throw new TypeThatProblemException(TypeThatProblemException.Kind.NoTextField);
-+            }
-+
-+            if (element.TryGetCurrentPattern(ValuePattern.Pattern, out var pattern) && ((ValuePattern)pattern).Current.IsReadOnly)
-+            {
-+                throw new TypeThatProblemException(TypeThatProblemException.Kind.ReadOnly);
++                throw new TypeThatProblemException(problem);
 +            }
 +        }
 +
-+        private static string GetDestinationWindowClass(AutomationElement element, nint window)
++        private static string? FindDestinationWindowClass(AutomationElement element, nint window)
 +        {
 +            var current = element;
 +            for (var depth = 0; current is not null && depth < 64; depth++)
@@ -7670,7 +7778,7 @@ index 0000000..02c6f12
 +                current = TreeWalker.ControlViewWalker.GetParent(current);
 +            }
 +
-+            throw new TypeThatProblemException(TypeThatProblemException.Kind.DestinationChanged);
++            return null;
 +        }
 +
 +        private static TextDestinationKind ClassifyDestination(string processName, AutomationElement element, string windowClass)

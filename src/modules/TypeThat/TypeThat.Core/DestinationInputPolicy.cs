@@ -8,6 +8,8 @@ namespace TypeThat.Core
     {
         public const string WindowsTerminalTextControlClass = "TermControl";
 
+        public const string ChromiumFrameworkId = "Chrome";
+
         public static bool IsTerminalHost(string? processName, string? windowClass) =>
             string.Equals(processName, "WindowsTerminal", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(processName, "OpenConsole", StringComparison.OrdinalIgnoreCase) ||
@@ -19,6 +21,36 @@ namespace TypeThat.Core
         public static bool IsWindowsTerminalTextControl(string? processName, string? className) =>
             string.Equals(processName, "WindowsTerminal", StringComparison.OrdinalIgnoreCase) &&
             string.Equals(className, WindowsTerminalTextControlClass, StringComparison.Ordinal);
+
+        // Decides whether the focused UI Automation element can take typed text. Returns null when it can,
+        // or the problem to report. Edit and Document elements are read-only when their Value pattern says so.
+        // Chromium (browsers, Electron and WebView2 apps) exposes an editable region without a textbox role,
+        // such as a contenteditable chat box, as another control type that supports the Text pattern;
+        // a region that isn't editable doesn't support it.
+        public static TypeThatProblemException.Kind? CheckFocusedField(FocusedField field)
+        {
+            ArgumentNullException.ThrowIfNull(field);
+            if (field.IsPassword || !field.IsEnabled || !field.IsKeyboardFocusable)
+            {
+                return TypeThatProblemException.Kind.NoTextField;
+            }
+
+            switch (field.Type)
+            {
+                case FocusedFieldType.Edit:
+                case FocusedFieldType.Document:
+                    return field.ValueIsReadOnly == true ? TypeThatProblemException.Kind.ReadOnly : null;
+                case FocusedFieldType.Text:
+                    return IsWindowsTerminalTextControl(field.ProviderProcessName, field.ClassName) ? null : TypeThatProblemException.Kind.NoTextField;
+                default:
+                    if (!string.Equals(field.FrameworkId, ChromiumFrameworkId, StringComparison.Ordinal) || !field.SupportsTextPattern)
+                    {
+                        return TypeThatProblemException.Kind.NoTextField;
+                    }
+
+                    return field.ValueIsReadOnly == true ? TypeThatProblemException.Kind.ReadOnly : null;
+            }
+        }
 
         public static bool DeclaresMultilineTextbox(string? role, string? properties)
         {
