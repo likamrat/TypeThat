@@ -148,20 +148,35 @@ Choose **Actions** > **New empty folder** to create a folder. Folder names can b
 
 To file a text, open the **Folder** menu in the editor. The current folder has a checkmark. Choose another folder, or choose **Remove from folder**, then select **Save text**. A text with no folder shows **No folder**.
 
-You can also drag a text onto a folder, or onto any text inside an expanded folder. To take it out of a folder, drop it on a text with no folder or on the empty space below the list. Valid targets are outlined while you drag. A text with unsaved edits can't be dragged; save it first, or use **Move to folder**, which asks before discarding the edits.
+You can also drag a text onto a folder, and drag texts and folders into the order you want. See [Change the order](#change-the-order).
 
 Right-click a text, or select it and press <kbd>Shift</kbd>+<kbd>F10</kbd>, for these commands:
 
 - **Rename** saves the new title right away, keeping any other unsaved edits in the editor. It won't accept a title another text in the same folder already uses. For an unsaved text, it changes only the draft.
 - **Duplicate** adds an unsaved copy with its title ready to edit. Select **Save text** to keep it.
-- **Move to folder** moves the text right away.
+- **Move to folder** moves the text right away, to the end of that folder.
+- **Move up** and **Move down** move the text one place within its folder, or within the texts with no folder.
 - **Duplicate to folder** starts an unsaved copy in the folder you choose.
 - **Change title color** sets the color of its title in **Saved texts**.
 - **Delete** asks before removing the text. For an unsaved text, it discards the draft.
 
 Each command applies to the row you right-clicked, even when a different text is open in the editor. Title changes you type in the editor show in the list right away and are saved when you select **Save text**.
 
-Right-click a folder for **Duplicate folder…**, **Rename folder**, **Change folder color…** and **Delete folder**. **Duplicate folder…** asks for a name, then copies every saved text in the folder; unsaved edits aren't copied. Deleting a folder moves its texts to Unfiled, the list of texts with no folder, and keeps their contents, options and shortcuts. Copies of texts never take the original's keyboard shortcut.
+Right-click a folder for **Duplicate folder…**, **Rename folder**, **Move up**, **Move down**, **Change folder color…** and **Delete folder**. **Duplicate folder…** asks for a name, then copies every saved text in the folder; unsaved edits aren't copied. Deleting a folder moves its texts to Unfiled, the list of texts with no folder, and keeps their contents, options and shortcuts. Copies of texts never take the original's keyboard shortcut.
+
+#### Change the order
+
+Folders and texts stay in the order you put them in. A new folder or text goes at the end of its list.
+
+- **Move a text:** drag it over the top or bottom half of another text. A line shows where it goes. If that text is in another folder, your text moves into that folder too.
+- **Move a text into a folder:** drop it on the folder row, which is outlined while you drag. The text goes to the end of the folder.
+- **Take a text out of a folder:** drop it beside a text with no folder, or on the empty space below the list.
+- **Move a folder:** drag it over the top or bottom half of another folder. Dropping it below the last text of an open folder puts it after that folder. Folders always stay above texts with no folder.
+- **Use the keyboard:** select a text or folder and press <kbd>Alt</kbd>+<kbd>Up</kbd> or <kbd>Alt</kbd>+<kbd>Down</kbd>. A text moves within its folder.
+
+Clear the search to change the order. A text with unsaved edits can't be dragged; save it first, or use **Move to folder**, which asks before discarding the edits.
+
+The order is saved in the library file, so backups and libraries in OneDrive keep it. Search results and the quick picker follow it. TypeThat builds without reordering list folders from A to Z, but they keep your order when they save.
 
 #### Search
 
@@ -264,7 +279,7 @@ Runner and Settings registration: `knownModules` in [`main.cpp`](https://github.
 ### Settings and data
 
 - `%LOCALAPPDATA%\Microsoft\PowerToys\TypeThat\settings.json` holds only `activation_shortcut`.
-- Saved texts live in `library.json` under `WinUI3Apps\TypeThat.LocalData\` next to the binaries. Version 3 stores `Texts[]` and `Folders[]`. Version 4 adds `KeyDriven` to texts, written only when `true`, and a save writes version 4 only when a text has it; otherwise it writes version 3, so builds without key-driven typing can still open the file. The same applies to `.typethat` exports. Texts refer to folders by stable ID; no ID means Unfiled. Texts and folders can have an optional `TitleColor` (`#RRGGBB`). Unknown members are rejected. Versions 1 and 2 load without changing the file and are written as version 3 or 4 on the next save. This is a development location; see [Upstream contribution requirements](#upstream-contribution-requirements). The app accepts `--data-directory <path>` to use another folder.
+- Saved texts live in `library.json` under `WinUI3Apps\TypeThat.LocalData\` next to the binaries. Version 3 stores `Texts[]` and `Folders[]`. Version 4 adds `KeyDriven` to texts, written only when `true`, and a save writes version 4 only when a text has it; otherwise it writes version 3, so builds without key-driven typing can still open the file. The same applies to `.typethat` exports. Texts refer to folders by stable ID; no ID means Unfiled. The array order is the library order: Settings lists folders in `Folders[]` order and each folder's texts, and then the Unfiled texts, in `Texts[]` order. Reordering changes only the arrays, so it needs no format change. Texts and folders can have an optional `TitleColor` (`#RRGGBB`). Unknown members are rejected. Versions 1 and 2 load without changing the file and are written as version 3 or 4 on the next save. This is a development location; see [Upstream contribution requirements](#upstream-contribution-requirements). The app accepts `--data-directory <path>` to use another folder.
 - `picker.json` beside the local library holds the picker's `Pinned` and `Recent` text IDs (`PickerState`). Only the app writes it. It belongs to the PC, so it isn't part of the library format or exports. A missing or damaged file loads as empty, and the app drops IDs of texts that no longer exist when it loads the library.
 - `library.lock` beside the library is a file lease that Settings holds while it reads and saves. A save is refused if the library changed since Settings read it. The picker reads without the lease, because a save replaces the file in one step.
 - A library export (`.typethat`) is JSON of the form `{ "Format": "TypeThat.Library", "Version": 1, "Library": { ... } }`. `TextLibraryBundle` validates the whole file and limits it to 64 MB, 10,000 texts and 10,000 folders. `TextLibraryMerge` adds incoming texts by ID, gives changed texts a derived ID so a repeated import adds nothing new, and drops shortcuts that are taken or can't be registered.

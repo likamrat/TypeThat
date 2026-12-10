@@ -14,11 +14,11 @@ namespace CommonLibTest
     [TestClass]
     public sealed class TypeThatLibraryEntryTests
     {
-        private static readonly string[] ExpectedRootNames = ["Archive", "Demos", "Notes"];
+        private static readonly string[] ExpectedRootNames = ["Demos", "Archive", "Notes"];
         private static readonly HashSet<Guid> Collapsed = [];
 
         [TestMethod]
-        public void BrowsingRootShowsFoldersFirstThenStandaloneTexts()
+        public void BrowsingRootShowsFoldersFirstThenStandaloneTextsInLibraryOrder()
         {
             var demos = new TextFolder(Guid.NewGuid(), "Demos");
             var archive = new TextFolder(Guid.NewGuid(), "Archive");
@@ -28,17 +28,17 @@ namespace CommonLibTest
 
             var (root, rootEmpty) = TypeThatLibraryEntry.Browse(library, Collapsed, string.Empty);
             CollectionAssert.AreEqual(ExpectedRootNames, root.Select(entry => entry.Name).ToArray());
-            Assert.AreEqual("0", root[0].FolderCountLabel);
-            Assert.AreEqual("1", root[1].FolderCountLabel);
+            Assert.AreEqual("1", root[0].FolderCountLabel);
+            Assert.AreEqual("0", root[1].FolderCountLabel);
             Assert.AreEqual(standalone, root[2].Text);
             Assert.IsNull(rootEmpty);
 
             var (contents, _) = TypeThatLibraryEntry.Browse(library, new HashSet<Guid> { demos.Id }, string.Empty);
-            Assert.AreEqual(archive, contents[0].Folder);
-            Assert.IsTrue(contents[1].IsExpanded);
-            Assert.AreEqual(filed, contents[2].Text);
-            Assert.IsTrue(contents[2].IsIndented);
-            Assert.IsNull(contents[2].ParentFolder);
+            Assert.IsTrue(contents[0].IsExpanded);
+            Assert.AreEqual(filed, contents[1].Text);
+            Assert.IsTrue(contents[1].IsIndented);
+            Assert.IsNull(contents[1].ParentFolder);
+            Assert.AreEqual(archive, contents[2].Folder);
             Assert.AreEqual(standalone, contents[3].Text);
         }
 
@@ -87,6 +87,9 @@ namespace CommonLibTest
 
             var (browse, _) = TypeThatLibraryEntry.Browse(library, expanded, string.Empty);
             Assert.AreEqual(second.Id, browse.Single(entry => entry.IsIndented).Text.Id);
+
+            var reordered = TypeThatLibraryEntry.Browse(library with { Folders = [two, one] }, expanded, "DEMO").Entries;
+            CollectionAssert.AreEqual(new[] { second, first, standalone }, reordered.Skip(1).Select(entry => entry.Text).ToArray());
         }
 
         [TestMethod]

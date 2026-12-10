@@ -34,6 +34,7 @@
   <li><a href="#settings">Settings</a></li>
   <li><a href="#organize-saved-texts">Organize saved texts</a>
     <ul>
+      <li><a href="#change-the-order">Change the order</a></li>
       <li><a href="#search">Search</a></li>
       <li><a href="#title-colors">Title colors</a></li>
     </ul>
@@ -138,18 +139,30 @@
 <p><b>Saved texts</b> lists folders first, then texts with no folder. Select a folder to expand or collapse it; the number beside it counts its saved texts. A new text starts in the folder you last selected, or in the folder of the selected text.</p>
 <p>Choose <b>Actions &gt; New empty folder</b> to create a folder. Folder names can be up to 80 characters, and two folders can't share a name, regardless of case.</p>
 <p>To file a text, open the <b>Folder</b> menu in the editor. The current folder has a checkmark. Choose another folder, or choose <b>Remove from folder</b>, then select <b>Save text</b>. A text with no folder shows <b>No folder</b>.</p>
-<p>You can also drag a text onto a folder, or onto any text inside an expanded folder. To take it out of a folder, drop it on a text with no folder or on the empty space below the list. Valid targets are outlined while you drag. A text with unsaved edits can't be dragged; save it first, or use <b>Move to folder</b>, which asks before discarding the edits.</p>
+<p>You can also drag a text onto a folder, and drag texts and folders into the order you want. See <a href="#change-the-order">Change the order</a>.</p>
 <p>Right-click a text, or select it and press <kbd>Shift</kbd>+<kbd>F10</kbd>, for these commands:</p>
 <ul>
   <li><b>Rename</b> saves the new title right away, keeping any other unsaved edits in the editor. It won't accept a title another text in the same folder already uses. For an unsaved text, it changes only the draft.</li>
   <li><b>Duplicate</b> adds an unsaved copy with its title ready to edit. Select <b>Save text</b> to keep it.</li>
-  <li><b>Move to folder</b> moves the text right away.</li>
+  <li><b>Move to folder</b> moves the text right away, to the end of that folder.</li>
+  <li><b>Move up</b> and <b>Move down</b> move the text one place within its folder, or within the texts with no folder.</li>
   <li><b>Duplicate to folder</b> starts an unsaved copy in the folder you choose.</li>
   <li><b>Change title color</b> sets the color of its title in <b>Saved texts</b>.</li>
   <li><b>Delete</b> asks before removing the text. For an unsaved text, it discards the draft.</li>
 </ul>
 <p>Each command applies to the row you right-clicked, even when a different text is open in the editor. Title changes you type in the editor show in the list right away and are saved when you select <b>Save text</b>.</p>
-<p>Right-click a folder for <b>Duplicate folder…</b>, <b>Rename folder</b>, <b>Change folder color…</b> and <b>Delete folder</b>. <b>Duplicate folder…</b> asks for a name, then copies every saved text in the folder; unsaved edits aren't copied. Deleting a folder moves its texts to Unfiled, the list of texts with no folder, and keeps their contents, options and shortcuts. Copies of texts never take the original's keyboard shortcut.</p>
+<p>Right-click a folder for <b>Duplicate folder…</b>, <b>Rename folder</b>, <b>Move up</b>, <b>Move down</b>, <b>Change folder color…</b> and <b>Delete folder</b>. <b>Duplicate folder…</b> asks for a name, then copies every saved text in the folder; unsaved edits aren't copied. Deleting a folder moves its texts to Unfiled, the list of texts with no folder, and keeps their contents, options and shortcuts. Copies of texts never take the original's keyboard shortcut.</p>
+<h3 id="change-the-order">Change the order</h3>
+<p>Folders and texts stay in the order you put them in. A new folder or text goes at the end of its list.</p>
+<ul>
+  <li><b>Move a text:</b> drag it over the top or bottom half of another text. A line shows where it goes. If that text is in another folder, your text moves into that folder too.</li>
+  <li><b>Move a text into a folder:</b> drop it on the folder row, which is outlined while you drag. The text goes to the end of the folder.</li>
+  <li><b>Take a text out of a folder:</b> drop it beside a text with no folder, or on the empty space below the list.</li>
+  <li><b>Move a folder:</b> drag it over the top or bottom half of another folder. Dropping it below the last text of an open folder puts it after that folder. Folders always stay above texts with no folder.</li>
+  <li><b>Use the keyboard:</b> select a text or folder and press <kbd>Alt</kbd>+<kbd>Up</kbd> or <kbd>Alt</kbd>+<kbd>Down</kbd>. A text moves within its folder.</li>
+</ul>
+<p>Clear the search to change the order. A text with unsaved edits can't be dragged; save it first, or use <b>Move to folder</b>, which asks before discarding the edits.</p>
+<p>The order is saved in the library file, so backups and libraries in OneDrive keep it. Search results and the quick picker follow it. TypeThat builds without reordering list folders from A to Z, but they keep your order when they save.</p>
 <h3 id="search">Search</h3>
 <p>The search box matches folder names and text titles and contents. Selecting a folder result clears the search and opens the folder. Text results show where the text came from (<b>Entered in TypeThat</b> or <b>From file</b>) and its folder. Folders and title colors appear only in Settings; the quick picker lists every saved text, with pinned and recent texts first.</p>
 <h3 id="title-colors">Title colors</h3>

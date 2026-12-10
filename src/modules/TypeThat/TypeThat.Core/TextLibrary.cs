@@ -76,6 +76,91 @@ namespace TypeThat.Core
             }, duplicate);
         }
 
+        // The order of the Texts and Folders arrays is the library order. Older builds keep it when they save.
+        public TextLibrary MoveText(Guid textId, Guid? folderId, Guid? beforeTextId)
+        {
+            var source = Texts.FirstOrDefault(text => text.Id == textId) ??
+                throw new ArgumentException("The saved text does not exist.", nameof(textId));
+            if (folderId is Guid id && !Folders.Any(folder => folder.Id == id))
+            {
+                throw new ArgumentException("The folder does not exist.", nameof(folderId));
+            }
+
+            var texts = Texts.Where(text => text.Id != textId).ToList();
+            int index;
+            if (beforeTextId is Guid before)
+            {
+                index = texts.FindIndex(text => text.Id == before);
+                if (index < 0 || texts[index].FolderId != folderId)
+                {
+                    throw new ArgumentException("The text to insert before is not in the destination.", nameof(beforeTextId));
+                }
+            }
+            else
+            {
+                index = texts.FindLastIndex(text => text.FolderId == folderId) + 1;
+                if (index == 0)
+                {
+                    index = texts.Count;
+                }
+            }
+
+            texts.Insert(index, source with { FolderId = folderId });
+            return this with { Texts = [.. texts] };
+        }
+
+        public TextLibrary MoveFolder(Guid folderId, Guid? beforeFolderId)
+        {
+            var source = Folders.FirstOrDefault(folder => folder.Id == folderId) ??
+                throw new ArgumentException("The folder does not exist.", nameof(folderId));
+            var folders = Folders.Where(folder => folder.Id != folderId).ToList();
+            var index = folders.Count;
+            if (beforeFolderId is Guid before)
+            {
+                index = folders.FindIndex(folder => folder.Id == before);
+                if (index < 0)
+                {
+                    throw new ArgumentException("The folder to insert before does not exist.", nameof(beforeFolderId));
+                }
+            }
+
+            folders.Insert(index, source);
+            return this with { Folders = [.. folders] };
+        }
+
+        // Moves a text one place up or down among the texts that share its folder. Returns null at either end.
+        public TextLibrary? ShiftText(Guid textId, bool down)
+        {
+            var source = Texts.FirstOrDefault(text => text.Id == textId) ??
+                throw new ArgumentException("The saved text does not exist.", nameof(textId));
+            var siblings = Texts.Where(text => text.FolderId == source.FolderId).ToArray();
+            var index = Array.IndexOf(siblings, source);
+            if (down ? index == siblings.Length - 1 : index == 0)
+            {
+                return null;
+            }
+
+            var before = down ? (index + 2 < siblings.Length ? siblings[index + 2].Id : (Guid?)null) : siblings[index - 1].Id;
+            return MoveText(textId, source.FolderId, before);
+        }
+
+        public TextLibrary? ShiftFolder(Guid folderId, bool down)
+        {
+            var index = Array.FindIndex(Folders, folder => folder.Id == folderId);
+            if (index < 0)
+            {
+                throw new ArgumentException("The folder does not exist.", nameof(folderId));
+            }
+
+            if (down ? index == Folders.Length - 1 : index == 0)
+            {
+                return null;
+            }
+
+            var before = down ? (index + 2 < Folders.Length ? Folders[index + 2].Id : (Guid?)null) : Folders[index - 1].Id;
+            return MoveFolder(folderId, before);
+        }
+
         public TextLibrary RemoveFolder(Guid folderId)
         {
             var folders = Folders.Where(folder => folder.Id != folderId).ToArray();

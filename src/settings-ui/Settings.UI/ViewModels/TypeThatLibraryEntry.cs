@@ -62,7 +62,7 @@ namespace Microsoft.PowerToys.Settings.UI.ViewModels
             var textsByFolder = library.Texts.Where(text => text.FolderId.HasValue).ToLookup(text => text.FolderId.Value);
             var parents = library.Folders.ToDictionary(folder => folder.Id);
             var entries = new List<TypeThatLibraryEntry>();
-            foreach (var folder in library.Folders.OrderBy(folder => folder.Name, StringComparer.CurrentCultureIgnoreCase))
+            foreach (var folder in library.Folders)
             {
                 if (search && !Matches(folder.Name, query))
                 {
@@ -87,9 +87,12 @@ namespace Microsoft.PowerToys.Settings.UI.ViewModels
                 entries.Add(new TypeThatLibraryEntry(folderDraft, null, null, 0, search, draft: true));
             }
 
+            // Search results follow the library order: folders in order, then texts without a folder.
+            var folderOrder = library.Folders.Select((folder, index) => (folder.Id, index)).ToDictionary(item => item.Id, item => item.index);
             var visibleTexts = library.Texts.Where(text => search
                 ? Matches(text.Name, query) || Matches(text.Text, query)
-                : !text.FolderId.HasValue);
+                : !text.FolderId.HasValue)
+                .OrderBy(text => text.FolderId is Guid id ? folderOrder[id] : int.MaxValue);
             entries.AddRange(visibleTexts.Select(text => TextEntry(text, ParentOf(text))));
             if (textDraft is not null && (search || !textDraft.FolderId.HasValue))
             {
