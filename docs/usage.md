@@ -263,12 +263,12 @@ The search box matches folder names and text titles and contents. Selecting a fo
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/typethat-title-color-dark.png">
-  <img src="images/typethat-title-color-light.png" alt="The Text title color dialog for a text with a custom orange color: a color ring, a value slider, a hex value and red, green and blue fields, with Apply, Use folder color and Cancel" width="420">
+  <img src="images/typethat-title-color-light.png" alt="The Text title color dialog for Follow-up email, which has a custom orange color: a color wheel, a color preview, a brightness slider, the hex value #CA5010, red, green and blue fields, and Apply, Use folder color and Cancel buttons" width="500">
 </picture>
 
-*Title color dialog.*
+*The title color dialog.*
 
-Choose **Change folder color…** or **Change title color**, pick a color on the ring or enter a hex value, and select **Apply**. The change is saved right away. A text with no color of its own uses its folder's color, and keeps its own color when you move or duplicate it. To remove a text's own color, open the dialog again and select **Use folder color**, or **Use default color** if its folder has no color. If a color would be hard to read on the current theme, **Saved texts** and the picker show a lighter or darker shade of it.
+Choose **Change folder color…** or **Change title color**, pick a color on the wheel or enter a hex value, and select **Apply**. The change is saved right away. A text with no color of its own uses its folder's color, and keeps its own color when you move or duplicate it. To remove a text's own color, open the dialog again and select **Use folder color**, or **Use default color** if its folder has no color. If a color would be hard to read on the current theme, **Saved texts** and the picker show a lighter or darker shade of it.
 
 ## Add text files
 

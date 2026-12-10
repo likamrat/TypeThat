@@ -46,7 +46,7 @@ index 123293e..adf6179 100644
  | [ZoomIt](zoomit.md) | Screen zoom and annotation tool |
 diff --git a/doc/devdocs/modules/typethat.md b/doc/devdocs/modules/typethat.md
 new file mode 100644
-index 0000000..878e7d3
+index 0000000..cb0d5b4
 --- /dev/null
 +++ b/doc/devdocs/modules/typethat.md
 @@ -0,0 +1,410 @@
@@ -258,7 +258,7 @@ index 0000000..878e7d3
 +
 +#### Title colors
 +
-+Choose **Change folder color…** or **Change title color**, pick a color on the ring or enter a hex value, and select **Apply**. The change is saved right away. A text with no color of its own uses its folder's color, and keeps its own color when you move or duplicate it. To remove a text's own color, open the dialog again and select **Use folder color**, or **Use default color** if its folder has no color. If a color would be hard to read on the current theme, **Saved texts** and the picker show a lighter or darker shade of it.
++Choose **Change folder color…** or **Change title color**, pick a color on the wheel or enter a hex value, and select **Apply**. The change is saved right away. A text with no color of its own uses its folder's color, and keeps its own color when you move or duplicate it. To remove a text's own color, open the dialog again and select **Use folder color**, or **Use default color** if its folder has no color. If a color would be hard to read on the current theme, **Saved texts** and the picker show a lighter or darker shade of it.
 +
 +### Add text files
 +
@@ -562,7 +562,7 @@ index 0000000..3c068d1
 +</svg>
 diff --git a/src/modules/TypeThat/Docs/guide.html b/src/modules/TypeThat/Docs/guide.html
 new file mode 100644
-index 0000000..e1b8d40
+index 0000000..f6df12c
 --- /dev/null
 +++ b/src/modules/TypeThat/Docs/guide.html
 @@ -0,0 +1,242 @@
@@ -758,7 +758,7 @@ index 0000000..e1b8d40
 +<h3 id="search">Search</h3>
 +<p>The search box matches folder names and text titles and contents. Selecting a folder result clears the search and opens the folder. Text results show where the text came from (<b>Entered in TypeThat</b> or <b>From file</b>) and its folder. The picker shows the same folders and title colors, as described in <a href="#pick-a-text">Pick a text</a>.</p>
 +<h3 id="title-colors">Title colors</h3>
-+<p>Choose <b>Change folder color…</b> or <b>Change title color</b>, pick a color on the ring or enter a hex value, and select <b>Apply</b>. The change is saved right away. A text with no color of its own uses its folder's color, and keeps its own color when you move or duplicate it. To remove a text's own color, open the dialog again and select <b>Use folder color</b>, or <b>Use default color</b> if its folder has no color. If a color would be hard to read on the current theme, <b>Saved texts</b> and the picker show a lighter or darker shade of it.</p>
++<p>Choose <b>Change folder color…</b> or <b>Change title color</b>, pick a color on the wheel or enter a hex value, and select <b>Apply</b>. The change is saved right away. A text with no color of its own uses its folder's color, and keeps its own color when you move or duplicate it. To remove a text's own color, open the dialog again and select <b>Use folder color</b>, or <b>Use default color</b> if its folder has no color. If a color would be hard to read on the current theme, <b>Saved texts</b> and the picker show a lighter or darker shade of it.</p>
 +<h2 id="add-text-files">Add text files</h2>
 +<p>Choose <b>Actions &gt; Add files</b> and select one or more <code>.txt</code> or <code>.md</code> files. Each file becomes a saved text with no folder, titled with the file name without its extension.</p>
 +<p>Choose <b>Actions &gt; Add folder</b> to add the <code>.txt</code> and <code>.md</code> files directly inside a folder. TypeThat creates a folder with the same name and puts the texts in it. Subfolders and other file types are skipped; add each subfolder separately.</p>
