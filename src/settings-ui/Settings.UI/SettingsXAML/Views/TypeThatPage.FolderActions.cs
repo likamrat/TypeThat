@@ -373,7 +373,9 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                     if (_editingId == textId && folderChanged)
                     {
                         _activeFolderId = folderId;
-                        if (folderId is Guid id)
+
+                        // A drop leaves the destination folder as it was, open or closed.
+                        if (folderId is Guid id && placed is null)
                         {
                             _expandedFolders.Add(id);
                         }

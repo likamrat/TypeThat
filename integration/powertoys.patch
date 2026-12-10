@@ -10891,10 +10891,10 @@ index 6d59687..42e6884 100644
  
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.FolderActions.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.FolderActions.cs
 new file mode 100644
-index 0000000..a28fd62
+index 0000000..0088072
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.FolderActions.cs
-@@ -0,0 +1,440 @@
+@@ -0,0 +1,442 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -11270,7 +11270,9 @@ index 0000000..a28fd62
 +                    if (_editingId == textId && folderChanged)
 +                    {
 +                        _activeFolderId = folderId;
-+                        if (folderId is Guid id)
++
++                        // A drop leaves the destination folder as it was, open or closed.
++                        if (folderId is Guid id && placed is null)
 +                        {
 +                            _expandedFolders.Add(id);
 +                        }
