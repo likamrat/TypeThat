@@ -144,7 +144,12 @@ namespace Microsoft.PowerToys.Settings.UI.Views
                     PrimaryButtonText = GetString("ApplyTitleColor"),
                     SecondaryButtonText = ownColor is null ? string.Empty : GetString(inheritedColor is null ? "ResetTitleColor" : "InheritTitleColor"),
                     CloseButtonText = GetString("Cancel"),
+                    DefaultButton = ContentDialogButton.Primary,
                 };
+
+                // The horizontal picker and its Red, Green and Blue labels are wider than the default 548 maximum. 640
+                // still fits a 1366-pixel screen at 150% scaling.
+                dialog.Resources["ContentDialogMaxWidth"] = 640.0;
                 var result = await dialog.ShowAsync();
                 if (result == ContentDialogResult.None)
                 {
