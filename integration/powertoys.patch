@@ -46,10 +46,10 @@ index 123293e..adf6179 100644
  | [ZoomIt](zoomit.md) | Screen zoom and annotation tool |
 diff --git a/doc/devdocs/modules/typethat.md b/doc/devdocs/modules/typethat.md
 new file mode 100644
-index 0000000..2994a94
+index 0000000..669fb7d
 --- /dev/null
 +++ b/doc/devdocs/modules/typethat.md
-@@ -0,0 +1,368 @@
+@@ -0,0 +1,397 @@
 +# TypeThat
 +
 +TypeThat types saved text into the active app at a set pace. You keep a library of texts in PowerToys Settings, click into a field in another app, and press a shortcut. TypeThat then types the text one character at a time until it finishes or you stop it.
@@ -92,11 +92,20 @@ index 0000000..2994a94
 +
 +The picker follows the PowerToys theme. Its **PowerToys Settings** button opens the TypeThat page.
 +
-+The picker lists pinned texts first, in the order you pinned them, then the 5 texts you used last, then the rest in library order. To pin a text, right-click it in the picker, or select it and press <kbd>Shift</kbd>+<kbd>F10</kbd>, and choose **Pin to top**. A pin icon marks it until you choose **Unpin from top**. Each time TypeThat types a text, from the picker, with its own shortcut or by resuming it, the text moves to the top of the recent texts, even if you stop or pause it partway. Search keeps the same order.
++The picker lists pinned texts first, in the order you pinned them, then the 5 texts you used last. Each of these shows its folder name in gray. Below them, under **All texts**, come your folders and texts in the same order as **Saved texts** in Settings, then the other texts with no folder. To pin a text, right-click it in the picker, or select it and press <kbd>Shift</kbd>+<kbd>F10</kbd>, and choose **Pin to top**. A pin icon marks it until you choose **Unpin from top**. Each time TypeThat types a text, from the picker, with its own shortcut or by resuming it, the text moves to the top of the recent texts, even if you stop or pause it partway.
 +
-+The first nine texts in the picker show a number. Press that number to type the text right away. This works while the search box is empty or a text in the list has focus. Once you type in the search box, numbers go into the search.
++Folders in the picker work like **Saved texts** in Settings:
 +
-+Pins and recent texts are kept for this PC in `picker.json`, next to `library.json`. Backups don't include them. Deleting a text removes it from both lists, and copies of a text start unpinned.
++- Select a folder, or press <kbd>Enter</kbd> or <kbd>Right</kbd> on it, to show its texts. Select it again, or press <kbd>Enter</kbd> or <kbd>Left</kbd>, to hide them. <kbd>Left</kbd> on a text in a folder moves to the folder.
++- The number beside a folder counts its texts. An open folder lists all of them, so a pinned or recent text also appears in its folder.
++- The picker remembers which folders are open.
++- Folders and titles have the colors you chose in Settings.
++
++Search matches text titles and contents, and folder names. Results are grouped under their folders, with texts that have no folder last, and a folder whose name matches lists all its texts. Within each group, pinned and recent texts come first.
++
++The first nine texts in the picker show a number, counting from the top; folders don't get one. Press that number to type the text right away. This works while the search box is empty or a text in the list has focus. Once you type in the search box, numbers go into the search.
++
++Pins, recent texts and open folders are kept for this PC in `picker.json`, next to `library.json`. Backups don't include them. Deleting a text removes it from the pinned and recent texts, and copies of a text start unpinned.
 +
 +To see more of a long text, drag the grip under **Text to type** or **Typing preview**, or press <kbd>Tab</kbd> to reach it and use the <kbd>Up</kbd> and <kbd>Down</kbd> arrow keys. Each box stops at a maximum height, and longer text scrolls. The sizes reset when you reopen Settings.
 +
@@ -171,7 +180,7 @@ index 0000000..2994a94
 +- Line breaks only in fields TypeThat recognizes as multiline: native Windows multiline edit controls (sent as <kbd>Enter</kbd>) and web text boxes that declare themselves multiline (sent as <kbd>Shift</kbd>+<kbd>Enter</kbd>). Terminals, Visual Studio Code and any other field are treated as single-line, and a text with line breaks is refused before the first character.
 +- Tabs are typed as four spaces. A <kbd>Tab</kbd> key press moves focus between controls in most apps, so TypeThat never types one.
 +
-+TypeThat refuses administrator windows, password fields, and read-only or disabled fields. It never falls back to pasting, does not read or write the clipboard, and has no macros.
++TypeThat types into the field that has keyboard focus. That can be a text box in a Windows app, or a text box or rich text editor, such as a chat box, on a web page or in an Electron or WebView2 app. TypeThat refuses administrator windows, password fields, and read-only or disabled fields. It never falls back to pasting, does not read or write the clipboard, and has no macros.
 +
 +### Settings
 +
@@ -200,28 +209,43 @@ index 0000000..2994a94
 +
 +To file a text, open the **Folder** menu in the editor. The current folder has a checkmark. Choose another folder, or choose **Remove from folder**, then select **Save text**. A text with no folder shows **No folder**.
 +
-+You can also drag a text onto a folder, or onto any text inside an expanded folder. To take it out of a folder, drop it on a text with no folder or on the empty space below the list. Valid targets are outlined while you drag. A text with unsaved edits can't be dragged; save it first, or use **Move to folder**, which asks before discarding the edits.
++You can also drag a text onto a folder, and drag texts and folders into the order you want. See [Change the order](#change-the-order).
 +
 +Right-click a text, or select it and press <kbd>Shift</kbd>+<kbd>F10</kbd>, for these commands:
 +
 +- **Rename** saves the new title right away, keeping any other unsaved edits in the editor. It won't accept a title another text in the same folder already uses. For an unsaved text, it changes only the draft.
 +- **Duplicate** adds an unsaved copy with its title ready to edit. Select **Save text** to keep it.
-+- **Move to folder** moves the text right away.
++- **Move to folder** moves the text right away, to the end of that folder.
++- **Move up** and **Move down** move the text one place within its folder, or within the texts with no folder.
 +- **Duplicate to folder** starts an unsaved copy in the folder you choose.
-+- **Change title color** sets the color of its title in **Saved texts**.
++- **Change title color** sets the color of its title in **Saved texts** and the picker.
 +- **Delete** asks before removing the text. For an unsaved text, it discards the draft.
 +
 +Each command applies to the row you right-clicked, even when a different text is open in the editor. Title changes you type in the editor show in the list right away and are saved when you select **Save text**.
 +
-+Right-click a folder for **Duplicate folder…**, **Rename folder**, **Change folder color…** and **Delete folder**. **Duplicate folder…** asks for a name, then copies every saved text in the folder; unsaved edits aren't copied. Deleting a folder moves its texts to Unfiled, the list of texts with no folder, and keeps their contents, options and shortcuts. Copies of texts never take the original's keyboard shortcut.
++Right-click a folder for **Duplicate folder…**, **Rename folder**, **Move up**, **Move down**, **Change folder color…** and **Delete folder**. **Duplicate folder…** asks for a name, then copies every saved text in the folder; unsaved edits aren't copied. Deleting a folder moves its texts to Unfiled, the list of texts with no folder, and keeps their contents, options and shortcuts. Copies of texts never take the original's keyboard shortcut.
++
++#### Change the order
++
++Folders and texts stay in the order you put them in. A new folder or text goes at the end of its list.
++
++- **Move a text:** drag it over the top or bottom half of another text. A line shows where it goes. If that text is in another folder, your text moves into that folder too.
++- **Move a text into a folder:** drop it on the folder row, which is outlined while you drag. The text goes to the end of the folder.
++- **Take a text out of a folder:** drop it beside a text with no folder, or on the empty space below the list.
++- **Move a folder:** drag it over the top or bottom half of another folder. Dropping it below the last text of an open folder puts it after that folder. Folders always stay above texts with no folder.
++- **Use the keyboard:** select a text or folder and press <kbd>Alt</kbd>+<kbd>Up</kbd> or <kbd>Alt</kbd>+<kbd>Down</kbd>. A text moves within its folder.
++
++Clear the search to change the order. A text with unsaved edits can't be dragged; save it first, or use **Move to folder**, which asks before discarding the edits.
++
++The order is saved in the library file, so backups and libraries in OneDrive keep it. Search results and the picker follow it. TypeThat builds without reordering list folders from A to Z, but they keep your order when they save.
 +
 +#### Search
 +
-+The search box matches folder names and text titles and contents. Selecting a folder result clears the search and opens the folder. Text results show where the text came from (**Entered in TypeThat** or **From file**) and its folder. Folders and title colors appear only in Settings; the quick picker lists every saved text, with pinned and recent texts first.
++The search box matches folder names and text titles and contents. Selecting a folder result clears the search and opens the folder. Text results show where the text came from (**Entered in TypeThat** or **From file**) and its folder. The picker shows the same folders and title colors, as described in [Using TypeThat](#using-typethat).
 +
 +#### Title colors
 +
-+Choose **Change folder color…** or **Change title color**, pick a color on the ring or enter a hex value, and select **Apply**. The change is saved right away. A text with no color of its own uses its folder's color, and keeps its own color when you move or duplicate it. To remove a text's own color, open the dialog again and select **Use folder color**, or **Use default color** if its folder has no color. If a color would be hard to read on the current theme, **Saved texts** shows a lighter or darker shade of it.
++Choose **Change folder color…** or **Change title color**, pick a color on the ring or enter a hex value, and select **Apply**. The change is saved right away. A text with no color of its own uses its folder's color, and keeps its own color when you move or duplicate it. To remove a text's own color, open the dialog again and select **Use folder color**, or **Use default color** if its folder has no color. If a color would be hard to read on the current theme, **Saved texts** and the picker show a lighter or darker shade of it.
 +
 +### Add text files
 +
@@ -278,7 +302,7 @@ index 0000000..2994a94
 +### Known limitations
 +
 +- If you stop or pause typing partway, or switch to another window, the character being typed at that moment can still appear, sometimes in the other window.
-+- Windows Terminal, Visual Studio Code and fields TypeThat doesn't recognize accept single-line text only. A text with line breaks is refused before the first character.
++- Windows Terminal, Visual Studio Code, web rich text editors that don't declare themselves multiline, and fields TypeThat doesn't recognize accept single-line text only. A text with line breaks is refused before the first character.
 +- TypeThat refuses administrator windows, password fields, and read-only or disabled fields.
 +- With **Type as I press keys** on, a key pressed with <kbd>Ctrl</kbd> or <kbd>Alt</kbd> pauses typing instead of typing the next character. This includes keys typed with <kbd>AltGr</kbd> on keyboard layouts that use it.
 +- Another PowerToys page may say a shortcut is used by the system when a saved text uses it.
@@ -304,7 +328,12 @@ index 0000000..2994a94
 +
 +### Typing pipeline
 +
-+1. When the app handles a picker request or a saved-text shortcut, capture the foreground window and its focused UI Automation `Edit` or `Document` element. The one exception is Windows Terminal's input control, which is accepted as a `Text` element only when its class is exactly `TermControl` and its provider is the `WindowsTerminal` process; no other `Text` element is accepted, here or in the per-character checks. This happens when the request is handled, not at the physical key press. On a cold start, the app launches first, so the foreground can change in between. Reject TypeThat's own windows, elevated processes, password, disabled or read-only fields, and providers in another session. Classify the destination as terminal, multiline editor, multiline web prompt or single-line.
++1. When the app handles a picker request or a saved-text shortcut, capture the foreground window and the UI Automation element that has keyboard focus (`AutomationElement.FocusedElement`), which must be inside that window. Don't search the window for a focused element instead: in apps that host web content, such as WebView2 and Electron apps, the content's root `Document` can also report keyboard focus, and it's read-only. `DestinationInputPolicy.CheckFocusedField` decides whether the element takes text, here and in the per-character checks:
++   - An `Edit` or `Document` element is accepted unless its Value pattern is read-only.
++   - Windows Terminal's input control is accepted as a `Text` element only when its class is exactly `TermControl` and its provider is the `WindowsTerminal` process. No other `Text` element is accepted.
++   - Chromium (browsers, Electron and WebView2 apps) exposes an editable region without a textbox role, such as a `contenteditable` chat box, as another control type. Such an element is accepted when its framework is `Chrome` and it supports the Text pattern; Chromium doesn't offer the Text pattern on regions that can't be edited.
++
++   This happens when the request is handled, not at the physical key press. On a cold start, the app launches first, so the foreground can change in between. Reject TypeThat's own windows, elevated processes, password, disabled or read-only fields, and providers in another session. Classify the destination as terminal, multiline editor, multiline web prompt or single-line.
 +2. After a text is chosen, restore the destination window. Some apps, such as Windows Terminal, give keyboard focus back to the field a moment later, so check up to 50 times, 20 ms apart, until the same captured field (same window and runtime ID) is focused again. No other field is adopted; if focus doesn't return, the validation in step 3 stops with an error. Then wait for the shortcut keys to be released.
 +3. Validate the whole text against the destination, then wait for the start delay. A key-driven text has no delay; see step 7.
 +4. For each text element (one user-perceived character): confirm the same window, owner process and focused element runtime ID; stop on <kbd>Esc</kbd>, and pause on any other user input seen by the low-level keyboard and mouse hooks or when the window or field changes; then send it with `SendInput`. TypeThat tags its own input so the hooks ignore it.
@@ -316,8 +345,8 @@ index 0000000..2994a94
 +### Settings and data
 +
 +- `%LOCALAPPDATA%\Microsoft\PowerToys\TypeThat\settings.json` holds only `activation_shortcut`.
-+- Saved texts live in `library.json` under `WinUI3Apps\TypeThat.LocalData\` next to the binaries. Version 3 stores `Texts[]` and `Folders[]`. Version 4 adds `KeyDriven` to texts, written only when `true`, and a save writes version 4 only when a text has it; otherwise it writes version 3, so builds without key-driven typing can still open the file. The same applies to `.typethat` exports. Texts refer to folders by stable ID; no ID means Unfiled. Texts and folders can have an optional `TitleColor` (`#RRGGBB`). Unknown members are rejected. Versions 1 and 2 load without changing the file and are written as version 3 or 4 on the next save. This is a development location; see [Upstream contribution requirements](#upstream-contribution-requirements). The app accepts `--data-directory <path>` to use another folder.
-+- `picker.json` beside the local library holds the picker's `Pinned` and `Recent` text IDs (`PickerState`). Only the app writes it. It belongs to the PC, so it isn't part of the library format or exports. A missing or damaged file loads as empty, and the app drops IDs of texts that no longer exist when it loads the library.
++- Saved texts live in `library.json` under `WinUI3Apps\TypeThat.LocalData\` next to the binaries. Version 3 stores `Texts[]` and `Folders[]`. Version 4 adds `KeyDriven` to texts, written only when `true`, and a save writes version 4 only when a text has it; otherwise it writes version 3, so builds without key-driven typing can still open the file. The same applies to `.typethat` exports. Texts refer to folders by stable ID; no ID means Unfiled. The array order is the library order: Settings and the picker list folders in `Folders[]` order and each folder's texts, and then the Unfiled texts, in `Texts[]` order. Reordering changes only the arrays, so it needs no format change. Texts and folders can have an optional `TitleColor` (`#RRGGBB`). Unknown members are rejected. Versions 1 and 2 load without changing the file and are written as version 3 or 4 on the next save. This is a development location; see [Upstream contribution requirements](#upstream-contribution-requirements). The app accepts `--data-directory <path>` to use another folder.
++- `picker.json` beside the local library holds the picker's `Pinned` and `Recent` text IDs and its open folders' IDs in `Expanded` (`PickerState`). `PickerLayout` builds the picker's rows and groups from it. Only the app writes it. It belongs to the PC, so it isn't part of the library format or exports. A missing or damaged file loads as empty, and the app drops IDs of texts and folders that no longer exist when it loads the library. Settings and the picker shade title colors with the same `TitleColor.Readable` contrast rule.
 +- `library.lock` beside the library is a file lease that Settings holds while it reads and saves. A save is refused if the library changed since Settings read it. The picker reads without the lease, because a save replaces the file in one step.
 +- A library export (`.typethat`) is JSON of the form `{ "Format": "TypeThat.Library", "Version": 1, "Library": { ... } }`. `TextLibraryBundle` validates the whole file and limits it to 64 MB, 10,000 texts and 10,000 folders. `TextLibraryMerge` adds incoming texts by ID, gives changed texts a derived ID so a repeated import adds nothing new, and drops shortcuts that are taken or can't be registered.
 +
@@ -392,7 +421,7 @@ index 0000000..2994a94
 +
 +Tests run with `vstest.console.exe` (from a Visual Studio Developer PowerShell), not `dotnet test`. Build each test project from its folder first.
 +
-+- `src\modules\TypeThat\TypeThat.UnitTests` covers destination policy, input encoding, storage, backups and merge, adding text files, picker order, pacing, pausing and resuming, typing in parts, preview timing, cancellation and shortcuts. From the repository root, run `vstest.console.exe "$Platform\Debug\tests\TypeThat.UnitTests\TypeThat.UnitTests.dll"`.
++- `src\modules\TypeThat\TypeThat.UnitTests` covers destination policy, input encoding, storage, backups and merge, adding text files, picker order and folders, pacing, pausing and resuming, typing in parts, preview timing, cancellation and shortcuts. From the repository root, run `vstest.console.exe "$Platform\Debug\tests\TypeThat.UnitTests\TypeThat.UnitTests.dll"`.
 +- `src\settings-ui\Settings.UI.UnitTests` holds the TypeThat view model, Saved texts entry and OneDrive folder lookup tests and the settings serialization round trip. Run `vstest.console.exe "Debug\$Platform\tests\SettingsTests\net11.0-windows10.0.26100.0\Settings.UI.UnitTests.dll" /TestCaseFilter:"FullyQualifiedName~TypeThat"`.
 +
 +`TypeThat.FuzzTests` contains library, backup and text-file import fuzz targets plus a local smoke test. It is not registered with OneFuzz.
@@ -520,10 +549,10 @@ index 0000000..3c068d1
 +</svg>
 diff --git a/src/modules/TypeThat/Docs/guide.html b/src/modules/TypeThat/Docs/guide.html
 new file mode 100644
-index 0000000..623b245
+index 0000000..2337c60
 --- /dev/null
 +++ b/src/modules/TypeThat/Docs/guide.html
-@@ -0,0 +1,205 @@
+@@ -0,0 +1,226 @@
 +<!DOCTYPE html>
 +<!-- Copyright (c) Microsoft Corporation. The Microsoft Corporation licenses this file to you under the MIT license. -->
 +<!-- User-facing copy of "Using TypeThat" in doc/devdocs/modules/typethat.md. Keep both in sync. -->
@@ -560,6 +589,7 @@ index 0000000..623b245
 +  <li><a href="#settings">Settings</a></li>
 +  <li><a href="#organize-saved-texts">Organize saved texts</a>
 +    <ul>
++      <li><a href="#change-the-order">Change the order</a></li>
 +      <li><a href="#search">Search</a></li>
 +      <li><a href="#title-colors">Title colors</a></li>
 +    </ul>
@@ -584,9 +614,17 @@ index 0000000..623b245
 +
 +<p>Settings reports results in a bar below <b>Saved texts</b> and the editor. When an action finishes, such as saving a text, its confirmation closes after about 5 seconds unless you point at it or move focus to it. A confirmation with a button, such as <b>Show in folder</b> after you export logs, stays for about 7 seconds. Warnings and errors stay until you close them.</p>
 +<p>The picker follows the PowerToys theme. Its <b>PowerToys Settings</b> button opens the TypeThat page.</p>
-+<p>The picker lists pinned texts first, in the order you pinned them, then the 5 texts you used last, then the rest in library order. To pin a text, right-click it in the picker, or select it and press <kbd>Shift</kbd>+<kbd>F10</kbd>, and choose <b>Pin to top</b>. A pin icon marks it until you choose <b>Unpin from top</b>. Each time TypeThat types a text, from the picker, with its own shortcut or by resuming it, the text moves to the top of the recent texts, even if you stop or pause it partway. Search keeps the same order.</p>
-+<p>The first nine texts in the picker show a number. Press that number to type the text right away. This works while the search box is empty or a text in the list has focus. Once you type in the search box, numbers go into the search.</p>
-+<p>Pins and recent texts are kept for this PC in <code>picker.json</code>, next to <code>library.json</code>. Backups don't include them. Deleting a text removes it from both lists, and copies of a text start unpinned.</p>
++<p>The picker lists pinned texts first, in the order you pinned them, then the 5 texts you used last. Each of these shows its folder name in gray. Below them, under <b>All texts</b>, come your folders and texts in the same order as <b>Saved texts</b> in Settings, then the other texts with no folder. To pin a text, right-click it in the picker, or select it and press <kbd>Shift</kbd>+<kbd>F10</kbd>, and choose <b>Pin to top</b>. A pin icon marks it until you choose <b>Unpin from top</b>. Each time TypeThat types a text, from the picker, with its own shortcut or by resuming it, the text moves to the top of the recent texts, even if you stop or pause it partway.</p>
++<p>Folders in the picker work like <b>Saved texts</b> in Settings:</p>
++<ul>
++  <li>Select a folder, or press <kbd>Enter</kbd> or <kbd>Right</kbd> on it, to show its texts. Select it again, or press <kbd>Enter</kbd> or <kbd>Left</kbd>, to hide them. <kbd>Left</kbd> on a text in a folder moves to the folder.</li>
++  <li>The number beside a folder counts its texts. An open folder lists all of them, so a pinned or recent text also appears in its folder.</li>
++  <li>The picker remembers which folders are open.</li>
++  <li>Folders and titles have the colors you chose in Settings.</li>
++</ul>
++<p>Search matches text titles and contents, and folder names. Results are grouped under their folders, with texts that have no folder last, and a folder whose name matches lists all its texts. Within each group, pinned and recent texts come first.</p>
++<p>The first nine texts in the picker show a number, counting from the top; folders don't get one. Press that number to type the text right away. This works while the search box is empty or a text in the list has focus. Once you type in the search box, numbers go into the search.</p>
++<p>Pins, recent texts and open folders are kept for this PC in <code>picker.json</code>, next to <code>library.json</code>. Backups don't include them. Deleting a text removes it from the pinned and recent texts, and copies of a text start unpinned.</p>
 +<p>To see more of a long text, drag the grip under <b>Text to type</b> or <b>Typing preview</b>, or press <kbd>Tab</kbd> to reach it and use the <kbd>Up</kbd> and <kbd>Down</kbd> arrow keys. Each box stops at a maximum height, and longer text scrolls. The sizes reset when you reopen Settings.</p>
 +<p>To stop typing, press <kbd>Esc</kbd>. Pressing any other key, clicking or scrolling the mouse, or switching to another window or field pauses typing instead. That key or click still reaches the app.</p>
 +<p>To resume, click the field to continue in and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>. The picker shows <b>Typing paused</b> above the list, with how many characters were typed. Each tab counts as four characters. Select <b>Resume</b>, or press the paused text's own shortcut instead of opening the picker. TypeThat checks the field as it does before any text, waits the delay before typing, then types the rest. Choosing a text in the picker starts it from the beginning.</p>
@@ -644,7 +682,7 @@ index 0000000..623b245
 +  <li>Line breaks only in fields TypeThat recognizes as multiline. Terminals, Visual Studio Code and other fields are treated as single-line, and a text with line breaks is refused before the first character.</li>
 +  <li>Tabs are typed as four spaces. A <kbd>Tab</kbd> key press moves focus between controls in most apps, so TypeThat never types one.</li>
 +</ul>
-+<p>TypeThat refuses administrator windows, password fields, and read-only or disabled fields. It never falls back to pasting, does not read or write the clipboard, and has no macros.</p>
++<p>TypeThat types into the field that has keyboard focus. That can be a text box in a Windows app, or a text box or rich text editor, such as a chat box, on a web page or in an Electron or WebView2 app. TypeThat refuses administrator windows, password fields, and read-only or disabled fields. It never falls back to pasting, does not read or write the clipboard, and has no macros.</p>
 +
 +<h2 id="settings">Settings</h2>
 +<table>
@@ -664,22 +702,34 @@ index 0000000..623b245
 +<p><b>Saved texts</b> lists folders first, then texts with no folder. Select a folder to expand or collapse it; the number beside it counts its saved texts. A new text starts in the folder you last selected, or in the folder of the selected text.</p>
 +<p>Choose <b>Actions &gt; New empty folder</b> to create a folder. Folder names can be up to 80 characters, and two folders can't share a name, regardless of case.</p>
 +<p>To file a text, open the <b>Folder</b> menu in the editor. The current folder has a checkmark. Choose another folder, or choose <b>Remove from folder</b>, then select <b>Save text</b>. A text with no folder shows <b>No folder</b>.</p>
-+<p>You can also drag a text onto a folder, or onto any text inside an expanded folder. To take it out of a folder, drop it on a text with no folder or on the empty space below the list. Valid targets are outlined while you drag. A text with unsaved edits can't be dragged; save it first, or use <b>Move to folder</b>, which asks before discarding the edits.</p>
++<p>You can also drag a text onto a folder, and drag texts and folders into the order you want. See <a href="#change-the-order">Change the order</a>.</p>
 +<p>Right-click a text, or select it and press <kbd>Shift</kbd>+<kbd>F10</kbd>, for these commands:</p>
 +<ul>
 +  <li><b>Rename</b> saves the new title right away, keeping any other unsaved edits in the editor. It won't accept a title another text in the same folder already uses. For an unsaved text, it changes only the draft.</li>
 +  <li><b>Duplicate</b> adds an unsaved copy with its title ready to edit. Select <b>Save text</b> to keep it.</li>
-+  <li><b>Move to folder</b> moves the text right away.</li>
++  <li><b>Move to folder</b> moves the text right away, to the end of that folder.</li>
++  <li><b>Move up</b> and <b>Move down</b> move the text one place within its folder, or within the texts with no folder.</li>
 +  <li><b>Duplicate to folder</b> starts an unsaved copy in the folder you choose.</li>
-+  <li><b>Change title color</b> sets the color of its title in <b>Saved texts</b>.</li>
++  <li><b>Change title color</b> sets the color of its title in <b>Saved texts</b> and the picker.</li>
 +  <li><b>Delete</b> asks before removing the text. For an unsaved text, it discards the draft.</li>
 +</ul>
 +<p>Each command applies to the row you right-clicked, even when a different text is open in the editor. Title changes you type in the editor show in the list right away and are saved when you select <b>Save text</b>.</p>
-+<p>Right-click a folder for <b>Duplicate folder…</b>, <b>Rename folder</b>, <b>Change folder color…</b> and <b>Delete folder</b>. <b>Duplicate folder…</b> asks for a name, then copies every saved text in the folder; unsaved edits aren't copied. Deleting a folder moves its texts to Unfiled, the list of texts with no folder, and keeps their contents, options and shortcuts. Copies of texts never take the original's keyboard shortcut.</p>
++<p>Right-click a folder for <b>Duplicate folder…</b>, <b>Rename folder</b>, <b>Move up</b>, <b>Move down</b>, <b>Change folder color…</b> and <b>Delete folder</b>. <b>Duplicate folder…</b> asks for a name, then copies every saved text in the folder; unsaved edits aren't copied. Deleting a folder moves its texts to Unfiled, the list of texts with no folder, and keeps their contents, options and shortcuts. Copies of texts never take the original's keyboard shortcut.</p>
++<h3 id="change-the-order">Change the order</h3>
++<p>Folders and texts stay in the order you put them in. A new folder or text goes at the end of its list.</p>
++<ul>
++  <li><b>Move a text:</b> drag it over the top or bottom half of another text. A line shows where it goes. If that text is in another folder, your text moves into that folder too.</li>
++  <li><b>Move a text into a folder:</b> drop it on the folder row, which is outlined while you drag. The text goes to the end of the folder.</li>
++  <li><b>Take a text out of a folder:</b> drop it beside a text with no folder, or on the empty space below the list.</li>
++  <li><b>Move a folder:</b> drag it over the top or bottom half of another folder. Dropping it below the last text of an open folder puts it after that folder. Folders always stay above texts with no folder.</li>
++  <li><b>Use the keyboard:</b> select a text or folder and press <kbd>Alt</kbd>+<kbd>Up</kbd> or <kbd>Alt</kbd>+<kbd>Down</kbd>. A text moves within its folder.</li>
++</ul>
++<p>Clear the search to change the order. A text with unsaved edits can't be dragged; save it first, or use <b>Move to folder</b>, which asks before discarding the edits.</p>
++<p>The order is saved in the library file, so backups and libraries in OneDrive keep it. Search results and the picker follow it. TypeThat builds without reordering list folders from A to Z, but they keep your order when they save.</p>
 +<h3 id="search">Search</h3>
-+<p>The search box matches folder names and text titles and contents. Selecting a folder result clears the search and opens the folder. Text results show where the text came from (<b>Entered in TypeThat</b> or <b>From file</b>) and its folder. Folders and title colors appear only in Settings; the quick picker lists every saved text, with pinned and recent texts first.</p>
++<p>The search box matches folder names and text titles and contents. Selecting a folder result clears the search and opens the folder. Text results show where the text came from (<b>Entered in TypeThat</b> or <b>From file</b>) and its folder. The picker shows the same folders and title colors, as described in <a href="#get-started">Get started</a>.</p>
 +<h3 id="title-colors">Title colors</h3>
-+<p>Choose <b>Change folder color…</b> or <b>Change title color</b>, pick a color on the ring or enter a hex value, and select <b>Apply</b>. The change is saved right away. A text with no color of its own uses its folder's color, and keeps its own color when you move or duplicate it. To remove a text's own color, open the dialog again and select <b>Use folder color</b>, or <b>Use default color</b> if its folder has no color. If a color would be hard to read on the current theme, <b>Saved texts</b> shows a lighter or darker shade of it.</p>
++<p>Choose <b>Change folder color…</b> or <b>Change title color</b>, pick a color on the ring or enter a hex value, and select <b>Apply</b>. The change is saved right away. A text with no color of its own uses its folder's color, and keeps its own color when you move or duplicate it. To remove a text's own color, open the dialog again and select <b>Use folder color</b>, or <b>Use default color</b> if its folder has no color. If a color would be hard to read on the current theme, <b>Saved texts</b> and the picker show a lighter or darker shade of it.</p>
 +<h2 id="add-text-files">Add text files</h2>
 +<p>Choose <b>Actions &gt; Add files</b> and select one or more <code>.txt</code> or <code>.md</code> files. Each file becomes a saved text with no folder, titled with the file name without its extension.</p>
 +<p>Choose <b>Actions &gt; Add folder</b> to add the <code>.txt</code> and <code>.md</code> files directly inside a folder. TypeThat creates a folder with the same name and puts the texts in it. Subfolders and other file types are skipped; add each subfolder separately.</p>
@@ -722,7 +772,7 @@ index 0000000..623b245
 +<h2 id="limitations">Limitations</h2>
 +<ul>
 +  <li>If you stop or pause typing partway, or switch to another window, the character being typed at that moment can still appear, sometimes in the other window.</li>
-+  <li>Windows Terminal, Visual Studio Code and fields TypeThat doesn't recognize accept single-line text only. A text with line breaks is refused before the first character.</li>
++  <li>Windows Terminal, Visual Studio Code, web rich text editors that don't declare themselves multiline, and fields TypeThat doesn't recognize accept single-line text only. A text with line breaks is refused before the first character.</li>
 +  <li>TypeThat refuses administrator windows, password fields, and read-only or disabled fields.</li>
 +  <li>With <b>Type as I press keys</b> on, a key pressed with <kbd>Ctrl</kbd> or <kbd>Alt</kbd> pauses typing instead of typing the next character. This includes keys typed with <kbd>AltGr</kbd> on keyboard layouts that use it.</li>
 +  <li>Another PowerToys page may say a shortcut is used by the system when a saved text uses it.</li>
@@ -845,10 +895,10 @@ index 0000000..192bcf1
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Core/DestinationInputPolicy.cs b/src/modules/TypeThat/TypeThat.Core/DestinationInputPolicy.cs
 new file mode 100644
-index 0000000..3a7206f
+index 0000000..ec386ac
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Core/DestinationInputPolicy.cs
-@@ -0,0 +1,83 @@
+@@ -0,0 +1,115 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -858,6 +908,8 @@ index 0000000..3a7206f
 +    public static class DestinationInputPolicy
 +    {
 +        public const string WindowsTerminalTextControlClass = "TermControl";
++
++        public const string ChromiumFrameworkId = "Chrome";
 +
 +        public static bool IsTerminalHost(string? processName, string? windowClass) =>
 +            string.Equals(processName, "WindowsTerminal", StringComparison.OrdinalIgnoreCase) ||
@@ -870,6 +922,36 @@ index 0000000..3a7206f
 +        public static bool IsWindowsTerminalTextControl(string? processName, string? className) =>
 +            string.Equals(processName, "WindowsTerminal", StringComparison.OrdinalIgnoreCase) &&
 +            string.Equals(className, WindowsTerminalTextControlClass, StringComparison.Ordinal);
++
++        // Decides whether the focused UI Automation element can take typed text. Returns null when it can,
++        // or the problem to report. Edit and Document elements are read-only when their Value pattern says so.
++        // Chromium (browsers, Electron and WebView2 apps) exposes an editable region without a textbox role,
++        // such as a contenteditable chat box, as another control type that supports the Text pattern;
++        // a region that isn't editable doesn't support it.
++        public static TypeThatProblemException.Kind? CheckFocusedField(FocusedField field)
++        {
++            ArgumentNullException.ThrowIfNull(field);
++            if (field.IsPassword || !field.IsEnabled || !field.IsKeyboardFocusable)
++            {
++                return TypeThatProblemException.Kind.NoTextField;
++            }
++
++            switch (field.Type)
++            {
++                case FocusedFieldType.Edit:
++                case FocusedFieldType.Document:
++                    return field.ValueIsReadOnly == true ? TypeThatProblemException.Kind.ReadOnly : null;
++                case FocusedFieldType.Text:
++                    return IsWindowsTerminalTextControl(field.ProviderProcessName, field.ClassName) ? null : TypeThatProblemException.Kind.NoTextField;
++                default:
++                    if (!string.Equals(field.FrameworkId, ChromiumFrameworkId, StringComparison.Ordinal) || !field.SupportsTextPattern)
++                    {
++                        return TypeThatProblemException.Kind.NoTextField;
++                    }
++
++                    return field.ValueIsReadOnly == true ? TypeThatProblemException.Kind.ReadOnly : null;
++            }
++        }
 +
 +        public static bool DeclaresMultilineTextbox(string? role, string? properties)
 +        {
@@ -931,6 +1013,39 @@ index 0000000..3a7206f
 +            }
 +        }
 +    }
++}
+diff --git a/src/modules/TypeThat/TypeThat.Core/FocusedField.cs b/src/modules/TypeThat/TypeThat.Core/FocusedField.cs
+new file mode 100644
+index 0000000..7984cf8
+--- /dev/null
++++ b/src/modules/TypeThat/TypeThat.Core/FocusedField.cs
+@@ -0,0 +1,27 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++namespace TypeThat.Core
++{
++    public enum FocusedFieldType
++    {
++        Edit,
++        Document,
++        Text,
++        Other,
++    }
++
++    // What UI Automation reports about the element that has keyboard focus. ValueIsReadOnly is null
++    // when the element has no Value pattern.
++    public sealed record FocusedField(
++        FocusedFieldType Type,
++        string? ClassName,
++        string? FrameworkId,
++        string? ProviderProcessName,
++        bool IsPassword,
++        bool IsEnabled,
++        bool IsKeyboardFocusable,
++        bool? ValueIsReadOnly,
++        bool SupportsTextPattern);
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Core/IPlaybackOutput.cs b/src/modules/TypeThat/TypeThat.Core/IPlaybackOutput.cs
 new file mode 100644
@@ -1090,12 +1205,173 @@ index 0000000..be4837a
 +            current is not null && current.Id == TextId && string.Equals(current.Text, Text, StringComparison.Ordinal);
 +    }
 +}
+diff --git a/src/modules/TypeThat/TypeThat.Core/PickerGroup.cs b/src/modules/TypeThat/TypeThat.Core/PickerGroup.cs
+new file mode 100644
+index 0000000..750db2e
+--- /dev/null
++++ b/src/modules/TypeThat/TypeThat.Core/PickerGroup.cs
+@@ -0,0 +1,24 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++namespace TypeThat.Core
++{
++    // Header is shown above the rows unless the group is Favorites, or the only group of search results with no folder.
++    public sealed record PickerGroup(PickerGroupKind Kind, TextFolder? Folder, bool HasHeader, PickerRow[] Rows);
++
++    public enum PickerGroupKind
++    {
++        // Pinned and recent texts, shown without a header.
++        Favorites,
++
++        // The library tree below the pinned and recent texts.
++        AllTexts,
++
++        // Search results in one folder.
++        Folder,
++
++        // Search results with no folder.
++        NoFolder,
++    }
++}
+diff --git a/src/modules/TypeThat/TypeThat.Core/PickerLayout.cs b/src/modules/TypeThat/TypeThat.Core/PickerLayout.cs
+new file mode 100644
+index 0000000..c263b8c
+--- /dev/null
++++ b/src/modules/TypeThat/TypeThat.Core/PickerLayout.cs
+@@ -0,0 +1,91 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++namespace TypeThat.Core
++{
++    public static class PickerLayout
++    {
++        // Without a search: pinned and recent texts, then each folder in library order, open or closed, with its texts
++        // in library order, then the remaining texts with no folder. A search lists matching texts grouped by folder;
++        // a folder whose name matches lists all its texts. Numbers go to the first nine text rows.
++        public static PickerGroup[] Build(PickerState state, IReadOnlyList<SavedText> texts, IReadOnlyList<TextFolder> folders, string? query)
++        {
++            var search = query?.Trim() ?? string.Empty;
++            var foldersById = new Dictionary<Guid, TextFolder>();
++            var folderOrder = folders.Where(folder => foldersById.TryAdd(folder.Id, folder)).ToArray();
++
++            TextFolder? FolderOf(SavedText text) => text.FolderId is Guid id && foldersById.TryGetValue(id, out var folder) ? folder : null;
++
++            PickerRow TextRow(SavedText text, bool indented, bool showsFolder) =>
++                new(text, FolderOf(text)) { IsPinned = state.IsPinned(text.Id), IsIndented = indented, ShowsFolder = showsFolder && FolderOf(text) is not null };
++
++            var groups = new List<PickerGroup>();
++            if (search.Length == 0)
++            {
++                var favorites = state.Favorites(texts);
++                if (favorites.Length > 0)
++                {
++                    groups.Add(new PickerGroup(PickerGroupKind.Favorites, null, false, favorites.Select(text => TextRow(text, false, true)).ToArray()));
++                }
++
++                var listed = favorites.Select(text => text.Id).ToHashSet();
++                var byFolder = texts.Where(text => FolderOf(text) is not null).ToLookup(text => text.FolderId!.Value);
++                var rows = new List<PickerRow>();
++                foreach (var folder in folderOrder)
++                {
++                    var children = byFolder[folder.Id].ToArray();
++                    var expanded = state.IsExpanded(folder.Id);
++                    rows.Add(new PickerRow(null, folder) { IsExpanded = expanded, FolderTextCount = children.Length });
++                    if (expanded)
++                    {
++                        rows.AddRange(children.Select(text => TextRow(text, true, false)));
++                    }
++                }
++
++                rows.AddRange(texts.Where(text => FolderOf(text) is null && !listed.Contains(text.Id)).Select(text => TextRow(text, false, false)));
++                if (rows.Count > 0)
++                {
++                    groups.Add(new PickerGroup(PickerGroupKind.AllTexts, null, groups.Count > 0, [.. rows]));
++                }
++            }
++            else
++            {
++                var matches = state.Arrange(texts).Where(text =>
++                    Matches(text.Name) || Matches(text.Text) || (FolderOf(text) is { } folder && Matches(folder.Name))).ToArray();
++                var byFolder = matches.Where(text => FolderOf(text) is not null).ToLookup(text => text.FolderId!.Value);
++                foreach (var folder in folderOrder.Where(folder => byFolder.Contains(folder.Id)))
++                {
++                    groups.Add(new PickerGroup(PickerGroupKind.Folder, folder, true, byFolder[folder.Id].Select(text => TextRow(text, true, false)).ToArray()));
++                }
++
++                var unfiled = matches.Where(text => FolderOf(text) is null).ToArray();
++                if (unfiled.Length > 0)
++                {
++                    var hasHeader = groups.Count > 0;
++                    groups.Add(new PickerGroup(PickerGroupKind.NoFolder, null, hasHeader, unfiled.Select(text => TextRow(text, hasHeader, false)).ToArray()));
++                }
++            }
++
++            var number = 0;
++            var numbered = new PickerGroup[groups.Count];
++            for (var index = 0; index < groups.Count; index++)
++            {
++                var rows = groups[index].Rows.ToArray();
++                for (var row = 0; row < rows.Length && number < PickerState.NumberedCount; row++)
++                {
++                    if (!rows[row].IsFolder)
++                    {
++                        rows[row] = rows[row] with { Number = ++number };
++                    }
++                }
++
++                numbered[index] = groups[index] with { Rows = rows };
++            }
++
++            return numbered;
++
++            bool Matches(string value) => value.Contains(search, StringComparison.CurrentCultureIgnoreCase);
++        }
++    }
++}
+diff --git a/src/modules/TypeThat/TypeThat.Core/PickerRow.cs b/src/modules/TypeThat/TypeThat.Core/PickerRow.cs
+new file mode 100644
+index 0000000..7ef9f46
+--- /dev/null
++++ b/src/modules/TypeThat/TypeThat.Core/PickerRow.cs
+@@ -0,0 +1,28 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++namespace TypeThat.Core
++{
++    // A text row, or a folder row that opens and closes in the library tree. Number is the 1 to 9 key that types a text
++    // row, or 0. Folder is the folder a text is in, or the folder of a folder row.
++    public sealed record PickerRow(SavedText? Text, TextFolder? Folder)
++    {
++        public bool IsFolder => Text is null;
++
++        public int Number { get; init; }
++
++        public bool IsPinned { get; init; }
++
++        public bool IsIndented { get; init; }
++
++        public bool IsExpanded { get; init; }
++
++        public int FolderTextCount { get; init; }
++
++        // Pinned and recent texts name their folder, since they are listed away from it.
++        public bool ShowsFolder { get; init; }
++
++        public string? TitleColor => Text?.TitleColor ?? Folder?.TitleColor;
++    }
++}
 diff --git a/src/modules/TypeThat/TypeThat.Core/PickerState.cs b/src/modules/TypeThat/TypeThat.Core/PickerState.cs
 new file mode 100644
-index 0000000..98dbd1b
+index 0000000..c85d862
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Core/PickerState.cs
-@@ -0,0 +1,95 @@
+@@ -0,0 +1,124 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -1115,6 +1391,8 @@ index 0000000..98dbd1b
 +
 +        private const int MaxPinned = 10_000;
 +
++        private const int MaxExpanded = TextLibraryBundle.MaxFolderCount;
++
 +        // Extra history keeps the recent list full when some recent texts are also pinned.
 +        private const int MaxRecent = 20;
 +
@@ -1126,7 +1404,12 @@ index 0000000..98dbd1b
 +        [JsonRequired]
 +        public Guid[] Recent { get; init; } = [];
 +
++        // Folders the picker shows open. Absent in files written before the picker had folders.
++        public Guid[] Expanded { get; init; } = [];
++
 +        public bool IsPinned(Guid id) => Pinned.Contains(id);
++
++        public bool IsExpanded(Guid folderId) => Expanded.Contains(folderId);
 +
 +        public PickerState Pin(Guid id) => IsPinned(id) ? this : this with { Pinned = [.. Pinned, id] };
 +
@@ -1134,22 +1417,39 @@ index 0000000..98dbd1b
 +
 +        public PickerState RecordUse(Guid id) => this with { Recent = [id, .. Recent.Where(recent => recent != id).Take(MaxRecent - 1)] };
 +
-+        // Drops texts that were deleted or belong to a library that is no longer selected.
-+        public PickerState Prune(IEnumerable<SavedText> texts)
++        public PickerState SetExpanded(Guid folderId, bool expanded) => expanded == IsExpanded(folderId)
++            ? this
++            : this with { Expanded = expanded ? [.. Expanded, folderId] : Expanded.Where(id => id != folderId).ToArray() };
++
++        // Drops texts that were deleted or belong to a library that is no longer selected, and folders that are gone.
++        public PickerState Prune(IEnumerable<SavedText> texts, IEnumerable<TextFolder> folders)
 +        {
 +            var ids = texts.Select(text => text.Id).ToHashSet();
-+            return this with { Pinned = Pinned.Where(ids.Contains).ToArray(), Recent = Recent.Where(ids.Contains).ToArray() };
++            var folderIds = folders.Select(folder => folder.Id).ToHashSet();
++            return this with
++            {
++                Pinned = Pinned.Where(ids.Contains).ToArray(),
++                Recent = Recent.Where(ids.Contains).ToArray(),
++                Expanded = Expanded.Where(folderIds.Contains).ToArray(),
++            };
++        }
++
++        // Pinned texts in the order they were pinned, then up to RecentCount recently used texts.
++        public SavedText[] Favorites(IEnumerable<SavedText> texts)
++        {
++            var byId = texts.ToDictionary(text => text.Id);
++            var pinned = Pinned.Distinct().Where(byId.ContainsKey).Select(id => byId[id]);
++            var recent = Recent.Distinct().Where(id => byId.ContainsKey(id) && !IsPinned(id)).Take(RecentCount).Select(id => byId[id]);
++            return [.. pinned, .. recent];
 +        }
 +
 +        // Pinned texts first in the order they were pinned, then recently used texts, then the rest in library order.
 +        public IEnumerable<SavedText> Arrange(IEnumerable<SavedText> texts)
 +        {
 +            var list = texts.ToArray();
-+            var byId = list.ToDictionary(text => text.Id);
-+            var pinned = Pinned.Distinct().Where(byId.ContainsKey).Select(id => byId[id]).ToArray();
-+            var recent = Recent.Distinct().Where(id => byId.ContainsKey(id) && !IsPinned(id)).Take(RecentCount).Select(id => byId[id]).ToArray();
-+            var listed = pinned.Concat(recent).Select(text => text.Id).ToHashSet();
-+            return [.. pinned, .. recent, .. list.Where(text => !listed.Contains(text.Id))];
++            var favorites = Favorites(list);
++            var listed = favorites.Select(text => text.Id).ToHashSet();
++            return [.. favorites, .. list.Where(text => !listed.Contains(text.Id))];
 +        }
 +
 +        public static PickerState Load(string path)
@@ -1160,7 +1460,12 @@ index 0000000..98dbd1b
 +                var state = JsonSerializer.Deserialize<PickerState>(stream, Options);
 +                return state is null || state.Pinned is null || state.Recent is null
 +                    ? new PickerState()
-+                    : state with { Pinned = state.Pinned.Distinct().Take(MaxPinned).ToArray(), Recent = state.Recent.Distinct().Take(MaxRecent).ToArray() };
++                    : state with
++                    {
++                        Pinned = state.Pinned.Distinct().Take(MaxPinned).ToArray(),
++                        Recent = state.Recent.Distinct().Take(MaxRecent).ToArray(),
++                        Expanded = state.Expanded?.Distinct().Take(MaxExpanded).ToArray() ?? [],
++                    };
 +            }
 +            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
 +            {
@@ -1178,7 +1483,7 @@ index 0000000..98dbd1b
 +            {
 +                using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
 +                {
-+                    JsonSerializer.Serialize(stream, this with { Pinned = Pinned.Take(MaxPinned).ToArray() }, Options);
++                    JsonSerializer.Serialize(stream, this with { Pinned = Pinned.Take(MaxPinned).ToArray(), Expanded = Expanded.Take(MaxExpanded).ToArray() }, Options);
 +                    stream.Flush(flushToDisk: true);
 +                }
 +
@@ -1788,10 +2093,10 @@ index 0000000..285ba0b
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Core/TextLibrary.cs b/src/modules/TypeThat/TypeThat.Core/TextLibrary.cs
 new file mode 100644
-index 0000000..478955d
+index 0000000..82624ee
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Core/TextLibrary.cs
-@@ -0,0 +1,189 @@
+@@ -0,0 +1,274 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -1868,6 +2173,91 @@ index 0000000..478955d
 +                Texts = [.. Texts, .. Texts.Where(text => text.FolderId == sourceId)
 +                    .Select(text => text.DuplicateAsDraft(text.Name) with { FolderId = duplicate.Id })],
 +            }, duplicate);
++        }
++
++        // The order of the Texts and Folders arrays is the library order. Older builds keep it when they save.
++        public TextLibrary MoveText(Guid textId, Guid? folderId, Guid? beforeTextId)
++        {
++            var source = Texts.FirstOrDefault(text => text.Id == textId) ??
++                throw new ArgumentException("The saved text does not exist.", nameof(textId));
++            if (folderId is Guid id && !Folders.Any(folder => folder.Id == id))
++            {
++                throw new ArgumentException("The folder does not exist.", nameof(folderId));
++            }
++
++            var texts = Texts.Where(text => text.Id != textId).ToList();
++            int index;
++            if (beforeTextId is Guid before)
++            {
++                index = texts.FindIndex(text => text.Id == before);
++                if (index < 0 || texts[index].FolderId != folderId)
++                {
++                    throw new ArgumentException("The text to insert before is not in the destination.", nameof(beforeTextId));
++                }
++            }
++            else
++            {
++                index = texts.FindLastIndex(text => text.FolderId == folderId) + 1;
++                if (index == 0)
++                {
++                    index = texts.Count;
++                }
++            }
++
++            texts.Insert(index, source with { FolderId = folderId });
++            return this with { Texts = [.. texts] };
++        }
++
++        public TextLibrary MoveFolder(Guid folderId, Guid? beforeFolderId)
++        {
++            var source = Folders.FirstOrDefault(folder => folder.Id == folderId) ??
++                throw new ArgumentException("The folder does not exist.", nameof(folderId));
++            var folders = Folders.Where(folder => folder.Id != folderId).ToList();
++            var index = folders.Count;
++            if (beforeFolderId is Guid before)
++            {
++                index = folders.FindIndex(folder => folder.Id == before);
++                if (index < 0)
++                {
++                    throw new ArgumentException("The folder to insert before does not exist.", nameof(beforeFolderId));
++                }
++            }
++
++            folders.Insert(index, source);
++            return this with { Folders = [.. folders] };
++        }
++
++        // Moves a text one place up or down among the texts that share its folder. Returns null at either end.
++        public TextLibrary? ShiftText(Guid textId, bool down)
++        {
++            var source = Texts.FirstOrDefault(text => text.Id == textId) ??
++                throw new ArgumentException("The saved text does not exist.", nameof(textId));
++            var siblings = Texts.Where(text => text.FolderId == source.FolderId).ToArray();
++            var index = Array.IndexOf(siblings, source);
++            if (down ? index == siblings.Length - 1 : index == 0)
++            {
++                return null;
++            }
++
++            var before = down ? (index + 2 < siblings.Length ? siblings[index + 2].Id : (Guid?)null) : siblings[index - 1].Id;
++            return MoveText(textId, source.FolderId, before);
++        }
++
++        public TextLibrary? ShiftFolder(Guid folderId, bool down)
++        {
++            var index = Array.FindIndex(Folders, folder => folder.Id == folderId);
++            if (index < 0)
++            {
++                throw new ArgumentException("The folder does not exist.", nameof(folderId));
++            }
++
++            if (down ? index == Folders.Length - 1 : index == 0)
++            {
++                return null;
++            }
++
++            var before = down ? (index + 2 < Folders.Length ? Folders[index + 2].Id : (Guid?)null) : Folders[index - 1].Id;
++            return MoveFolder(folderId, before);
 +        }
 +
 +        public TextLibrary RemoveFolder(Guid folderId)
@@ -2615,6 +3005,79 @@ index 0000000..b6325cb
 +            }
 +
 +            return saved.Length == 0 && !isAvailable(shortcut) ? new(Kind.Windows) : null;
++        }
++    }
++}
+diff --git a/src/modules/TypeThat/TypeThat.Core/TitleColor.cs b/src/modules/TypeThat/TypeThat.Core/TitleColor.cs
+new file mode 100644
+index 0000000..f1c6da1
+--- /dev/null
++++ b/src/modules/TypeThat/TypeThat.Core/TitleColor.cs
+@@ -0,0 +1,67 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++using System.Globalization;
++
++namespace TypeThat.Core
++{
++    // A title color as Settings saves it, "#RRGGBB". Settings and the picker both draw titles through Readable, so a
++    // color shows the same shade in both.
++    public readonly record struct TitleColor(byte R, byte G, byte B)
++    {
++        public static TitleColor Parse(string hex)
++        {
++            var rgb = uint.Parse(hex.AsSpan(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
++            return new TitleColor((byte)(rgb >> 16), (byte)((rgb >> 8) & 0xFF), (byte)(rgb & 0xFF));
++        }
++
++        // Blends the color toward black on a light background, or white on a dark one, just enough for a 4.5:1
++        // contrast ratio against the background.
++        public TitleColor Readable(TitleColor background)
++        {
++            var color = this;
++            var backgroundLuminance = Luminance(background);
++            var neutral = backgroundLuminance > 0.5 ? 0 : 255;
++            if (HasContrast(color))
++            {
++                return color;
++            }
++
++            var lower = 1;
++            var upper = 255;
++            while (lower < upper)
++            {
++                var middle = (lower + upper) / 2;
++                if (HasContrast(Blend(middle)))
++                {
++                    upper = middle;
++                }
++                else
++                {
++                    lower = middle + 1;
++                }
++            }
++
++            return Blend(lower);
++
++            TitleColor Blend(int amount) => new(Channel(color.R, amount), Channel(color.G, amount), Channel(color.B, amount));
++
++            byte Channel(byte value, int amount) => (byte)(((value * (255 - amount)) + (neutral * amount)) / 255);
++
++            bool HasContrast(TitleColor value)
++            {
++                var foreground = Luminance(value);
++                return (Math.Max(foreground, backgroundLuminance) + 0.05) / (Math.Min(foreground, backgroundLuminance) + 0.05) >= 4.5;
++            }
++
++            static double Luminance(TitleColor value) => (0.2126 * Linear(value.R)) + (0.7152 * Linear(value.G)) + (0.0722 * Linear(value.B));
++
++            static double Linear(byte value)
++            {
++                var channel = value / 255.0;
++                return channel <= 0.04045 ? channel / 12.92 : Math.Pow((channel + 0.055) / 1.055, 2.4);
++            }
 +        }
 +    }
 +}
@@ -3537,10 +4000,10 @@ index 0000000..1ba8c0b
 +}
 diff --git a/src/modules/TypeThat/TypeThat.UI/MainWindow.xaml b/src/modules/TypeThat/TypeThat.UI/MainWindow.xaml
 new file mode 100644
-index 0000000..d0143fa
+index 0000000..1abf2ec
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UI/MainWindow.xaml
-@@ -0,0 +1,149 @@
+@@ -0,0 +1,274 @@
 +<winuiex:WindowEx
 +    x:Class="TypeThat.UI.MainWindow"
 +    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -3555,6 +4018,22 @@ index 0000000..d0143fa
 +        <MicaBackdrop />
 +    </Window.SystemBackdrop>
 +    <Grid x:Name="RootGrid">
++        <Grid.Resources>
++            <ResourceDictionary>
++                <ResourceDictionary.ThemeDictionaries>
++                    <!--  Settings uses the same samples, so a title color shows the same shade in both.  -->
++                    <ResourceDictionary x:Key="Default">
++                        <Color x:Key="TypeThatTitleContrastBackground">#FF505050</Color>
++                    </ResourceDictionary>
++                    <ResourceDictionary x:Key="Light">
++                        <Color x:Key="TypeThatTitleContrastBackground">#FFD0D0D0</Color>
++                    </ResourceDictionary>
++                    <ResourceDictionary x:Key="HighContrast">
++                        <Color x:Key="TypeThatTitleContrastBackground">#00000000</Color>
++                    </ResourceDictionary>
++                </ResourceDictionary.ThemeDictionaries>
++            </ResourceDictionary>
++        </Grid.Resources>
 +        <Grid.RowDefinitions>
 +            <RowDefinition Height="Auto" />
 +            <RowDefinition Height="Auto" />
@@ -3615,7 +4094,80 @@ index 0000000..d0143fa
 +                x:Name="PickerList"
 +                Grid.Row="1"
 +                AutomationProperties.AutomationId="TypeThatPickerList"
-+                ContainerContentChanging="PickerList_ContainerContentChanging">
++                ContainerContentChanging="PickerList_ContainerContentChanging"
++                SelectionChanged="PickerList_SelectionChanged"
++                Tapped="PickerList_Tapped">
++                <ListView.GroupStyle>
++                    <GroupStyle>
++                        <GroupStyle.HeaderContainerStyle>
++                            <Style TargetType="ListViewHeaderItem">
++                                <Setter Property="IsTabStop" Value="False" />
++                                <Setter Property="Margin" Value="0" />
++                                <Setter Property="Padding" Value="0" />
++                                <Setter Property="MinHeight" Value="0" />
++                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
++                                <Setter Property="Template">
++                                    <Setter.Value>
++                                        <ControlTemplate TargetType="ListViewHeaderItem">
++                                            <ContentPresenter
++                                                HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
++                                                Content="{TemplateBinding Content}"
++                                                ContentTemplate="{TemplateBinding ContentTemplate}" />
++                                        </ControlTemplate>
++                                    </Setter.Value>
++                                </Setter>
++                            </Style>
++                        </GroupStyle.HeaderContainerStyle>
++                        <GroupStyle.HeaderTemplate>
++                            <DataTemplate x:DataType="local:PickerItemGroup">
++                                <Grid Visibility="{x:Bind HeaderVisibility}">
++                                    <StackPanel Margin="16,4,16,2" Visibility="{x:Bind LabelVisibility}">
++                                        <Rectangle
++                                            Height="1"
++                                            Margin="0,0,0,8"
++                                            HorizontalAlignment="Stretch"
++                                            Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
++                                        <TextBlock
++                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
++                                            Style="{ThemeResource BodyStrongTextBlockStyle}"
++                                            Text="{x:Bind HeaderName}" />
++                                    </StackPanel>
++                                    <Grid
++                                        Margin="16,8,28,0"
++                                        ColumnSpacing="12"
++                                        Visibility="{x:Bind FolderVisibility}">
++                                        <Grid.ColumnDefinitions>
++                                            <ColumnDefinition Width="Auto" />
++                                            <ColumnDefinition Width="*" />
++                                            <ColumnDefinition Width="Auto" />
++                                        </Grid.ColumnDefinitions>
++                                        <FontIcon
++                                            VerticalAlignment="Center"
++                                            AutomationProperties.AccessibilityView="Raw"
++                                            FontSize="16"
++                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
++                                            Glyph="&#xE8B7;" />
++                                        <TextBlock
++                                            Grid.Column="1"
++                                            VerticalAlignment="Center"
++                                            local:PickerTitle.Color="{x:Bind TitleColor}"
++                                            local:PickerTitle.ContrastBackground="{ThemeResource TypeThatTitleContrastBackground}"
++                                            Style="{ThemeResource BodyStrongTextBlockStyle}"
++                                            Text="{x:Bind HeaderName}"
++                                            TextTrimming="CharacterEllipsis" />
++                                        <TextBlock
++                                            Grid.Column="2"
++                                            VerticalAlignment="Center"
++                                            AutomationProperties.AccessibilityView="Raw"
++                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
++                                            Style="{ThemeResource CaptionTextBlockStyle}"
++                                            Text="{x:Bind RowCount}" />
++                                    </Grid>
++                                </Grid>
++                            </DataTemplate>
++                        </GroupStyle.HeaderTemplate>
++                    </GroupStyle>
++                </ListView.GroupStyle>
 +                <ListView.ItemTemplate>
 +                    <DataTemplate x:DataType="local:PickerItem">
 +                        <Grid Padding="0,8" ColumnSpacing="12">
@@ -3624,29 +4176,64 @@ index 0000000..d0143fa
 +                                <ColumnDefinition Width="*" />
 +                                <ColumnDefinition Width="Auto" />
 +                                <ColumnDefinition Width="Auto" />
++                                <ColumnDefinition Width="Auto" />
 +                            </Grid.ColumnDefinitions>
-+                            <FontIcon
-+                                VerticalAlignment="Center"
-+                                AutomationProperties.AccessibilityView="Raw"
-+                                FontSize="16"
-+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-+                                Glyph="{x:Bind local:MainWindow.SourceGlyph(Text.SourceFileName)}"
-+                                ToolTipService.ToolTip="{x:Bind local:MainWindow.SourceDescription(Text.SourceFileName)}" />
++                            <StackPanel
++                                Margin="{x:Bind Indent}"
++                                Orientation="Horizontal"
++                                Spacing="12">
++                                <FontIcon
++                                    Width="16"
++                                    VerticalAlignment="Center"
++                                    AutomationProperties.AccessibilityView="Raw"
++                                    FontSize="10"
++                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
++                                    Glyph="{x:Bind ChevronGlyph}"
++                                    MirroredWhenRightToLeft="True"
++                                    ToolTipService.ToolTip="{x:Bind local:MainWindow.ChevronTip(IsExpanded)}"
++                                    Visibility="{x:Bind ChevronVisibility}" />
++                                <FontIcon
++                                    VerticalAlignment="Center"
++                                    AutomationProperties.AccessibilityView="Raw"
++                                    FontSize="16"
++                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
++                                    Glyph="{x:Bind Glyph}"
++                                    ToolTipService.ToolTip="{x:Bind local:MainWindow.RowIconTip(Text)}" />
++                            </StackPanel>
 +                            <TextBlock
 +                                x:Name="NameText"
 +                                Grid.Column="1"
 +                                VerticalAlignment="Center"
-+                                Text="{x:Bind Text.Name}"
++                                local:PickerTitle.Color="{x:Bind TitleColor}"
++                                local:PickerTitle.ContrastBackground="{ThemeResource TypeThatTitleContrastBackground}"
++                                Text="{x:Bind Name}"
 +                                TextTrimming="CharacterEllipsis">
 +                                <ToolTipService.ToolTip>
 +                                    <ToolTip IsEnabled="{Binding IsTextTrimmed, ElementName=NameText, Mode=OneWay}">
-+                                        <TextBlock Text="{x:Bind Text.Name}" TextWrapping="Wrap" />
++                                        <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
++                                    </ToolTip>
++                                </ToolTipService.ToolTip>
++                            </TextBlock>
++                            <TextBlock
++                                x:Name="FolderText"
++                                Grid.Column="2"
++                                MaxWidth="140"
++                                VerticalAlignment="Center"
++                                AutomationProperties.AccessibilityView="Raw"
++                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
++                                Style="{ThemeResource CaptionTextBlockStyle}"
++                                Text="{x:Bind FolderCaption}"
++                                TextTrimming="CharacterEllipsis"
++                                Visibility="{x:Bind CaptionVisibility}">
++                                <ToolTipService.ToolTip>
++                                    <ToolTip IsEnabled="{Binding IsTextTrimmed, ElementName=FolderText, Mode=OneWay}">
++                                        <TextBlock Text="{x:Bind FolderCaption}" TextWrapping="Wrap" />
 +                                    </ToolTip>
 +                                </ToolTipService.ToolTip>
 +                            </TextBlock>
 +                            <FontIcon
 +                                x:Uid="PinnedIcon"
-+                                Grid.Column="2"
++                                Grid.Column="3"
 +                                VerticalAlignment="Center"
 +                                AutomationProperties.AccessibilityView="Raw"
 +                                FontSize="14"
@@ -3654,13 +4241,13 @@ index 0000000..d0143fa
 +                                Glyph="&#xE718;"
 +                                Visibility="{x:Bind PinVisibility}" />
 +                            <TextBlock
-+                                Grid.Column="3"
++                                Grid.Column="4"
 +                                MinWidth="8"
 +                                VerticalAlignment="Center"
 +                                AutomationProperties.AccessibilityView="Raw"
 +                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
 +                                Style="{ThemeResource CaptionTextBlockStyle}"
-+                                Text="{x:Bind Number}"
++                                Text="{x:Bind CountOrNumber}"
 +                                TextAlignment="Right"
 +                                ToolTipService.ToolTip="{x:Bind local:MainWindow.NumberTip(Number)}" />
 +                        </Grid>
@@ -3672,6 +4259,7 @@ index 0000000..d0143fa
 +                Orientation="Horizontal"
 +                Spacing="12">
 +                <Button
++                    x:Name="TypeButton"
 +                    x:Uid="TypeButton"
 +                    AutomationProperties.AutomationId="TypeThatType"
 +                    Click="Type_Click"
@@ -3692,10 +4280,10 @@ index 0000000..d0143fa
 +</winuiex:WindowEx>
 diff --git a/src/modules/TypeThat/TypeThat.UI/MainWindow.xaml.cs b/src/modules/TypeThat/TypeThat.UI/MainWindow.xaml.cs
 new file mode 100644
-index 0000000..5200d7f
+index 0000000..355dae2
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UI/MainWindow.xaml.cs
-@@ -0,0 +1,914 @@
+@@ -0,0 +1,1019 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -3711,6 +4299,7 @@ index 0000000..5200d7f
 +using Microsoft.UI.Windowing;
 +using Microsoft.UI.Xaml;
 +using Microsoft.UI.Xaml.Controls;
++using Microsoft.UI.Xaml.Data;
 +using Microsoft.UI.Xaml.Input;
 +using Microsoft.Windows.ApplicationModel.Resources;
 +using TypeThat.Core;
@@ -3737,6 +4326,8 @@ index 0000000..5200d7f
 +        private PickerState _pickerState;
 +        private PickerItem? _menuItem;
 +        private SavedText[] _texts = [];
++        private TextFolder[] _folders = [];
++        private PickerItem[] _items = [];
 +        private TextLibrary? _library;
 +        private Task<bool>? _reload;
 +        private WindowsPlaybackTarget? _target;
@@ -3908,13 +4499,15 @@ index 0000000..5200d7f
 +                    return false;
 +                }
 +
-+                if (previous is null || !_ready || !_texts.SequenceEqual(next.Texts))
++                if (previous is null || !_ready || !_texts.SequenceEqual(next.Texts) || !_folders.SequenceEqual(next.Folders))
 +                {
-+                    var selected = (PickerList.SelectedItem as PickerItem)?.Text.Id;
++                    var selected = PickerList.SelectedItem is PickerItem item ? item.Text?.Id ?? item.Folder?.Id : null;
 +                    _shortcuts.Apply(next);
 +                    _texts = next.Texts;
-+                    var pruned = _pickerState.Prune(_texts);
-+                    if (pruned.Pinned.Length != _pickerState.Pinned.Length || pruned.Recent.Length != _pickerState.Recent.Length)
++                    _folders = next.Folders;
++                    var pruned = _pickerState.Prune(_texts, _folders);
++                    if (pruned.Pinned.Length != _pickerState.Pinned.Length || pruned.Recent.Length != _pickerState.Recent.Length ||
++                        pruned.Expanded.Length != _pickerState.Expanded.Length)
 +                    {
 +                        _pickerState = pruned;
 +                        SavePickerState(reportFailure: false);
@@ -3939,6 +4532,8 @@ index 0000000..5200d7f
 +                {
 +                    _ready = false;
 +                    _texts = [];
++                    _folders = [];
++                    _items = [];
 +                    PickerList.ItemsSource = null;
 +                    try
 +                    {
@@ -3959,19 +4554,94 @@ index 0000000..5200d7f
 +
 +        private void RefreshTexts(Guid? selected = null)
 +        {
-+            var visible = _pickerState.Arrange(_texts).Where(text =>
-+                text.Name.Contains(PickerSearch.Text, StringComparison.CurrentCultureIgnoreCase) ||
-+                text.Text.Contains(PickerSearch.Text, StringComparison.CurrentCultureIgnoreCase))
-+                .Select((text, index) => new PickerItem(
-+                    text,
-+                    index < PickerState.NumberedCount ? (index + 1).ToString(System.Globalization.CultureInfo.CurrentCulture) : string.Empty,
-+                    _pickerState.IsPinned(text.Id)))
++            var groups = PickerLayout.Build(_pickerState, _texts, _folders, PickerSearch.Text)
++                .Select(group => new PickerItemGroup(group, GroupHeader(group), group.Rows.Select(row => new PickerItem(row)).ToArray()))
 +                .ToArray();
-+            PickerList.ItemsSource = visible;
-+            if (visible.Length > 0)
++            _items = groups.SelectMany(group => group).ToArray();
++            PickerList.ItemsSource = new CollectionViewSource { Source = groups, IsSourceGrouped = true }.View;
++            if (_items.Length > 0)
 +            {
-+                PickerList.SelectedItem = visible.FirstOrDefault(item => item.Text.Id == selected) ?? visible[0];
++                // A text can be listed twice, among pinned and recent texts and in its folder; keep the first.
++                PickerList.SelectedItem = _items.FirstOrDefault(item => (item.Text?.Id ?? item.Folder?.Id) == selected) ?? _items[0];
 +            }
++
++            UpdateTypeButton();
++        }
++
++        private string GroupHeader(PickerGroup group) => group.Kind switch
++        {
++            PickerGroupKind.AllTexts => GetString("AllTextsHeader"),
++            PickerGroupKind.NoFolder => GetString("NoFolderHeader"),
++            _ => group.Folder?.Name ?? string.Empty,
++        };
++
++        private void UpdateTypeButton() => TypeButton.IsEnabled = PickerList.SelectedItem is not PickerItem { IsFolder: true };
++
++        private void PickerList_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateTypeButton();
++
++        private void ToggleFolder(PickerItem item, bool? expand = null)
++        {
++            var expanded = expand ?? !item.IsExpanded;
++            if (!item.IsFolder || expanded == item.IsExpanded || !_ready)
++            {
++                return;
++            }
++
++            _pickerState = _pickerState.SetExpanded(item.Folder!.Id, expanded);
++            SavePickerState(reportFailure: false);
++            RefreshTexts(item.Folder.Id);
++            FocusSelectedRow();
++        }
++
++        private void FocusSelectedRow()
++        {
++            PickerList.UpdateLayout();
++            PickerList.ScrollIntoView(PickerList.SelectedItem);
++            (PickerList.ContainerFromItem(PickerList.SelectedItem) as ListViewItem)?.Focus(FocusState.Keyboard);
++        }
++
++        private void PickerList_Tapped(object sender, TappedRoutedEventArgs e)
++        {
++            if ((e.OriginalSource as FrameworkElement)?.DataContext is PickerItem { IsFolder: true } item)
++            {
++                e.Handled = true;
++                ToggleFolder(item);
++            }
++        }
++
++        // Left on a text in an open folder moves to the folder, so a second Left closes it.
++        private bool TryNavigateFolder(global::Windows.System.VirtualKey key)
++        {
++            if (PickerList.SelectedItem is not PickerItem item)
++            {
++                return false;
++            }
++
++            var left = key == global::Windows.System.VirtualKey.Left;
++            if (key is not (global::Windows.System.VirtualKey.Left or global::Windows.System.VirtualKey.Right) || IsModifierDown())
++            {
++                return false;
++            }
++
++            if (PickerList.FlowDirection == FlowDirection.RightToLeft)
++            {
++                left = !left;
++            }
++
++            if (item.IsFolder)
++            {
++                ToggleFolder(item, expand: !left);
++                return true;
++            }
++
++            if (left && item.Row.IsIndented && Array.FindLastIndex(_items, Array.IndexOf(_items, item), candidate => candidate.IsFolder) is var index and >= 0)
++            {
++                PickerList.SelectedItem = _items[index];
++                FocusSelectedRow();
++                return true;
++            }
++
++            return false;
 +        }
 +
 +        private void SavePickerState(bool reportFailure)
@@ -4012,16 +4682,15 @@ index 0000000..5200d7f
 +
 +        private void PinItem_Click(object sender, RoutedEventArgs e)
 +        {
-+            if (_menuItem is not { } item || !_ready)
++            if (_menuItem is not { Text: { } text } item || !_ready)
 +            {
 +                return;
 +            }
 +
-+            _pickerState = item.IsPinned ? _pickerState.Unpin(item.Text.Id) : _pickerState.Pin(item.Text.Id);
++            _pickerState = item.IsPinned ? _pickerState.Unpin(text.Id) : _pickerState.Pin(text.Id);
 +            SavePickerState(reportFailure: true);
-+            RefreshTexts(item.Text.Id);
-+            PickerList.UpdateLayout();
-+            (PickerList.ContainerFromItem(PickerList.SelectedItem) as ListViewItem)?.Focus(FocusState.Keyboard);
++            RefreshTexts(text.Id);
++            FocusSelectedRow();
 +        }
 +
 +        // Digits 1 to 9 type the text with that number. In the search box they do so only while it is empty, so a
@@ -4034,12 +4703,12 @@ index 0000000..5200d7f
 +                >= global::Windows.System.VirtualKey.NumberPad1 and <= global::Windows.System.VirtualKey.NumberPad9 => key - global::Windows.System.VirtualKey.NumberPad1,
 +                _ => -1,
 +            };
-+            if (index < 0 || PickerList.ItemsSource is not PickerItem[] items || index >= items.Length || IsModifierDown())
++            if (index < 0 || _items.FirstOrDefault(item => item.Row.Number == index + 1) is not { } numbered || IsModifierDown())
 +            {
 +                return false;
 +            }
 +
-+            PickerList.SelectedItem = items[index];
++            PickerList.SelectedItem = numbered;
 +            TypeSelectedText((uint)key);
 +            return true;
 +        }
@@ -4067,16 +4736,30 @@ index 0000000..5200d7f
 +            ? null
 +            : string.Format(System.Globalization.CultureInfo.CurrentCulture, SharedResources.GetString("TypeNumberTip"), number);
 +
++        public static string? RowIconTip(SavedText? text) => text is null ? null : SourceDescription(text.SourceFileName);
++
++        public static string ChevronTip(bool expanded) => SharedResources.GetString(expanded ? "CollapseFolderTip" : "ExpandFolderTip");
++
 +        // Templated items otherwise expose the record's ToString() to assistive technology.
 +        private void PickerList_ContainerContentChanging(ListViewBase sender, ContainerContentChangingEventArgs args)
 +        {
 +            if (!args.InRecycleQueue && args.Item is PickerItem item)
 +            {
-+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(args.ItemContainer, item.Text.Name);
-+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetHelpText(args.ItemContainer, SourceDescription(item.Text.SourceFileName));
++                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(args.ItemContainer, item.Name);
 +                Microsoft.UI.Xaml.Automation.AutomationProperties.SetAcceleratorKey(args.ItemContainer, item.Number);
-+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetItemStatus(args.ItemContainer, item.IsPinned ? GetString("PinnedStatus") : string.Empty);
-+                args.ItemContainer.ContextFlyout = _itemMenu;
++                if (item.Text is { } text)
++                {
++                    var source = SourceDescription(text.SourceFileName);
++                    Microsoft.UI.Xaml.Automation.AutomationProperties.SetHelpText(args.ItemContainer, item.Row.ShowsFolder ? Format("TextInFolder", source, item.FolderCaption) : source);
++                    Microsoft.UI.Xaml.Automation.AutomationProperties.SetItemStatus(args.ItemContainer, item.IsPinned ? GetString("PinnedStatus") : string.Empty);
++                    args.ItemContainer.ContextFlyout = _itemMenu;
++                }
++                else
++                {
++                    Microsoft.UI.Xaml.Automation.AutomationProperties.SetHelpText(args.ItemContainer, Format("FolderDetails", item.CountOrNumber));
++                    Microsoft.UI.Xaml.Automation.AutomationProperties.SetItemStatus(args.ItemContainer, GetString(item.IsExpanded ? "FolderExpandedStatus" : "FolderCollapsedStatus"));
++                    args.ItemContainer.ContextFlyout = null;
++                }
 +            }
 +        }
 +
@@ -4315,7 +4998,7 @@ index 0000000..5200d7f
 +                return;
 +            }
 +
-+            if (PickerList.SelectedItem is not PickerItem { Text: var text })
++            if (PickerList.SelectedItem is not PickerItem { Text: { } text })
 +            {
 +                Report("ChooseText", InfoBarSeverity.Warning);
 +                return;
@@ -4572,6 +5255,16 @@ index 0000000..5200d7f
 +            {
 +                e.Handled = true;
 +            }
++            else if (ReferenceEquals(sender, PickerList) && TryNavigateFolder(e.Key))
++            {
++                e.Handled = true;
++            }
++            else if (e.Key is global::Windows.System.VirtualKey.Enter or global::Windows.System.VirtualKey.Space &&
++                PickerList.SelectedItem is PickerItem { IsFolder: true } folder && (ReferenceEquals(sender, PickerList) || e.Key == global::Windows.System.VirtualKey.Enter))
++            {
++                e.Handled = true;
++                ToggleFolder(folder);
++            }
 +            else if (e.Key == global::Windows.System.VirtualKey.Enter)
 +            {
 +                e.Handled = true;
@@ -4612,31 +5305,152 @@ index 0000000..5200d7f
 +}
 diff --git a/src/modules/TypeThat/TypeThat.UI/PickerItem.cs b/src/modules/TypeThat/TypeThat.UI/PickerItem.cs
 new file mode 100644
-index 0000000..b38af51
+index 0000000..b24920e
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UI/PickerItem.cs
-@@ -0,0 +1,15 @@
+@@ -0,0 +1,50 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
 +
++using System.Globalization;
 +using Microsoft.UI.Xaml;
 +using TypeThat.Core;
 +
 +namespace TypeThat.UI
 +{
-+    // One row in the picker list. Number is the 1 to 9 key that types the text, or empty after the ninth row.
-+    public sealed record PickerItem(SavedText Text, string Number, bool IsPinned)
++    // One row in the picker list: a saved text, or a folder that opens and closes. Number is the 1 to 9 key that types
++    // a text, or empty.
++    public sealed record PickerItem(PickerRow Row)
 +    {
++        private const double IndentWidth = 28;
++
++        public SavedText? Text => Row.Text;
++
++        public TextFolder? Folder => Row.Folder;
++
++        public bool IsFolder => Row.IsFolder;
++
++        public bool IsPinned => Row.IsPinned;
++
++        public bool IsExpanded => Row.IsExpanded;
++
++        public string Name => Row.Text?.Name ?? Row.Folder!.Name;
++
++        public string Number => Row.Number == 0 ? string.Empty : Row.Number.ToString(CultureInfo.CurrentCulture);
++
++        public string? TitleColor => Row.TitleColor;
++
++        // A folder row shows how many texts it holds where a text row shows its number.
++        public string CountOrNumber => IsFolder ? Row.FolderTextCount.ToString("N0", CultureInfo.CurrentCulture) : Number;
++
++        public string FolderCaption => Row.ShowsFolder ? Row.Folder!.Name : string.Empty;
++
++        public Thickness Indent => new(Row.IsIndented ? IndentWidth : 0, 0, 0, 0);
++
++        public Visibility ChevronVisibility => IsFolder ? Visibility.Visible : Visibility.Collapsed;
++
 +        public Visibility PinVisibility => IsPinned ? Visibility.Visible : Visibility.Collapsed;
++
++        public Visibility CaptionVisibility => Row.ShowsFolder ? Visibility.Visible : Visibility.Collapsed;
++
++        public string ChevronGlyph => Row.IsExpanded ? "\uE70D" : "\uE76C";
++
++        public string Glyph => IsFolder ? "\uE8B7" : MainWindow.SourceGlyph(Text!.SourceFileName);
++    }
++}
+diff --git a/src/modules/TypeThat/TypeThat.UI/PickerItemGroup.cs b/src/modules/TypeThat/TypeThat.UI/PickerItemGroup.cs
+new file mode 100644
+index 0000000..abd4f6d
+--- /dev/null
++++ b/src/modules/TypeThat/TypeThat.UI/PickerItemGroup.cs
+@@ -0,0 +1,26 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++using System.Globalization;
++using Microsoft.UI.Xaml;
++using TypeThat.Core;
++
++namespace TypeThat.UI
++{
++    // The rows of one picker group, with the header shown above them.
++    public sealed partial class PickerItemGroup(PickerGroup group, string headerName, PickerItem[] items) : List<PickerItem>(items)
++    {
++        public Visibility HeaderVisibility => group.HasHeader ? Visibility.Visible : Visibility.Collapsed;
++
++        public Visibility LabelVisibility => group.Kind == PickerGroupKind.AllTexts ? Visibility.Visible : Visibility.Collapsed;
++
++        public Visibility FolderVisibility => group.Kind is PickerGroupKind.Folder or PickerGroupKind.NoFolder ? Visibility.Visible : Visibility.Collapsed;
++
++        public string HeaderName => headerName;
++
++        public string? TitleColor => group.Folder?.TitleColor;
++
++        public string RowCount => Count.ToString("N0", CultureInfo.CurrentCulture);
++    }
++}
+diff --git a/src/modules/TypeThat/TypeThat.UI/PickerTitle.cs b/src/modules/TypeThat/TypeThat.UI/PickerTitle.cs
+new file mode 100644
+index 0000000..a7f828e
+--- /dev/null
++++ b/src/modules/TypeThat/TypeThat.UI/PickerTitle.cs
+@@ -0,0 +1,48 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++using Microsoft.UI.Xaml;
++using Microsoft.UI.Xaml.Controls;
++using Microsoft.UI.Xaml.Media;
++using Windows.UI;
++
++namespace TypeThat.UI
++{
++    // Draws a title in its saved color, in the readable shade Settings uses. A transparent contrast background, as in
++    // High Contrast, keeps the native foreground.
++    public sealed partial class PickerTitle : DependencyObject
++    {
++        public static readonly DependencyProperty ColorProperty = DependencyProperty.RegisterAttached(
++            "Color", typeof(string), typeof(PickerTitle), new PropertyMetadata(null, UpdateForeground));
++
++        public static readonly DependencyProperty ContrastBackgroundProperty = DependencyProperty.RegisterAttached(
++            "ContrastBackground", typeof(Color), typeof(PickerTitle), new PropertyMetadata(default(Color), UpdateForeground));
++
++        public static string? GetColor(DependencyObject target) => (string?)target.GetValue(ColorProperty);
++
++        public static void SetColor(DependencyObject target, string? value) => target.SetValue(ColorProperty, value);
++
++        public static Color GetContrastBackground(DependencyObject target) => (Color)target.GetValue(ContrastBackgroundProperty);
++
++        public static void SetContrastBackground(DependencyObject target, Color value) => target.SetValue(ContrastBackgroundProperty, value);
++
++        private static void UpdateForeground(DependencyObject target, DependencyPropertyChangedEventArgs args)
++        {
++            if (target is not TextBlock title)
++            {
++                return;
++            }
++
++            var background = GetContrastBackground(title);
++            if (background.A == 0 || GetColor(title) is not string hex)
++            {
++                title.ClearValue(TextBlock.ForegroundProperty);
++                return;
++            }
++
++            var color = Core.TitleColor.Parse(hex).Readable(new Core.TitleColor(background.R, background.G, background.B));
++            title.Foreground = new SolidColorBrush(Color.FromArgb(255, color.R, color.G, color.B));
++        }
 +    }
 +}
 diff --git a/src/modules/TypeThat/TypeThat.UI/Strings/en-us/Resources.resw b/src/modules/TypeThat/TypeThat.UI/Strings/en-us/Resources.resw
 new file mode 100644
-index 0000000..cfcf9da
+index 0000000..230042d
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UI/Strings/en-us/Resources.resw
-@@ -0,0 +1,57 @@
+@@ -0,0 +1,65 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<root>
 +  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
@@ -4693,6 +5507,14 @@ index 0000000..cfcf9da
 +  <data name="PinnedStatus" xml:space="preserve"><value>Pinned</value></data>
 +  <data name="PinnedIcon.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Pinned</value></data>
 +  <data name="PinFailed" xml:space="preserve"><value>Couldn’t save your pinned texts. Try again.</value></data>
++  <data name="AllTextsHeader" xml:space="preserve"><value>All texts</value><comment>Heading above the folders and texts, below the pinned and recent texts.</comment></data>
++  <data name="NoFolderHeader" xml:space="preserve"><value>No folder</value><comment>Heading above search results that are in no folder.</comment></data>
++  <data name="ExpandFolderTip" xml:space="preserve"><value>Expand folder (Right arrow)</value><comment>Right arrow is the keyboard key.</comment></data>
++  <data name="CollapseFolderTip" xml:space="preserve"><value>Collapse folder (Left arrow)</value><comment>Left arrow is the keyboard key.</comment></data>
++  <data name="FolderDetails" xml:space="preserve"><value>Folder. Saved texts: {0}.</value><comment>{0} is the formatted total number of texts in the folder.</comment></data>
++  <data name="FolderExpandedStatus" xml:space="preserve"><value>Expanded</value></data>
++  <data name="FolderCollapsedStatus" xml:space="preserve"><value>Collapsed</value></data>
++  <data name="TextInFolder" xml:space="preserve"><value>{0} · {1}</value><comment>{0} is where the text came from, such as Entered in TypeThat, and {1} is the name of its folder.</comment></data>
 +</root>
 diff --git a/src/modules/TypeThat/TypeThat.UI/TypeThat.UI.csproj b/src/modules/TypeThat/TypeThat.UI/TypeThat.UI.csproj
 new file mode 100644
@@ -4762,10 +5584,10 @@ index 0000000..de4d5db
 +</assembly>
 diff --git a/src/modules/TypeThat/TypeThat.UnitTests/DestinationInputPolicyTests.cs b/src/modules/TypeThat/TypeThat.UnitTests/DestinationInputPolicyTests.cs
 new file mode 100644
-index 0000000..1297077
+index 0000000..f3c8b57
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UnitTests/DestinationInputPolicyTests.cs
-@@ -0,0 +1,111 @@
+@@ -0,0 +1,145 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -4836,6 +5658,37 @@ index 0000000..1297077
 +        }
 +
 +        [TestMethod]
++        public void ChromiumEditableRegionWithoutATextboxRoleIsAccepted()
++        {
++            Assert.IsNull(DestinationInputPolicy.CheckFocusedField(Field(FocusedFieldType.Other, framework: "Chrome", textPattern: true)));
++        }
++
++        [TestMethod]
++        public void OtherElementsNeedChromiumAndTheTextPatternToBeAccepted()
++        {
++            Assert.AreEqual(TypeThatProblemException.Kind.NoTextField, DestinationInputPolicy.CheckFocusedField(Field(FocusedFieldType.Other, framework: "Chrome", textPattern: false)));
++            Assert.AreEqual(TypeThatProblemException.Kind.NoTextField, DestinationInputPolicy.CheckFocusedField(Field(FocusedFieldType.Other, framework: "XAML", textPattern: true)));
++            Assert.AreEqual(TypeThatProblemException.Kind.NoTextField, DestinationInputPolicy.CheckFocusedField(Field(FocusedFieldType.Other, framework: null, textPattern: true)));
++            Assert.AreEqual(TypeThatProblemException.Kind.ReadOnly, DestinationInputPolicy.CheckFocusedField(Field(FocusedFieldType.Other, framework: "Chrome", textPattern: true, readOnly: true)));
++        }
++
++        [TestMethod]
++        public void ReadOnlyPasswordAndDisabledFieldsAreStillRefused()
++        {
++            foreach (var type in new[] { FocusedFieldType.Edit, FocusedFieldType.Document })
++            {
++                Assert.IsNull(DestinationInputPolicy.CheckFocusedField(Field(type, readOnly: false)));
++                Assert.IsNull(DestinationInputPolicy.CheckFocusedField(Field(type)));
++                Assert.AreEqual(TypeThatProblemException.Kind.ReadOnly, DestinationInputPolicy.CheckFocusedField(Field(type, readOnly: true)));
++                Assert.AreEqual(TypeThatProblemException.Kind.NoTextField, DestinationInputPolicy.CheckFocusedField(Field(type) with { IsPassword = true }));
++                Assert.AreEqual(TypeThatProblemException.Kind.NoTextField, DestinationInputPolicy.CheckFocusedField(Field(type) with { IsEnabled = false }));
++                Assert.AreEqual(TypeThatProblemException.Kind.NoTextField, DestinationInputPolicy.CheckFocusedField(Field(type) with { IsKeyboardFocusable = false }));
++            }
++
++            Assert.AreEqual(TypeThatProblemException.Kind.NoTextField, DestinationInputPolicy.CheckFocusedField(Field(FocusedFieldType.Other, framework: "Chrome", textPattern: true) with { IsPassword = true }));
++        }
++
++        [TestMethod]
 +        public void TerminalHostsAreRecognizedByProcessOrConsoleWindowClass()
 +        {
 +            foreach (var process in new[] { "WindowsTerminal", "OpenConsole", "conhost", "WINDOWSTERMINAL" })
@@ -4866,6 +5719,9 @@ index 0000000..1297077
 +
 +            Assert.AreEqual(0, output.Writes);
 +        }
++
++        private static FocusedField Field(FocusedFieldType type, string? framework = null, bool textPattern = false, bool? readOnly = null) =>
++            new(type, ClassName: null, framework, ProviderProcessName: "app", IsPassword: false, IsEnabled: true, IsKeyboardFocusable: true, readOnly, textPattern);
 +
 +        private sealed class TerminalOutput : IPlaybackOutput
 +        {
@@ -4992,10 +5848,10 @@ index 0000000..197f2ab
 +}
 diff --git a/src/modules/TypeThat/TypeThat.UnitTests/LibraryStoreTests.cs b/src/modules/TypeThat/TypeThat.UnitTests/LibraryStoreTests.cs
 new file mode 100644
-index 0000000..14cbca1
+index 0000000..9ace3d8
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UnitTests/LibraryStoreTests.cs
-@@ -0,0 +1,345 @@
+@@ -0,0 +1,390 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -5064,6 +5920,51 @@ index 0000000..14cbca1
 +            Assert.AreEqual(first with { Id = copies[0].Id, FolderId = copy.Id, Shortcut = null }, copies[0]);
 +            Assert.AreEqual(second with { Id = copies[1].Id, FolderId = copy.Id }, copies[1]);
 +            Assert.IsFalse(restored.Texts.Any(text => text.FolderId == emptyCopy.Id));
++        }
++
++        [TestMethod]
++        public async Task ReorderedTextsAndFoldersKeepTheirOrderThroughSaveAndLoadWithoutAFormatChange()
++        {
++            var first = new TextFolder(Guid.NewGuid(), "First");
++            var second = new TextFolder(Guid.NewGuid(), "Second");
++            var a = new SavedText(Guid.NewGuid(), "A", "a") { FolderId = first.Id };
++            var b = new SavedText(Guid.NewGuid(), "B", "b") { FolderId = first.Id };
++            var c = new SavedText(Guid.NewGuid(), "C", "c");
++            var d = new SavedText(Guid.NewGuid(), "D", "d");
++            var library = new TextLibrary { Folders = [first, second], Texts = [a, b, c, d] }
++                .MoveFolder(second.Id, first.Id)
++                .MoveText(d.Id, null, c.Id)
++                .MoveText(c.Id, first.Id, b.Id);
++
++            CollectionAssert.AreEqual(new[] { second, first }, library.Folders);
++            CollectionAssert.AreEqual(new[] { a, c with { FolderId = first.Id }, b, d }, library.Texts);
++
++            var store = Store();
++            await store.SaveAsync(library);
++            Assert.AreEqual(TextLibrary.FoldersVersion, JsonDocument.Parse(await File.ReadAllBytesAsync(Path.Combine(_directory, "library.json"))).RootElement.GetProperty("Version").GetInt32());
++            var restored = await store.LoadAsync();
++            CollectionAssert.AreEqual(library.Folders, restored.Folders);
++            CollectionAssert.AreEqual(library.Texts, restored.Texts);
++        }
++
++        [TestMethod]
++        public void ShiftMovesOnePlaceWithinTheSameFolderAndStopsAtEitherEnd()
++        {
++            var folder = new TextFolder(Guid.NewGuid(), "Folder");
++            var other = new TextFolder(Guid.NewGuid(), "Other");
++            var a = new SavedText(Guid.NewGuid(), "A", "a") { FolderId = folder.Id };
++            var loose = new SavedText(Guid.NewGuid(), "Loose", "l");
++            var b = new SavedText(Guid.NewGuid(), "B", "b") { FolderId = folder.Id };
++            var library = new TextLibrary { Folders = [folder, other], Texts = [a, loose, b] };
++
++            CollectionAssert.AreEqual(new[] { loose, b, a }, library.ShiftText(a.Id, down: true)!.Texts);
++            CollectionAssert.AreEqual(new[] { b, a, loose }, library.ShiftText(b.Id, down: false)!.Texts);
++            Assert.IsNull(library.ShiftText(a.Id, down: false));
++            Assert.IsNull(library.ShiftText(b.Id, down: true));
++            Assert.IsNull(library.ShiftText(loose.Id, down: true));
++            CollectionAssert.AreEqual(new[] { other, folder }, library.ShiftFolder(folder.Id, down: true)!.Folders);
++            Assert.IsNull(library.ShiftFolder(other.Id, down: true));
++            Assert.ThrowsExactly<ArgumentException>(() => library.MoveText(a.Id, other.Id, b.Id));
 +        }
 +
 +        [TestMethod]
@@ -5343,10 +6244,10 @@ index 0000000..14cbca1
 +}
 diff --git a/src/modules/TypeThat/TypeThat.UnitTests/PickerStateTests.cs b/src/modules/TypeThat/TypeThat.UnitTests/PickerStateTests.cs
 new file mode 100644
-index 0000000..c40df44
+index 0000000..c2d84c1
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UnitTests/PickerStateTests.cs
-@@ -0,0 +1,97 @@
+@@ -0,0 +1,192 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -5362,6 +6263,8 @@ index 0000000..c40df44
 +        private static readonly int[] PinnedRecentRestOrder = [5, 2, 4, 7, 0, 1, 3, 6, 8];
 +        private static readonly int[] PinnedAndFiveRecent = [6, 3, 0, 1, 2, 4];
 +        private static readonly string[] OnlyStateFile = ["picker.json"];
++        private static readonly int[] TreeNumbers = [1, 2, 0, 3, 4, 0, 5];
++        private static readonly int[] SearchNumbers = [1, 2, 3];
 +
 +        private static SavedText[] Texts(int count) =>
 +            Enumerable.Range(1, count).Select(index => new SavedText(Guid.NewGuid(), $"Text {index}", "Hello")).ToArray();
@@ -5406,11 +6309,104 @@ index 0000000..c40df44
 +            var state = new PickerState().Pin(texts[0].Id).Pin(texts[1].Id).RecordUse(texts[1].Id).RecordUse(texts[2].Id);
 +            var copy = texts[0].DuplicateAsDraft("Copy");
 +
-+            state = state.Unpin(texts[0].Id).Prune([texts[0], texts[2], copy]);
++            state = state.Unpin(texts[0].Id).Prune([texts[0], texts[2], copy], []);
 +
 +            CollectionAssert.AreEqual(Array.Empty<Guid>(), state.Pinned);
 +            CollectionAssert.AreEqual(new[] { texts[2].Id }, state.Recent);
 +            Assert.IsFalse(state.IsPinned(copy.Id));
++        }
++
++        [TestMethod]
++        public void TreeListsFavoritesThenFoldersInLibraryOrderAndNumbersOnlyTexts()
++        {
++            var calls = new TextFolder(Guid.NewGuid(), "Calls") { TitleColor = "#0C6559" };
++            var demos = new TextFolder(Guid.NewGuid(), "Demos");
++            var texts = Texts(5);
++            texts[0] = texts[0] with { FolderId = calls.Id };
++            texts[1] = texts[1] with { FolderId = demos.Id };
++            texts[2] = texts[2] with { FolderId = demos.Id, TitleColor = "#993C0C" };
++            var state = new PickerState().Pin(texts[2].Id).RecordUse(texts[3].Id).SetExpanded(demos.Id, true);
++
++            var groups = PickerLayout.Build(state, texts, [demos, calls], query: null);
++
++            Assert.AreEqual(2, groups.Length);
++            var favorites = groups[0].Rows;
++            CollectionAssert.AreEqual(new[] { texts[2], texts[3] }, favorites.Select(row => row.Text).ToArray());
++            Assert.IsTrue(favorites[0].ShowsFolder && favorites[0].IsPinned);
++            Assert.IsFalse(favorites[1].ShowsFolder);
++            Assert.IsTrue(groups[1].HasHeader);
++
++            // An open folder lists all its texts, including pinned ones; a closed folder lists none. Texts with no
++            // folder that are already on top aren't repeated.
++            var tree = groups[1].Rows;
++            CollectionAssert.AreEqual(
++                new object?[] { demos, texts[1], texts[2], calls, texts[4] },
++                tree.Select(row => (object?)row.Text ?? row.Folder).ToArray());
++            Assert.IsTrue(tree[0].IsExpanded && !tree[3].IsExpanded);
++            Assert.AreEqual(1, tree[3].FolderTextCount);
++            Assert.IsTrue(tree[1].IsIndented && !tree[4].IsIndented);
++            CollectionAssert.AreEqual(TreeNumbers, groups.SelectMany(group => group.Rows).Select(row => row.Number).ToArray());
++            Assert.AreEqual("#993C0C", tree[2].TitleColor);
++            Assert.AreEqual("#0C6559", tree[3].TitleColor);
++        }
++
++        [TestMethod]
++        public void SearchGroupsMatchesByFolderAndMatchesFolderNames()
++        {
++            var calls = new TextFolder(Guid.NewGuid(), "Customer calls");
++            var demos = new TextFolder(Guid.NewGuid(), "Demos");
++            var texts = Texts(4);
++            texts[0] = texts[0] with { FolderId = demos.Id, Text = "For the customer" };
++            texts[1] = texts[1] with { FolderId = calls.Id };
++            texts[2] = texts[2] with { Name = "Customer reply" };
++
++            var groups = PickerLayout.Build(new PickerState(), texts, [calls, demos], " customer ");
++
++            CollectionAssert.AreEqual(
++                new[] { PickerGroupKind.Folder, PickerGroupKind.Folder, PickerGroupKind.NoFolder },
++                groups.Select(group => group.Kind).ToArray());
++            CollectionAssert.AreEqual(new[] { calls, demos, null }, groups.Select(group => group.Folder).ToArray());
++            Assert.IsTrue(groups.All(group => group.HasHeader && group.Rows.All(row => row.IsIndented && !row.IsFolder)));
++            CollectionAssert.AreEqual(SearchNumbers, groups.SelectMany(group => group.Rows).Select(row => row.Number).ToArray());
++
++            var unfiledOnly = PickerLayout.Build(new PickerState(), texts, [calls, demos], "reply");
++            Assert.IsFalse(unfiledOnly.Single().HasHeader);
++        }
++
++        [TestMethod]
++        public void ExpandedFoldersArePrunedSavedAndMissingInOlderFiles()
++        {
++            var directory = Path.Combine(Path.GetTempPath(), "TypeThat.Tests", Guid.NewGuid().ToString("N"));
++            var path = Path.Combine(directory, "picker.json");
++            try
++            {
++                var kept = new TextFolder(Guid.NewGuid(), "Kept");
++                var state = new PickerState().SetExpanded(kept.Id, true).SetExpanded(Guid.NewGuid(), true).Prune([], [kept]);
++                state.Save(path);
++                CollectionAssert.AreEqual(new[] { kept.Id }, PickerState.Load(path).Expanded);
++                Assert.IsFalse(state.SetExpanded(kept.Id, false).IsExpanded(kept.Id));
++
++                File.WriteAllText(path, "{ \"Pinned\": [], \"Recent\": [] }");
++                Assert.AreEqual(0, PickerState.Load(path).Expanded.Length);
++            }
++            finally
++            {
++                if (Directory.Exists(directory))
++                {
++                    Directory.Delete(directory, recursive: true);
++                }
++            }
++        }
++
++        [TestMethod]
++        public void TitleColorsKeepReadableColorsAndDarkenPaleOnesOnLightBackgrounds()
++        {
++            var light = new TitleColor(0xD0, 0xD0, 0xD0);
++            var teal = TitleColor.Parse("#0C6559");
++
++            Assert.AreEqual(teal, teal.Readable(light));
++            var yellow = TitleColor.Parse("#FFE000").Readable(light);
++            Assert.IsTrue(yellow.R < 0xFF && yellow.G < 0xE0, "A pale color is blended toward black on a light background.");
 +        }
 +
 +        [TestMethod]
@@ -7468,10 +8464,10 @@ index 0000000..bf3a6e8
 +</Project>
 diff --git a/src/modules/TypeThat/TypeThat.Windows/WindowsPlaybackTarget.cs b/src/modules/TypeThat/TypeThat.Windows/WindowsPlaybackTarget.cs
 new file mode 100644
-index 0000000..02c6f12
+index 0000000..d56146f
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Windows/WindowsPlaybackTarget.cs
-@@ -0,0 +1,339 @@
+@@ -0,0 +1,343 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -7519,17 +8515,12 @@ index 0000000..02c6f12
 +
 +            using var process = Process.GetProcessById((int)processId);
 +            EnsureNotElevated(process);
-+            var element = AutomationElement.FromHandle(window).FindFirst(
-+                TreeScope.Subtree,
-+                new AndCondition(
-+                    new PropertyCondition(AutomationElement.HasKeyboardFocusProperty, true),
-+                    new OrCondition(
-+                        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit),
-+                        new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Document),
-+                        new AndCondition(
-+                            new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Text),
-+                            new PropertyCondition(AutomationElement.ClassNameProperty, DestinationInputPolicy.WindowsTerminalTextControlClass)))))
-+                ?? throw new TypeThatProblemException(TypeThatProblemException.Kind.NoTextField);
++
++            // Read the element that has keyboard focus rather than searching the window for one. In apps that host
++            // web content (WebView2, Electron), the web content's root document can also report keyboard focus, and
++            // a search finds that read-only document before the text box inside it.
++            var element = AutomationElement.FocusedElement ?? throw new TypeThatProblemException(TypeThatProblemException.Kind.NoTextField);
++            var windowClass = FindDestinationWindowClass(element, window) ?? throw new TypeThatProblemException(TypeThatProblemException.Kind.NoTextField);
 +            var providerProcessId = element.Current.ProcessId;
 +            string providerProcessName;
 +            using (var providerProcess = Process.GetProcessById(providerProcessId))
@@ -7538,7 +8529,6 @@ index 0000000..02c6f12
 +            }
 +
 +            ValidateElement(element, providerProcessId, providerProcessName);
-+            var windowClass = GetDestinationWindowClass(element, window);
 +            if (providerProcessId != processId)
 +            {
 +                using var provider = Process.GetProcessById(providerProcessId);
@@ -7657,24 +8647,34 @@ index 0000000..02c6f12
 +        private static void ValidateElement(AutomationElement element, int processId, string providerProcessName)
 +        {
 +            var properties = element.Current;
-+            if (properties.ProcessId != processId || properties.IsPassword || !properties.IsEnabled || !properties.IsKeyboardFocusable)
++            if (properties.ProcessId != processId)
 +            {
 +                throw new TypeThatProblemException(TypeThatProblemException.Kind.NoTextField);
 +            }
 +
-+            if (properties.ControlType != ControlType.Edit && properties.ControlType != ControlType.Document &&
-+                !(properties.ControlType == ControlType.Text && DestinationInputPolicy.IsWindowsTerminalTextControl(providerProcessName, properties.ClassName)))
++            var controlType = properties.ControlType;
++            var type = controlType == ControlType.Edit ? FocusedFieldType.Edit
++                : controlType == ControlType.Document ? FocusedFieldType.Document
++                : controlType == ControlType.Text ? FocusedFieldType.Text
++                : FocusedFieldType.Other;
++            bool? valueIsReadOnly = element.TryGetCurrentPattern(ValuePattern.Pattern, out var pattern) ? ((ValuePattern)pattern).Current.IsReadOnly : null;
++            var field = new FocusedField(
++                type,
++                properties.ClassName,
++                properties.FrameworkId,
++                providerProcessName,
++                properties.IsPassword,
++                properties.IsEnabled,
++                properties.IsKeyboardFocusable,
++                valueIsReadOnly,
++                type == FocusedFieldType.Other && (bool)element.GetCurrentPropertyValue(AutomationElement.IsTextPatternAvailableProperty));
++            if (DestinationInputPolicy.CheckFocusedField(field) is { } problem)
 +            {
-+                throw new TypeThatProblemException(TypeThatProblemException.Kind.NoTextField);
-+            }
-+
-+            if (element.TryGetCurrentPattern(ValuePattern.Pattern, out var pattern) && ((ValuePattern)pattern).Current.IsReadOnly)
-+            {
-+                throw new TypeThatProblemException(TypeThatProblemException.Kind.ReadOnly);
++                throw new TypeThatProblemException(problem);
 +            }
 +        }
 +
-+        private static string GetDestinationWindowClass(AutomationElement element, nint window)
++        private static string? FindDestinationWindowClass(AutomationElement element, nint window)
 +        {
 +            var current = element;
 +            for (var depth = 0; current is not null && depth < 64; depth++)
@@ -7688,7 +8688,7 @@ index 0000000..02c6f12
 +                current = TreeWalker.ControlViewWalker.GetParent(current);
 +            }
 +
-+            throw new TypeThatProblemException(TypeThatProblemException.Kind.DestinationChanged);
++            return null;
 +        }
 +
 +        private static TextDestinationKind ClassifyDestination(string processName, AutomationElement element, string windowClass)
@@ -8539,10 +9539,10 @@ index 0000000..13f1de0
 +}
 diff --git a/src/settings-ui/Settings.UI.UnitTests/ViewModelTests/TypeThatLibraryEntryTests.cs b/src/settings-ui/Settings.UI.UnitTests/ViewModelTests/TypeThatLibraryEntryTests.cs
 new file mode 100644
-index 0000000..90f1157
+index 0000000..b09fe18
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI.UnitTests/ViewModelTests/TypeThatLibraryEntryTests.cs
-@@ -0,0 +1,167 @@
+@@ -0,0 +1,170 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -8559,11 +9559,11 @@ index 0000000..90f1157
 +    [TestClass]
 +    public sealed class TypeThatLibraryEntryTests
 +    {
-+        private static readonly string[] ExpectedRootNames = ["Archive", "Demos", "Notes"];
++        private static readonly string[] ExpectedRootNames = ["Demos", "Archive", "Notes"];
 +        private static readonly HashSet<Guid> Collapsed = [];
 +
 +        [TestMethod]
-+        public void BrowsingRootShowsFoldersFirstThenStandaloneTexts()
++        public void BrowsingRootShowsFoldersFirstThenStandaloneTextsInLibraryOrder()
 +        {
 +            var demos = new TextFolder(Guid.NewGuid(), "Demos");
 +            var archive = new TextFolder(Guid.NewGuid(), "Archive");
@@ -8573,17 +9573,17 @@ index 0000000..90f1157
 +
 +            var (root, rootEmpty) = TypeThatLibraryEntry.Browse(library, Collapsed, string.Empty);
 +            CollectionAssert.AreEqual(ExpectedRootNames, root.Select(entry => entry.Name).ToArray());
-+            Assert.AreEqual("0", root[0].FolderCountLabel);
-+            Assert.AreEqual("1", root[1].FolderCountLabel);
++            Assert.AreEqual("1", root[0].FolderCountLabel);
++            Assert.AreEqual("0", root[1].FolderCountLabel);
 +            Assert.AreEqual(standalone, root[2].Text);
 +            Assert.IsNull(rootEmpty);
 +
 +            var (contents, _) = TypeThatLibraryEntry.Browse(library, new HashSet<Guid> { demos.Id }, string.Empty);
-+            Assert.AreEqual(archive, contents[0].Folder);
-+            Assert.IsTrue(contents[1].IsExpanded);
-+            Assert.AreEqual(filed, contents[2].Text);
-+            Assert.IsTrue(contents[2].IsIndented);
-+            Assert.IsNull(contents[2].ParentFolder);
++            Assert.IsTrue(contents[0].IsExpanded);
++            Assert.AreEqual(filed, contents[1].Text);
++            Assert.IsTrue(contents[1].IsIndented);
++            Assert.IsNull(contents[1].ParentFolder);
++            Assert.AreEqual(archive, contents[2].Folder);
 +            Assert.AreEqual(standalone, contents[3].Text);
 +        }
 +
@@ -8632,6 +9632,9 @@ index 0000000..90f1157
 +
 +            var (browse, _) = TypeThatLibraryEntry.Browse(library, expanded, string.Empty);
 +            Assert.AreEqual(second.Id, browse.Single(entry => entry.IsIndented).Text.Id);
++
++            var reordered = TypeThatLibraryEntry.Browse(library with { Folders = [two, one] }, expanded, "DEMO").Entries;
++            CollectionAssert.AreEqual(new[] { second, first, standalone }, reordered.Skip(1).Select(entry => entry.Text).ToArray());
 +        }
 +
 +        [TestMethod]
@@ -9781,10 +10784,10 @@ index 6d59687..42e6884 100644
  
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.FolderActions.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.FolderActions.cs
 new file mode 100644
-index 0000000..aa877c7
+index 0000000..a28fd62
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.FolderActions.cs
-@@ -0,0 +1,465 @@
+@@ -0,0 +1,440 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -9808,8 +10811,9 @@ index 0000000..aa877c7
 +    {
 +        private const string SavedTextDragToken = "PowerToys.TypeThat.SavedTextDragToken";
 +
-+        private (Guid TextId, string Token)? _savedTextDrag;
++        private LibraryDrag _libraryDrag;
 +        private Grid _highlightedDropTarget;
++        private LibraryDropCue _highlightedDropCue;
 +        private TypeThatLibraryEntry _folderMenuEntry;
 +        private TypeThatLibraryEntry _textMenuEntry;
 +
@@ -9862,6 +10866,9 @@ index 0000000..aa877c7
 +            {
 +                item.IsEnabled = enabled;
 +            }
++
++            MoveFolderUpMenuItem.IsEnabled = enabled && CanShift(_folderMenuEntry, down: false);
++            MoveFolderDownMenuItem.IsEnabled = enabled && CanShift(_folderMenuEntry, down: true);
 +        }
 +
 +        private void SavedTextRowMenu_Opening(object sender, object args)
@@ -9876,6 +10883,8 @@ index 0000000..aa877c7
 +
 +            DuplicateSavedTextMenuItem.IsEnabled = entry is { IsDraft: false };
 +            TextTitleColorMenuItem.IsEnabled = entry is { IsDraft: false };
++            MoveTextUpMenuItem.IsEnabled = entry is { IsDraft: false } && CanShift(entry, down: false);
++            MoveTextDownMenuItem.IsEnabled = entry is { IsDraft: false } && CanShift(entry, down: true);
 +
 +            MoveSavedTextMenu.Items.Clear();
 +            DuplicateToFolderMenu.Items.Clear();
@@ -9887,7 +10896,7 @@ index 0000000..aa877c7
 +                    AddDestination(source.Id, null, GetString("Unfiled"));
 +                }
 +
-+                foreach (var folder in _library.Folders.OrderBy(folder => folder.Name, StringComparer.CurrentCultureIgnoreCase))
++                foreach (var folder in _library.Folders)
 +                {
 +                    if (folder.Id != source.FolderId)
 +                    {
@@ -9995,14 +11004,15 @@ index 0000000..aa877c7
 +        private void TextList_DragItemsStarting(object sender, DragItemsStartingEventArgs e)
 +        {
 +            SetDropHighlight(null);
-+            _savedTextDrag = null;
-+            if (_saving || _confirmingDiscard || e.Items.Count != 1 || e.Items[0] is not TypeThatLibraryEntry { IsDraft: false, Text: SavedText text })
++            _libraryDrag = null;
++            if (_saving || _confirmingDiscard || e.Items.Count != 1 || e.Items[0] is not TypeThatLibraryEntry { IsDraft: false } entry ||
++                (entry.IsFolder && IsSearching))
 +            {
 +                e.Cancel = true;
 +                return;
 +            }
 +
-+            if (_editingId == text.Id && HasUnsavedChanges())
++            if (entry.Text is SavedText text && _editingId == text.Id && HasUnsavedChanges())
 +            {
 +                e.Cancel = true;
 +                Report("FinishEditingBeforeMove");
@@ -10011,30 +11021,32 @@ index 0000000..aa877c7
 +
 +            // Only a drag originating in this page can move a library row. Never put the saved text in the package.
 +            var token = Guid.NewGuid().ToString("N");
-+            _savedTextDrag = (text.Id, token);
++            _libraryDrag = new LibraryDrag(entry.Text?.Id, entry.Folder?.Id, token);
 +            e.Data.Properties[SavedTextDragToken] = token;
 +            e.Data.RequestedOperation = DataPackageOperation.Move;
 +        }
 +
 +        private void TextList_DragItemsCompleted(ListViewBase sender, DragItemsCompletedEventArgs e)
 +        {
-+            _savedTextDrag = null;
++            _libraryDrag = null;
 +            SetDropHighlight(null);
 +        }
 +
 +        private void LibraryTarget_DragOver(object sender, DragEventArgs e)
 +        {
 +            e.Handled = true;
-+            var accepted = TryGetFolderDrop(sender, e, out _, out var folderId);
++            var accepted = TryGetLibraryDrop(sender, e, out var drop);
 +            e.AcceptedOperation = accepted ? DataPackageOperation.Move : DataPackageOperation.None;
 +            e.DragUIOverride.IsGlyphVisible = true;
 +            e.DragUIOverride.IsCaptionVisible = accepted;
 +            if (accepted)
 +            {
-+                e.DragUIOverride.Caption = FormatFolderAction("MoveToFolderCue", GetDestinationName(folderId));
++                e.DragUIOverride.Caption = drop.FolderChanged
++                    ? FormatFolderAction("MoveToFolderCue", GetDestinationName(drop.DestinationFolderId))
++                    : GetString("MoveHereCue");
 +            }
 +
-+            SetDropHighlight(accepted ? sender as Grid : null);
++            SetDropHighlight(accepted ? sender as Grid : null, accepted ? drop.Cue : LibraryDropCue.None);
 +        }
 +
 +        private void LibraryTarget_DragLeave(object sender, DragEventArgs e) => ClearDropHighlightFor(sender);
@@ -10049,34 +11061,41 @@ index 0000000..aa877c7
 +            }
 +        }
 +
-+        private void SetDropHighlight(Grid target)
++        private void SetDropHighlight(Grid target, LibraryDropCue cue = LibraryDropCue.None)
 +        {
-+            if (ReferenceEquals(target, _highlightedDropTarget))
++            if (ReferenceEquals(target, _highlightedDropTarget) && cue == _highlightedDropCue)
 +            {
 +                return;
 +            }
 +
-+            if (DropCueFor(_highlightedDropTarget) is Border previous)
++            if (DropCueFor(_highlightedDropTarget, _highlightedDropCue) is UIElement previous)
 +            {
 +                previous.Visibility = Visibility.Collapsed;
 +            }
 +
 +            _highlightedDropTarget = target;
-+            if (DropCueFor(target) is Border next)
++            _highlightedDropCue = cue;
++            if (DropCueFor(target, cue) is UIElement next)
 +            {
 +                next.Visibility = Visibility.Visible;
 +            }
 +        }
 +
-+        private Border DropCueFor(Grid target) =>
-+            ReferenceEquals(target, UnfiledDropSpace) ? UnfiledDropCue : target?.FindName("RowDropCue") as Border;
++        private UIElement DropCueFor(Grid target, LibraryDropCue cue) => cue switch
++        {
++            LibraryDropCue.Outline when ReferenceEquals(target, UnfiledDropSpace) => UnfiledDropCue,
++            LibraryDropCue.Outline => target?.FindName("RowDropCue") as UIElement,
++            LibraryDropCue.Before => target?.FindName("RowInsertBefore") as UIElement,
++            LibraryDropCue.After => target?.FindName("RowInsertAfter") as UIElement,
++            _ => null,
++        };
 +
 +        private async void LibraryTarget_Drop(object sender, DragEventArgs e)
 +        {
 +            e.Handled = true;
 +            e.AcceptedOperation = DataPackageOperation.None;
 +            SetDropHighlight(null);
-+            if (!TryGetFolderDrop(sender, e, out var textId, out var folderId))
++            if (!TryGetLibraryDrop(sender, e, out var drop))
 +            {
 +                return;
 +            }
@@ -10084,7 +11103,10 @@ index 0000000..aa877c7
 +            var deferral = e.GetDeferral();
 +            try
 +            {
-+                if (await MoveSavedTextAsync(textId, folderId, confirmDiscard: false))
++                var moved = drop.TextId is Guid textId
++                    ? await MoveSavedTextAsync(textId, drop.DestinationFolderId, confirmDiscard: false, placed: drop.Library)
++                    : await SaveLibraryOrderAsync(drop.Library, drop.FolderId.Value, focusRow: false);
++                if (moved)
 +                {
 +                    e.AcceptedOperation = DataPackageOperation.Move;
 +                }
@@ -10095,52 +11117,7 @@ index 0000000..aa877c7
 +            }
 +        }
 +
-+        private bool TryGetFolderDrop(object sender, DragEventArgs e, out Guid textId, out Guid? folderId)
-+        {
-+            textId = default;
-+            folderId = null;
-+            if (_saving || _confirmingDiscard || _refreshing ||
-+                _savedTextDrag is not { } drag ||
-+                (_editingId == drag.TextId && HasUnsavedChanges()) ||
-+                !e.DataView.Properties.TryGetValue(SavedTextDragToken, out var token) ||
-+                token is not string value || value != drag.Token)
-+            {
-+                return false;
-+            }
-+
-+            if (ReferenceEquals(sender, UnfiledDropSpace))
-+            {
-+                if (IsSearching)
-+                {
-+                    return false;
-+                }
-+            }
-+            else
-+            {
-+                if (sender is not Grid { DataContext: TypeThatLibraryEntry entry } ||
-+                    TextList.ContainerFromItem(entry) is not ListViewItem container ||
-+                    !ReferenceEquals(container.ContentTemplateRoot, sender))
-+                {
-+                    return false;
-+                }
-+
-+                folderId = entry.DropFolderId;
-+                if (folderId is null && (IsSearching || entry is not { IsDraft: false, Text: { FolderId: null } }))
-+                {
-+                    return false;
-+                }
-+            }
-+
-+            if (FindTextForFolderAction(drag.TextId, folderId) is null)
-+            {
-+                return false;
-+            }
-+
-+            textId = drag.TextId;
-+            return true;
-+        }
-+
-+        private async Task<bool> MoveSavedTextAsync(Guid textId, Guid? folderId, bool confirmDiscard = true)
++        private async Task<bool> MoveSavedTextAsync(Guid textId, Guid? folderId, bool confirmDiscard = true, TextLibrary placed = null)
 +        {
 +            if (_saving || _confirmingDiscard)
 +            {
@@ -10150,7 +11127,7 @@ index 0000000..aa877c7
 +            var committed = false;
 +            try
 +            {
-+                if (FindTextForFolderAction(textId, folderId) is null)
++                if (placed is null && FindTextForFolderAction(textId, folderId) is null)
 +                {
 +                    return false;
 +                }
@@ -10169,7 +11146,7 @@ index 0000000..aa877c7
 +                    }
 +                }
 +
-+                if (FindTextForFolderAction(textId, folderId) is not SavedText source)
++                if ((placed is null ? FindTextForFolderAction(textId, folderId) : Texts.FirstOrDefault(text => text.Id == textId)) is not SavedText source)
 +                {
 +                    return false;
 +                }
@@ -10177,12 +11154,13 @@ index 0000000..aa877c7
 +                SetEditingBusy(true);
 +                try
 +                {
-+                    var moved = source with { FolderId = folderId };
-+                    var library = _library with { Texts = Texts.Select(text => text.Id == textId ? moved : text).ToArray() };
++                    var folderChanged = source.FolderId != folderId;
++                    var library = placed ?? _library.MoveText(textId, folderId, beforeTextId: null);
++                    var moved = library.Texts.First(text => text.Id == textId);
 +                    await SaveActiveLibraryAsync(library);
 +                    committed = true;
 +
-+                    if (_editingId == textId)
++                    if (_editingId == textId && folderChanged)
 +                    {
 +                        _activeFolderId = folderId;
 +                        if (folderId is Guid id)
@@ -10194,7 +11172,7 @@ index 0000000..aa877c7
 +                    }
 +
 +                    RefreshLibraryEntries();
-+                    if (TryNotifyLibraryChanged())
++                    if (TryNotifyLibraryChanged() && folderChanged)
 +                    {
 +                        ShowStatus(FormatFolderAction("TextMovedToFolder", GetDestinationName(folderId)), InfoBarSeverity.Success, dismiss: true);
 +                    }
@@ -10388,6 +11366,242 @@ index 0000000..0f07393
 +                ShowError(exception, "OneDriveOpenFailed");
 +            }
 +        }
++    }
++}
+diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.LibraryOrder.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.LibraryOrder.cs
+new file mode 100644
+index 0000000..a816d27
+--- /dev/null
++++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.LibraryOrder.cs
+@@ -0,0 +1,230 @@
++// Copyright (c) Microsoft Corporation
++// The Microsoft Corporation licenses this file to you under the MIT license.
++// See the LICENSE file in the project root for more information.
++
++using System;
++using System.Linq;
++using System.Threading.Tasks;
++using Microsoft.PowerToys.Settings.UI.ViewModels;
++using Microsoft.UI.Input;
++using Microsoft.UI.Xaml;
++using Microsoft.UI.Xaml.Controls;
++using Microsoft.UI.Xaml.Input;
++using TypeThat.Core;
++using Windows.System;
++using Windows.UI.Core;
++
++namespace Microsoft.PowerToys.Settings.UI.Views
++{
++    public sealed partial class TypeThatPage
++    {
++        private enum LibraryDropCue
++        {
++            None,
++            Outline,
++            Before,
++            After,
++        }
++
++        private bool TryGetLibraryDrop(object sender, DragEventArgs e, out LibraryDrop drop)
++        {
++            drop = null;
++            if (_saving || _confirmingDiscard || _refreshing ||
++                _libraryDrag is not { } drag ||
++                (drag.TextId is Guid dragged && _editingId == dragged && HasUnsavedChanges()) ||
++                !e.DataView.Properties.TryGetValue(SavedTextDragToken, out var token) ||
++                token is not string value || value != drag.Token)
++            {
++                return false;
++            }
++
++            TypeThatLibraryEntry entry = null;
++            var upperHalf = false;
++            if (!ReferenceEquals(sender, UnfiledDropSpace))
++            {
++                if (sender is not Grid { DataContext: TypeThatLibraryEntry row } grid ||
++                    TextList.ContainerFromItem(row) is not ListViewItem container ||
++                    !ReferenceEquals(container.ContentTemplateRoot, sender))
++                {
++                    return false;
++                }
++
++                entry = row;
++                upperHalf = e.GetPosition(grid).Y < grid.ActualHeight / 2;
++            }
++
++            try
++            {
++                drop = drag.TextId is Guid textId ? GetTextDrop(textId, entry, upperHalf) : GetFolderDrop(drag.FolderId.Value, entry, upperHalf);
++            }
++            catch (ArgumentException)
++            {
++                drop = null;
++            }
++
++            // A drop that leaves the order as it is isn't offered.
++            if (drop is not null && drop.Library.Texts.SequenceEqual(Texts) && drop.Library.Folders.SequenceEqual(_library.Folders))
++            {
++                drop = null;
++            }
++
++            return drop is not null;
++        }
++
++        private LibraryDrop GetTextDrop(Guid textId, TypeThatLibraryEntry entry, bool upperHalf)
++        {
++            if (Texts.FirstOrDefault(text => text.Id == textId) is not SavedText source)
++            {
++                return null;
++            }
++
++            if (entry is null)
++            {
++                return IsSearching ? null : TextDrop(null, null, LibraryDropCue.Outline);
++            }
++
++            if (entry.IsFolderTarget)
++            {
++                return source.FolderId == entry.Folder.Id ? null : TextDrop(entry.Folder.Id, null, LibraryDropCue.Outline);
++            }
++
++            if (IsSearching || entry is not { IsDraft: false, Text: SavedText target } || target.Id == textId)
++            {
++                return null;
++            }
++
++            if (upperHalf)
++            {
++                return TextDrop(target.FolderId, target.Id, LibraryDropCue.Before);
++            }
++
++            var siblings = Texts.Where(text => text.FolderId == target.FolderId && text.Id != textId).ToList();
++            var next = siblings.IndexOf(target) + 1;
++            return TextDrop(target.FolderId, next < siblings.Count ? siblings[next].Id : null, LibraryDropCue.After);
++
++            LibraryDrop TextDrop(Guid? folderId, Guid? beforeTextId, LibraryDropCue cue) =>
++                new(_library.MoveText(textId, folderId, beforeTextId), textId, null, folderId, source.FolderId != folderId, cue);
++        }
++
++        private LibraryDrop GetFolderDrop(Guid folderId, TypeThatLibraryEntry entry, bool upperHalf)
++        {
++            if (IsSearching || entry is null)
++            {
++                return null;
++            }
++
++            Guid target;
++            bool after;
++            if (entry.IsFolderTarget)
++            {
++                target = entry.Folder.Id;
++                after = !upperHalf && !entry.IsExpanded;
++            }
++            else if (entry is { IsIndented: true, IsDraft: false, Text: { FolderId: Guid parent } text } && !upperHalf &&
++                Texts.LastOrDefault(item => item.FolderId == parent)?.Id == text.Id)
++            {
++                // Below the last text of an open folder means after that folder.
++                target = parent;
++                after = true;
++            }
++            else
++            {
++                return null;
++            }
++
++            if (target == folderId)
++            {
++                return null;
++            }
++
++            Guid? before = target;
++            if (after)
++            {
++                var others = _library.Folders.Where(folder => folder.Id != folderId).ToList();
++                var next = others.FindIndex(folder => folder.Id == target) + 1;
++                before = next < others.Count ? others[next].Id : null;
++            }
++
++            return new LibraryDrop(_library.MoveFolder(folderId, before), null, folderId, null, false, after ? LibraryDropCue.After : LibraryDropCue.Before);
++        }
++
++        private bool CanShift(TypeThatLibraryEntry entry, bool down) =>
++            !IsSearching && ShiftedLibrary(entry, down) is not null;
++
++        private TextLibrary ShiftedLibrary(TypeThatLibraryEntry entry, bool down) => entry switch
++        {
++            { IsDraft: false, IsFolderTarget: true } when _library.Folders.Any(folder => folder.Id == entry.Folder.Id) => _library.ShiftFolder(entry.Folder.Id, down),
++            { IsDraft: false, Text: SavedText text } when Texts.Any(item => item.Id == text.Id) => _library.ShiftText(text.Id, down),
++            _ => null,
++        };
++
++        // Preview: the list would otherwise take the arrow keys to move focus.
++        private void TextList_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
++        {
++            if (e.Key is not (VirtualKey.Up or VirtualKey.Down) ||
++                !InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Menu).HasFlag(CoreVirtualKeyStates.Down) ||
++                e.OriginalSource is not ListViewItem row || TextList.ItemFromContainer(row) is not TypeThatLibraryEntry entry)
++            {
++                return;
++            }
++
++            e.Handled = true;
++            _ = ShiftLibraryEntryAsync(entry, e.Key == VirtualKey.Down);
++        }
++
++        private async Task ShiftLibraryEntryAsync(TypeThatLibraryEntry entry, bool down)
++        {
++            if (!_ready || _saving || _confirmingDiscard || _refreshing || IsSearching || ShiftedLibrary(entry, down) is not TextLibrary library)
++            {
++                return;
++            }
++
++            await SaveLibraryOrderAsync(library, entry.Folder?.Id ?? entry.Text.Id, focusRow: true);
++        }
++
++        private async Task<bool> SaveLibraryOrderAsync(TextLibrary library, Guid movedId, bool focusRow)
++        {
++            var saved = false;
++            SetEditingBusy(true);
++            try
++            {
++                await SaveActiveLibraryAsync(library);
++                saved = true;
++                RefreshFolderOptions(_editorFolderId);
++                RefreshLibraryEntries();
++                TryNotifyLibraryChanged();
++            }
++            catch (Exception exception) when (IsExpectedError(exception))
++            {
++                ShowError(exception);
++            }
++            finally
++            {
++                SetEditingBusy(false);
++                RevealLibraryEntry(FindVisibleText(movedId) ?? FindVisibleFolder(movedId), focusRow);
++            }
++
++            return saved;
++        }
++
++        private async void MoveTextUp_Click(object sender, RoutedEventArgs e) => await ShiftFromMenuAsync(GetSavedTextRowMenuEntry(), down: false);
++
++        private async void MoveTextDown_Click(object sender, RoutedEventArgs e) => await ShiftFromMenuAsync(GetSavedTextRowMenuEntry(), down: true);
++
++        private async void MoveFolderUp_Click(object sender, RoutedEventArgs e) => await ShiftFromMenuAsync(GetFolderRowMenuTarget() is null ? null : _folderMenuEntry, down: false);
++
++        private async void MoveFolderDown_Click(object sender, RoutedEventArgs e) => await ShiftFromMenuAsync(GetFolderRowMenuTarget() is null ? null : _folderMenuEntry, down: true);
++
++        private async Task ShiftFromMenuAsync(TypeThatLibraryEntry entry, bool down)
++        {
++            if (entry is not null)
++            {
++                await ShiftLibraryEntryAsync(entry, down);
++            }
++        }
++
++        private sealed record LibraryDrag(Guid? TextId, Guid? FolderId, string Token);
++
++        private sealed record LibraryDrop(TextLibrary Library, Guid? TextId, Guid? FolderId, Guid? DestinationFolderId, bool FolderChanged, LibraryDropCue Cue);
 +    }
 +}
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.LibraryTransfer.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.LibraryTransfer.cs
@@ -10845,16 +12059,15 @@ index 0000000..a7b6651
 +}
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.TitleColors.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.TitleColors.cs
 new file mode 100644
-index 0000000..5322cda
+index 0000000..93194dd
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.TitleColors.cs
-@@ -0,0 +1,249 @@
+@@ -0,0 +1,204 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
 +
 +using System;
-+using System.Globalization;
 +using System.Linq;
 +using System.Threading.Tasks;
 +using CommunityToolkit.WinUI;
@@ -10904,57 +12117,13 @@ index 0000000..5322cda
 +            title.Foreground = new SolidColorBrush(EnsureTitleContrast(ParseTitleColor(hex), background));
 +        }
 +
-+        private static Color ParseTitleColor(string hex)
-+        {
-+            var rgb = uint.Parse(hex.AsSpan(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
-+            return Color.FromArgb(255, (byte)(rgb >> 16), (byte)((rgb >> 8) & 0xFF), (byte)(rgb & 0xFF));
-+        }
++        private static Color ParseTitleColor(string hex) => ToColor(TitleColor.Parse(hex));
 +
-+        private static Color EnsureTitleContrast(Color color, Color background)
-+        {
-+            // The theme samples bound the neutral Library card and its native hover, pressed, and selected fills.
-+            var backgroundLuminance = Luminance(background);
-+            var neutral = backgroundLuminance > 0.5 ? 0 : 255;
-+            if (HasContrast(color))
-+            {
-+                return color;
-+            }
++        // The theme samples bound the neutral Library card and its native hover, pressed, and selected fills.
++        private static Color EnsureTitleContrast(Color color, Color background) =>
++            ToColor(new TitleColor(color.R, color.G, color.B).Readable(new TitleColor(background.R, background.G, background.B)));
 +
-+            var lower = 1;
-+            var upper = 255;
-+            while (lower < upper)
-+            {
-+                var middle = (lower + upper) / 2;
-+                if (HasContrast(Blend(middle)))
-+                {
-+                    upper = middle;
-+                }
-+                else
-+                {
-+                    lower = middle + 1;
-+                }
-+            }
-+
-+            return Blend(lower);
-+
-+            Color Blend(int amount) => Color.FromArgb(255, Channel(color.R, amount), Channel(color.G, amount), Channel(color.B, amount));
-+
-+            byte Channel(byte value, int amount) => (byte)(((value * (255 - amount)) + (neutral * amount)) / 255);
-+
-+            bool HasContrast(Color value)
-+            {
-+                var foreground = Luminance(value);
-+                return (Math.Max(foreground, backgroundLuminance) + 0.05) / (Math.Min(foreground, backgroundLuminance) + 0.05) >= 4.5;
-+            }
-+
-+            static double Luminance(Color value) => (0.2126 * Linear(value.R)) + (0.7152 * Linear(value.G)) + (0.0722 * Linear(value.B));
-+
-+            static double Linear(byte value)
-+            {
-+                var channel = value / 255.0;
-+                return channel <= 0.04045 ? channel / 12.92 : Math.Pow((channel + 0.055) / 1.055, 2.4);
-+            }
-+        }
++        private static Color ToColor(TitleColor color) => Color.FromArgb(255, color.R, color.G, color.B);
 +
 +        private static void TitleColorPicker_Loaded(object sender, RoutedEventArgs e)
 +        {
@@ -11331,10 +12500,10 @@ index 0000000..bb549d9
 +}
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
 new file mode 100644
-index 0000000..047554c
+index 0000000..7c3b953
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
-@@ -0,0 +1,1430 @@
+@@ -0,0 +1,1501 @@
 +<local:NavigablePage
 +    x:Class="Microsoft.PowerToys.Settings.UI.Views.TypeThatPage"
 +    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -11361,6 +12530,18 @@ index 0000000..047554c
 +                AutomationProperties.AutomationId="TypeThatRenameFolder"
 +                Click="RenameFolder_Click"
 +                Icon="{ui:FontIcon Glyph=&#xE70F;}" />
++            <MenuFlyoutItem
++                x:Name="MoveFolderUpMenuItem"
++                x:Uid="TypeThatLibrary_MoveUpCommand"
++                AutomationProperties.AutomationId="TypeThatMoveFolderUp"
++                Click="MoveFolderUp_Click"
++                Icon="{ui:FontIcon Glyph=&#xE74A;}" />
++            <MenuFlyoutItem
++                x:Name="MoveFolderDownMenuItem"
++                x:Uid="TypeThatLibrary_MoveDownCommand"
++                AutomationProperties.AutomationId="TypeThatMoveFolderDown"
++                Click="MoveFolderDown_Click"
++                Icon="{ui:FontIcon Glyph=&#xE74B;}" />
 +            <MenuFlyoutItem
 +                x:Uid="TypeThatLibrary_ChangeFolderColor"
 +                AutomationProperties.AutomationId="TypeThatFolderRowColor"
@@ -11389,6 +12570,18 @@ index 0000000..047554c
 +                x:Uid="TypeThatLibrary_MoveToFolder"
 +                AutomationProperties.AutomationId="TypeThatMoveToFolder"
 +                Icon="{ui:FontIcon Glyph=&#xE8DE;}" />
++            <MenuFlyoutItem
++                x:Name="MoveTextUpMenuItem"
++                x:Uid="TypeThatLibrary_MoveUpCommand"
++                AutomationProperties.AutomationId="TypeThatMoveTextUp"
++                Click="MoveTextUp_Click"
++                Icon="{ui:FontIcon Glyph=&#xE74A;}" />
++            <MenuFlyoutItem
++                x:Name="MoveTextDownMenuItem"
++                x:Uid="TypeThatLibrary_MoveDownCommand"
++                AutomationProperties.AutomationId="TypeThatMoveTextDown"
++                Click="MoveTextDown_Click"
++                Icon="{ui:FontIcon Glyph=&#xE74B;}" />
 +            <MenuFlyoutSubItem
 +                x:Name="DuplicateToFolderMenu"
 +                x:Uid="TypeThatLibrary_DuplicateToFolder"
@@ -12214,6 +13407,7 @@ index 0000000..047554c
 +                                IsItemClickEnabled="True"
 +                                ItemClick="TextList_ItemClick"
 +                                KeyDown="TextList_KeyDown"
++                                PreviewKeyDown="TextList_PreviewKeyDown"
 +                                ScrollViewer.HorizontalScrollMode="Disabled"
 +                                ScrollViewer.VerticalScrollBarVisibility="Auto"
 +                                SelectionChanged="TextList_SelectionChanged"
@@ -12361,6 +13555,52 @@ index 0000000..047554c
 +                                                CornerRadius="{ThemeResource ControlCornerRadius}"
 +                                                IsHitTestVisible="False"
 +                                                Visibility="Collapsed" />
++                                            <Grid
++                                                x:Name="RowInsertBefore"
++                                                Grid.ColumnSpan="4"
++                                                Height="8"
++                                                Margin="-8,-6,-12,0"
++                                                VerticalAlignment="Top"
++                                                IsHitTestVisible="False"
++                                                Visibility="Collapsed">
++                                                <Rectangle
++                                                    Height="2"
++                                                    Margin="4,0,0,0"
++                                                    VerticalAlignment="Center"
++                                                    Fill="{ThemeResource AccentFillColorDefaultBrush}"
++                                                    RadiusX="1"
++                                                    RadiusY="1" />
++                                                <Ellipse
++                                                    Width="8"
++                                                    Height="8"
++                                                    HorizontalAlignment="Left"
++                                                    Fill="{ThemeResource SolidBackgroundFillColorBaseBrush}"
++                                                    Stroke="{ThemeResource AccentFillColorDefaultBrush}"
++                                                    StrokeThickness="2" />
++                                            </Grid>
++                                            <Grid
++                                                x:Name="RowInsertAfter"
++                                                Grid.ColumnSpan="4"
++                                                Height="8"
++                                                Margin="-8,0,-12,-6"
++                                                VerticalAlignment="Bottom"
++                                                IsHitTestVisible="False"
++                                                Visibility="Collapsed">
++                                                <Rectangle
++                                                    Height="2"
++                                                    Margin="4,0,0,0"
++                                                    VerticalAlignment="Center"
++                                                    Fill="{ThemeResource AccentFillColorDefaultBrush}"
++                                                    RadiusX="1"
++                                                    RadiusY="1" />
++                                                <Ellipse
++                                                    Width="8"
++                                                    Height="8"
++                                                    HorizontalAlignment="Left"
++                                                    Fill="{ThemeResource SolidBackgroundFillColorBaseBrush}"
++                                                    Stroke="{ThemeResource AccentFillColorDefaultBrush}"
++                                                    StrokeThickness="2" />
++                                            </Grid>
 +                                        </Grid>
 +                                    </DataTemplate>
 +                                </ListView.ItemTemplate>
@@ -12768,7 +14008,7 @@ index 0000000..047554c
 \ No newline at end of file
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
 new file mode 100644
-index 0000000..fa5e697
+index 0000000..bcd2721
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
 @@ -0,0 +1,1834 @@
@@ -13264,7 +14504,7 @@ index 0000000..fa5e697
 +
 +        private void RefreshFolderOptions(Guid? editorFolderId)
 +        {
-+            var folders = _library.Folders.OrderBy(folder => folder.Name, StringComparer.CurrentCultureIgnoreCase).ToArray();
++            var folders = _library.Folders;
 +            var folderIds = folders.Select(folder => folder.Id).ToHashSet();
 +            _expandedFolders.IntersectWith(folderIds);
 +            if (_activeFolderId is Guid active && !folderIds.Contains(active))
@@ -14607,7 +15847,7 @@ index 0000000..fa5e697
 +    }
 +}
 diff --git a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
-index c7c62a3..49d4c37 100644
+index c7c62a3..b22992d 100644
 --- a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
 +++ b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
 @@ -1,4 +1,4 @@
@@ -14616,7 +15856,7 @@ index c7c62a3..49d4c37 100644
  <root>
    <!--
      Microsoft ResX Schema
-@@ -6989,4 +6989,284 @@ Text uses the current drawing color.</value>
+@@ -6989,4 +6989,289 @@ Text uses the current drawing color.</value>
    <data name="MouseWithoutBorders_PairingUpdateFailed.Message" xml:space="preserve">
      <value>Pairing could not be loaded or updated. Try again.</value>
    </data>
@@ -14879,6 +16119,11 @@ index c7c62a3..49d4c37 100644
 +  <data name="TypeThatLibrary_TextMovedToFolder" xml:space="preserve"><value>Text moved to {0}.</value><comment>{0} is the destination folder name or Unfiled.</comment></data>
 +  <data name="TypeThatLibrary_DuplicateDraftInFolder" xml:space="preserve"><value>Select Save text to add this copy to {0}.</value><comment>{0} is the destination folder name or Unfiled.</comment></data>
 +  <data name="TypeThatLibrary_FinishEditingBeforeMove" xml:space="preserve"><value>Save this text before dragging it, or use Move to folder to discard its unsaved edits.</value></data>
++  <data name="TypeThatLibrary_MoveUpCommand.Text" xml:space="preserve"><value>Move up</value></data>
++  <data name="TypeThatLibrary_MoveUpCommand.KeyboardAcceleratorTextOverride" xml:space="preserve"><value>Alt+Up</value></data>
++  <data name="TypeThatLibrary_MoveDownCommand.Text" xml:space="preserve"><value>Move down</value></data>
++  <data name="TypeThatLibrary_MoveDownCommand.KeyboardAcceleratorTextOverride" xml:space="preserve"><value>Alt+Down</value></data>
++  <data name="TypeThatLibrary_MoveHereCue" xml:space="preserve"><value>Move here</value></data>
 +  <data name="TypeThatLibrary_MovePostSaveFailed" xml:space="preserve"><value>The text was moved, but TypeThat couldn’t refresh the list. Reopen TypeThat Settings to see it.</value></data>
 +  <data name="TypeThatLibrary_TypingEstimate" xml:space="preserve"><value>Typing takes about {0}.</value><comment>{0} is a duration, such as 45 seconds or 2 minutes and 10 seconds.</comment></data>
 +  <data name="TypeThatLibrary_TypingEstimateWithDelay" xml:space="preserve"><value>Typing takes about {0}, including the {1:0.#}-second delay.</value><comment>{0} is a duration, such as 45 seconds or 2 minutes and 10 seconds. {1} is the delay before typing in seconds.</comment></data>
@@ -14903,10 +16148,10 @@ index c7c62a3..49d4c37 100644
  </root>
 diff --git a/src/settings-ui/Settings.UI/ViewModels/TypeThatLibraryEntry.cs b/src/settings-ui/Settings.UI/ViewModels/TypeThatLibraryEntry.cs
 new file mode 100644
-index 0000000..0286669
+index 0000000..5dd7f1f
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/ViewModels/TypeThatLibraryEntry.cs
-@@ -0,0 +1,125 @@
+@@ -0,0 +1,128 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -14971,7 +16216,7 @@ index 0000000..0286669
 +            var textsByFolder = library.Texts.Where(text => text.FolderId.HasValue).ToLookup(text => text.FolderId.Value);
 +            var parents = library.Folders.ToDictionary(folder => folder.Id);
 +            var entries = new List<TypeThatLibraryEntry>();
-+            foreach (var folder in library.Folders.OrderBy(folder => folder.Name, StringComparer.CurrentCultureIgnoreCase))
++            foreach (var folder in library.Folders)
 +            {
 +                if (search && !Matches(folder.Name, query))
 +                {
@@ -14996,9 +16241,12 @@ index 0000000..0286669
 +                entries.Add(new TypeThatLibraryEntry(folderDraft, null, null, 0, search, draft: true));
 +            }
 +
++            // Search results follow the library order: folders in order, then texts without a folder.
++            var folderOrder = library.Folders.Select((folder, index) => (folder.Id, index)).ToDictionary(item => item.Id, item => item.index);
 +            var visibleTexts = library.Texts.Where(text => search
 +                ? Matches(text.Name, query) || Matches(text.Text, query)
-+                : !text.FolderId.HasValue);
++                : !text.FolderId.HasValue)
++                .OrderBy(text => text.FolderId is Guid id ? folderOrder[id] : int.MaxValue);
 +            entries.AddRange(visibleTexts.Select(text => TextEntry(text, ParentOf(text))));
 +            if (textDraft is not null && (search || !textDraft.FolderId.HasValue))
 +            {

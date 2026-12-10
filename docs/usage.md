@@ -46,7 +46,7 @@ Settings reports results in a bar below **Saved texts** and the editor. When an 
 
 The picker follows the PowerToys theme. Its **PowerToys Settings** button opens the TypeThat page.
 
-The picker lists pinned texts first, in the order you pinned them, then the 5 texts you used last. Each of these shows its folder name in gray. Below them, under **All texts**, come your folders in library order, then the other texts with no folder. To pin a text, right-click it in the picker, or select it and press <kbd>Shift</kbd>+<kbd>F10</kbd>, and choose **Pin to top**. A pin icon marks it until you choose **Unpin from top**. Each time TypeThat types a text, from the picker, with its own shortcut or by resuming it, the text moves to the top of the recent texts, even if you stop or pause it partway.
+The picker lists pinned texts first, in the order you pinned them, then the 5 texts you used last. Each of these shows its folder name in gray. Below them, under **All texts**, come your folders and texts in the same order as **Saved texts** in Settings, then the other texts with no folder. To pin a text, right-click it in the picker, or select it and press <kbd>Shift</kbd>+<kbd>F10</kbd>, and choose **Pin to top**. A pin icon marks it until you choose **Unpin from top**. Each time TypeThat types a text, from the picker, with its own shortcut or by resuming it, the text moves to the top of the recent texts, even if you stop or pause it partway.
 
 Folders in the picker work like **Saved texts** in Settings:
 
@@ -162,7 +162,7 @@ Saving a text with **Type as I press keys** on writes the library in format vers
 - Line breaks only in fields TypeThat recognizes as multiline: native Windows multiline edit controls (sent as <kbd>Enter</kbd>) and web text boxes that declare themselves multiline (sent as <kbd>Shift</kbd>+<kbd>Enter</kbd>). Terminals, Visual Studio Code and any other field are treated as single-line, and a text with line breaks is refused before the first character.
 - Tabs are typed as four spaces. A <kbd>Tab</kbd> key press moves focus between controls in most apps, so TypeThat never types one.
 
-TypeThat types into the field that has keyboard focus: a text box in a Windows app, or a text box or rich text editor, such as a chat box, on a web page or in an app built on web content, such as an Electron or WebView2 app. It refuses administrator windows, password fields, and read-only or disabled fields. It never falls back to pasting, does not read or write the clipboard, and has no macros.
+TypeThat types into the field that has keyboard focus. That can be a text box in a Windows app, or a text box or rich text editor, such as a chat box, on a web page or in an Electron or WebView2 app. TypeThat refuses administrator windows, password fields, and read-only or disabled fields. It never falls back to pasting, does not read or write the clipboard, and has no macros.
 
 ## Settings
 
@@ -233,7 +233,7 @@ Folders and texts stay in the order you put them in. A new folder or text goes a
 
 Clear the search to change the order. A text with unsaved edits can't be dragged; save it first, or use **Move to folder**, which asks before discarding the edits.
 
-The order is saved in the library file, so backups and libraries in OneDrive keep it. Search results and the quick picker follow it. TypeThat builds without reordering list folders from A to Z, but they keep your order when they save.
+The order is saved in the library file, so backups and libraries in OneDrive keep it. Search results and the picker follow it. TypeThat builds without reordering list folders from A to Z, but they keep your order when they save.
 
 ### Search
 

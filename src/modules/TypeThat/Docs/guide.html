@@ -59,7 +59,7 @@
 
 <p>Settings reports results in a bar below <b>Saved texts</b> and the editor. When an action finishes, such as saving a text, its confirmation closes after about 5 seconds unless you point at it or move focus to it. A confirmation with a button, such as <b>Show in folder</b> after you export logs, stays for about 7 seconds. Warnings and errors stay until you close them.</p>
 <p>The picker follows the PowerToys theme. Its <b>PowerToys Settings</b> button opens the TypeThat page.</p>
-<p>The picker lists pinned texts first, in the order you pinned them, then the 5 texts you used last. Each of these shows its folder name in gray. Below them, under <b>All texts</b>, come your folders in library order, then the other texts with no folder. To pin a text, right-click it in the picker, or select it and press <kbd>Shift</kbd>+<kbd>F10</kbd>, and choose <b>Pin to top</b>. A pin icon marks it until you choose <b>Unpin from top</b>. Each time TypeThat types a text, from the picker, with its own shortcut or by resuming it, the text moves to the top of the recent texts, even if you stop or pause it partway.</p>
+<p>The picker lists pinned texts first, in the order you pinned them, then the 5 texts you used last. Each of these shows its folder name in gray. Below them, under <b>All texts</b>, come your folders and texts in the same order as <b>Saved texts</b> in Settings, then the other texts with no folder. To pin a text, right-click it in the picker, or select it and press <kbd>Shift</kbd>+<kbd>F10</kbd>, and choose <b>Pin to top</b>. A pin icon marks it until you choose <b>Unpin from top</b>. Each time TypeThat types a text, from the picker, with its own shortcut or by resuming it, the text moves to the top of the recent texts, even if you stop or pause it partway.</p>
 <p>Folders in the picker work like <b>Saved texts</b> in Settings:</p>
 <ul>
   <li>Select a folder, or press <kbd>Enter</kbd> or <kbd>Right</kbd> on it, to show its texts. Select it again, or press <kbd>Enter</kbd> or <kbd>Left</kbd>, to hide them. <kbd>Left</kbd> on a text in a folder moves to the folder.</li>
@@ -127,7 +127,7 @@
   <li>Line breaks only in fields TypeThat recognizes as multiline. Terminals, Visual Studio Code and other fields are treated as single-line, and a text with line breaks is refused before the first character.</li>
   <li>Tabs are typed as four spaces. A <kbd>Tab</kbd> key press moves focus between controls in most apps, so TypeThat never types one.</li>
 </ul>
-<p>TypeThat types into the field that has keyboard focus: a text box in a Windows app, or a text box or rich text editor, such as a chat box, on a web page or in an app built on web content, such as an Electron or WebView2 app. It refuses administrator windows, password fields, and read-only or disabled fields. It never falls back to pasting, does not read or write the clipboard, and has no macros.</p>
+<p>TypeThat types into the field that has keyboard focus. That can be a text box in a Windows app, or a text box or rich text editor, such as a chat box, on a web page or in an Electron or WebView2 app. TypeThat refuses administrator windows, password fields, and read-only or disabled fields. It never falls back to pasting, does not read or write the clipboard, and has no macros.</p>
 
 <h2 id="settings">Settings</h2>
 <table>
@@ -170,7 +170,7 @@
   <li><b>Use the keyboard:</b> select a text or folder and press <kbd>Alt</kbd>+<kbd>Up</kbd> or <kbd>Alt</kbd>+<kbd>Down</kbd>. A text moves within its folder.</li>
 </ul>
 <p>Clear the search to change the order. A text with unsaved edits can't be dragged; save it first, or use <b>Move to folder</b>, which asks before discarding the edits.</p>
-<p>The order is saved in the library file, so backups and libraries in OneDrive keep it. Search results and the quick picker follow it. TypeThat builds without reordering list folders from A to Z, but they keep your order when they save.</p>
+<p>The order is saved in the library file, so backups and libraries in OneDrive keep it. Search results and the picker follow it. TypeThat builds without reordering list folders from A to Z, but they keep your order when they save.</p>
 <h3 id="search">Search</h3>
 <p>The search box matches folder names and text titles and contents. Selecting a folder result clears the search and opens the folder. Text results show where the text came from (<b>Entered in TypeThat</b> or <b>From file</b>) and its folder. The picker shows the same folders and title colors, as described in <a href="#get-started">Get started</a>.</p>
 <h3 id="title-colors">Title colors</h3>
