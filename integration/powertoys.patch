@@ -46,7 +46,7 @@ index 123293e..adf6179 100644
  | [ZoomIt](zoomit.md) | Screen zoom and annotation tool |
 diff --git a/doc/devdocs/modules/typethat.md b/doc/devdocs/modules/typethat.md
 new file mode 100644
-index 0000000..b391ff0
+index 0000000..2994a94
 --- /dev/null
 +++ b/doc/devdocs/modules/typethat.md
 @@ -0,0 +1,368 @@
@@ -82,10 +82,10 @@ index 0000000..b391ff0
 +
 +1. Open **PowerToys Settings > Input & Output > TypeThat** and turn on **Enable TypeThat**.
 +2. Enter a title and the text to type in the editor. To start another text, select **New text** at the top of the editor. To change a saved text, select it in **Saved texts**. A new text appears in the list marked **Unsaved**, and its title follows the editor until you save.
-+3. Adjust the typing speed, natural pauses and delay before typing. Clear the delay to use 0 seconds. Each saved text keeps its own values. The line under **Typing options** shows about how long typing takes, including the delay, and updates as you edit.
++3. Adjust the typing speed, natural pauses and delay before typing. Type a speed in the box next to the slider or drag the slider. A typed speed outside 20 to 1,000 changes to the nearest limit. Clear the delay to use 0 seconds. Each saved text keeps its own values. The line under **Typing options** shows about how long typing takes, including the delay, and updates as you edit.
 +4. Optionally, assign a keyboard shortcut that types this text directly. If the picker, another saved text, another PowerToys utility, Windows or another app already uses it, Settings says which one under the shortcut. Of these, you can save only a shortcut that another PowerToys utility uses, and that utility might act on it instead.
 +5. Select **Preview typing** to try the text inside the Settings page. Preview uses what is in the editor when you select it, saved or not, including the delay before typing. Edits made while it plays apply when you resume it or start it again. You can also pause the preview, as described below. Turning off **Enable TypeThat** stops a running preview and keeps your draft. When a preview finishes, the status bar shows how long it took, and **Typing preview** keeps that time under its name until you start another preview or change the text or its options. Compare it with the estimate under **Typing options**.
-+6. Select **Save text** at the bottom of the editor. The picker and saved-text shortcuts use only saved texts and values.
++6. Select **Save text** at the bottom of the editor, or press <kbd>Ctrl</kbd>+<kbd>S</kbd>. The picker and saved-text shortcuts use only saved texts and values.
 +7. In another app, click a text field and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>. Search the picker by name or content, choose a text and press <kbd>Enter</kbd> or select **Type selected text**. Or press that text's own shortcut to skip the picker.
 +
 +Settings reports results in a bar below **Saved texts** and the editor. When an action finishes, such as saving a text, its confirmation closes after about 5 seconds unless you point at it or move focus to it. A confirmation with a button, such as **Show in folder** after you export logs, stays for about 7 seconds. Warnings and errors stay until you close them.
@@ -520,7 +520,7 @@ index 0000000..3c068d1
 +</svg>
 diff --git a/src/modules/TypeThat/Docs/guide.html b/src/modules/TypeThat/Docs/guide.html
 new file mode 100644
-index 0000000..9f479c8
+index 0000000..623b245
 --- /dev/null
 +++ b/src/modules/TypeThat/Docs/guide.html
 @@ -0,0 +1,205 @@
@@ -575,10 +575,10 @@ index 0000000..9f479c8
 +<ol>
 +  <li>Open <b>PowerToys Settings &gt; Input &amp; Output &gt; TypeThat</b> and turn on <b>Enable TypeThat</b>.</li>
 +  <li>Enter a title and the text to type in the editor. To start another text, select <b>New text</b> at the top of the editor. To change a saved text, select it in <b>Saved texts</b>. A new text appears in the list marked <b>Unsaved</b>, and its title follows the editor until you save.</li>
-+  <li>Adjust the typing speed, natural pauses and delay before typing. Clear the delay to use 0 seconds. Each saved text keeps its own values. The line under <b>Typing options</b> shows about how long typing takes, including the delay, and updates as you edit.</li>
++  <li>Adjust the typing speed, natural pauses and delay before typing. Type a speed in the box next to the slider or drag the slider. A typed speed outside 20 to 1,000 changes to the nearest limit. Clear the delay to use 0 seconds. Each saved text keeps its own values. The line under <b>Typing options</b> shows about how long typing takes, including the delay, and updates as you edit.</li>
 +  <li>Optionally, assign a keyboard shortcut that types this text directly. If the picker, another saved text, another PowerToys utility, Windows or another app already uses it, Settings says which one under the shortcut. Of these, you can save only a shortcut that another PowerToys utility uses, and that utility might act on it instead.</li>
 +  <li>Select <b>Preview typing</b> to try the text inside the Settings page. Preview uses what is in the editor when you select it, saved or not, including the delay before typing. Edits made while it plays apply when you resume it or start it again. You can also pause the preview, as described below. Turning off <b>Enable TypeThat</b> stops a running preview and keeps your draft. When a preview finishes, the status bar shows how long it took, and <b>Typing preview</b> keeps that time under its name until you start another preview or change the text or its options. Compare it with the estimate under <b>Typing options</b>.</li>
-+  <li>Select <b>Save text</b> at the bottom of the editor. The picker and saved-text shortcuts use only saved texts and values.</li>
++  <li>Select <b>Save text</b> at the bottom of the editor, or press <kbd>Ctrl</kbd>+<kbd>S</kbd>. The picker and saved-text shortcuts use only saved texts and values.</li>
 +  <li>In another app, click a text field and press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>. Search the picker by name or content, choose a text and press <kbd>Enter</kbd> or select <b>Type selected text</b>. Or press that text's own shortcut to skip the picker.</li>
 +</ol>
 +
@@ -1355,10 +1355,10 @@ index 0000000..36f6145
 +}
 diff --git a/src/modules/TypeThat/TypeThat.Core/SavedText.cs b/src/modules/TypeThat/TypeThat.Core/SavedText.cs
 new file mode 100644
-index 0000000..f71dadf
+index 0000000..74fde31
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.Core/SavedText.cs
-@@ -0,0 +1,87 @@
+@@ -0,0 +1,94 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -1381,6 +1381,8 @@ index 0000000..f71dadf
 +    {
 +        public const int DefaultWordsPerMinute = 50;
 +
++        public const int MinWordsPerMinute = 20;
++
 +        public const int MaxWordsPerMinute = 1000;
 +
 +        public const int MaxSourceFileNameLength = 255;
@@ -1395,6 +1397,11 @@ index 0000000..f71dadf
 +        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
 +        public bool KeyDriven { get; init; }
 +
++        // A speed the user types is rounded to whole words and kept in range. An empty or invalid entry keeps the current speed.
++        public static int CoerceWordsPerMinute(double value, int current) => double.IsFinite(value)
++            ? (int)Math.Clamp(Math.Round(value, MidpointRounding.AwayFromZero), MinWordsPerMinute, MaxWordsPerMinute)
++            : current;
++
 +        public SavedText DuplicateAsDraft(string name) =>
 +            this with { Id = Guid.NewGuid(), Name = name, Shortcut = null };
 +
@@ -1407,7 +1414,7 @@ index 0000000..f71dadf
 +
 +            ArgumentException.ThrowIfNullOrWhiteSpace(Name);
 +            ArgumentException.ThrowIfNullOrEmpty(Text);
-+            ArgumentOutOfRangeException.ThrowIfLessThan(WordsPerMinute, 20);
++            ArgumentOutOfRangeException.ThrowIfLessThan(WordsPerMinute, MinWordsPerMinute);
 +            ArgumentOutOfRangeException.ThrowIfGreaterThan(WordsPerMinute, MaxWordsPerMinute);
 +            ArgumentOutOfRangeException.ThrowIfNegative(StartDelayMilliseconds);
 +            ArgumentOutOfRangeException.ThrowIfGreaterThan(StartDelayMilliseconds, 10000);
@@ -4985,10 +4992,10 @@ index 0000000..197f2ab
 +}
 diff --git a/src/modules/TypeThat/TypeThat.UnitTests/LibraryStoreTests.cs b/src/modules/TypeThat/TypeThat.UnitTests/LibraryStoreTests.cs
 new file mode 100644
-index 0000000..ff5855f
+index 0000000..14cbca1
 --- /dev/null
 +++ b/src/modules/TypeThat/TypeThat.UnitTests/LibraryStoreTests.cs
-@@ -0,0 +1,334 @@
+@@ -0,0 +1,345 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -5103,6 +5110,17 @@ index 0000000..ff5855f
 +            var text = new SavedText(Guid.NewGuid(), "Demo prompt", "Hello", WordsPerMinute: 1001);
 +
 +            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => text.Validate());
++        }
++
++        [TestMethod]
++        [DataRow(250.0, 250)]
++        [DataRow(72.5, 73)]
++        [DataRow(5.0, 20)]
++        [DataRow(5000.0, 1000)]
++        [DataRow(double.NaN, 90)]
++        public void TypedSpeedIsRoundedAndKeptInRange(double typed, int expected)
++        {
++            Assert.AreEqual(expected, SavedText.CoerceWordsPerMinute(typed, current: 90));
 +        }
 +
 +        [TestMethod]
@@ -11313,10 +11331,10 @@ index 0000000..bb549d9
 +}
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
 new file mode 100644
-index 0000000..d3370b5
+index 0000000..047554c
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml
-@@ -0,0 +1,1415 @@
+@@ -0,0 +1,1430 @@
 +<local:NavigablePage
 +    x:Class="Microsoft.PowerToys.Settings.UI.Views.TypeThatPage"
 +    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -12554,12 +12572,19 @@ index 0000000..d3370b5
 +                                            </toolkit:SettingsCard>
 +                                            <toolkit:SettingsCard x:Name="SpeedCard" x:Uid="TypeThatLibrary_Speed">
 +                                                <StackPanel Orientation="Horizontal" Spacing="12">
-+                                                    <TextBlock
-+                                                        MinWidth="28"
++                                                    <NumberBox
++                                                        x:Name="SpeedBox"
++                                                        Width="96"
 +                                                        VerticalAlignment="Center"
 +                                                        AutomationProperties.AutomationId="TypeThatSpeedValue"
-+                                                        Text="{x:Bind SpeedSlider.Value, Mode=OneWay}"
-+                                                        TextAlignment="Right" />
++                                                        AutomationProperties.Name="Words per minute"
++                                                        LargeChange="10"
++                                                        Maximum="{x:Bind core:SavedText.MaxWordsPerMinute}"
++                                                        Minimum="{x:Bind core:SavedText.MinWordsPerMinute}"
++                                                        SmallChange="1"
++                                                        SpinButtonPlacementMode="Compact"
++                                                        Value="{x:Bind core:SavedText.DefaultWordsPerMinute}"
++                                                        ValueChanged="SpeedBox_ValueChanged" />
 +                                                    <Slider
 +                                                        x:Name="SpeedSlider"
 +                                                        MinWidth="{StaticResource SettingActionControlMinWidth}"
@@ -12567,7 +12592,7 @@ index 0000000..d3370b5
 +                                                        AutomationProperties.AutomationId="TypeThatSpeed"
 +                                                        AutomationProperties.Name="Typing speed"
 +                                                        Maximum="{x:Bind core:SavedText.MaxWordsPerMinute}"
-+                                                        Minimum="20"
++                                                        Minimum="{x:Bind core:SavedText.MinWordsPerMinute}"
 +                                                        StepFrequency="1"
 +                                                        Value="{x:Bind core:SavedText.DefaultWordsPerMinute}" />
 +                                                </StackPanel>
@@ -12696,7 +12721,15 @@ index 0000000..d3370b5
 +                                            HorizontalAlignment="Right"
 +                                            AutomationProperties.AutomationId="TypeThatSave"
 +                                            Click="Save_Click"
-+                                            Style="{ThemeResource AccentButtonStyle}" />
++                                            KeyboardAcceleratorPlacementMode="Hidden"
++                                            Style="{ThemeResource AccentButtonStyle}">
++                                            <Button.KeyboardAccelerators>
++                                                <KeyboardAccelerator
++                                                    Key="S"
++                                                    Invoked="SaveAccelerator_Invoked"
++                                                    Modifiers="Control" />
++                                            </Button.KeyboardAccelerators>
++                                        </Button>
 +                                    </Grid>
 +                                </StackPanel>
 +                            </Border>
@@ -12735,10 +12768,10 @@ index 0000000..d3370b5
 \ No newline at end of file
 diff --git a/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
 new file mode 100644
-index 0000000..692b4c7
+index 0000000..cb0ae9d
 --- /dev/null
 +++ b/src/settings-ui/Settings.UI/SettingsXAML/Views/TypeThatPage.xaml.cs
-@@ -0,0 +1,1797 @@
+@@ -0,0 +1,1836 @@
 +// Copyright (c) Microsoft Corporation
 +// The Microsoft Corporation licenses this file to you under the MIT license.
 +// See the LICENSE file in the project root for more information.
@@ -12857,7 +12890,11 @@ index 0000000..692b4c7
 +            SetCommandHelp(OneDriveMenuItem, "OneDriveTip");
 +            SetCommandHelp(ImportLibraryMenuItem, "ImportBackupTip");
 +            SetCommandHelp(ExportLibraryMenuItem, "ExportBackupTip");
-+            SpeedSlider.RegisterPropertyChangedCallback(Slider.ValueProperty, (_, _) => EditorOptionChanged());
++            SpeedSlider.RegisterPropertyChangedCallback(Slider.ValueProperty, (_, _) =>
++            {
++                SpeedBox.Value = SpeedSlider.Value;
++                EditorOptionChanged();
++            });
 +            NaturalPausesToggle.RegisterPropertyChangedCallback(ToggleSwitch.IsOnProperty, (_, _) => EditorOptionChanged());
 +            DelayBox.RegisterPropertyChangedCallback(NumberBox.ValueProperty, (_, _) => EditorOptionChanged());
 +            KeyDrivenToggle.RegisterPropertyChangedCallback(ToggleSwitch.IsOnProperty, (_, _) =>
@@ -13430,6 +13467,41 @@ index 0000000..692b4c7
 +        }
 +
 +        private TextShortcut ReadShortcut() => ToTextShortcut(TextShortcutControl.HotkeySettings);
++
++        private void SpeedBox_ValueChanged(NumberBox sender, NumberBoxValueChangedEventArgs args)
++        {
++            var speed = SavedText.CoerceWordsPerMinute(args.NewValue, (int)SpeedSlider.Value);
++            if (sender.Value != speed)
++            {
++                sender.Value = speed;
++                return;
++            }
++
++            SpeedSlider.Value = speed;
++        }
++
++        // A NumberBox commits what the user typed on Enter or when it loses focus. Ctrl+S does neither, so commit it here.
++        private static void CommitTypedNumber(NumberBox box)
++        {
++            if (box.FindDescendant("InputBox") is TextBox input && input.Text != box.Text)
++            {
++                box.Text = input.Text;
++            }
++        }
++
++        // Ctrl+S saves like the Save text button, wherever focus is on the page. It's ignored while a dialog is open.
++        private void SaveAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
++        {
++            args.Handled = true;
++            if (XamlRoot is null || VisualTreeHelper.GetOpenPopupsForXamlRoot(XamlRoot).Any(popup => popup.Child is ContentDialog))
++            {
++                return;
++            }
++
++            CommitTypedNumber(SpeedBox);
++            CommitTypedNumber(DelayBox);
++            Save_Click(SaveTextButton, null);
++        }
 +
 +        private void DelayBox_ValueChanged(NumberBox sender, NumberBoxValueChangedEventArgs args)
 +        {
@@ -14537,7 +14609,7 @@ index 0000000..692b4c7
 +    }
 +}
 diff --git a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
-index c7c62a3..b6b3f6a 100644
+index c7c62a3..49d4c37 100644
 --- a/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
 +++ b/src/settings-ui/Settings.UI/Strings/en-us/Resources.resw
 @@ -1,4 +1,4 @@
@@ -14592,7 +14664,7 @@ index c7c62a3..b6b3f6a 100644
 +  <data name="TypeThatLibrary_ImportBackupTip" xml:space="preserve"><value>Import a .typethat backup into this library and keep the existing texts</value></data>
 +  <data name="TypeThatLibrary_ExportBackupTip" xml:space="preserve"><value>Export a copy of this library to a .typethat backup file</value></data>
 +  <data name="TypeThatLibrary_NewTextTip" xml:space="preserve"><value>Start a blank text without changing your saved texts</value></data>
-+  <data name="TypeThatLibrary_SaveTextTip" xml:space="preserve"><value>Add a new text or update the selected saved text</value></data>
++  <data name="TypeThatLibrary_SaveTextTip" xml:space="preserve"><value>Add a new text or update the selected saved text (Ctrl+S)</value><comment>Ctrl+S is the keyboard shortcut.</comment></data>
 +  <data name="TypeThatLibrary_NewFolderTip" xml:space="preserve"><value>Create an empty folder to organize your saved texts</value></data>
 +  <data name="TypeThatLibrary_AddFilesTip" xml:space="preserve"><value>Add copies of .txt or .md files without changing the originals</value></data>
 +  <data name="TypeThatLibrary_AddFolderTip" xml:space="preserve"><value>Add the .txt or .md files directly inside a folder, not its subfolders</value></data>

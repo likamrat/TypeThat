@@ -115,6 +115,17 @@ namespace TypeThat.UnitTests
         }
 
         [TestMethod]
+        [DataRow(250.0, 250)]
+        [DataRow(72.5, 73)]
+        [DataRow(5.0, 20)]
+        [DataRow(5000.0, 1000)]
+        [DataRow(double.NaN, 90)]
+        public void TypedSpeedIsRoundedAndKeptInRange(double typed, int expected)
+        {
+            Assert.AreEqual(expected, SavedText.CoerceWordsPerMinute(typed, current: 90));
+        }
+
+        [TestMethod]
         public async Task CorruptLibraryIsReportedAndNotSilentlyReplaced()
         {
             var path = Path.Combine(_directory, "library.json");

@@ -1235,12 +1235,19 @@
                                             </toolkit:SettingsCard>
                                             <toolkit:SettingsCard x:Name="SpeedCard" x:Uid="TypeThatLibrary_Speed">
                                                 <StackPanel Orientation="Horizontal" Spacing="12">
-                                                    <TextBlock
-                                                        MinWidth="28"
+                                                    <NumberBox
+                                                        x:Name="SpeedBox"
+                                                        Width="96"
                                                         VerticalAlignment="Center"
                                                         AutomationProperties.AutomationId="TypeThatSpeedValue"
-                                                        Text="{x:Bind SpeedSlider.Value, Mode=OneWay}"
-                                                        TextAlignment="Right" />
+                                                        AutomationProperties.Name="Words per minute"
+                                                        LargeChange="10"
+                                                        Maximum="{x:Bind core:SavedText.MaxWordsPerMinute}"
+                                                        Minimum="{x:Bind core:SavedText.MinWordsPerMinute}"
+                                                        SmallChange="1"
+                                                        SpinButtonPlacementMode="Compact"
+                                                        Value="{x:Bind core:SavedText.DefaultWordsPerMinute}"
+                                                        ValueChanged="SpeedBox_ValueChanged" />
                                                     <Slider
                                                         x:Name="SpeedSlider"
                                                         MinWidth="{StaticResource SettingActionControlMinWidth}"
@@ -1248,7 +1255,7 @@
                                                         AutomationProperties.AutomationId="TypeThatSpeed"
                                                         AutomationProperties.Name="Typing speed"
                                                         Maximum="{x:Bind core:SavedText.MaxWordsPerMinute}"
-                                                        Minimum="20"
+                                                        Minimum="{x:Bind core:SavedText.MinWordsPerMinute}"
                                                         StepFrequency="1"
                                                         Value="{x:Bind core:SavedText.DefaultWordsPerMinute}" />
                                                 </StackPanel>
@@ -1377,7 +1384,15 @@
                                             HorizontalAlignment="Right"
                                             AutomationProperties.AutomationId="TypeThatSave"
                                             Click="Save_Click"
-                                            Style="{ThemeResource AccentButtonStyle}" />
+                                            KeyboardAcceleratorPlacementMode="Hidden"
+                                            Style="{ThemeResource AccentButtonStyle}">
+                                            <Button.KeyboardAccelerators>
+                                                <KeyboardAccelerator
+                                                    Key="S"
+                                                    Invoked="SaveAccelerator_Invoked"
+                                                    Modifiers="Control" />
+                                            </Button.KeyboardAccelerators>
+                                        </Button>
                                     </Grid>
                                 </StackPanel>
                             </Border>
