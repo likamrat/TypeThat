@@ -1,196 +1,117 @@
-# Build and try TypeThat
+# Build and test TypeThat
 
-Build TypeThat inside a PowerToys source tree. `integration\powertoys.patch` adds the TypeThat files and registers the module with PowerToys Runner and Settings. The `src\` and `doc\` folders mirror the files the patch adds, including the [module developer page](../doc/devdocs/modules/typethat.md).
-
-## Contents
-
-- [Build and run with a coding agent](#build-and-run-with-a-coding-agent)
-- [Before you start](#before-you-start)
-- [Get the source](#get-the-source)
-- [Build](#build)
-  - [Rebuild after changing TypeThat](#rebuild-after-changing-typethat)
-- [Run your build](#run-your-build)
-- [Test with a coding agent](#test-with-a-coding-agent)
-- [Finish](#finish)
-- [Code map](#code-map)
-- [Test](#test)
-- [Debug](#debug)
-
-## Build and run with a coding agent
-
-Paste this into a coding agent on the Windows PC where you want to try TypeThat. To do it yourself, start at [Before you start](#before-you-start).
-
-```text
-Set up, build and start TypeThat on this Windows 11 PC: https://github.com/likamrat/TypeThat
-Follow its AGENTS.md and docs/development.md.
-
-- Check the prerequisites for this PC's architecture (x64 or ARM64), including the exact .NET SDK in the pinned global.json. Ask me before installing anything, running elevated or changing system settings.
-- Clone TypeThat to C:\src\TypeThat and PowerToys to C:\src\PowerToys. If either folder exists, ask me first.
-- Before building, ask me to exit PowerToys if it's running. Back up my PowerToys settings if they exist. Leave the installed copy untouched.
-- Check out the pinned PowerToys commit, apply integration/powertoys.patch once and use the guide's full-solution build command for this PC. If the build fails, report the first error from its log and leave the source unchanged.
-- Start C:\src\PowerToys\<platform>\Debug\PowerToys.exe --open-settings=TypeThat, using x64 or ARM64 for <platform>.
-
-You're done when the TypeThat settings page from this build is open, or when you can name the step and error that block it. Tell me the backup path. Make no commits or pushes.
-```
-
-To test a build you already have, use the [test prompt](#test-with-a-coding-agent).
+TypeThat ships as a Windows app. Its assemblies are internal to the app and don't provide a supported interface for other applications.
 
 ## Before you start
 
-- Install the [PowerToys build prerequisites](https://github.com/microsoft/PowerToys/blob/34fb13fc0db65cdcf6e1c92b7ca0a1d0ca401d08/doc/devdocs/readme.md): Visual Studio with the components in [`.vsconfig`](https://github.com/microsoft/PowerToys/blob/34fb13fc0db65cdcf6e1c92b7ca0a1d0ca401d08/.vsconfig), the Windows SDK and Node.js. Use the C++ build tools and .NET SDK for your PC's architecture. The build requires the exact .NET SDK version in [`global.json`](https://github.com/microsoft/PowerToys/blob/34fb13fc0db65cdcf6e1c92b7ca0a1d0ca401d08/global.json) (11.0.100), even if you have a newer SDK. Install `nuget.exe` with `winget install Microsoft.NuGet`.
-- Clone PowerToys to a short folder you can write to, such as `C:\src\PowerToys`. Deeper folders hit the 260-character Windows path limit during the WinUI build. Don't name any folder in the path like a language code (`pt`, `de`, `en`, `fr`): the build then tags every string with that language and Settings fails to start. You don't need to turn on Windows long path support; the build commands below skip that check.
-- If PowerToys is installed, exit it from its tray icon (**Exit**) before making the backup. While it runs, the development build hands over to it and closes. The development build runs from its own folder and does not change your installed copy.
-- Back up your PowerToys settings. A development build reads and writes the same `%LOCALAPPDATA%\Microsoft\PowerToys` folder as an installed PowerToys. This copies them to a new dated folder and prints its path; keep that path for [Finish](#finish). If you have no settings yet, it says so and there is nothing to restore:
+Use Windows 11 on x64. To build the installer, you'll need:
 
-  ```powershell
-  $Settings = "$env:LOCALAPPDATA\Microsoft\PowerToys"
-  $Backup = "$env:USERPROFILE\PowerToys-settings-backup-$(Get-Date -Format yyyyMMdd-HHmmss)"
-  if (-not (Test-Path $Settings)) { $Backup = $null; 'No PowerToys settings to back up' }
-  elseif (Test-Path $Backup) { throw "Choose an unused backup folder: $Backup" }
-  else { Copy-Item $Settings $Backup -Recurse -ErrorAction Stop; $Backup }
-  ```
+- PowerShell 7.2 or later (`pwsh`) and the **.NET 11 software development kit (SDK)**.
+- Visual Studio or Visual Studio Build Tools with the C++ x64 build tools and Windows SDK. Setup uses C++ to check the installation folder, close TypeThat and handle startup and data removal on uninstall.
+- The WiX Toolset command-line tool, version **5.0.2**. The build checks this version.
 
-## Get the source
+Check out the [TypeThat source](https://github.com/likamrat/TypeThat) at the revision you want to build or extract its source archive. Check that `standalone\Packaging\Build-Installer.ps1` is present.
+
+## Build the installer
+
+From the repository root, run:
 
 ```powershell
-$TypeThat = 'C:\src\TypeThat'
-$PowerToys = 'C:\src\PowerToys'
-
-git clone https://github.com/likamrat/TypeThat.git $TypeThat
-if ($LASTEXITCODE -ne 0) { throw 'Cloning TypeThat failed' }
-git clone https://github.com/microsoft/PowerToys.git $PowerToys
-if ($LASTEXITCODE -ne 0) { throw 'Cloning PowerToys failed' }
-git -C $PowerToys checkout (Get-Content "$TypeThat\integration\POWERTOYS_COMMIT")
-if ($LASTEXITCODE -ne 0) { throw 'Checking out the pinned commit failed' }
-git -C $PowerToys apply "$TypeThat\integration\powertoys.patch"
-if ($LASTEXITCODE -ne 0) { throw 'Applying the patch failed' }
+pwsh -NoProfile -File .\standalone\Packaging\Build-Installer.ps1
 ```
 
-Apply the patch to a clean checkout and don't copy `src\` into the PowerToys tree as well; the patch already adds those files. It targets the PowerToys commit in `integration\POWERTOYS_COMMIT` and may not apply to another commit.
-
-## Build
-
-Open **Developer PowerShell for VS** and build PowerToys for your PC's architecture. This command builds the app without the test projects.
+If `wix.exe` isn't on your path, pass its full path with `-Wix`. For example, to install the required version in a separate tools folder and use it for this build:
 
 ```powershell
-cd $PowerToys
-$Platform = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
-.\tools\build\build.ps1 -Platform $Platform -Configuration Debug -ExtraArgs @('/p:SkipLongPathsCheck=true', '/p:BuildTests=false')
+$tools = Join-Path $env:LOCALAPPDATA 'TypeThatBuildTools'
+dotnet tool install wix --version 5.0.2 --tool-path $tools
+if ($LASTEXITCODE) { throw 'WiX installation failed.' }
+pwsh -NoProfile -File .\standalone\Packaging\Build-Installer.ps1 -Wix (Join-Path $tools 'wix.exe')
 ```
 
-The command restores packages and builds `PowerToys.slnx`. The output is in `x64\Debug` or `ARM64\Debug`. Run the build on the same PC because it needs the Visual Studio debug runtime. Look for `build.debug.x64.errors.log` or `build.debug.arm64.errors.log` under `artifacts\logs\PowerToys`.
+The script restores packages and publishes a self-contained x64 Release build. Release builds record source paths relative to the repository, and the build stops if a TypeThat binary contains the build folder or your user folder. It checks the app version, runtime files, icons and [bundled guide](../standalone/Docs/guide.html), adds license notices, then builds and validates the Windows Installer package. It doesn't launch the app.
 
-### Rebuild after changing TypeThat
+A successful build prints the path and SHA-256 hash of `artifacts\installer\TypeThat-<version>-win-x64.msi`. The version comes from `standalone\TypeThat.App\TypeThat.App.csproj`. The package is unsigned. If the build fails, don't use a file left there by an earlier run.
 
-After a full build, you can rebuild just the projects TypeThat touches. Use the same Developer PowerShell so `$Platform` is still set. First restore packages:
+## Install and run
 
-```powershell
-cd $PowerToys
-nuget restore src\modules\TypeThat\TypeThatModuleInterface\packages.config -PackagesDirectory "$PowerToys\packages"
-if ($LASTEXITCODE -ne 0) { throw 'nuget restore failed' }
-foreach ($project in 'src\modules\TypeThat\TypeThat.UI\TypeThat.UI.csproj', 'src\settings-ui\Settings.UI\PowerToys.Settings.csproj', 'src\settings-ui\QuickAccess.UI\PowerToys.QuickAccess.csproj', 'src\runner\runner.vcxproj') {
-    msbuild $project /t:restore "/p:Platform=$Platform" /p:Configuration=Debug
-    if ($LASTEXITCODE -ne 0) { throw "Restore failed for $project" }
-}
-```
+Setup installs TypeThat only for you, without administrator permissions. Windows Installer rollback must be enabled so Windows can undo an interrupted installation.
 
-Then rebuild the TypeThat module, the TypeThat app, Settings, Quick Access and Runner, in this order. The loop stops at the first failure:
+1. Before updating, save any edits and [back up your library](usage.md#back-up-or-move-your-library).
+2. Run the `.msi` file and follow [Install or update TypeThat](usage.md#install-or-update-typethat). The default destination is `%LOCALAPPDATA%\Programs\TypeThat`. Updates, replacements and repairs use the existing installation folder.
+3. Check **Open TypeThat** before selecting **Finish** to launch the app, or open it from the Start menu. If you see **Welcome to TypeThat**, [choose how to set up your library](usage.md#set-up-your-library).
 
-```powershell
-foreach ($folder in 'src\modules\TypeThat\TypeThatModuleInterface', 'src\modules\TypeThat\TypeThat.UI', 'src\settings-ui\Settings.UI', 'src\settings-ui\QuickAccess.UI', 'src\runner') {
-    Push-Location "$PowerToys\$folder"
-    & "$PowerToys\tools\build\build.ps1" -Platform $Platform -Configuration Debug -ExtraArgs '/p:SkipLongPathsCheck=true'
-    $code = $LASTEXITCODE
-    Pop-Location
-    if ($code -ne 0) { throw "Build failed in $folder" }
-}
-```
+If you run setup without the wizard, save your edits and choose **Exit** from the tray menu first. Setup can't ask to close the app during an unattended installation.
 
-On failure, look for `build.debug.x64.errors.log` or `build.debug.arm64.errors.log` under `artifacts\logs\<project>` in the PowerToys checkout.
+After you [uninstall TypeThat](usage.md#uninstall-typethat), the app files should be gone from the installation folder. Uninstalling removes the Windows startup entry for this installation even if you keep your data. TypeThat stores your data separately in `%LOCALAPPDATA%\TypeThat`.
 
-## Run your build
+When asked whether to delete saved texts, TypeThat settings and logs, choose **No** (the default) to keep them. **Yes** permanently deletes `settings.json`, `Library\library.json`, `Library\picker.json` and dated `Logs\TypeThat_yyyy-MM-dd.log` files under the default data folder. The uninstaller also removes `Library\library.lock` only if it's an empty regular file. It removes `Library` and `Logs` if they're empty. The choice doesn't apply to a separate `--data-directory`. Upgrades and silent uninstalls keep the data without asking.
 
-1. Make sure any installed PowerToys has exited and, if you had PowerToys settings, you have a backup, as described in [Before you start](#before-you-start).
-2. From your PowerToys folder, start `x64\Debug\PowerToys.exe` or `ARM64\Debug\PowerToys.exe`. PowerToys starts the TypeThat app when needed. Open **Settings** from the PowerToys tray icon, or start `PowerToys.exe` with `--open-settings=TypeThat` to go straight to the page.
-
-Then try TypeThat:
-
-1. Go to **Input & Output > TypeThat** and turn on **Enable TypeThat**.
-2. Enter a title and two short lines of text in the editor, then select **Save text**. To try adding a file instead, choose **Actions** > **Add files** and select a small `.txt` file.
-3. Under **Typing options**, choose a speed from 20 to 1,000 words per minute. Then select **Preview typing**. The text types into the preview box after the 2-second delay.
-4. Open Notepad and click in an empty document. Press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>, choose your text and press <kbd>Enter</kbd>. After the delay, TypeThat types it into Notepad. Use a scratch document, not one with anything sensitive.
-5. Start it again and press <kbd>Esc</kbd> partway through. Typing stops.
-6. Optional: give the text its own keyboard shortcut, select **Save text**, close Settings and press the shortcut in Notepad.
-
-See [Known limitations](limitations.md) for what TypeThat does not do.
-
-## Test with a coding agent
-
-Paste this into a coding agent that can use the Windows desktop:
-
-```text
-Test my TypeThat build at C:\src\PowerToys. The steps are in docs/development.md of https://github.com/likamrat/TypeThat.
-
-1. Ask me to exit any installed PowerToys and back up my PowerToys settings if they exist. Start C:\src\PowerToys\<platform>\Debug\PowerToys.exe --open-settings=TypeThat, using x64 or ARM64 for <platform>. Turn on Enable TypeThat.
-2. Create and save a text with a unique name such as "Agent test" plus the current time, and a sentence long enough to stop partway. Remember the name. Preview it.
-3. Open a new Notepad window and confirm it has focus. Press Ctrl+Alt+T, choose your text in the TypeThat picker and press Enter. Start it the same way again and press Esc partway.
-4. Close the Notepad windows you opened without saving, delete only the text you created, exit PowerToys and restore the backup if you made one.
-
-Report PASS, FAIL or BLOCKED for preview, typing and Esc, based on what you see on screen. If you can't use the desktop, report BLOCKED and tell me which step to do by hand.
-```
-
-## Finish
-
-Exit your build from its tray icon (**Exit**) rather than ending the process, so TypeThat's background app shuts down with it. To go back to your installed PowerToys, put your backup back, if you made one, and start PowerToys from the Start menu. The test settings are renamed, not deleted:
-
-```powershell
-$Backup = '<backup path printed in Before you start, or leave empty if there was none>'
-if ($Backup -and -not (Test-Path "$Backup\settings.json")) { throw "No PowerToys settings found in $Backup" }
-Rename-Item "$env:LOCALAPPDATA\Microsoft\PowerToys" "PowerToys-typethat-test-$(Get-Date -Format yyyyMMdd-HHmmss)" -ErrorAction Stop
-if ($Backup) { Copy-Item $Backup "$env:LOCALAPPDATA\Microsoft\PowerToys" -Recurse -ErrorAction Stop }
-```
-
-Saved texts stay in `WinUI3Apps\TypeThat.LocalData\` under your build's `Debug` folder. Deleting the PowerToys folder deletes those texts.
-
-## Code map
-
-Paths are relative to the PowerToys tree.
-
-| Component | Path | Role |
-|---|---|---|
-| Module interface (C++) | `src\modules\TypeThat\TypeThatModuleInterface` | Runner module. Registers the picker shortcut, starts the app on demand and opens Settings. Disabled by default. |
-| App (WinUI 3) | `src\modules\TypeThat\TypeThat.UI` | `WinUI3Apps\PowerToys.TypeThat.exe`. Background broker and quick picker. Registers per-text shortcuts. |
-| Core | `src\modules\TypeThat\TypeThat.Core` | Library model, folders and storage, backups, pacing, destination rules, text file import. No Win32 dependencies. |
-| Windows input | `src\modules\TypeThat\TypeThat.Windows` | UI Automation destination checks, `SendInput` typing, interruption hooks. |
-| Settings | `src\settings-ui\...\TypeThatPage.xaml`, `TypeThatViewModel.cs`, `TypeThatSettings.cs` | Saved texts with folders and their order, editor, title colors, backups, adding text files, preview and picker shortcut. |
-
-The integration patch adds TypeThat to Runner's module list, the Settings navigation and routing, Quick Access and the solution file, along with the TypeThat source.
+To return to an older build, back up first, uninstall the current version, keep your data and install a version that can [read your library format](usage.md#type-as-you-press-keys).
 
 ## Test
 
-Build each test project from its folder with `build.ps1` without `/p:BuildTests=false`. Run these commands from the PowerToys root in the same Developer PowerShell:
+The Data, Drag, Editor, Host and Picker tests in `standalone\Tests` need Windows x64, PowerShell 7.2 or later, the **.NET 11 SDK** with the Windows Desktop Runtime and either NuGet access or a populated package cache. You don't need to install TypeThat or WiX.
 
-- `src\modules\TypeThat\TypeThat.UnitTests`: destination rules, input encoding, storage, backups and merge, adding text files, picker order and folders, pacing, typing as keys are pressed, pausing and resuming, typing in parts, preview timing, cancellation and shortcuts. Run `vstest.console.exe "$Platform\Debug\tests\TypeThat.UnitTests\TypeThat.UnitTests.dll"`.
-- `src\settings-ui\Settings.UI.UnitTests`: view model, Saved texts entry and OneDrive folder lookup tests and the settings round trip. Run `vstest.console.exe "Debug\$Platform\tests\SettingsTests\net11.0-windows10.0.26100.0\Settings.UI.UnitTests.dll" /TestCaseFilter:"FullyQualifiedName~TypeThat"`.
-- `src\modules\TypeThat\TypeThat.FuzzTests`: library, backup and file-import fuzz targets with a local smoke test. Run `vstest.console.exe "$Platform\Debug\tests\TypeThat.FuzzTests\TypeThat.FuzzTests.dll"`.
+Use Developer PowerShell from Visual Studio or Build Tools. Check that `Get-Command vstest.console.exe` finds the test runner on `PATH`, then run this block from the repository root:
 
-Typing tests take over the keyboard and the foreground window. Run them in a virtual machine or on an isolated desktop, not on one you are working on.
+```powershell
+$assemblies = @()
+foreach ($project in Get-ChildItem .\standalone\Tests\*\*.Tests.csproj) {
+    dotnet build $project.FullName -c Release --nologo -v:q
+    if ($LASTEXITCODE) { throw "Build failed: $($project.Name)" }
+    $assembly = dotnet msbuild $project.FullName -nologo -p:Configuration=Release -getProperty:TargetPath
+    if ($LASTEXITCODE -or !(Test-Path -LiteralPath $assembly -PathType Leaf)) { throw "Missing test assembly: $($project.Name)" }
+    $assemblies += $assembly
+}
+if (!$assemblies.Count) { throw 'No test projects found.' }
+vstest.console.exe @assemblies
+if ($LASTEXITCODE) { throw 'Tests failed.' }
+```
 
-For a library/editor smoke test:
+These tests cover library storage and imports, drop targets, editor focus and selection rules, startup, shortcuts and playback. They don't verify the installer, focus in the running app or typing into another app.
 
-1. Save two scratch texts with different names, contents and typing options. Make the second text multiline.
-2. Edit the second text without saving, then search for the first text so the second row is hidden.
-3. Select the first row and choose **Keep editing**. The draft should stay open and no row should be selected.
-4. Select the first row again and choose **Discard changes**. The editor should show the first text and its options.
-5. Save an edit to the first text, reopen Settings, and confirm only that text changed.
-6. Switch away from the unchanged multiline text and confirm no discard prompt appears.
+### Check the installer
 
-To check backups, choose **Actions** > **Backups** > **Export backup**, then import that file back into the same library with **Import backup**. The results should report every text as already present and add nothing.
+[Test-Installer.ps1](../standalone/Tests/Packaging/Test-Installer.ps1) opens the current package (`-Msi`) and an earlier one (`-PreviousMsi`) in read-only mode to check upgrade rules and installer actions.
 
-## Debug
+The optional `-WizardSha256` takes the current `.msi` file's trusted build hash. It compares the setup module loaded by the foreground wizard's host with the one in the package. This check requires an authorized, isolated Windows test machine and 64-bit PowerShell in the same session as the already-open wizard. An ambiguous match remains unverified.
 
-- Attach to `PowerToys.TypeThat.exe` for the app, or to `PowerToys.exe` for the module interface.
-- All TypeThat logs are in `%LOCALAPPDATA%\Microsoft\PowerToys\TypeThat`, in a folder per version. The [module developer page](../doc/devdocs/modules/typethat.md#logging) lists the events and what a log line may contain.
-- PowerToys native settings code finds `%LOCALAPPDATA%` through `SHGetKnownFolderPath`, so changing the `LOCALAPPDATA` environment variable does not isolate a test. Use the backup from [Before you start](#before-you-start).
+Add `-TestSetup` to the installer build command to check the native wizard's layout, navigation and handling of installer messages without showing the wizard.
 
-For how PowerToys modules fit together, see [Creating a new PowerToy](https://github.com/microsoft/PowerToys/blob/main/doc/devdocs/development/new-powertoy.md) and the [build guidelines](https://github.com/microsoft/PowerToys/blob/main/tools/build/BUILD-GUIDELINES.md).
+These checks don't verify installation, the optional launch after **Finish** or removal through Windows **Settings > Apps > Installed apps**.
+
+### Try the installed app with a separate library
+
+Use an isolated Windows desktop and a scratch document. Typing sends keystrokes to the foreground window. Exit other copies first so they don't compete for the same shortcuts. Open PowerShell in the installation folder containing `TypeThat.exe` and start the app with a new local data folder:
+
+```powershell
+$sample = Join-Path $env:TEMP ("TypeThat-" + [guid]::NewGuid())
+.\TypeThat.exe --data-directory $sample
+```
+
+This redirects the library, settings file and logs. It doesn't isolate system-wide shortcuts or the **Start TypeThat when I sign in** setting. Leave that setting unchanged. The Start menu opens the default library.
+
+1. Choose **Start fresh**. Save two sample texts with different options. Make one multiline. Preview it and compare the time with the estimate.
+2. Edit the second text without saving. Search for the first, select it and choose **Keep editing**. Check that the draft remains. Select the first again and choose **Discard changes**. Check that its own text and options appear.
+3. Give a text a shortcut and save it. With the default [window behavior](usage.md#window-behavior), check that **Minimize** leaves Settings on the taskbar. Restore it and check that **Close** hides it in the tray. In a blank Notepad document, try the shortcut and the picker. Pause by switching fields, resume into the intended field and press **Esc** during typing to stop.
+4. Choose **Turn off shortcuts** in the tray menu, then **Open TypeThat**. Check that **Enable TypeThat** is still on. Choose **Turn on shortcuts** in the tray and try the picker again in Notepad.
+5. Choose **New text** in the tray and enter a draft. Choose **New text** again, then **Keep editing**. Check that the draft is intact. Save it, export a sample backup and import it into the same library. Check that no duplicate texts appear.
+6. Select **Learn more about TypeThat** and **Learn more about typing limits**. Both should open the installed `Docs\guide.html` without a network connection. The first opens it at the top and the second at **What gets typed**. Check the contents links.
+7. Expand **Window behavior**. Set **Minimize** to **Hide in system tray** and **Close** to **Exit TypeThat**. Edit a sample without saving. Minimize, reopen from the tray and check the draft. Press **Alt+F4** and choose **Keep editing**. Check that **Exit** from the tray also asks before discarding the draft.
+8. Exit and reopen the same sample folder with `--data-directory`. Check the window preferences, saved texts and shortcuts.
+
+## Code map
+
+| Location | What it contains |
+|---|---|
+| `standalone\TypeThat.App` | WinUI 3 app, first-run window, tray, sign-in and Settings editor |
+| `standalone\TypeThat.App\Picker` | Text picker and shortcut registration (`PickerWindow` and `PickerShortcuts`) |
+| `standalone\TypeThat.Data` | Settings, library location and one-time copy |
+| `standalone\TypeThat.Core` | Saved texts, folders, backups, imports and typing pace |
+| `standalone\TypeThat.Windows` | Windows text field checks, keyboard input and interruption monitoring |
+| `standalone\Tests` | Test projects for the app and its internal components |
+| `standalone\Docs\guide.html` | Local help copied to `Docs\guide.html` beside `TypeThat.exe` |
+| `standalone\Packaging` | Build script, setup wizard, WiX installer definition and uninstall actions |
+
+For debugging, attach to `TypeThat.exe`. Look in `Logs` under the data folder you launched with, or [export logs from Settings](usage.md#find-logs-and-report-a-problem).

@@ -1,0 +1,8 @@
+<Project>
+  <!-- Release output must not depend on, or reveal, the folder it was built in. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+    <PathMap>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)..'))=/_/</PathMap>
+  </PropertyGroup>
+</Project>

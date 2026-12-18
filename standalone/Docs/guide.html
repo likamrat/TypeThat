@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<!-- Copyright (c) Microsoft Corporation. The Microsoft Corporation licenses this file to you under the MIT license. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>TypeThat guide</title>
+  <style>
+    html { color-scheme: light dark; }
+    body {
+      max-width: 46rem;
+      margin: 2rem auto;
+      padding: 0 1.25rem;
+      font: 1rem/1.55 "Segoe UI Variable Text", "Segoe UI", sans-serif;
+      overflow-wrap: anywhere;
+    }
+    h1, h2, h3 { line-height: 1.25; font-weight: 600; }
+    h2 { margin-top: 2rem; }
+    h3 { margin-top: 1.5rem; }
+    ol, ul { padding-inline-start: 1.5rem; }
+    li + li { margin-top: 0.4rem; }
+    a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+    kbd { font: inherit; border: 1px solid; border-radius: 0.25rem; padding: 0 0.25rem; }
+    code, pre { font: 1em/1.5 Consolas, monospace; }
+    pre { white-space: pre-wrap; border-inline-start: 2px solid; padding-inline-start: 1rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>TypeThat guide</h1>
+    <p>Save text in TypeThat, click a field in another app and press a shortcut. TypeThat types one character at a time, at a speed you choose or as you press keys.</p>
+    <p>Press <kbd>Esc</kbd> to stop typing. Switching fields pauses typing. See <a href="#what-gets-typed">typing limits, line breaks and tabs</a>.</p>
+  </header>
+  <nav aria-labelledby="contents">
+    <h2 id="contents">Contents</h2>
+    <ul>
+      <li><a href="#install-or-update-typethat">Install or update TypeThat</a></li>
+      <li><a href="#get-started">Open TypeThat and set up your library</a></li>
+      <li><a href="#window-behavior">Window behavior</a></li>
+      <li><a href="#tray">Use the system tray</a></li>
+      <li><a href="#save">Save and type your first text</a></li>
+      <li><a href="#settings">Change shortcuts and typing options</a></li>
+      <li><a href="#pick-a-text">Find and pin texts in the picker</a></li>
+      <li><a href="#pause-and-resume">Pause, resume or stop</a></li>
+      <li><a href="#type-in-parts">Type a text in parts</a></li>
+      <li><a href="#type-as-you-press-keys">Type as you press keys</a></li>
+      <li><a href="#what-gets-typed">What gets typed</a></li>
+      <li><a href="#organize-saved-texts">Organize saved texts</a></li>
+      <li><a href="#add-text-files">Add text files and find files in OneDrive</a></li>
+      <li><a href="#back-up-or-move-your-library">Back up or move your library</a></li>
+      <li><a href="#find-logs">Find logs and report a problem</a></li>
+      <li><a href="#uninstall-typethat">Uninstall TypeThat</a></li>
+    </ul>
+  </nav>
+  <main>
+    <h2 id="install-or-update-typethat">Install or update TypeThat</h2>
+    <p>Setup installs TypeThat only for you, without administrator permissions. Run the TypeThat <code>.msi</code> file. If TypeThat is already installed, setup skips the folder choice.</p>
+    <h3>New installation</h3>
+    <ol>
+      <li>Select <b>Next</b> on <b>Welcome to TypeThat Setup</b>. Read the license notices on <b>About TypeThat</b> and select <b>Next</b>.</li>
+      <li>On <b>Installation folder</b>, keep <code>%LOCALAPPDATA%\Programs\TypeThat</code> or enter another path. You can also select <b>Browse...</b>, choose a folder and select <b>OK</b>.</li>
+      <li>Select <b>Next</b> and check the path on <b>Ready to install TypeThat</b>. Setup adds <code>TypeThat</code> to the path unless the folder is already named <code>TypeThat</code>. For example, choosing <code>C:\Tools</code> installs the app in <code>C:\Tools\TypeThat</code>. Select <b>Back</b> to change the path or <b>Install</b> to continue.</li>
+    </ol>
+    <p>The <code>TypeThat</code> folder must be new or empty. Choose a location you can write to on a local fixed drive, outside the data folder <code>%LOCALAPPDATA%\TypeThat</code>. If setup rejects the path, try a shorter one and avoid links to other folders.</p>
+    <h3>Existing installation</h3>
+    <p>Setup keeps your installation folder, saved texts and settings. The choice depends on which <code>.msi</code> file you open:</p>
+    <ul>
+      <li><b>Update</b> installs a later version.</li>
+      <li><b>Install</b> replaces the app with a different build of the same version.</li>
+      <li><b>Repair</b> restores missing or damaged app files when you open the same installer again.</li>
+    </ul>
+    <p>To go back to an older version, <a href="#back-up-or-move-your-library">back up your library</a>, <a href="#uninstall-typethat">uninstall TypeThat</a> and choose <b>No</b> when asked to delete your data. Install a version that can <a href="#back-up-or-move-your-library">read your library format</a>.</p>
+    <h3>If TypeThat is running</h3>
+    <p>Save your edits first. Setup can't close TypeThat while you have unsaved changes. Select <b>Close TypeThat</b> to let setup close the app, or right-click the tray icon, choose <b>Exit</b> and select <b>Check again</b> in setup. By default, closing Settings only hides it. Choose <b>Cancel</b> to try later.</p>
+    <h2 id="get-started">Open TypeThat and set up your library</h2>
+    <p>On the last screen of an installation or update, <b>Open TypeThat</b> is unchecked by default. Check it before selecting <b>Finish</b> to open the app once, or open <b>TypeThat</b> later from the Start menu. This choice doesn't change <b>Start TypeThat when I sign in</b>.</p>
+    <p>If TypeThat finds an existing library folder, it skips library setup. Otherwise, choose an option in <b>Welcome to TypeThat</b>:</p>
+    <ul>
+      <li><b>Copy from folder</b> makes a one-time copy of an existing library. Choose the folder containing <code>library.json</code>, not a link to it. If <code>picker.json</code> is there, TypeThat also copies your pins, recent texts and open folders. If either file is unreadable, nothing is copied. The originals stay unchanged. Later edits don't sync between the two copies.</li>
+      <li><b>Start fresh</b> opens the editor with an empty library. If you have a <code>.typethat</code> backup, start here and <a href="#back-up-or-move-your-library">import the backup</a>.</li>
+      <li><b>Cancel</b> closes TypeThat without creating a library. Open it again when you're ready.</li>
+    </ul>
+    <h2 id="window-behavior">Window behavior</h2>
+    <p>In Settings, expand <b>Window behavior</b> below <b>Start TypeThat when I sign in</b>. Each change saves immediately.</p>
+    <ul>
+      <li><b>Minimize</b>: choose <b>Minimize to taskbar</b> (default) or <b>Hide in system tray</b>.</li>
+      <li><b>Close</b>: choose <b>Hide in system tray</b> (default) or <b>Exit TypeThat</b>. This also applies to <kbd>Alt</kbd>+<kbd>F4</kbd>.</li>
+    </ul>
+    <p>Minimizing or hiding Settings keeps your draft open without saving it and leaves your shortcuts as they were. Exiting stops the shortcuts. If you have unsaved changes, choose <b>Keep editing</b> to cancel the exit and press <kbd>Ctrl</kbd>+<kbd>S</kbd> to save, or choose <b>Discard changes</b> to quit without saving.</p>
+    <p>Turn on <b>Start TypeThat when I sign in</b> to start in the tray when you sign in to Windows. It's off by default. If TypeThat can't read the setting, select <b>Check again</b>. If TypeThat is turned off in Windows startup apps, the switch stays off until you turn it on in Windows <b>Settings &gt; Apps &gt; Startup</b>.</p>
+    <h2 id="tray">Use the system tray</h2>
+    <p>Click the TypeThat tray icon to reopen Settings, or focus the icon and press <kbd>Enter</kbd> or <kbd>Space</kbd>.</p>
+    <p>Right-click the icon or press <kbd>Shift</kbd>+<kbd>F10</kbd> with it focused to open the menu:</p>
+    <ul>
+      <li><b>Open TypeThat</b> returns to Settings. If you see a shortcut warning, open Settings to read the details.</li>
+      <li><b>New text</b> starts a draft. TypeThat asks before discarding unsaved changes.</li>
+      <li><b>Turn off shortcuts</b> disables the picker and saved-text shortcuts until you choose <b>Turn on shortcuts</b> or restart TypeThat. It doesn't change <b>Enable TypeThat</b> or pause typing. Press <kbd>Esc</kbd> to stop typing.</li>
+      <li><b>Exit</b> quits TypeThat regardless of the <b>Close</b> setting. TypeThat still asks before discarding unsaved changes.</li>
+    </ul>
+    <p><b>New text</b> and the shortcut switch are unavailable while the picker is open, while TypeThat is typing or when <b>Enable TypeThat</b> is off. If you're editing a shortcut or a dialog is open, finish that action first.</p>
+    <p>If Windows can't show the tray icon, <b>Minimize</b> uses the taskbar and <b>Close</b> exits after checking for unsaved changes. If the icon disappears as you close Settings, the window stays visible with a warning first.</p>
+
+    <h2 id="save">Save and type your first text</h2>
+    <ol>
+      <li>In Settings, make sure <b>Enable TypeThat</b> is on.</li>
+      <li>Enter a <b>Title</b> and the <b>Text to type</b>. To start another text, select <b>New text</b>. To edit a saved text, select it in <b>Saved texts</b>.</li>
+      <li>Select <b>Preview typing</b> to try the draft in Settings. You can change the speed and delay under <b>Typing options</b>.</li>
+      <li>Select <b>Save text</b> or press <kbd>Ctrl</kbd>+<kbd>S</kbd>. The picker and shortcuts use the saved version, even if you make more changes in the editor.</li>
+      <li>Click in a blank Notepad document. Press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>, the default picker shortcut. Choose your text and press <kbd>Enter</kbd> or select <b>Type selected text</b>.</li>
+    </ol>
+    <p>If you switch texts with unsaved changes, choose <b>Keep editing</b> to return to your draft or <b>Discard changes</b> to leave it behind. Save drafts you want to keep before shutting down Windows.</p>
+    <p>If another text in the same folder has the same title, <b>Replace</b> overwrites that text with the draft, options and shortcut in the editor. Choose <b>Cancel</b> to keep editing without replacing it. TypeThat ignores capitalization and spaces at either end of the title. It compares texts with no folder to each other.</p>
+
+    <h2 id="settings">Change shortcuts and typing options</h2>
+    <p>The picker and saved-text shortcuts are inactive while Settings has focus. Click a text field in another app before pressing a shortcut.</p>
+    <p>To change the picker shortcut, select the current shortcut under <b>Activation</b>, press the new combination and select <b>Save</b>.</p>
+    <p>To skip the picker, select <b>Keyboard shortcut for this text (optional)</b> in the editor. Press the combination and select <b>Save</b>, or select <b>Clear</b> to remove it. Then select <b>Save text</b>.</p>
+    <p>Use <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd> with a letter, number or function key from F1 to F24. If Windows, another app or a saved text already uses the shortcut, choose another one. You can't assign the current picker shortcut to a text. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> stays reserved even if you change the picker shortcut.</p>
+    <p>Each text keeps its own <b>Typing options</b>:</p>
+    <ul>
+      <li><b>Typing speed</b> starts at 50 words per minute. TypeThat counts five characters as one word. Drag the slider or enter a number from 20 to 1,000. A red warning icon appears beside the box only when you type a number above 1,000. Point to the icon to see the limits. When you press <kbd>Enter</kbd>, leave the box or press <kbd>Ctrl</kbd>+<kbd>S</kbd>, TypeThat adjusts any speed outside the range to the nearest limit. For example, you can type 200 without a warning, but if you enter 2 and press <kbd>Enter</kbd>, the speed changes to 20.</li>
+      <li><b>Natural pauses</b> is on by default. It varies the time between characters and pauses longer after punctuation and line breaks.</li>
+      <li><b>Delay before typing</b> starts at 2 seconds. Choose 0 to 10 seconds. Clear the box to start without a delay.</li>
+      <li><a href="#type-as-you-press-keys">Type as I press keys</a> is off by default. Turn it on to set the pace yourself.</li>
+    </ul>
+    <p>The estimate under <b>Typing options</b> includes the delay before each part. An automatic preview runs through all parts with one initial delay, so it can finish sooner. <b>Typing preview</b> shows how long it took, excluding time paused.</p>
+    <p>Drag the grip below either text box to make it taller, or press <kbd>Tab</kbd> to reach the grip and use the up and down arrow keys.</p>
+
+    <h2 id="pick-a-text">Find and pin texts in the picker</h2>
+    <p>Pinned texts come first, in the order you pinned them, followed by up to five recent texts that aren't pinned. Next come your folders in the order shown in <b>Saved texts</b>, then any unfiled texts not already listed. If you have pinned or recent texts, the folder list starts under <b>All texts</b>.</p>
+    <ul>
+      <li>Right-click a text or select it and press <kbd>Shift</kbd>+<kbd>F10</kbd>. Choose <b>Pin to top</b> or <b>Unpin from top</b>. Pinned texts still appear in their folders.</li>
+      <li>Select a folder or press <kbd>Enter</kbd> to open or close it. The right arrow opens a folder. The left arrow moves from a text to its folder or closes an open folder. The picker remembers which folders are open.</li>
+      <li>Search by title, content or folder name. If a folder name matches, the picker lists all its texts. Within each group, pinned and recent texts come first.</li>
+      <li>Press a number from 1 to 9 to type the corresponding text when the search box is empty or the list has focus. Once you've entered a search term, numbers in the search box become part of the search.</li>
+    </ul>
+    <p>Clear the search if nothing matches. To add or edit a text, select <b>TypeThat settings</b>.</p>
+
+    <h2 id="pause-and-resume">Pause, resume or stop</h2>
+    <p>Press <kbd>Esc</kbd> to stop. Anything already typed stays in the field. If you stop, pause or switch windows, a character already on its way can still appear, sometimes in the other window.</p>
+    <p>Once automatic typing starts, pressing another key, clicking, scrolling or switching windows or fields pauses it. The key or click still reaches the app. If you interrupt the initial delay before the first character, start the text again.</p>
+    <p>Click the field where you want the rest of the text. Open the picker and select <b>Resume</b> under <b>Typing paused</b>, or press the paused text's own shortcut. TypeThat checks the field again. Automatic typing resumes after the start delay. With <b>Type as I press keys</b> on, typing continues with your next key press. Selecting the text in the list instead restarts the text or the current part.</p>
+    <p>TypeThat remembers one paused text. Starting a text from the beginning, closing the paused message, changing the paused text's content, disabling TypeThat or exiting the app clears the pause.</p>
+    <h3>Pause a preview</h3>
+    <p>In <b>Typing preview</b>, press <kbd>Space</kbd> to pause or resume automatic typing, or use <b>Pause preview</b> and <b>Resume preview</b>. Press <kbd>Esc</kbd> or select <b>Stop preview</b> to stop. Pausing before the first character stops the preview. If you change the text, start a new preview.</p>
+    <p>The time under <b>Typing preview</b> includes the initial delay but excludes pauses. The delay after <b>Resume preview</b> counts as part of the pause. If you pause for half a second or more in total, TypeThat shows that time separately.</p>
+
+    <h2 id="type-in-parts">Type a text in parts</h2>
+    <p>Put <code>[end]</code> on a line by itself between parts. For example, you can type one item on a call agenda at a time:</p>
+    <pre>Thanks for joining the call. Today we'll cover:
+[end]
+1. Your goals for the quarter
+[end]
+2. A short product demo
+[end]
+3. Next steps and owners</pre>
+    <p>TypeThat skips the marker lines and keeps the line break before each marker. It ignores case and spaces around the marker. A marker at either end or two markers in a row won't add an empty part. <b>Preview typing</b> runs through all parts in one go.</p>
+    <p>After the first part, open the picker and select <b>Type part 2</b>, choose the text again or press its shortcut. Each part waits for the start delay unless you type as you press keys. After the last part, the next run starts at the beginning.</p>
+    <p><b>Back</b> goes back one part without typing. If the text's shortcut doesn't include <kbd>Shift</kbd> and the combination is available, hold <kbd>Shift</kbd> while pressing the shortcut to go back. Point to <b>Back</b> to check the shortcut.</p>
+    <p>If you pause within a part, <b>Resume</b> or the text's shortcut finishes that part. Choosing the text in the list restarts the current part. <kbd>Esc</kbd> stops the part so you can start it again. Closing the progress message, starting a different text, changing the saved content, disabling TypeThat or exiting the app resets the position.</p>
+
+    <h2 id="type-as-you-press-keys">Type as you press keys</h2>
+    <p>Turn on <b>Type as I press keys</b> under <b>Typing options</b> and save the text. Start it as usual. TypeThat waits for your first key press. Speed, natural pauses and the start delay don't apply.</p>
+    <p>Letters, numbers, punctuation, <kbd>Space</kbd>, <kbd>Enter</kbd>, <kbd>Tab</kbd> and <kbd>Backspace</kbd> type the next saved character instead of performing their usual action. A tab in the saved text takes one key press and produces four spaces. Modifier and lock keys alone don't advance the text.</p>
+    <p>Arrow keys and combinations with <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd> pause typing and reach the app. This includes combinations with <kbd>AltGr</kbd>. Clicking or changing fields also pauses typing.</p>
+    <p>After 30 seconds without a typing key, TypeThat pauses even if you haven't typed the first character. <a href="#pause-and-resume">Resume</a> and press a key to continue, or press <kbd>Esc</kbd> to stop typing.</p>
+    <p>Your keys work normally again at the end of each part. Start the next part with the picker or the text's shortcut.</p>
+    <p>In a preview, even <kbd>Tab</kbd> types the next character. This preview doesn't pause. Press <kbd>Esc</kbd> or select <b>Stop preview</b> to leave it.</p>
+
+    <h2 id="what-gets-typed">What gets typed</h2>
+    <p>TypeThat types plain text without using the clipboard. It adds no final <kbd>Enter</kbd>. The receiving app decides what each keystroke does.</p>
+    <ul>
+      <li>Tabs become four spaces so they don't move focus to another field.</li>
+      <li>TypeThat sends line breaks as <kbd>Enter</kbd> in recognized multiline Windows fields and <kbd>Shift</kbd>+<kbd>Enter</kbd> in web fields that identify themselves as multiline.</li>
+      <li>In terminals and other fields TypeThat doesn't recognize as multiline, it refuses text with line breaks before typing anything. Wrapping long lines on screen doesn't make a field multiline.</li>
+      <li>TypeThat won't type into password fields, read-only or disabled fields, or apps running as administrator.</li>
+    </ul>
+
+    <h2 id="organize-saved-texts">Organize saved texts</h2>
+    <p>The <b>Folder</b> menu in the editor is disabled if you have no folders. Choose <b>Actions &gt; New empty folder</b>. Enter a unique name up to 80 characters long and select <b>Create</b>. In the editor, choose a folder or <b>Remove from folder</b>, then select <b>Save text</b>.</p>
+    <p>Right-click a row or press <kbd>Shift</kbd>+<kbd>F10</kbd> on it. The menu applies to that row, even when another text is open in the editor.</p>
+    <ul>
+      <li><b>Rename</b> changes a saved title immediately. Other edits in the editor stay unsaved.</li>
+      <li><b>Move to folder</b> moves a saved text immediately. <b>Duplicate</b> and <b>Duplicate to folder</b> create drafts. Choose <b>Save text</b> to keep a copy.</li>
+      <li><b>Duplicate folder</b> copies the saved texts in a folder. Copies don't inherit shortcuts or unsaved changes.</li>
+      <li><b>Delete folder</b> moves its texts to Unfiled. To remove a text itself, choose <b>Delete</b> on its row.</li>
+    </ul>
+    <h3 id="change-the-order">Change the order</h3>
+    <p>Clear the search and save your edits before reordering. Drop a text on the line above or below another text, or on a folder to move it to the end of that folder. Drop it in the empty space below the list to take it out of a folder.</p>
+    <p>To move a folder after an open folder, drop it below the last text in that folder. For a closed or empty folder, use the bottom half of the folder row.</p>
+    <p>To scroll a long list while you drag, hold the pointer near its top or bottom edge. Scrolling stops when you move away or reach the end of the list.</p>
+    <p>Use <kbd>Alt</kbd>+<kbd>Up</kbd> or <kbd>Alt</kbd>+<kbd>Down</kbd> to move a folder or a text within its list. The picker and backups keep this order.</p>
+    <h3 id="search">Search</h3>
+    <p>Search <b>Saved texts</b> by folder name, title or content. Select a matching folder to clear the search and open it. Text results show their folder and whether you entered the text or added it from a file.</p>
+    <h3 id="title-colors">Title colors</h3>
+    <p>Choose <b>Change folder color</b> or <b>Change title color</b>. Pick a color or enter a hex value and select <b>Apply</b>. A text keeps its own color when moved or copied. To remove it, choose <b>Use folder color</b> or, if the folder has no color, <b>Use default color</b>. TypeThat may show a lighter or darker shade to keep the title readable.</p>
+
+    <h2 id="add-text-files">Add text files</h2>
+    <p>Choose <b>Actions &gt; Add files</b> to add individual <code>.txt</code> or <code>.md</code> files. Each becomes a saved text with no folder. Its title is the file name without the extension.</p>
+    <p><b>Actions &gt; Add folder</b> imports supported files directly inside the folder you choose. TypeThat creates a folder with the same name in <b>Saved texts</b> only if it imports at least one text. Add subfolders separately. TypeThat renames new items to avoid replacing existing ones and reports skipped files. Later edits to the original files won't change the saved texts.</p>
+    <p>Add up to 10,000 files at a time, each no larger than 1 MB (1,048,576 bytes). If TypeThat says there's too much text, select fewer files. Use UTF-8, or UTF-16 or UTF-32 with a byte order mark. TypeThat skips empty files and skips links when adding a folder.</p>
+    <h3 id="find-files-in-onedrive">Find files in OneDrive</h3>
+    <p>If you have a local OneDrive folder, <b>Actions &gt; OneDrive</b> opens it in File Explorer. Opening the folder doesn't import files or move your library. Use <b>Add files</b> or <b>Add folder</b> to copy the texts you want.</p>
+
+    <h2 id="back-up-or-move-your-library">Back up or move your library</h2>
+    <p>TypeThat keeps your library in <code>%LOCALAPPDATA%\TypeThat\Library</code>. To move your texts and picker preferences to a new PC, exit TypeThat and copy <code>library.json</code> and <code>picker.json</code> (if present) to a private folder on the new PC. In <a href="#get-started">Welcome to TypeThat</a>, choose <b>Copy from folder</b> and select that folder. Keep the originals until you've checked your texts.</p>
+    <p>If you already have a library on the new PC, import a backup instead.</p>
+    <p><strong>Backups aren't encrypted.</strong> Anyone who can open a <code>.typethat</code> file can read its texts. Choose <b>Actions &gt; Backups &gt; Export backup</b>, read the notice and select <b>Choose file</b>. Use a new file name. TypeThat won't overwrite an existing backup.</p>
+    <p>A backup includes saved texts, their typing options and shortcuts, folders (even empty ones), order and title colors. For texts added from files, it includes the original file names but not their paths. It leaves out drafts, the picker shortcut, pins, recent texts and which folders are open. One backup holds up to 10,000 texts and 10,000 folders, up to 64 MB in total.</p>
+    <p>On the destination PC, choose <b>Actions &gt; Backups &gt; Import backup</b> and open the <code>.typethat</code> file. Import adds to the library without deleting or replacing existing texts. Check <b>Backup import results</b> for skipped duplicates, changed texts kept as imported copies, renamed folders and shortcuts TypeThat couldn't assign.</p>
+    <p>If you share a backup with someone using an older build, check whether it supports <b>Type as I press keys</b>. Saving any text with that option on writes library format 4. Builds without that option can't open the library or its backups. To save in format 3 again, turn the option off for every text and save.</p>
+
+    <h2 id="find-logs">Find logs and report a problem</h2>
+    <ol>
+      <li>In Settings, under <b>Troubleshooting</b>, select <b>Export logs</b> and save the zip file. The export contains timestamps and event codes, not your saved texts, file paths or settings.</li>
+      <li>Select <b>Show in folder</b> in the confirmation to find the zip file.</li>
+      <li>Review the logs before sharing them. <a href="https://github.com/likamrat/TypeThat/issues">Report a problem on GitHub</a> with your TypeThat version, what you did and what happened. Don't attach your library or a backup.</li>
+    </ol>
+    <p>If Settings won't open, look in <code>%LOCALAPPDATA%\TypeThat\Logs</code> for the time and event code. Older logs can contain private paths. Don't attach the raw logs.</p>
+
+    <h2 id="uninstall-typethat">Uninstall TypeThat</h2>
+    <p>Save any edits first. If you want a separate copy of your texts, <a href="#back-up-or-move-your-library">export a backup</a>.</p>
+    <p>In Windows <b>Settings &gt; Apps &gt; Installed apps</b>, find <b>TypeThat</b> and choose <b>Uninstall</b>. You can also right-click the <code>.msi</code> file you used to install this copy and choose <b>Uninstall</b>.</p>
+    <p>You can leave TypeThat running. If you see <b>TypeThat is still running</b>, save your changes, choose <b>Exit</b> from the TypeThat tray menu and try uninstalling again.</p>
+    <p>After Windows removes the app, you may be asked whether to delete your saved texts, folders, pins, recent list, TypeThat settings and logs. Choose <b>No</b> (the default) to keep them or <b>Yes</b> to delete them permanently. Neither choice removes your original files, exported backups or unrelated files.</p>
+    <p>Uninstalling turns off <b>Start TypeThat when I sign in</b> even if you keep your data. If you reinstall, turn it back on in Settings to start TypeThat automatically.</p>
+    <p>If you see a warning that some data couldn't be removed, open <code>%LOCALAPPDATA%\TypeThat</code> in File Explorer. Check for <code>settings.json</code> and look inside the <code>Library</code> and <code>Logs</code> folders if they're still there.</p>
+    <p>Upgrades keep your saved texts, TypeThat settings and logs without asking.</p>
+    <p><a href="#contents">Back to contents</a></p>
+  </main>
+</body>
+</html>

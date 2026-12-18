@@ -1,0 +1,325 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <data name="ToggleSwitch.OnContent" xml:space="preserve"><value>On</value></data>
+  <data name="ToggleSwitch.OffContent" xml:space="preserve"><value>Off</value></data>
+  <data name="TypeThatLibrary_SaveSettingsFailed" xml:space="preserve"><value>Couldn’t save your settings. Try again.</value></data>
+  <data name="TypeThatLibrary_ChangePickerShortcutTip" xml:space="preserve"><value>Change the keyboard shortcut for the text picker</value></data>
+  <data name="TypeThatLibrary_ShortcutConflictCheckFailed" xml:space="preserve"><value>Couldn’t check this shortcut. Try again.</value></data>
+  <data name="TypeThatLibrary_DefaultShortcutReserved" xml:space="preserve"><value>Ctrl+Alt+T is reserved for the text picker. Choose another shortcut.</value></data>
+  <data name="TypeThatLibrary_PickerShortcutUsedByText" xml:space="preserve"><value>“{0}” already uses this shortcut. Choose another shortcut for the picker.</value><comment>{0} is a saved text name.</comment></data>
+  <data name="TypeThatLibrary_PickerShortcutUsedByWindows" xml:space="preserve"><value>Windows or another app already uses this shortcut. Choose another shortcut for the picker.</value></data>
+  <data name="TypeThatLibrary_PickerShortcutUnavailable" xml:space="preserve"><value>That shortcut is unavailable. Choose another shortcut for the picker.</value></data>
+  <data name="TypeThatLibrary_InvalidShortcut" xml:space="preserve"><value>Press Ctrl, Alt, or Windows together with a letter, a number, or F1 to F24.</value></data>
+  <data name="TypeThatLibrary_ClearShortcut" xml:space="preserve"><value>Clear</value></data>
+  <data name="TypeThatLibrary_SaveShortcut" xml:space="preserve"><value>Save</value></data>
+  <data name="TypeThatLibrary_UnassignedShortcut" xml:space="preserve"><value>None</value></data>
+  <data name="TypeThatLibrary_ShortcutValue" xml:space="preserve"><value>{0}: {1}</value></data>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="TypeThat_Title.Text" xml:space="preserve"><value>TypeThat</value></data>
+  <data name="TypeThat_Description.Text" xml:space="preserve"><value>Type saved text into the app you are using, at a natural pace you control.</value></data>
+  <data name="TypeThat_Enable.Header" xml:space="preserve"><value>Enable TypeThat</value></data>
+  <data name="TypeThat_Startup.Header" xml:space="preserve"><value>Start TypeThat when I sign in</value></data>
+  <data name="TypeThat_Startup.Description" xml:space="preserve"><value>Run TypeThat in the system tray when you sign in to Windows.</value></data>
+  <data name="TypeThat_StartupToggle.OnContent" xml:space="preserve"><value>On</value></data>
+  <data name="TypeThat_StartupToggle.OffContent" xml:space="preserve"><value>Off</value></data>
+  <data name="TypeThat_StartupToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Start TypeThat when I sign in</value></data>
+  <data name="TypeThat_StartupToggle.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Start TypeThat automatically when you sign in to Windows</value></data>
+  <data name="TypeThat_StartupRetry.Content" xml:space="preserve"><value>Check again</value></data>
+  <data name="TypeThatLibrary_StartupReadFailed" xml:space="preserve"><value>Couldn’t check whether TypeThat starts when you sign in.</value></data>
+  <data name="TypeThatLibrary_StartupWriteFailed" xml:space="preserve"><value>Couldn’t change whether TypeThat starts when you sign in. The switch shows the current setting.</value></data>
+  <data name="TypeThatLibrary_StartupTurnedOffByWindows" xml:space="preserve"><value>TypeThat is turned off in Windows startup apps. To start it when you sign in, turn it on in Windows Settings &gt; Apps &gt; Startup.</value></data>
+  <data name="TypeThat_WindowBehavior.Header" xml:space="preserve"><value>Window behavior</value></data>
+  <data name="TypeThat_WindowBehavior.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Window behavior</value></data>
+  <data name="TypeThat_Minimize.Header" xml:space="preserve"><value>Minimize</value></data>
+  <data name="TypeThat_MinimizeBehavior.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Minimize</value></data>
+  <data name="TypeThat_Close.Header" xml:space="preserve"><value>Close</value></data>
+  <data name="TypeThat_CloseBehavior.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Close</value></data>
+  <data name="TypeThat_MinimizeToTaskbar.Content" xml:space="preserve"><value>Minimize to taskbar</value></data>
+  <data name="TypeThat_HideInTray.Content" xml:space="preserve"><value>Hide in system tray</value></data>
+  <data name="TypeThat_ExitTypeThat.Content" xml:space="preserve"><value>Exit TypeThat</value></data>
+  <data name="TypeThatLibrary_MinimizeTip" xml:space="preserve"><value>Choose where to find TypeThat after you minimize Settings.</value></data>
+  <data name="TypeThatLibrary_CloseTip" xml:space="preserve"><value>Choose whether closing Settings or pressing Alt+F4 keeps TypeThat running. Exiting stops shortcuts.</value></data>
+  <data name="TypeThat_WindowBehaviorError.Message" xml:space="preserve"><value>Couldn’t save window behavior. Your previous settings still apply.</value></data>
+  <data name="TypeThat_ActivationGroup.Text" xml:space="preserve"><value>Activation</value></data>
+  <data name="TypeThat_ActivationShortcut.Header" xml:space="preserve"><value>Keyboard shortcut to open the text picker</value></data>
+  <data name="TypeThat_ActivationShortcut.Description" xml:space="preserve"><value>Open the saved text picker in the app you are using.</value></data>
+  <data name="TypeThat_InternalNotice.Message" xml:space="preserve"><value>Multiline typing is limited to recognized text fields. Terminals and unknown fields stay single-line. Tabs are typed as four spaces. Switching windows or moving focus to another field pauses typing. Press Esc to stop. No final Enter is added.</value></data>
+  <data name="TypeThatLibrary_TypingLimitsLink.Content" xml:space="preserve"><value>Learn more about typing limits</value></data>
+  <data name="TypeThat_PickerShortcutControl_Header" xml:space="preserve"><value>Keyboard shortcut to open the text picker</value></data>
+  <data name="TypeThat_PickerShortcutControl_CaptureDescription" xml:space="preserve"><value>Press Ctrl, Alt, or Windows with another key to open the text picker.</value></data>
+  <data name="TypeThatLibrary_Search.PlaceholderText" xml:space="preserve"><value>Search folders or texts</value></data>
+  <data name="TypeThatLibrary_SourceFile" xml:space="preserve"><value>From file</value></data>
+  <data name="TypeThatLibrary_New.Content" xml:space="preserve"><value>New text</value></data>
+  <data name="TypeThatLibrary_KeyboardShortcut.Header" xml:space="preserve"><value>Keyboard shortcut for this text (optional)</value></data>
+  <data name="TypeThatLibrary_KeyboardShortcut.Description" xml:space="preserve"><value>Use this key combination in another app to type this saved text directly, without opening the picker.</value></data>
+  <data name="TypeThatLibrary_ShortcutControl_Header" xml:space="preserve"><value>Keyboard shortcut for this saved text</value></data>
+  <data name="TypeThatLibrary_ShortcutControl_CaptureDescription" xml:space="preserve"><value>Press Ctrl, Alt, or Windows with another key. Use Clear to remove an assigned shortcut.</value></data>
+  <data name="TypeThatLibrary_ShortcutControl_Tooltip" xml:space="preserve"><value>Change the keyboard shortcut for this saved text</value></data>
+  <data name="TypeThatLibrary_KeyDriven.Header" xml:space="preserve"><value>Type as I press keys</value></data>
+  <data name="TypeThatLibrary_KeyDriven.Description" xml:space="preserve"><value>Each key you press types the next character.</value></data>
+  <data name="TypeThatLibrary_TypingFollowsKeys" xml:space="preserve"><value>Typing follows your key presses.</value><comment>Shown under Typing options when Type as I press keys is on, instead of the typing time.</comment></data>
+  <data name="TypeThatLibrary_TypingFollowsKeysParts" xml:space="preserve"><value>In {0} parts. Typing follows your key presses.</value><comment>Shown under Typing options when Type as I press keys is on and the text is in parts. {0} is the number of parts, 2 or more.</comment></data>
+  <data name="TypeThatLibrary_PreviewKeyDriven" xml:space="preserve"><value>Types this text here as you press keys.</value><comment>Description of the typing preview when the text is typed by key presses.</comment></data>
+  <data name="TypeThatLibrary_PreviewKeysDriven" xml:space="preserve"><value>Press any key to type the next character, or Esc to stop.</value><comment>Shown while a typing preview waits for key presses. Esc is the keyboard key.</comment></data>
+  <data name="TypeThatLibrary_Speed.Header" xml:space="preserve"><value>Typing speed</value></data>
+  <data name="TypeThatLibrary_Speed.Description" xml:space="preserve"><value>Words per minute</value></data>
+  <data name="TypeThatLibrary_SpeedRangeTip" xml:space="preserve"><value>Enter 20 to 1,000 words per minute.</value></data>
+  <data name="TypeThatLibrary_Pauses.Header" xml:space="preserve"><value>Natural pauses</value></data>
+  <data name="TypeThatLibrary_Pauses.Description" xml:space="preserve"><value>Vary the timing to make typing feel more natural.</value></data>
+  <data name="TypeThatLibrary_Delay.Header" xml:space="preserve"><value>Delay before typing</value></data>
+  <data name="TypeThatLibrary_Delay.Description" xml:space="preserve"><value>Seconds to prepare the destination before typing starts.</value></data>
+  <data name="TypeThatLibrary_Preview.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Typing preview</value></data>
+  <data name="TypeThatLibrary_Preview.PlaceholderText" xml:space="preserve"><value>Preview appears here</value></data>
+  <data name="TypeThatLibrary_Save.Content" xml:space="preserve"><value>Save text</value></data>
+  <data name="TypeThatLibrary_UntitledText" xml:space="preserve"><value>New text</value></data>
+  <data name="TypeThatLibrary_TextTitleLabel" xml:space="preserve"><value>Title</value></data>
+  <data name="TypeThatLibrary_RenameTextCommand.Text" xml:space="preserve"><value>Rename</value></data>
+  <data name="TypeThatLibrary_RenameTextTitle" xml:space="preserve"><value>Rename text</value></data>
+  <data name="TypeThatLibrary_TextNameInUse" xml:space="preserve"><value>A text with this title already exists in this folder. Choose a different title, or use Save text in the editor to review replacing it.</value></data>
+  <data name="TypeThatLibrary_ImportBackupTip" xml:space="preserve"><value>Import a .typethat backup into this library and keep the existing texts</value></data>
+  <data name="TypeThatLibrary_ExportBackupTip" xml:space="preserve"><value>Export a copy of this library to a .typethat backup file</value></data>
+  <data name="TypeThatLibrary_NewTextTip" xml:space="preserve"><value>Start a blank text without changing your saved texts</value></data>
+  <data name="TypeThatLibrary_SaveTextTip" xml:space="preserve"><value>Add a new text or update the selected saved text (Ctrl+S)</value><comment>Ctrl+S is the keyboard shortcut.</comment></data>
+  <data name="TypeThatLibrary_NewFolderTip" xml:space="preserve"><value>Create an empty folder to organize your saved texts</value></data>
+  <data name="TypeThatLibrary_AddFilesTip" xml:space="preserve"><value>Add copies of .txt or .md files without changing the originals</value></data>
+  <data name="TypeThatLibrary_AddFolderTip" xml:space="preserve"><value>Add the .txt or .md files directly inside a folder, not its subfolders</value></data>
+  <data name="TypeThatLibrary_OneDriveTip" xml:space="preserve"><value>Open your local OneDrive folder in File Explorer without moving your saved texts</value></data>
+  <data name="TypeThatLibrary_CopySuffix" xml:space="preserve"><value>(copy)</value></data>
+  <data name="TypeThatLibrary_ProblemInvalidDelay" xml:space="preserve"><value>Enter a delay between 0 and 10 seconds.</value></data>
+  <data name="TypeThatLibrary_ProblemMissingTitle" xml:space="preserve"><value>Enter a title for this text.</value></data>
+  <data name="TypeThatLibrary_ProblemMissingText" xml:space="preserve"><value>Enter the text you want TypeThat to type.</value></data>
+  <data name="TypeThatLibrary_ProblemInvalidText" xml:space="preserve"><value>Check the text and its typing settings, then try again.</value></data>
+  <data name="TypeThatLibrary_ProblemShortcutInUse" xml:space="preserve"><value>That keyboard shortcut is already in use. Choose another shortcut or clear it.</value></data>
+  <data name="TypeThatLibrary_ProblemInvalidSourceFolderName" xml:space="preserve"><value>Choose a folder with a name of 1 to 80 characters, or add its files separately.</value></data>
+  <data name="TypeThatLibrary_ProblemTextImportTooLarge" xml:space="preserve"><value>These files contain too much text to add at once. Select fewer files.</value></data>
+  <data name="TypeThatLibrary_ProblemTooManyTextFiles" xml:space="preserve"><value>There are too many files to add at once. Select a smaller batch.</value></data>
+  <data name="TypeThatLibrary_OperationFailed" xml:space="preserve"><value>TypeThat couldn’t complete that action. Try again.</value></data>
+  <data name="TypeThatLibrary_ConfirmDiscardFailed" xml:space="preserve"><value>Couldn’t open the confirmation. Your edits are still open.</value></data>
+  <data name="TypeThatLibrary_SaveFolderFailed" xml:space="preserve"><value>Couldn’t save the folder. Check the current location and try again.</value></data>
+  <data name="TypeThatLibrary_DeleteFolderFailed" xml:space="preserve"><value>Couldn’t finish deleting the folder. Check the saved texts list before trying again.</value></data>
+  <data name="TypeThatLibrary_DeleteTextFailed" xml:space="preserve"><value>Couldn’t finish deleting the text. Check the saved texts list before trying again.</value></data>
+  <data name="TypeThatLibrary_PreviewFailed" xml:space="preserve"><value>Couldn’t finish the preview. Try previewing the text again.</value></data>
+  <data name="TypeThatLibrary_LoadSavedTextsFailed" xml:space="preserve"><value>Couldn’t load your saved texts. Check the current location and try again.</value></data>
+  <data name="TypeThatLibrary_SaveTextFailed" xml:space="preserve"><value>Couldn’t finish saving this text. Keep a copy of your draft and reopen TypeThat before trying again.</value></data>
+  <data name="TypeThatLibrary_OneDriveOpenFailed" xml:space="preserve"><value>Couldn’t open your OneDrive folder in File Explorer.</value></data>
+  <data name="TypeThatLibrary_ImportBackupFailed" xml:space="preserve"><value>Couldn’t import the backup. Check that the file is a TypeThat .typethat backup you can open, then try again.</value></data>
+  <data name="TypeThatLibrary_ExportBackupFailed" xml:space="preserve"><value>Couldn’t save the backup. Choose a new file name in a folder you can write to, then try again.</value></data>
+  <data name="TypeThatLibrary_UnsavedTitle" xml:space="preserve"><value>Discard unsaved TypeThat changes?</value></data>
+  <data name="TypeThatLibrary_UnsavedMessage" xml:space="preserve"><value>Save this text before continuing, or discard your changes.</value></data>
+  <data name="TypeThatLibrary_Discard" xml:space="preserve"><value>Discard changes</value></data>
+  <data name="TypeThatLibrary_KeepEditing" xml:space="preserve"><value>Keep editing</value></data>
+  <data name="TypeThatLibrary_DeleteTitle" xml:space="preserve"><value>Delete this saved text?</value></data>
+  <data name="TypeThatLibrary_DeleteLabel" xml:space="preserve"><value>Delete</value></data>
+  <data name="TypeThatLibrary_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="TypeThatLibrary_ReplaceTextTitle" xml:space="preserve"><value>Replace saved text?</value></data>
+  <data name="TypeThatLibrary_ReplaceTextLabel" xml:space="preserve"><value>Replace</value></data>
+  <data name="TypeThatLibrary_ReplaceTextDraftMessage" xml:space="preserve"><value>“{0}” already exists in “{1}”. Replace its text, options, and shortcut with this draft?</value></data>
+  <data name="TypeThatLibrary_ReplaceTextEditMessage" xml:space="preserve"><value>“{0}” in “{1}” will be removed. Your changes to “{2}” from “{3}” will be saved in its place, using the text, options, and shortcut in the editor.</value></data>
+  <data name="TypeThatLibrary_SaveTitleAmbiguous" xml:space="preserve"><value>More than one saved text in this folder has that title. Choose a different title and try again.</value></data>
+  <data name="TypeThatLibrary_SaveReplacementChanged" xml:space="preserve"><value>The text or library changed while you were confirming. Nothing was replaced. Keep a copy of your draft before reopening TypeThat and trying again.</value></data>
+  <data name="TypeThatLibrary_Saved" xml:space="preserve"><value>Text saved.</value></data>
+  <data name="TypeThatLibrary_Deleted" xml:space="preserve"><value>Saved text deleted.</value></data>
+  <data name="TypeThatLibrary_StopPreview" xml:space="preserve"><value>Stop preview</value></data>
+  <data name="TypeThatLibrary_PreviewLabel" xml:space="preserve"><value>Preview typing</value></data>
+  <data name="TypeThatLibrary_Stopped" xml:space="preserve"><value>Preview stopped.</value></data>
+  <data name="TypeThatLibrary_PausePreview" xml:space="preserve"><value>Pause preview</value></data>
+  <data name="TypeThatLibrary_ResumePreview" xml:space="preserve"><value>Resume preview</value></data>
+  <data name="TypeThatLibrary_PreviewPaused" xml:space="preserve"><value>Preview paused. Press Space or select Resume preview to type the rest.</value></data>
+  <data name="TypeThatLibrary_PreviewKeys" xml:space="preserve"><value>Press Space to pause or resume, or Esc to stop.</value><comment>Shown while a typing preview plays or is paused. Space and Esc are keyboard keys.</comment></data>
+  <data name="TypeThatLibrary_PausePreviewTip" xml:space="preserve"><value>Pause preview (Space)</value><comment>Space is the keyboard key.</comment></data>
+  <data name="TypeThatLibrary_ResumePreviewTip" xml:space="preserve"><value>Resume preview (Space)</value><comment>Space is the keyboard key.</comment></data>
+  <data name="TypeThatLibrary_StopPreviewTip" xml:space="preserve"><value>Stop preview (Esc)</value><comment>Esc is the keyboard key.</comment></data>
+  <data name="TypeThatLibrary_SpaceKey" xml:space="preserve"><value>Space</value><comment>The Spacebar, as named on keyboards.</comment></data>
+  <data name="TypeThatLibrary_EscKey" xml:space="preserve"><value>Esc</value><comment>The Escape key, as named on keyboards.</comment></data>
+  <data name="TypeThatLibrary_ResumesIn" xml:space="preserve"><value>Preview resumes in {0} s…</value><comment>{0} is the number of seconds remaining before a paused preview continues typing.</comment></data>
+  <data name="TypeThatLibrary_Search.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Search folder names, text names, or text contents</value></data>
+  <data name="TypeThatLibrary_Heading.Text" xml:space="preserve"><value>Saved texts</value></data>
+  <data name="TypeThatLibrary_Entries.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Saved texts and folders</value></data>
+  <data name="TypeThatLibrary_EditorEditText" xml:space="preserve"><value>Edit text</value></data>
+  <data name="TypeThatLibrary_EditorWriteText" xml:space="preserve"><value>Write a text</value></data>
+  <data name="TypeThatLibrary_EditorManual" xml:space="preserve"><value>Save to use your changes in the picker and shortcuts.</value></data>
+  <data name="TypeThatLibrary_DuplicateCommand.Text" xml:space="preserve"><value>Duplicate</value></data>
+  <data name="TypeThatLibrary_DeleteCommand.Text" xml:space="preserve"><value>Delete</value></data>
+  <data name="TypeThatLibrary_NameCard.Header" xml:space="preserve"><value>Title</value></data>
+  <data name="TypeThatLibrary_Name.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Title</value></data>
+  <data name="TypeThatLibrary_ContentCard.Header" xml:space="preserve"><value>Text to type</value></data>
+  <data name="TypeThatLibrary_ContentCard.Description" xml:space="preserve"><value>To type in parts, put [end] on a line by itself between them.</value><comment>[end] is typed as is and is not translated.</comment></data>
+  <data name="TypeThatLibrary_Content.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Text to type</value></data>
+  <data name="TypeThatLibrary_TypingOptions.Header" xml:space="preserve"><value>Typing options</value></data>
+  <data name="TypeThatLibrary_TypingOptions.Description" xml:space="preserve"><value>Speed, natural pauses, and start delay for this text.</value></data>
+  <data name="TypeThatLibrary_PreviewExpander.Header" xml:space="preserve"><value>Typing preview</value></data>
+  <data name="TypeThatLibrary_PreviewExpander.Description" xml:space="preserve"><value>Types this text here with its speed, pauses, and start delay.</value></data>
+  <data name="TypeThatLibrary_StartsIn" xml:space="preserve"><value>Typing starts in {0} s…</value><comment>{0} is the number of seconds remaining before the preview starts typing.</comment></data>
+  <data name="TypeThat_LearnMore.Content" xml:space="preserve"><value>Learn more about TypeThat</value></data>
+  <data name="TypeThatLibrary_GuideTitle" xml:space="preserve"><value>Couldn't open the TypeThat guide</value></data>
+  <data name="TypeThatLibrary_GuideMissing" xml:space="preserve"><value>The TypeThat guide isn't included in this installation.</value></data>
+  <data name="TypeThatLibrary_GuideFailed" xml:space="preserve"><value>Windows couldn’t open the guide. Check that a web browser is set as your default.</value></data>
+  <data name="TypeThatLibrary_GuideUnavailable" xml:space="preserve"><value>Couldn’t open the TypeThat guide.</value></data>
+  <data name="TypeThatLibrary_Close" xml:space="preserve"><value>Close</value></data>
+  <data name="TypeThatLibrary_AddTextFiles.Text" xml:space="preserve"><value>Add files</value></data>
+  <data name="TypeThatLibrary_AddFolderOfTexts.Text" xml:space="preserve"><value>Add folder</value></data>
+  <data name="TypeThatLibrary_AddTextFilesNone" xml:space="preserve"><value>No texts added</value></data>
+  <data name="TypeThatLibrary_AddTextFilesOne" xml:space="preserve"><value>1 text added</value></data>
+  <data name="TypeThatLibrary_AddTextFilesResult" xml:space="preserve"><value>{0:N0} texts added</value></data>
+  <data name="TypeThatLibrary_AddTextFilesFolderResult" xml:space="preserve"><value>Added to “{0}”.</value><comment>{0} is the destination folder name.</comment></data>
+  <data name="TypeThatLibrary_AddTextFilesFolderNoMatches" xml:space="preserve"><value>This folder has no .txt or .md files. Choose a folder with text or Markdown files.</value></data>
+  <data name="TypeThatLibrary_AddTextFilesFolderWrongTypes" xml:space="preserve"><value>Skipped {0:N0} files. None were .txt or .md files. Choose a folder with text or Markdown files.</value></data>
+  <data name="TypeThatLibrary_AddTextFilesWrongType" xml:space="preserve"><value>That file isn’t a .txt or .md file. Choose a text or Markdown file.</value></data>
+  <data name="TypeThatLibrary_AddTextFilesOtherFile" xml:space="preserve"><value>Skipped 1 file because it isn’t a .txt or .md file.</value></data>
+  <data name="TypeThatLibrary_AddTextFilesOtherFiles" xml:space="preserve"><value>Skipped {0:N0} files because they aren’t .txt or .md files.</value></data>
+  <data name="TypeThatLibrary_AddTextFilesSubfolder" xml:space="preserve"><value>Skipped 1 subfolder. Select it separately to add its texts.</value></data>
+  <data name="TypeThatLibrary_AddTextFilesSubfolders" xml:space="preserve"><value>Skipped {0:N0} subfolders. Select each one separately to add its texts.</value></data>
+  <data name="TypeThatLibrary_AddTextFilesFailure" xml:space="preserve"><value>“{0}”: {1}</value><comment>{0} is a file name; {1} explains why it was skipped.</comment></data>
+  <data name="TypeThatLibrary_AddTextFilesOneMoreFailure" xml:space="preserve"><value>TypeThat couldn’t add 1 more text file.</value></data>
+  <data name="TypeThatLibrary_AddTextFilesMoreFailures" xml:space="preserve"><value>TypeThat couldn’t add {0:N0} more text files.</value></data>
+  <data name="TypeThatLibrary_AddTextFilesRenamedOne" xml:space="preserve"><value>Renamed 1 new text so it wouldn’t replace an existing text.</value></data>
+  <data name="TypeThatLibrary_AddTextFilesRenamed" xml:space="preserve"><value>Renamed {0:N0} new texts so they wouldn’t replace existing texts.</value></data>
+  <data name="TypeThatLibrary_TextFileEmpty" xml:space="preserve"><value>This file is empty.</value></data>
+  <data name="TypeThatLibrary_TextFileTooLarge" xml:space="preserve"><value>This file is larger than 1 MB.</value></data>
+  <data name="TypeThatLibrary_TextFileInvalidEncoding" xml:space="preserve"><value>TypeThat can’t read this file as text. Save it as UTF-8 and try again.</value></data>
+  <data name="TypeThatLibrary_TextFileUnsupportedContent" xml:space="preserve"><value>This file contains characters TypeThat can’t save.</value></data>
+  <data name="TypeThatLibrary_TextFileUnreadable" xml:space="preserve"><value>TypeThat couldn’t read this file. Check that you can open it and try again.</value></data>
+  <data name="TypeThatLibrary_TextFileLink" xml:space="preserve"><value>This file is a link. Select the original file instead.</value></data>
+  <data name="TypeThatLibrary_AddFromFolderFailed" xml:space="preserve"><value>Couldn’t add texts from this folder. Check that you can open it and try again.</value></data>
+  <data name="TypeThatLibrary_AddFilesFailed" xml:space="preserve"><value>Couldn’t add the selected texts. Try again with fewer files.</value></data>
+  <data name="TypeThatLibrary_SourceManual" xml:space="preserve"><value>Entered in TypeThat</value></data>
+  <data name="TypeThatLibrary_SourceImported" xml:space="preserve"><value>Imported from {0}</value><comment>{0} is the name of the file the text was imported from.</comment></data>
+  <data name="TypeThatLibrary_EditorImported" xml:space="preserve"><value>Imported from {0}. Save to use your changes; the file isn't changed.</value><comment>{0} is the name of the file the text was imported from.</comment></data>
+  <data name="TypeThatLibrary_ExportLibrary.Text" xml:space="preserve"><value>Export backup</value></data>
+  <data name="TypeThatLibrary_ImportLibrary.Text" xml:space="preserve"><value>Import backup</value></data>
+  <data name="TypeThatLibrary_LibraryFileFilter" xml:space="preserve"><value>TypeThat backups</value></data>
+  <data name="TypeThat_TroubleshootingGroup.Text" xml:space="preserve"><value>Troubleshooting</value></data>
+  <data name="TypeThat_Logs.Header" xml:space="preserve"><value>Logs</value></data>
+  <data name="TypeThat_Logs.Description" xml:space="preserve"><value>Save TypeThat’s log files to a .zip file. Saved texts aren’t included.</value></data>
+  <data name="TypeThat_ExportLogs.Content" xml:space="preserve"><value>Export logs</value></data>
+  <data name="TypeThatLibrary_LogsFileFilter" xml:space="preserve"><value>Zip files</value></data>
+  <data name="TypeThatLibrary_LogsExported" xml:space="preserve"><value>Logs exported.</value></data>
+  <data name="TypeThatLibrary_ShowLogsInFolder" xml:space="preserve"><value>Show in folder</value></data>
+  <data name="TypeThatLibrary_ShowLogsInFolderTip" xml:space="preserve"><value>Open File Explorer with the exported .zip file selected.</value></data>
+  <data name="TypeThatLibrary_ShowLogsInFolderFailed" xml:space="preserve"><value>Couldn’t open File Explorer. Open the folder you saved the .zip file to.</value></data>
+  <data name="TypeThatLibrary_ExportedLogsMissing" xml:space="preserve"><value>The exported .zip file was moved or deleted. Export the logs again.</value></data>
+  <data name="TypeThatLibrary_ExportLogsFailed" xml:space="preserve"><value>Couldn’t export the logs. Choose a folder you can write to, then try again.</value></data>
+  <data name="TypeThatLibrary_ExportLibraryTitle" xml:space="preserve"><value>Export backup</value></data>
+  <data name="TypeThatLibrary_ExportLibraryDisclosure" xml:space="preserve"><value>The export includes all saved text and typing settings in an unencrypted file. Anyone with access to the file can read it. Unsaved edits are not included. Choose a new filename; existing files are not replaced.</value></data>
+  <data name="TypeThatLibrary_ExportLibraryContinue" xml:space="preserve"><value>Choose file</value></data>
+  <data name="TypeThatLibrary_LibraryExported" xml:space="preserve"><value>TypeThat backup exported.</value></data>
+  <data name="TypeThatLibrary_ImportLibraryResultTitle" xml:space="preserve"><value>Backup import results</value></data>
+  <data name="TypeThatLibrary_BackupNothingAdded" xml:space="preserve"><value>The backup didn’t add any texts or folders.</value></data>
+  <data name="TypeThatLibrary_BackupAddedOneText" xml:space="preserve"><value>Added 1 text.</value></data>
+  <data name="TypeThatLibrary_BackupAddedTexts" xml:space="preserve"><value>Added {0:N0} texts.</value></data>
+  <data name="TypeThatLibrary_BackupAddedOneFolder" xml:space="preserve"><value>Added 1 folder.</value></data>
+  <data name="TypeThatLibrary_BackupAddedFolders" xml:space="preserve"><value>Added {0:N0} folders.</value></data>
+  <data name="TypeThatLibrary_BackupOneTextPresent" xml:space="preserve"><value>Skipped 1 text that was already here.</value></data>
+  <data name="TypeThatLibrary_BackupTextsPresent" xml:space="preserve"><value>Skipped {0:N0} texts that were already here.</value></data>
+  <data name="TypeThatLibrary_BackupOneConflictCopy" xml:space="preserve"><value>Kept both versions of 1 text.</value></data>
+  <data name="TypeThatLibrary_BackupConflictCopies" xml:space="preserve"><value>Kept both versions of {0:N0} texts.</value></data>
+  <data name="TypeThatLibrary_ImportedCopyName" xml:space="preserve"><value>{0} (imported copy)</value><comment>{0} is the original saved text name.</comment></data>
+  <data name="TypeThatLibrary_BackupOneShortcutCleared" xml:space="preserve"><value>Couldn’t assign 1 keyboard shortcut.</value></data>
+  <data name="TypeThatLibrary_ImportShortcutsCleared" xml:space="preserve"><value>Couldn’t assign {0:N0} keyboard shortcuts.</value></data>
+  <data name="TypeThatLibrary_BackupOneMoreShortcut" xml:space="preserve"><value>1 more shortcut wasn’t assigned.</value></data>
+  <data name="TypeThatLibrary_BackupMoreShortcuts" xml:space="preserve"><value>{0:N0} more shortcuts weren’t assigned.</value></data>
+  <data name="TypeThatLibrary_ImportShortcutDetail" xml:space="preserve"><value>“{0}”: {1}</value><comment>{0} is a saved text name and {1} is a keyboard shortcut.</comment></data>
+  <data name="TypeThatLibrary_BackupOneFolderAdjusted" xml:space="preserve"><value>TypeThat used or renamed 1 folder to avoid a conflict.</value></data>
+  <data name="TypeThatLibrary_ImportFoldersAdjusted" xml:space="preserve"><value>TypeThat used or renamed {0:N0} folders to avoid conflicts.</value></data>
+  <data name="TypeThatLibrary_BackupOneMoreFolder" xml:space="preserve"><value>1 more folder was used or renamed.</value></data>
+  <data name="TypeThatLibrary_BackupMoreFolders" xml:space="preserve"><value>{0:N0} more folders were used or renamed.</value></data>
+  <data name="TypeThatLibrary_ImportFolderKept" xml:space="preserve"><value>Incoming “{0}” uses existing folder “{1}”.</value><comment>{0} and {1} are folder names.</comment></data>
+  <data name="TypeThatLibrary_ImportFolderColorKept" xml:space="preserve"><value>Incoming “{0}” uses existing folder “{1}” and keeps its title color.</value><comment>{0} is the incoming folder name and {1} is the existing folder name.</comment></data>
+  <data name="TypeThatLibrary_ImportFolderRenamed" xml:space="preserve"><value>Imported “{0}” as “{1}”.</value><comment>{0} and {1} are folder names.</comment></data>
+  <data name="TypeThatLibrary_ChangeFolderColor.Text" xml:space="preserve"><value>Change folder color…</value></data>
+  <data name="TypeThatLibrary_ChangeTextColor.Text" xml:space="preserve"><value>Change title color</value></data>
+  <data name="TypeThatLibrary_EditFolderTitleColor" xml:space="preserve"><value>Folder color</value></data>
+  <data name="TypeThatLibrary_EditTextTitleColor" xml:space="preserve"><value>Text title color</value></data>
+  <data name="TypeThatLibrary_TitleColorPickerName" xml:space="preserve"><value>Title color picker</value></data>
+  <data name="TypeThatLibrary_OwnTitleColor" xml:space="preserve"><value>Currently uses a custom title color.</value></data>
+  <data name="TypeThatLibrary_InheritedTitleColor" xml:space="preserve"><value>Currently uses the folder color.</value></data>
+  <data name="TypeThatLibrary_DefaultTitleColor" xml:space="preserve"><value>Currently uses the default title color.</value></data>
+  <data name="TypeThatLibrary_ApplyTitleColor" xml:space="preserve"><value>Apply</value></data>
+  <data name="TypeThatLibrary_InheritTitleColor" xml:space="preserve"><value>Use folder color</value></data>
+  <data name="TypeThatLibrary_ResetTitleColor" xml:space="preserve"><value>Use default color</value></data>
+  <data name="TypeThatLibrary_TitleColorReset" xml:space="preserve"><value>Custom title color removed.</value></data>
+  <data name="TypeThatLibrary_TitleColorUpdated" xml:space="preserve"><value>Title color updated.</value></data>
+  <data name="TypeThatLibrary_OwnTitleColorDetails" xml:space="preserve"><value>{0}. Custom title color: {1}.</value><comment>{0} is the Library entry description and {1} is a hexadecimal color value.</comment></data>
+  <data name="TypeThatLibrary_InheritedTitleColorDetails" xml:space="preserve"><value>{0}. Folder title color: {1}.</value><comment>{0} is the Library entry description and {1} is a hexadecimal color value.</comment></data>
+  <data name="TypeThatLibrary_ImportRefreshFailed" xml:space="preserve"><value>Your changes were saved, but TypeThat couldn’t refresh the shortcuts. Restart TypeThat to reload them.</value></data>
+  <data name="TypeThatLibrary_ImportPostSaveFailed" xml:space="preserve"><value>Your texts were saved, but TypeThat couldn’t refresh the list. Reopen TypeThat to see them.</value></data>
+  <data name="TypeThatLibrary_Actions.Content" xml:space="preserve"><value>Actions</value></data>
+  <data name="TypeThatLibrary_OneDrive.Text" xml:space="preserve"><value>OneDrive</value></data>
+  <data name="TypeThatLibrary_TransferMenu.Text" xml:space="preserve"><value>Backups</value></data>
+  <data name="TypeThatLibrary_OneDriveUnavailable" xml:space="preserve"><value>Windows can’t find your local OneDrive folder right now.</value></data>
+  <data name="TypeThatLibrary_NewFolderCommand.Text" xml:space="preserve"><value>New empty folder</value></data>
+  <data name="TypeThatLibrary_RenameFolderCommand.Text" xml:space="preserve"><value>Rename folder</value></data>
+  <data name="TypeThatLibrary_DeleteFolderCommand.Text" xml:space="preserve"><value>Delete folder</value></data>
+  <data name="TypeThatLibrary_FolderCard.Header" xml:space="preserve"><value>Folder</value></data>
+  <data name="TypeThatLibrary_EditorFolderWithValue" xml:space="preserve"><value>Folder for this text: {0}</value><comment>{0} is the current folder name or No folder.</comment></data>
+  <data name="TypeThatLibrary_EditorRemoveFromFolder.Text" xml:space="preserve"><value>Remove from folder</value></data>
+  <data name="TypeThatLibrary_Unfiled" xml:space="preserve"><value>Unfiled</value></data>
+  <data name="TypeThatLibrary_EditorNoFolder" xml:space="preserve"><value>No folder</value></data>
+  <data name="TypeThatLibrary_NamedFolder" xml:space="preserve"><value>Folder: {0}</value><comment>{0} is the user's folder name.</comment></data>
+  <data name="TypeThatLibrary_FolderName" xml:space="preserve"><value>Folder name</value></data>
+  <data name="TypeThatLibrary_NewFolderTitle" xml:space="preserve"><value>New folder</value></data>
+  <data name="TypeThatLibrary_DuplicateFolderCommand.Text" xml:space="preserve"><value>Duplicate folder…</value></data>
+  <data name="TypeThatLibrary_DuplicateFolderTitle" xml:space="preserve"><value>Duplicate folder</value></data>
+  <data name="TypeThatLibrary_DuplicateFolderLabel" xml:space="preserve"><value>Duplicate</value></data>
+  <data name="TypeThatLibrary_FolderDuplicated" xml:space="preserve"><value>Folder duplicated. The original texts and their shortcuts were not changed.</value></data>
+  <data name="TypeThatLibrary_RenameFolderTitle" xml:space="preserve"><value>Rename folder</value></data>
+  <data name="TypeThatLibrary_CreateFolderLabel" xml:space="preserve"><value>Create</value></data>
+  <data name="TypeThatLibrary_RenameFolderLabel" xml:space="preserve"><value>Rename</value></data>
+  <data name="TypeThatLibrary_InvalidFolderName" xml:space="preserve"><value>Enter a folder name up to {0} characters, using a single line.</value><comment>{0} is the maximum folder name length.</comment></data>
+  <data name="TypeThatLibrary_FolderNameInUse" xml:space="preserve"><value>A folder with this name already exists.</value></data>
+  <data name="TypeThatLibrary_FolderCreated" xml:space="preserve"><value>Folder created.</value></data>
+  <data name="TypeThatLibrary_FolderRenamed" xml:space="preserve"><value>Folder renamed.</value></data>
+  <data name="TypeThatLibrary_DeleteFolderTitle" xml:space="preserve"><value>Delete this folder?</value></data>
+  <data name="TypeThatLibrary_DeleteFolderMessage" xml:space="preserve"><value>Texts in {0} will move to Unfiled. No saved texts will be deleted.</value><comment>{0} is the user's folder name.</comment></data>
+  <data name="TypeThatLibrary_FolderDeleted" xml:space="preserve"><value>Folder deleted. Its saved texts moved to Unfiled.</value></data>
+  <data name="TypeThat_Attribution.Text" xml:space="preserve"><value>Attribution</value></data>
+  <data name="Attribution_TypeThat.Content" xml:space="preserve"><value>Lior Kamrat's TypeThat</value></data>
+  <data name="TypeThatLibrary_ContentResize.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Resize Text to type</value></data>
+  <data name="TypeThatLibrary_ContentResize.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>Drag, or press the Up and Down arrow keys, to change the height of the Text to type box.</value></data>
+  <data name="TypeThatLibrary_ContentResize.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Drag to resize (Up and Down arrow keys)</value></data>
+  <data name="TypeThatLibrary_PreviewResize.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Resize Typing preview</value></data>
+  <data name="TypeThatLibrary_PreviewResize.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve"><value>Drag, or press the Up and Down arrow keys, to change the height of the Typing preview box.</value></data>
+  <data name="TypeThatLibrary_PreviewResize.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve"><value>Drag to resize (Up and Down arrow keys)</value></data>
+  <data name="TypeThatLibrary_ExpandFolder" xml:space="preserve"><value>Expand {0}</value><comment>{0} is the folder name.</comment></data>
+  <data name="TypeThatLibrary_CollapseFolder" xml:space="preserve"><value>Collapse {0}</value><comment>{0} is the folder name.</comment></data>
+  <data name="TypeThatLibrary_EntryDraft" xml:space="preserve"><value>Unsaved · {0}</value><comment>{0} describes the folder or text source and may include its parent folder name.</comment></data>
+  <data name="TypeThatLibrary_EntryFolder" xml:space="preserve"><value>Folder</value></data>
+  <data name="TypeThatLibrary_EntryWithParent" xml:space="preserve"><value>{0} · {1}</value><comment>{0} is the text source label and {1} is the name of its folder.</comment></data>
+  <data name="TypeThatLibrary_FolderEntryDetails" xml:space="preserve"><value>Folder. Saved texts: {0}.</value><comment>{0} is the formatted total number of texts in the folder.</comment></data>
+  <data name="TypeThatLibrary_LibraryEmpty" xml:space="preserve"><value>No saved texts yet. Write a text or add files from Actions.</value></data>
+  <data name="TypeThatLibrary_LibraryNoMatches" xml:space="preserve"><value>No folders or texts match your search.</value></data>
+  <data name="TypeThatLibrary_MoveToFolder.Text" xml:space="preserve"><value>Move to folder</value></data>
+  <data name="TypeThatLibrary_DuplicateToFolder.Text" xml:space="preserve"><value>Duplicate to folder</value></data>
+  <data name="TypeThatLibrary_MoveToFolderCue" xml:space="preserve"><value>Move to {0}</value><comment>{0} is the destination folder name or Unfiled.</comment></data>
+  <data name="TypeThatLibrary_TextMovedToFolder" xml:space="preserve"><value>Text moved to {0}.</value><comment>{0} is the destination folder name or Unfiled.</comment></data>
+  <data name="TypeThatLibrary_DuplicateDraftInFolder" xml:space="preserve"><value>Select Save text to add this copy to {0}.</value><comment>{0} is the destination folder name or Unfiled.</comment></data>
+  <data name="TypeThatLibrary_FinishEditingBeforeMove" xml:space="preserve"><value>Save this text before dragging it, or use Move to folder to discard its unsaved edits.</value></data>
+  <data name="TypeThatLibrary_MoveUpCommand.Text" xml:space="preserve"><value>Move up</value></data>
+  <data name="TypeThatLibrary_MoveUpCommand.KeyboardAcceleratorTextOverride" xml:space="preserve"><value>Alt+Up</value></data>
+  <data name="TypeThatLibrary_MoveDownCommand.Text" xml:space="preserve"><value>Move down</value></data>
+  <data name="TypeThatLibrary_MoveDownCommand.KeyboardAcceleratorTextOverride" xml:space="preserve"><value>Alt+Down</value></data>
+  <data name="TypeThatLibrary_MoveHereCue" xml:space="preserve"><value>Move here</value></data>
+  <data name="TypeThatLibrary_MovePostSaveFailed" xml:space="preserve"><value>The text was moved, but TypeThat couldn’t refresh the list. Reopen TypeThat to see it.</value></data>
+  <data name="TypeThatLibrary_TypingEstimate" xml:space="preserve"><value>Typing takes about {0}.</value><comment>{0} is a duration, such as 45 seconds or 2 minutes and 10 seconds.</comment></data>
+  <data name="TypeThatLibrary_TypingEstimateWithDelay" xml:space="preserve"><value>Typing takes about {0}, including the {1:0.#}-second delay.</value><comment>{0} is a duration, such as 45 seconds or 2 minutes and 10 seconds. {1} is the delay before typing in seconds.</comment></data>
+  <data name="TypeThatLibrary_TypingEstimateParts" xml:space="preserve"><value>In {0} parts. Typing takes about {1}.</value><comment>{0} is the number of parts, 2 or more. {1} is a duration, such as 45 seconds or 2 minutes and 10 seconds.</comment></data>
+  <data name="TypeThatLibrary_TypingEstimatePartsWithDelay" xml:space="preserve"><value>In {0} parts. Typing takes about {1}, including a {2:0.#}-second delay before each part.</value><comment>{0} is the number of parts, 2 or more. {1} is a duration, such as 45 seconds or 2 minutes and 10 seconds. {2} is the delay before typing in seconds.</comment></data>
+  <data name="TypeThatLibrary_DurationSecond" xml:space="preserve"><value>{0} second</value><comment>{0} is 1.</comment></data>
+  <data name="TypeThatLibrary_DurationSeconds" xml:space="preserve"><value>{0} seconds</value><comment>{0} is a number of seconds other than 1.</comment></data>
+  <data name="TypeThatLibrary_DurationMinute" xml:space="preserve"><value>{0} minute</value><comment>{0} is 1.</comment></data>
+  <data name="TypeThatLibrary_DurationMinutes" xml:space="preserve"><value>{0} minutes</value><comment>{0} is a number of minutes other than 1.</comment></data>
+  <data name="TypeThatLibrary_DurationPair" xml:space="preserve"><value>{0} and {1}</value><comment>{0} is a number of minutes or hours and {1} a number of seconds or minutes, such as 2 minutes and 10 seconds.</comment></data>
+  <data name="TypeThatLibrary_DurationHour" xml:space="preserve"><value>{0} hour</value><comment>{0} is 1.</comment></data>
+  <data name="TypeThatLibrary_DurationHours" xml:space="preserve"><value>{0} hours</value><comment>{0} is a number of hours other than 1.</comment></data>
+  <data name="TypeThatLibrary_PreviewFinished" xml:space="preserve"><value>Preview finished in {0}.</value><comment>{0} is the time the preview took, such as 22 seconds, including the 2-second delay.</comment></data>
+  <data name="TypeThatLibrary_LastPreview" xml:space="preserve"><value>Last preview took {0}.</value><comment>{0} is the time the preview took, such as 22 seconds, including the 2-second delay.</comment></data>
+  <data name="TypeThatLibrary_PreviewTimeWithDelay" xml:space="preserve"><value>{0}, including the {1:0.#}-second delay</value><comment>{0} is a duration, such as 22 seconds. {1} is the delay before typing in seconds.</comment></data>
+  <data name="TypeThatLibrary_PreviewTimeWithPause" xml:space="preserve"><value>{0}, not counting {1} paused</value><comment>{0} is the time spent typing and {1} the time the preview was paused, both durations such as 22 seconds.</comment></data>
+  <data name="TypeThatLibrary_PreviewTimeWithDelayAndPause" xml:space="preserve"><value>{0}, including the {1:0.#}-second delay and not counting {2} paused</value><comment>{0} is the time spent typing, {1} the delay before typing in seconds and {2} the time the preview was paused. {0} and {2} are durations such as 22 seconds.</comment></data>
+  <data name="TypeThatLibrary_ShortcutUsedByPicker" xml:space="preserve"><value>The text picker already uses this shortcut. Choose another shortcut or clear it.</value></data>
+  <data name="TypeThatLibrary_ShortcutUsedByText" xml:space="preserve"><value>“{0}” already uses this shortcut. Choose another shortcut or clear it.</value><comment>{0} is a saved text name.</comment></data>
+  <data name="TypeThatLibrary_ShortcutUsedByWindows" xml:space="preserve"><value>Windows or another app already uses this shortcut. Choose another shortcut or clear it.</value></data>
+</root>

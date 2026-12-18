@@ -1,0 +1,272 @@
+// Copyright (c) 2026 Lior Kamrat
+// Licensed under the MIT license. See LICENSE in the project root.
+
+#include "Setup.h"
+#include <shlobj.h>
+#include <algorithm>
+#include <memory>
+
+namespace setup
+{
+    Mode ChooseMode(const wchar_t* product, const wchar_t* installed, DWORD currentVersion, DWORD installedVersion)
+    {
+        if (installedVersion > currentVersion) return Mode::Newer;
+        if (_wcsicmp(product, installed) == 0) return Mode::Repair;
+        return installedVersion == currentVersion ? Mode::Replace : Mode::Update;
+    }
+
+    void Progress::Change(int kind, int ticks, int flag)
+    {
+        if (ticks == MSI_NULL_INTEGER) return;
+        switch (kind)
+        {
+        case 0:
+            total = ticks;
+            direction = flag == 1 ? -1 : 1;
+            position = flag == 1 ? total : 0;
+            increment = 0;
+            break;
+        case 1: increment = flag == 1 ? ticks : 0; break;
+        case 2: position += direction * static_cast<long long>(ticks); break;
+        case 3: total += ticks; break;
+        }
+    }
+
+    void Progress::ActionData()
+    {
+        Change(2, increment, 0);
+    }
+
+    int Progress::Percent() const
+    {
+        return total > 0 ? static_cast<int>(std::clamp(position, 0LL, total) * 100 / total) : 0;
+    }
+
+    bool Setup::Confirmed(bool installed) const
+    {
+        if (cancel || !installed || result == Result::Failed) return false;
+        // Only a repair had this product code installed before setup began.
+        return result == Result::Succeeded || mode == Mode::Fresh || mode == Mode::Replace || mode == Mode::Update;
+    }
+
+    int Setup::Message(UINT type, MSIHANDLE record)
+    {
+        const UINT kind = type & 0xff000000;
+        wchar_t text[1024]{};
+        DWORD length = ARRAYSIZE(text);
+        switch (kind)
+        {
+        case INSTALLMESSAGE_INSTALLEND:
+        {
+            // Removing an older product during replacement also sends an end record.
+            if (MsiRecordGetStringW(record, 2, text, &length) == ERROR_SUCCESS && _wcsicmp(text, product.c_str()) == 0)
+            {
+                if (result != Result::Failed && MsiRecordGetFieldCount(record) >= 3 && !MsiRecordIsNull(record, 3))
+                {
+                    result = MsiRecordGetInteger(record, 3) == ERROR_SUCCESS ? Result::Succeeded : Result::Failed;
+                }
+                canCancel = false;
+                if (window) PostMessageW(window, Refresh, 0, 0);
+            }
+            return IDOK;
+        }
+        case INSTALLMESSAGE_COMMONDATA:
+            if (MsiRecordGetInteger(record, 1) == 2)
+            {
+                canCancel = MsiRecordGetInteger(record, 2) == 1;
+                PostMessageW(window, Refresh, 0, 0);
+            }
+            return IDOK;
+        case INSTALLMESSAGE_ACTIONSTART:
+            progress.increment = 0;
+            if (MsiRecordGetStringW(record, 1, text, &length) == ERROR_SUCCESS)
+            {
+                if (!wcscmp(text, L"InstallFiles")) status = L"Copying TypeThat files...";
+                else if (!wcscmp(text, L"CreateShortcuts")) status = L"Updating the Start menu...";
+                else if (!wcscmp(text, L"InstallFinalize")) status = L"Finishing setup...";
+                else if (!wcscmp(text, L"RemoveExistingProducts")) status = L"Replacing the previous installation...";
+                PostMessageW(window, Refresh, 0, 0);
+            }
+            return IDOK;
+        case INSTALLMESSAGE_ACTIONDATA:
+            progress.ActionData();
+            break;
+        case INSTALLMESSAGE_PROGRESS:
+            progress.Change(MsiRecordGetInteger(record, 1), MsiRecordGetInteger(record, 2), MsiRecordGetInteger(record, 3));
+            break;
+        case INSTALLMESSAGE_FILESINUSE:
+        case INSTALLMESSAGE_RMFILESINUSE:
+            return MessageBoxW(window, L"Close any apps using TypeThat files, then choose Retry.", L"TypeThat Setup",
+                               MB_RETRYCANCEL | MB_ICONWARNING | MB_DEFBUTTON2);
+        case INSTALLMESSAGE_FATALEXIT:
+            result = Result::Failed;
+            [[fallthrough]];
+        case INSTALLMESSAGE_ERROR:
+        case INSTALLMESSAGE_OUTOFDISKSPACE:
+        case INSTALLMESSAGE_WARNING:
+        case INSTALLMESSAGE_USER:
+            if (!record || MsiFormatRecordW(0, record, text, &length) != ERROR_SUCCESS || !length)
+            {
+                return IDCANCEL;
+            }
+            return MessageBoxW(window, text, L"TypeThat Setup", type & (MB_TYPEMASK | MB_ICONMASK | MB_DEFMASK));
+        default:
+            return 0;
+        }
+        const int value = progress.Percent();
+        if (percent.exchange(value) != value) PostMessageW(window, Refresh, 0, 0);
+        return cancel ? IDCANCEL : IDOK;
+    }
+}
+
+namespace
+{
+    using namespace setup;
+    Setup* active{};
+
+    template<size_t N>
+    bool Read(MSIHANDLE session, const wchar_t* name, wchar_t (&value)[N])
+    {
+        DWORD size = N;
+        return MsiGetPropertyW(session, name, value, &size) == ERROR_SUCCESS;
+    }
+
+    bool RegisteredFolder(const wchar_t* product, std::wstring& folder)
+    {
+        wchar_t path[MAX_PATH]{};
+        DWORD length = ARRAYSIZE(path);
+        if (MsiGetProductInfoW(product, L"InstallLocation", path, &length) != ERROR_SUCCESS || !length) return false;
+        folder = path;
+        if (folder.back() != L'\\') folder += L'\\';
+        return true;
+    }
+
+    bool Resolve(MSIHANDLE session, Setup& run)
+    {
+        // Initialization precedes FindRelatedProducts and costing. Do not read their output properties here.
+        wchar_t product[39]{}, upgrade[39]{}, previous[39]{}, version[64]{}, longest[12]{}, path[MAX_PATH]{};
+        if (!Read(session, L"ProductCode", product) || !*product || !Read(session, L"UpgradeCode", upgrade) || !*upgrade ||
+            !Read(session, L"ProductVersion", version) || !Read(session, L"LongestFile", longest)) return false;
+        run.product = product;
+        run.longest = wcstoul(longest, nullptr, 10);
+        if (!run.longest || run.longest >= MAX_PATH) return false;
+
+        const auto result = MsiEnumRelatedProductsW(upgrade, 0, 0, previous);
+        if (result == ERROR_NO_MORE_ITEMS)
+        {
+            if (!Read(session, L"INSTALLFOLDER", path)) return false;
+            if (*path) run.folder = path;
+            else
+            {
+                if (SHGetFolderPathW(nullptr, CSIDL_LOCAL_APPDATA | CSIDL_FLAG_DONT_VERIFY, nullptr, SHGFP_TYPE_CURRENT, path) != S_OK)
+                    return false;
+                run.folder = std::wstring(path) + L"\\Programs\\TypeThat";
+            }
+            return true;
+        }
+        wchar_t extra[39]{}, packed[16]{};
+        DWORD size = ARRAYSIZE(packed);
+        unsigned major{}, minor{}, build{};
+        if (result != ERROR_SUCCESS || MsiEnumRelatedProductsW(upgrade, 0, 1, extra) != ERROR_NO_MORE_ITEMS ||
+            MsiGetProductInfoW(previous, L"Version", packed, &size) != ERROR_SUCCESS || !size ||
+            swscanf_s(version, L"%u.%u.%u", &major, &minor, &build) != 3)
+            return false;
+        run.mode = ChooseMode(product, previous, (major << 24) | (minor << 16) | build, wcstoul(packed, nullptr, 10));
+        return run.mode == Mode::Newer || RegisteredFolder(previous, run.folder);
+    }
+
+    bool Installed(const Setup& run)
+    {
+        std::wstring folder;
+        // InstallLocation is available only for an installed product, not an advertised one.
+        if (!RegisteredFolder(run.product.c_str(), folder) || _wcsicmp(folder.c_str(), run.folder.c_str())) return false;
+        const auto attributes = GetFileAttributesW((folder + L"TypeThat.exe").c_str());
+        return attributes != INVALID_FILE_ATTRIBUTES && !(attributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT));
+    }
+
+    void Stop(Setup& run, bool finished)
+    {
+        if (run.thread)
+        {
+            if (WaitForSingleObject(run.thread, 0) == WAIT_TIMEOUT)
+            {
+                SendMessageW(run.window, EndSetup, finished, 0);
+                WaitForSingleObject(run.thread, INFINITE);
+            }
+            CloseHandle(run.thread);
+        }
+        if (run.ready) CloseHandle(run.ready);
+    }
+}
+
+extern "C" __declspec(dllexport) UINT __stdcall InitializeEmbeddedUI(MSIHANDLE session, LPCWSTR, LPDWORD level)
+{
+    wchar_t remove[256]{}, reinstall[256]{};
+    if (!Read(session, L"REMOVE", remove) || !Read(session, L"REINSTALL", reinstall)) return ERROR_INSTALL_FAILURE;
+    if ((*level & 0xf) != INSTALLUILEVEL_FULL || *remove || *reinstall) return *level;
+    auto run = std::make_unique<setup::Setup>();
+    if (!Resolve(session, *run))
+    {
+        MessageBoxW(nullptr, L"Setup couldn't verify the installation folder or installed version.", L"TypeThat Setup", MB_ICONERROR);
+        return ERROR_INSTALL_FAILURE;
+    }
+    // Let the normal MajorUpgrade launch condition reject a downgrade without touching the app.
+    if (run->mode == setup::Mode::Newer) return *level;
+    run->ready = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    if (run->ready) run->thread = CreateThread(nullptr, 0, setup::RunWizard, run.get(), 0, nullptr);
+    if (!run->thread)
+    {
+        Stop(*run, false);
+        return ERROR_INSTALL_FAILURE;
+    }
+    HANDLE wait[] = { run->thread, run->ready };
+    const auto decision = WaitForMultipleObjects(ARRAYSIZE(wait), wait, FALSE, INFINITE);
+    bool accepted = decision == WAIT_OBJECT_0 + 1;
+    if (run->cancel)
+    {
+        // Initialization can't return ERROR_INSTALL_USEREXIT. Exit before the first execute action instead.
+        Stop(*run, false);
+        *level = INSTALLUILEVEL_NONE;
+        return MsiSetPropertyW(session, L"TTCANCELLED", L"1") == ERROR_SUCCESS ? ERROR_SUCCESS : ERROR_INSTALL_FAILURE;
+    }
+    if (accepted && run->mode == Mode::Repair)
+    {
+        accepted = MsiSetPropertyW(session, L"REINSTALLMODE", L"amus") == ERROR_SUCCESS &&
+                   MsiSetPropertyW(session, L"REINSTALL", L"ALL") == ERROR_SUCCESS;
+    }
+    if (!accepted || MsiSetPropertyW(session, L"INSTALLFOLDER", run->folder.c_str()) != ERROR_SUCCESS)
+    {
+        Stop(*run, false);
+        return ERROR_INSTALL_FAILURE;
+    }
+    *level = INSTALLUILEVEL_NONE | INSTALLUILEVEL_SOURCERESONLY;
+    active = run.release();
+    return ERROR_SUCCESS;
+}
+
+extern "C" __declspec(dllexport) int __stdcall EmbeddedUIHandler(UINT type, MSIHANDLE record)
+{
+    return active ? active->Message(type, record) : 0;
+}
+
+extern "C" __declspec(dllexport) DWORD __stdcall ShutdownEmbeddedUI()
+{
+    std::unique_ptr<setup::Setup> run(active);
+    active = nullptr;
+    if (!run) return ERROR_SUCCESS;
+    const bool finished = run->Confirmed(Installed(*run));
+    Stop(*run, finished);
+    if (finished && run->launch && run->mode != Mode::Repair && Installed(*run))
+    {
+        STARTUPINFOW startup{ sizeof(startup) };
+        PROCESS_INFORMATION process{};
+        const auto exe = run->folder + L"TypeThat.exe";
+        if (CreateProcessW(exe.c_str(), nullptr, nullptr, nullptr, FALSE, 0, nullptr, run->folder.c_str(), &startup, &process))
+        {
+            CloseHandle(process.hThread);
+            CloseHandle(process.hProcess);
+        }
+        else MessageBoxW(nullptr, L"TypeThat couldn't open. Open it from the Start menu.", L"TypeThat Setup", MB_ICONERROR);
+    }
+    return ERROR_SUCCESS;
+}

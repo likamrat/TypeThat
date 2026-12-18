@@ -1,0 +1,1581 @@
+<Page
+    x:Class="TypeThat.App.Editor.TypeThatPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:app="using:TypeThat.App"
+    xmlns:core="using:TypeThat.Core"
+    xmlns:toolkit="using:CommunityToolkit.WinUI.Controls"
+    xmlns:ui="using:CommunityToolkit.WinUI"
+    xmlns:views="using:TypeThat.App.Editor"
+    AutomationProperties.LandmarkType="Main"
+    Loaded="Page_Loaded"
+    Unloaded="Page_Unloaded">
+    <Page.Resources>
+        <x:Double x:Key="SettingActionControlMinWidth">240</x:Double>
+        <DataTemplate x:Key="ShortcutKeyTemplate">
+            <Border
+                MinWidth="36"
+                Padding="8,5"
+                Background="{ThemeResource AccentFillColorDefaultBrush}"
+                CornerRadius="{ThemeResource ControlCornerRadius}">
+                <TextBlock
+                    HorizontalAlignment="Center"
+                    Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
+                    Text="{Binding}" />
+            </Border>
+        </DataTemplate>
+        <MenuFlyout x:Key="FolderRowMenu" Opening="FolderRowMenu_Opening" Closing="RowMenu_Closing" Closed="RowMenu_Closed">
+            <MenuFlyoutItem
+                x:Uid="/Editor/TypeThatLibrary_DuplicateFolderCommand"
+                AutomationProperties.AutomationId="TypeThatDuplicateFolder"
+                Click="DuplicateFolder_Click"
+                Icon="{ui:FontIcon Glyph=&#xE8C8;}" />
+            <MenuFlyoutItem
+                x:Uid="/Editor/TypeThatLibrary_RenameFolderCommand"
+                AutomationProperties.AutomationId="TypeThatRenameFolder"
+                Click="RenameFolder_Click"
+                Icon="{ui:FontIcon Glyph=&#xE70F;}" />
+            <MenuFlyoutItem
+                x:Name="MoveFolderUpMenuItem"
+                x:Uid="/Editor/TypeThatLibrary_MoveUpCommand"
+                AutomationProperties.AutomationId="TypeThatMoveFolderUp"
+                Click="MoveFolderUp_Click"
+                Icon="{ui:FontIcon Glyph=&#xE74A;}" />
+            <MenuFlyoutItem
+                x:Name="MoveFolderDownMenuItem"
+                x:Uid="/Editor/TypeThatLibrary_MoveDownCommand"
+                AutomationProperties.AutomationId="TypeThatMoveFolderDown"
+                Click="MoveFolderDown_Click"
+                Icon="{ui:FontIcon Glyph=&#xE74B;}" />
+            <MenuFlyoutItem
+                x:Uid="/Editor/TypeThatLibrary_ChangeFolderColor"
+                AutomationProperties.AutomationId="TypeThatFolderRowColor"
+                Click="ChangeFolderColor_Click"
+                Icon="{ui:FontIcon Glyph=&#xE790;}" />
+            <MenuFlyoutItem
+                x:Uid="/Editor/TypeThatLibrary_DeleteFolderCommand"
+                AutomationProperties.AutomationId="TypeThatDeleteFolder"
+                Click="DeleteFolder_Click"
+                Icon="{ui:FontIcon Glyph=&#xE74D;}" />
+        </MenuFlyout>
+        <MenuFlyout x:Key="SavedTextRowMenu" Opening="SavedTextRowMenu_Opening" Closing="RowMenu_Closing" Closed="RowMenu_Closed">
+            <MenuFlyoutItem
+                x:Uid="/Editor/TypeThatLibrary_RenameTextCommand"
+                AutomationProperties.AutomationId="TypeThatRenameSavedText"
+                Click="RenameSavedText_Click"
+                Icon="{ui:FontIcon Glyph=&#xE70F;}" />
+            <MenuFlyoutItem
+                x:Name="DuplicateSavedTextMenuItem"
+                x:Uid="/Editor/TypeThatLibrary_DuplicateCommand"
+                AutomationProperties.AutomationId="TypeThatDuplicateSavedText"
+                Click="DuplicateSavedText_Click"
+                Icon="{ui:FontIcon Glyph=&#xE8C8;}" />
+            <MenuFlyoutSubItem
+                x:Name="MoveSavedTextMenu"
+                x:Uid="/Editor/TypeThatLibrary_MoveToFolder"
+                AutomationProperties.AutomationId="TypeThatMoveToFolder"
+                Icon="{ui:FontIcon Glyph=&#xE8DE;}" />
+            <MenuFlyoutItem
+                x:Name="MoveTextUpMenuItem"
+                x:Uid="/Editor/TypeThatLibrary_MoveUpCommand"
+                AutomationProperties.AutomationId="TypeThatMoveTextUp"
+                Click="MoveTextUp_Click"
+                Icon="{ui:FontIcon Glyph=&#xE74A;}" />
+            <MenuFlyoutItem
+                x:Name="MoveTextDownMenuItem"
+                x:Uid="/Editor/TypeThatLibrary_MoveDownCommand"
+                AutomationProperties.AutomationId="TypeThatMoveTextDown"
+                Click="MoveTextDown_Click"
+                Icon="{ui:FontIcon Glyph=&#xE74B;}" />
+            <MenuFlyoutSubItem
+                x:Name="DuplicateToFolderMenu"
+                x:Uid="/Editor/TypeThatLibrary_DuplicateToFolder"
+                AutomationProperties.AutomationId="TypeThatDuplicateToFolder"
+                Icon="{ui:FontIcon Glyph=&#xE8B7;}" />
+            <MenuFlyoutItem
+                x:Name="TextTitleColorMenuItem"
+                x:Uid="/Editor/TypeThatLibrary_ChangeTextColor"
+                AutomationProperties.AutomationId="TypeThatTextTitleColor"
+                Click="ChangeTextColor_Click"
+                Icon="{ui:FontIcon Glyph=&#xE790;}" />
+            <MenuFlyoutSeparator />
+            <MenuFlyoutItem
+                x:Uid="/Editor/TypeThatLibrary_DeleteCommand"
+                AutomationProperties.AutomationId="TypeThatDelete"
+                Click="DeleteSavedText_Click"
+                Icon="{ui:FontIcon Glyph=&#xE74D;}" />
+        </MenuFlyout>
+        <!--  Copy of the WinUI 2.6.5 DefaultScrollBarStyle. Applied only to the Text to type and Typing preview fields so their vertical scroll bar always shows the regular full-width bar whenever the text overflows, including when idle, instead of the thin or hidden indicator. Touch input and the disabled state are unchanged.  -->
+        <Style x:Key="TypeThatExpandedScrollBarStyle" TargetType="ScrollBar">
+            <Setter Property="MinWidth" Value="{StaticResource ScrollBarSize}" />
+            <Setter Property="MinHeight" Value="{StaticResource ScrollBarSize}" />
+            <Setter Property="Background" Value="{ThemeResource ScrollBarBackground}" />
+            <Setter Property="Foreground" Value="{ThemeResource ScrollBarForeground}" />
+            <Setter Property="BorderBrush" Value="{ThemeResource ScrollBarBorderBrush}" />
+            <Setter Property="IsTabStop" Value="False" />
+            <Setter Property="CornerRadius" Value="{ThemeResource ScrollBarCornerRadius}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Grid x:Name="Root">
+                            <Grid.Resources>
+                                <ControlTemplate x:Key="RepeatButtonTemplate" TargetType="RepeatButton">
+                                    <Grid x:Name="Root" Background="Transparent">
+                                        <VisualStateManager.VisualStateGroups>
+                                            <VisualStateGroup x:Name="CommonStates">
+                                                <VisualState x:Name="Normal" />
+                                            </VisualStateGroup>
+                                        </VisualStateManager.VisualStateGroups>
+                                    </Grid>
+                                </ControlTemplate>
+                                <ControlTemplate x:Key="HorizontalIncrementTemplate" TargetType="RepeatButton">
+                                    <Grid
+                                        x:Name="Root"
+                                        Padding="{ThemeResource ScrollBarHorizontalIncreaseMargin}"
+                                        Background="{ThemeResource ScrollBarButtonBackground}"
+                                        BorderBrush="{ThemeResource ScrollBarButtonBorderBrush}">
+                                        <FontIcon
+                                            x:Name="Arrow"
+                                            FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                            FontSize="{StaticResource ScrollBarButtonArrowIconFontSize}"
+                                            Foreground="{ThemeResource ScrollBarButtonArrowForeground}"
+                                            Glyph="&#xEDDA;"
+                                            MirroredWhenRightToLeft="True"
+                                            RenderTransformOrigin="0.5, 0.5">
+                                            <FontIcon.RenderTransform>
+                                                <ScaleTransform x:Name="ScaleTransform" ScaleX="1" ScaleY="1" />
+                                            </FontIcon.RenderTransform>
+                                        </FontIcon>
+                                        <VisualStateManager.VisualStateGroups>
+                                            <VisualStateGroup x:Name="CommonStates">
+                                                <VisualState x:Name="Normal" />
+                                                <VisualState x:Name="PointerOver">
+                                                    <Storyboard>
+                                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="Arrow" Storyboard.TargetProperty="Foreground">
+                                                            <DiscreteObjectKeyFrame KeyTime="0" Value="{ThemeResource ScrollBarButtonArrowForegroundPointerOver}" />
+                                                        </ObjectAnimationUsingKeyFrames>
+                                                    </Storyboard>
+                                                </VisualState>
+                                                <VisualState x:Name="Pressed">
+                                                    <Storyboard>
+                                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="Arrow" Storyboard.TargetProperty="Foreground">
+                                                            <DiscreteObjectKeyFrame KeyTime="0" Value="{ThemeResource ScrollBarButtonArrowForegroundPressed}" />
+                                                        </ObjectAnimationUsingKeyFrames>
+                                                        <DoubleAnimationUsingKeyFrames
+                                                            RepeatBehavior="Forever"
+                                                            Storyboard.TargetName="Arrow"
+                                                            Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)">
+                                                            <DiscreteDoubleKeyFrame KeyTime="0:0:0.016" Value="{ThemeResource ScrollBarButtonArrowScalePressed}" />
+                                                            <DiscreteDoubleKeyFrame KeyTime="0:0:30" Value="{ThemeResource ScrollBarButtonArrowScalePressed}" />
+                                                        </DoubleAnimationUsingKeyFrames>
+                                                        <DoubleAnimationUsingKeyFrames
+                                                            RepeatBehavior="Forever"
+                                                            Storyboard.TargetName="Arrow"
+                                                            Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)">
+                                                            <DiscreteDoubleKeyFrame KeyTime="0:0:0.016" Value="{ThemeResource ScrollBarButtonArrowScalePressed}" />
+                                                            <DiscreteDoubleKeyFrame KeyTime="0:0:30" Value="{ThemeResource ScrollBarButtonArrowScalePressed}" />
+                                                        </DoubleAnimationUsingKeyFrames>
+                                                    </Storyboard>
+                                                </VisualState>
+                                                <VisualState x:Name="Disabled">
+                                                    <Storyboard>
+                                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="Arrow" Storyboard.TargetProperty="Foreground">
+                                                            <DiscreteObjectKeyFrame KeyTime="0" Value="{ThemeResource ScrollBarButtonArrowForegroundDisabled}" />
+                                                        </ObjectAnimationUsingKeyFrames>
+                                                    </Storyboard>
+                                                </VisualState>
+                                            </VisualStateGroup>
+                                        </VisualStateManager.VisualStateGroups>
+                                    </Grid>
+                                </ControlTemplate>
+                                <ControlTemplate x:Key="HorizontalDecrementTemplate" TargetType="RepeatButton">
+                                    <Grid
+                                        x:Name="Root"
+                                        Padding="{ThemeResource ScrollBarHorizontalDecreaseMargin}"
+                                        Background="{ThemeResource ScrollBarButtonBackground}"
+                                        BorderBrush="{ThemeResource ScrollBarButtonBorderBrush}">
+                                        <FontIcon
+                                            x:Name="Arrow"
+                                            FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                            FontSize="{StaticResource ScrollBarButtonArrowIconFontSize}"
+                                            Foreground="{ThemeResource ScrollBarButtonArrowForeground}"
+                                            Glyph="&#xEDD9;"
+                                            MirroredWhenRightToLeft="True"
+                                            RenderTransformOrigin="0.5, 0.5">
+                                            <FontIcon.RenderTransform>
+                                                <ScaleTransform x:Name="ScaleTransform" ScaleX="1" ScaleY="1" />
+                                            </FontIcon.RenderTransform>
+                                        </FontIcon>
+                                        <VisualStateManager.VisualStateGroups>
+                                            <VisualStateGroup x:Name="CommonStates">
+                                                <VisualState x:Name="Normal" />
+                                                <VisualState x:Name="PointerOver">
+                                                    <Storyboard>
+                                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="Arrow" Storyboard.TargetProperty="Foreground">
+                                                            <DiscreteObjectKeyFrame KeyTime="0" Value="{ThemeResource ScrollBarButtonArrowForegroundPointerOver}" />
+                                                        </ObjectAnimationUsingKeyFrames>
+                                                    </Storyboard>
+                                                </VisualState>
+                                                <VisualState x:Name="Pressed">
+                                                    <Storyboard>
+                                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="Arrow" Storyboard.TargetProperty="Foreground">
+                                                            <DiscreteObjectKeyFrame KeyTime="0" Value="{ThemeResource ScrollBarButtonArrowForegroundPressed}" />
+                                                        </ObjectAnimationUsingKeyFrames>
+                                                        <DoubleAnimationUsingKeyFrames
+                                                            RepeatBehavior="Forever"
+                                                            Storyboard.TargetName="Arrow"
+                                                            Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)">
+                                                            <DiscreteDoubleKeyFrame KeyTime="0:0:0.016" Value="{ThemeResource ScrollBarButtonArrowScalePressed}" />
+                                                            <DiscreteDoubleKeyFrame KeyTime="0:0:30" Value="{ThemeResource ScrollBarButtonArrowScalePressed}" />
+                                                        </DoubleAnimationUsingKeyFrames>
+                                                        <DoubleAnimationUsingKeyFrames
+                                                            RepeatBehavior="Forever"
+                                                            Storyboard.TargetName="Arrow"
+                                                            Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)">
+                                                            <DiscreteDoubleKeyFrame KeyTime="0:0:0.016" Value="{ThemeResource ScrollBarButtonArrowScalePressed}" />
+                                                            <DiscreteDoubleKeyFrame KeyTime="0:0:30" Value="{ThemeResource ScrollBarButtonArrowScalePressed}" />
+                                                        </DoubleAnimationUsingKeyFrames>
+                                                    </Storyboard>
+                                                </VisualState>
+                                                <VisualState x:Name="Disabled">
+                                                    <Storyboard>
+                                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="Arrow" Storyboard.TargetProperty="Foreground">
+                                                            <DiscreteObjectKeyFrame KeyTime="0" Value="{ThemeResource ScrollBarButtonArrowForegroundDisabled}" />
+                                                        </ObjectAnimationUsingKeyFrames>
+                                                    </Storyboard>
+                                                </VisualState>
+                                            </VisualStateGroup>
+                                        </VisualStateManager.VisualStateGroups>
+                                    </Grid>
+                                </ControlTemplate>
+                                <ControlTemplate x:Key="VerticalIncrementTemplate" TargetType="RepeatButton">
+                                    <Grid
+                                        x:Name="Root"
+                                        Padding="{ThemeResource ScrollBarVerticalIncreaseMargin}"
+                                        Background="{ThemeResource ScrollBarButtonBackground}"
+                                        BorderBrush="{ThemeResource ScrollBarButtonBorderBrush}">
+                                        <FontIcon
+                                            x:Name="Arrow"
+                                            FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                            FontSize="{StaticResource ScrollBarButtonArrowIconFontSize}"
+                                            Foreground="{ThemeResource ScrollBarButtonArrowForeground}"
+                                            Glyph="&#xEDDC;"
+                                            RenderTransformOrigin="0.5, 0.5">
+                                            <FontIcon.RenderTransform>
+                                                <ScaleTransform x:Name="ScaleTransform" ScaleX="1" ScaleY="1" />
+                                            </FontIcon.RenderTransform>
+                                        </FontIcon>
+                                        <VisualStateManager.VisualStateGroups>
+                                            <VisualStateGroup x:Name="CommonStates">
+                                                <VisualState x:Name="Normal" />
+                                                <VisualState x:Name="PointerOver">
+                                                    <Storyboard>
+                                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="Arrow" Storyboard.TargetProperty="Foreground">
+                                                            <DiscreteObjectKeyFrame KeyTime="0" Value="{ThemeResource ScrollBarButtonArrowForegroundPointerOver}" />
+                                                        </ObjectAnimationUsingKeyFrames>
+                                                    </Storyboard>
+                                                </VisualState>
+                                                <VisualState x:Name="Pressed">
+                                                    <Storyboard>
+                                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="Arrow" Storyboard.TargetProperty="Foreground">
+                                                            <DiscreteObjectKeyFrame KeyTime="0" Value="{ThemeResource ScrollBarButtonArrowForegroundPressed}" />
+                                                        </ObjectAnimationUsingKeyFrames>
+                                                        <DoubleAnimationUsingKeyFrames
+                                                            RepeatBehavior="Forever"
+                                                            Storyboard.TargetName="Arrow"
+                                                            Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)">
+                                                            <DiscreteDoubleKeyFrame KeyTime="0:0:0.016" Value="{ThemeResource ScrollBarButtonArrowScalePressed}" />
+                                                            <DiscreteDoubleKeyFrame KeyTime="0:0:30" Value="{ThemeResource ScrollBarButtonArrowScalePressed}" />
+                                                        </DoubleAnimationUsingKeyFrames>
+                                                        <DoubleAnimationUsingKeyFrames
+                                                            RepeatBehavior="Forever"
+                                                            Storyboard.TargetName="Arrow"
+                                                            Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)">
+                                                            <DiscreteDoubleKeyFrame KeyTime="0:0:0.016" Value="{ThemeResource ScrollBarButtonArrowScalePressed}" />
+                                                            <DiscreteDoubleKeyFrame KeyTime="0:0:30" Value="{ThemeResource ScrollBarButtonArrowScalePressed}" />
+                                                        </DoubleAnimationUsingKeyFrames>
+                                                    </Storyboard>
+                                                </VisualState>
+                                                <VisualState x:Name="Disabled">
+                                                    <Storyboard>
+                                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="Arrow" Storyboard.TargetProperty="Foreground">
+                                                            <DiscreteObjectKeyFrame KeyTime="0" Value="{ThemeResource ScrollBarButtonArrowForegroundDisabled}" />
+                                                        </ObjectAnimationUsingKeyFrames>
+                                                    </Storyboard>
+                                                </VisualState>
+                                            </VisualStateGroup>
+                                        </VisualStateManager.VisualStateGroups>
+                                    </Grid>
+                                </ControlTemplate>
+                                <ControlTemplate x:Key="VerticalDecrementTemplate" TargetType="RepeatButton">
+                                    <Grid
+                                        x:Name="Root"
+                                        Padding="{ThemeResource ScrollBarVerticalDecreaseMargin}"
+                                        Background="{ThemeResource ScrollBarButtonBackground}"
+                                        BorderBrush="{ThemeResource ScrollBarButtonBorderBrush}">
+                                        <FontIcon
+                                            x:Name="Arrow"
+                                            FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                            FontSize="{StaticResource ScrollBarButtonArrowIconFontSize}"
+                                            Foreground="{ThemeResource ScrollBarButtonArrowForeground}"
+                                            Glyph="&#xEDDB;"
+                                            RenderTransformOrigin="0.5, 0.5">
+                                            <FontIcon.RenderTransform>
+                                                <ScaleTransform x:Name="ScaleTransform" ScaleX="1" ScaleY="1" />
+                                            </FontIcon.RenderTransform>
+                                        </FontIcon>
+                                        <VisualStateManager.VisualStateGroups>
+                                            <VisualStateGroup x:Name="CommonStates">
+                                                <VisualState x:Name="Normal" />
+                                                <VisualState x:Name="PointerOver">
+                                                    <Storyboard>
+                                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="Arrow" Storyboard.TargetProperty="Foreground">
+                                                            <DiscreteObjectKeyFrame KeyTime="0" Value="{ThemeResource ScrollBarButtonArrowForegroundPointerOver}" />
+                                                        </ObjectAnimationUsingKeyFrames>
+                                                    </Storyboard>
+                                                </VisualState>
+                                                <VisualState x:Name="Pressed">
+                                                    <Storyboard>
+                                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="Arrow" Storyboard.TargetProperty="Foreground">
+                                                            <DiscreteObjectKeyFrame KeyTime="0" Value="{ThemeResource ScrollBarButtonArrowForegroundPressed}" />
+                                                        </ObjectAnimationUsingKeyFrames>
+                                                        <DoubleAnimationUsingKeyFrames
+                                                            RepeatBehavior="Forever"
+                                                            Storyboard.TargetName="Arrow"
+                                                            Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)">
+                                                            <DiscreteDoubleKeyFrame KeyTime="0:0:0.016" Value="{ThemeResource ScrollBarButtonArrowScalePressed}" />
+                                                            <DiscreteDoubleKeyFrame KeyTime="0:0:30" Value="{ThemeResource ScrollBarButtonArrowScalePressed}" />
+                                                        </DoubleAnimationUsingKeyFrames>
+                                                        <DoubleAnimationUsingKeyFrames
+                                                            RepeatBehavior="Forever"
+                                                            Storyboard.TargetName="Arrow"
+                                                            Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)">
+                                                            <DiscreteDoubleKeyFrame KeyTime="0:0:0.016" Value="{ThemeResource ScrollBarButtonArrowScalePressed}" />
+                                                            <DiscreteDoubleKeyFrame KeyTime="0:0:30" Value="{ThemeResource ScrollBarButtonArrowScalePressed}" />
+                                                        </DoubleAnimationUsingKeyFrames>
+                                                    </Storyboard>
+                                                </VisualState>
+                                                <VisualState x:Name="Disabled">
+                                                    <Storyboard>
+                                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="Arrow" Storyboard.TargetProperty="Foreground">
+                                                            <DiscreteObjectKeyFrame KeyTime="0" Value="{ThemeResource ScrollBarButtonArrowForegroundDisabled}" />
+                                                        </ObjectAnimationUsingKeyFrames>
+                                                    </Storyboard>
+                                                </VisualState>
+                                            </VisualStateGroup>
+                                        </VisualStateManager.VisualStateGroups>
+                                    </Grid>
+                                </ControlTemplate>
+                                <ControlTemplate x:Key="VerticalThumbTemplate" TargetType="Thumb">
+                                    <Rectangle
+                                        x:Name="ThumbVisual"
+                                        Fill="{TemplateBinding Background}"
+                                        RadiusX="{Binding CornerRadius, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource TopLeftCornerRadiusDoubleValueConverter}}"
+                                        RadiusY="{Binding CornerRadius, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource BottomRightCornerRadiusDoubleValueConverter}}"
+                                        Stroke="{TemplateBinding BorderBrush}"
+                                        StrokeThickness="{ThemeResource ScrollBarThumbStrokeThickness}">
+                                        <VisualStateManager.VisualStateGroups>
+                                            <VisualStateGroup x:Name="CommonStates">
+                                                <VisualState x:Name="Normal" />
+                                                <VisualState x:Name="Disabled">
+                                                    <Storyboard>
+                                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="ThumbVisual" Storyboard.TargetProperty="Fill">
+                                                            <DiscreteObjectKeyFrame KeyTime="{StaticResource ScrollBarColorChangeDuration}" Value="{ThemeResource ScrollBarThumbFillDisabled}" />
+                                                        </ObjectAnimationUsingKeyFrames>
+                                                        <DoubleAnimation
+                                                            Storyboard.TargetName="ThumbVisual"
+                                                            Storyboard.TargetProperty="Opacity"
+                                                            To="0"
+                                                            Duration="{StaticResource ScrollBarOpacityChangeDuration}" />
+                                                    </Storyboard>
+                                                </VisualState>
+                                            </VisualStateGroup>
+                                        </VisualStateManager.VisualStateGroups>
+                                    </Rectangle>
+                                </ControlTemplate>
+                                <ControlTemplate x:Key="HorizontalThumbTemplate" TargetType="Thumb">
+                                    <Rectangle
+                                        x:Name="ThumbVisual"
+                                        Fill="{TemplateBinding Background}"
+                                        RadiusX="{Binding CornerRadius, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource TopLeftCornerRadiusDoubleValueConverter}}"
+                                        RadiusY="{Binding CornerRadius, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource BottomRightCornerRadiusDoubleValueConverter}}"
+                                        Stroke="{TemplateBinding BorderBrush}"
+                                        StrokeThickness="{ThemeResource ScrollBarThumbStrokeThickness}">
+                                        <VisualStateManager.VisualStateGroups>
+                                            <VisualStateGroup x:Name="CommonStates">
+                                                <VisualState x:Name="Normal" />
+                                                <VisualState x:Name="Disabled">
+                                                    <Storyboard>
+                                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="ThumbVisual" Storyboard.TargetProperty="Fill">
+                                                            <DiscreteObjectKeyFrame KeyTime="{StaticResource ScrollBarColorChangeDuration}" Value="{ThemeResource ScrollBarThumbFillDisabled}" />
+                                                        </ObjectAnimationUsingKeyFrames>
+                                                        <DoubleAnimation
+                                                            Storyboard.TargetName="ThumbVisual"
+                                                            Storyboard.TargetProperty="Opacity"
+                                                            To="0"
+                                                            Duration="{StaticResource ScrollBarOpacityChangeDuration}" />
+                                                    </Storyboard>
+                                                </VisualState>
+                                            </VisualStateGroup>
+                                        </VisualStateManager.VisualStateGroups>
+                                    </Rectangle>
+                                </ControlTemplate>
+                            </Grid.Resources>
+                            <Grid
+                                x:Name="HorizontalRoot"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                CornerRadius="{TemplateBinding CornerRadius}"
+                                IsHitTestVisible="False">
+
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Rectangle
+                                    x:Name="HorizontalTrackRect"
+                                    Grid.ColumnSpan="5"
+                                    Margin="0"
+                                    Fill="{ThemeResource ScrollBarTrackFill}"
+                                    Opacity="1"
+                                    RadiusX="{Binding CornerRadius, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource TopLeftCornerRadiusDoubleValueConverter2x}}"
+                                    RadiusY="{Binding CornerRadius, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource BottomRightCornerRadiusDoubleValueConverter2x}}"
+                                    Stroke="{ThemeResource ScrollBarTrackStroke}"
+                                    StrokeThickness="{ThemeResource ScrollBarTrackBorderThemeThickness}" />
+                                <RepeatButton
+                                    x:Name="HorizontalSmallDecrease"
+                                    Grid.Column="0"
+                                    Width="{StaticResource ScrollBarSize}"
+                                    MinHeight="{StaticResource ScrollBarSize}"
+                                    Padding="{ThemeResource ScrollBarHorizontalDecreaseMargin}"
+                                    VerticalAlignment="Center"
+                                    AllowFocusOnInteraction="False"
+                                    Interval="50"
+                                    IsTabStop="False"
+                                    Opacity="1"
+                                    Template="{StaticResource HorizontalDecrementTemplate}" />
+                                <RepeatButton
+                                    x:Name="HorizontalLargeDecrease"
+                                    Grid.Column="1"
+                                    Width="0"
+                                    HorizontalAlignment="Stretch"
+                                    VerticalAlignment="Stretch"
+                                    AllowFocusOnInteraction="False"
+                                    Interval="50"
+                                    IsTabStop="False"
+                                    Opacity="1"
+                                    Template="{StaticResource RepeatButtonTemplate}" />
+                                <Thumb
+                                    x:Name="HorizontalThumb"
+                                    Grid.Column="2"
+                                    Height="{StaticResource ScrollBarSize}"
+                                    MinWidth="{StaticResource ScrollBarHorizontalThumbMinWidth}"
+                                    AutomationProperties.AccessibilityView="Raw"
+                                    Background="{ThemeResource ScrollBarThumbBackground}"
+                                    BorderBrush="{ThemeResource ScrollBarThumbBorderBrush}"
+                                    CornerRadius="{TemplateBinding CornerRadius}"
+                                    Opacity="0"
+                                    RenderTransformOrigin="0.5,1"
+                                    Template="{StaticResource HorizontalThumbTemplate}">
+                                    <Thumb.RenderTransform>
+                                        <TranslateTransform x:Name="HorizontalThumbTransform" Y="0" />
+                                    </Thumb.RenderTransform>
+                                </Thumb>
+                                <RepeatButton
+                                    x:Name="HorizontalLargeIncrease"
+                                    Grid.Column="3"
+                                    HorizontalAlignment="Stretch"
+                                    VerticalAlignment="Stretch"
+                                    AllowFocusOnInteraction="False"
+                                    Interval="50"
+                                    IsTabStop="False"
+                                    Opacity="1"
+                                    Template="{StaticResource RepeatButtonTemplate}" />
+                                <RepeatButton
+                                    x:Name="HorizontalSmallIncrease"
+                                    Grid.Column="4"
+                                    Width="{StaticResource ScrollBarSize}"
+                                    MinHeight="{StaticResource ScrollBarSize}"
+                                    Padding="{ThemeResource ScrollBarHorizontalIncreaseMargin}"
+                                    VerticalAlignment="Center"
+                                    AllowFocusOnInteraction="False"
+                                    Interval="50"
+                                    IsTabStop="False"
+                                    Opacity="1"
+                                    Template="{StaticResource HorizontalIncrementTemplate}" />
+
+                            </Grid>
+                            <Grid
+                                x:Name="HorizontalPanningRoot"
+                                MinWidth="24"
+                                CornerRadius="{TemplateBinding CornerRadius}"
+                                Opacity="0"
+                                Visibility="Collapsed">
+                                <Border
+                                    x:Name="HorizontalPanningThumb"
+                                    Height="2"
+                                    MinWidth="32"
+                                    Margin="0,2,0,2"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Bottom"
+                                    Background="{ThemeResource ScrollBarPanningThumbBackground}"
+                                    BorderThickness="0" />
+
+                            </Grid>
+                            <Grid
+                                x:Name="VerticalRoot"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                IsHitTestVisible="False">
+
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <Rectangle
+                                    x:Name="VerticalTrackRect"
+                                    Grid.RowSpan="5"
+                                    Margin="0"
+                                    Fill="{ThemeResource ScrollBarTrackFill}"
+                                    Opacity="1"
+                                    RadiusX="{Binding CornerRadius, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource TopLeftCornerRadiusDoubleValueConverter2x}}"
+                                    RadiusY="{Binding CornerRadius, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource BottomRightCornerRadiusDoubleValueConverter2x}}"
+                                    Stroke="{ThemeResource ScrollBarTrackStroke}"
+                                    StrokeThickness="{ThemeResource ScrollBarTrackBorderThemeThickness}" />
+                                <RepeatButton
+                                    x:Name="VerticalSmallDecrease"
+                                    Grid.Row="0"
+                                    Height="{StaticResource ScrollBarSize}"
+                                    MinWidth="{StaticResource ScrollBarSize}"
+                                    Padding="{ThemeResource ScrollBarVerticalDecreaseMargin}"
+                                    HorizontalAlignment="Center"
+                                    Interval="50"
+                                    IsTabStop="False"
+                                    Opacity="1"
+                                    Template="{StaticResource VerticalDecrementTemplate}" />
+                                <RepeatButton
+                                    x:Name="VerticalLargeDecrease"
+                                    Grid.Row="1"
+                                    Height="0"
+                                    HorizontalAlignment="Stretch"
+                                    VerticalAlignment="Stretch"
+                                    AllowFocusOnInteraction="False"
+                                    Interval="50"
+                                    IsTabStop="False"
+                                    Opacity="1"
+                                    Template="{StaticResource RepeatButtonTemplate}" />
+                                <Thumb
+                                    x:Name="VerticalThumb"
+                                    Grid.Row="2"
+                                    Width="{StaticResource ScrollBarSize}"
+                                    MinHeight="{StaticResource ScrollBarVerticalThumbMinHeight}"
+                                    AutomationProperties.AccessibilityView="Raw"
+                                    Background="{ThemeResource ScrollBarThumbBackground}"
+                                    BorderBrush="{ThemeResource ScrollBarThumbBorderBrush}"
+                                    CornerRadius="{TemplateBinding CornerRadius}"
+                                    Opacity="0"
+                                    RenderTransformOrigin="1,0.5"
+                                    Template="{StaticResource VerticalThumbTemplate}">
+                                    <Thumb.RenderTransform>
+                                        <TranslateTransform x:Name="VerticalThumbTransform" X="0" />
+                                    </Thumb.RenderTransform>
+                                </Thumb>
+                                <RepeatButton
+                                    x:Name="VerticalLargeIncrease"
+                                    Grid.Row="3"
+                                    HorizontalAlignment="Stretch"
+                                    VerticalAlignment="Stretch"
+                                    AllowFocusOnInteraction="False"
+                                    Interval="50"
+                                    IsTabStop="False"
+                                    Opacity="1"
+                                    Template="{StaticResource RepeatButtonTemplate}" />
+                                <RepeatButton
+                                    x:Name="VerticalSmallIncrease"
+                                    Grid.Row="4"
+                                    Height="{StaticResource ScrollBarSize}"
+                                    MinWidth="{StaticResource ScrollBarSize}"
+                                    Padding="{ThemeResource ScrollBarVerticalIncreaseMargin}"
+                                    HorizontalAlignment="Center"
+                                    Interval="50"
+                                    IsTabStop="False"
+                                    Opacity="1"
+                                    Template="{StaticResource VerticalIncrementTemplate}" />
+
+                            </Grid>
+                            <Grid
+                                x:Name="VerticalPanningRoot"
+                                MinHeight="24"
+                                CornerRadius="{TemplateBinding CornerRadius}"
+                                Opacity="0"
+                                Visibility="Collapsed">
+                                <Border
+                                    x:Name="VerticalPanningThumb"
+                                    Width="2"
+                                    MinHeight="32"
+                                    Margin="2,0,2,0"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Top"
+                                    Background="{ThemeResource ScrollBarPanningThumbBackground}"
+                                    BorderThickness="0" />
+
+                            </Grid>
+
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal" />
+
+                                    <VisualState x:Name="Disabled">
+                                        <VisualState.Setters>
+                                            <Setter Target="Root.Background" Value="{ThemeResource ScrollBarBackgroundDisabled}" />
+                                            <Setter Target="Root.BorderBrush" Value="{ThemeResource ScrollBarBorderBrushDisabled}" />
+                                            <Setter Target="Root.Opacity" Value="0.5" />
+                                            <Setter Target="HorizontalTrackRect.Stroke" Value="{ThemeResource ScrollBarTrackStrokeDisabled}" />
+                                            <Setter Target="VerticalTrackRect.Stroke" Value="{ThemeResource ScrollBarTrackStrokeDisabled}" />
+                                            <Setter Target="HorizontalTrackRect.Fill" Value="{ThemeResource ScrollBarTrackFillDisabled}" />
+                                            <Setter Target="VerticalTrackRect.Fill" Value="{ThemeResource ScrollBarTrackFillDisabled}" />
+                                            <Setter Target="HorizontalPanningThumb.Background" Value="{ThemeResource ScrollBarPanningThumbBackgroundDisabled}" />
+                                            <Setter Target="VerticalPanningThumb.Background" Value="{ThemeResource ScrollBarPanningThumbBackgroundDisabled}" />
+
+                                        </VisualState.Setters>
+                                    </VisualState>
+
+                                </VisualStateGroup>
+                                <VisualStateGroup x:Name="ScrollingIndicatorStates">
+                                    <VisualState x:Name="TouchIndicator">
+                                        <VisualState.Setters>
+                                            <Setter Target="HorizontalRoot.Visibility" Value="Collapsed" />
+                                            <Setter Target="VerticalRoot.Visibility" Value="Collapsed" />
+                                            <Setter Target="HorizontalPanningRoot.Opacity" Value="1" />
+                                            <Setter Target="VerticalPanningRoot.Opacity" Value="1" />
+
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="MouseIndicator">
+                                        <VisualState.Setters>
+                                            <Setter Target="HorizontalPanningRoot.Visibility" Value="Collapsed" />
+                                            <Setter Target="VerticalPanningRoot.Visibility" Value="Collapsed" />
+                                            <Setter Target="HorizontalRoot.IsHitTestVisible" Value="True" />
+                                            <Setter Target="VerticalRoot.IsHitTestVisible" Value="True" />
+                                            <Setter Target="HorizontalThumb.Opacity" Value="1" />
+                                            <Setter Target="VerticalThumb.Opacity" Value="1" />
+
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <!--  TypeThat: when input goes idle the ScrollViewer sets IndicatorMode to None. Keep the full mouse bar visible here so overflowing text always shows a regular scroll bar.  -->
+                                    <VisualState x:Name="NoIndicator">
+                                        <VisualState.Setters>
+                                            <Setter Target="HorizontalPanningRoot.Visibility" Value="Collapsed" />
+                                            <Setter Target="VerticalPanningRoot.Visibility" Value="Collapsed" />
+                                            <Setter Target="HorizontalRoot.IsHitTestVisible" Value="True" />
+                                            <Setter Target="VerticalRoot.IsHitTestVisible" Value="True" />
+                                            <Setter Target="HorizontalThumb.Opacity" Value="1" />
+                                            <Setter Target="VerticalThumb.Opacity" Value="1" />
+
+                                        </VisualState.Setters>
+                                    </VisualState>
+
+                                </VisualStateGroup>
+                                <!--  TypeThat: the idle (Collapsed) state uses the same full-width appearance as Expanded, so the bar never contracts to the thin indicator.  -->
+                                <VisualStateGroup x:Name="ConsciousStates">
+                                    <VisualState x:Name="Collapsed">
+                                        <VisualState.Setters>
+                                            <Setter Target="Root.Background" Value="{ThemeResource ScrollBarBackgroundPointerOver}" />
+                                            <Setter Target="Root.BorderBrush" Value="{ThemeResource ScrollBarBorderBrushPointerOver}" />
+                                            <Setter Target="HorizontalTrackRect.Stroke" Value="{ThemeResource ScrollBarTrackStrokePointerOver}" />
+                                            <Setter Target="VerticalTrackRect.Stroke" Value="{ThemeResource ScrollBarTrackStrokePointerOver}" />
+                                            <Setter Target="HorizontalTrackRect.Fill" Value="{ThemeResource ScrollBarTrackFillPointerOver}" />
+                                            <Setter Target="VerticalTrackRect.Fill" Value="{ThemeResource ScrollBarTrackFillPointerOver}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Expanded">
+                                        <VisualState.Setters>
+                                            <Setter Target="Root.Background" Value="{ThemeResource ScrollBarBackgroundPointerOver}" />
+                                            <Setter Target="Root.BorderBrush" Value="{ThemeResource ScrollBarBorderBrushPointerOver}" />
+                                            <Setter Target="HorizontalTrackRect.Stroke" Value="{ThemeResource ScrollBarTrackStrokePointerOver}" />
+                                            <Setter Target="VerticalTrackRect.Stroke" Value="{ThemeResource ScrollBarTrackStrokePointerOver}" />
+                                            <Setter Target="HorizontalTrackRect.Fill" Value="{ThemeResource ScrollBarTrackFillPointerOver}" />
+                                            <Setter Target="VerticalTrackRect.Fill" Value="{ThemeResource ScrollBarTrackFillPointerOver}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="ExpandedWithoutAnimation">
+                                        <VisualState.Setters>
+                                            <Setter Target="Root.Background" Value="{ThemeResource ScrollBarBackgroundPointerOver}" />
+                                            <Setter Target="Root.BorderBrush" Value="{ThemeResource ScrollBarBorderBrushPointerOver}" />
+                                            <Setter Target="HorizontalTrackRect.Stroke" Value="{ThemeResource ScrollBarTrackStrokePointerOver}" />
+                                            <Setter Target="VerticalTrackRect.Stroke" Value="{ThemeResource ScrollBarTrackStrokePointerOver}" />
+                                            <Setter Target="HorizontalTrackRect.Fill" Value="{ThemeResource ScrollBarTrackFillPointerOver}" />
+                                            <Setter Target="VerticalTrackRect.Fill" Value="{ThemeResource ScrollBarTrackFillPointerOver}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="CollapsedWithoutAnimation">
+                                        <VisualState.Setters>
+                                            <Setter Target="Root.Background" Value="{ThemeResource ScrollBarBackgroundPointerOver}" />
+                                            <Setter Target="Root.BorderBrush" Value="{ThemeResource ScrollBarBorderBrushPointerOver}" />
+                                            <Setter Target="HorizontalTrackRect.Stroke" Value="{ThemeResource ScrollBarTrackStrokePointerOver}" />
+                                            <Setter Target="VerticalTrackRect.Stroke" Value="{ThemeResource ScrollBarTrackStrokePointerOver}" />
+                                            <Setter Target="HorizontalTrackRect.Fill" Value="{ThemeResource ScrollBarTrackFillPointerOver}" />
+                                            <Setter Target="VerticalTrackRect.Fill" Value="{ThemeResource ScrollBarTrackFillPointerOver}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                </VisualStateGroup>
+
+                            </VisualStateManager.VisualStateGroups>
+                        </Grid>
+
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Page.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <Grid Padding="24,16,24,32">
+            <StackPanel MaxWidth="1000" HorizontalAlignment="Stretch">
+                <TextBlock x:Uid="/Editor/TypeThat_Title" Style="{ThemeResource TitleTextBlockStyle}" />
+                <TextBlock x:Uid="/Editor/TypeThat_Description" Margin="0,4,0,16" TextWrapping="Wrap" />
+                <toolkit:SettingsCard x:Uid="/Editor/TypeThat_Enable" HeaderIcon="{ui:BitmapIcon Source=/Assets/TypeThat.png}">
+                    <ToggleSwitch
+                        x:Name="EnableToggle"
+                        x:Uid="/Editor/ToggleSwitch"
+                        AutomationProperties.AutomationId="TypeThatEnable"
+                        AutomationProperties.Name="Enable TypeThat" />
+                </toolkit:SettingsCard>
+                <toolkit:SettingsCard
+                    x:Uid="/Editor/TypeThat_Startup"
+                    Margin="0,4,0,0"
+                    HeaderIcon="{ui:FontIcon Glyph=&#xE7E8;}">
+                    <ToggleSwitch
+                        x:Name="StartupToggle"
+                        x:Uid="/Editor/TypeThat_StartupToggle"
+                        AutomationProperties.AutomationId="TypeThatStartAtSignIn"
+                        Visibility="Collapsed" />
+                </toolkit:SettingsCard>
+                <InfoBar
+                    x:Name="StartupError"
+                    Margin="0,4,0,0"
+                    AutomationProperties.AutomationId="TypeThatStartupError"
+                    Severity="Error">
+                    <InfoBar.ActionButton>
+                        <Button x:Uid="/Editor/TypeThat_StartupRetry" Click="StartupRetry_Click" />
+                    </InfoBar.ActionButton>
+                </InfoBar>
+                <toolkit:SettingsExpander
+                    x:Uid="/Editor/TypeThat_WindowBehavior"
+                    Margin="0,4,0,0"
+                    AutomationProperties.AutomationId="TypeThatWindowBehavior"
+                    HeaderIcon="{ui:FontIcon Glyph=&#xE8A7;}">
+                    <toolkit:SettingsExpander.Items>
+                        <toolkit:SettingsCard x:Uid="/Editor/TypeThat_Minimize">
+                            <ComboBox
+                                x:Name="MinimizeBehavior"
+                                x:Uid="/Editor/TypeThat_MinimizeBehavior"
+                                MinWidth="{StaticResource SettingActionControlMinWidth}"
+                                AutomationProperties.AutomationId="TypeThatMinimizeBehavior">
+                                <ComboBoxItem x:Uid="/Editor/TypeThat_MinimizeToTaskbar" />
+                                <ComboBoxItem x:Uid="/Editor/TypeThat_HideInTray" />
+                            </ComboBox>
+                        </toolkit:SettingsCard>
+                        <toolkit:SettingsCard x:Uid="/Editor/TypeThat_Close">
+                            <ComboBox
+                                x:Name="CloseBehavior"
+                                x:Uid="/Editor/TypeThat_CloseBehavior"
+                                MinWidth="{StaticResource SettingActionControlMinWidth}"
+                                AutomationProperties.AutomationId="TypeThatCloseBehavior">
+                                <ComboBoxItem x:Uid="/Editor/TypeThat_HideInTray" />
+                                <ComboBoxItem x:Uid="/Editor/TypeThat_ExitTypeThat" />
+                            </ComboBox>
+                        </toolkit:SettingsCard>
+                    </toolkit:SettingsExpander.Items>
+                </toolkit:SettingsExpander>
+                <InfoBar
+                    x:Name="WindowBehaviorError"
+                    x:Uid="/Editor/TypeThat_WindowBehaviorError"
+                    Margin="0,4,0,0"
+                    AutomationProperties.AutomationId="TypeThatWindowBehaviorError"
+                    AutomationProperties.LiveSetting="Assertive"
+                    Severity="Error" />
+
+                <StackPanel Margin="0,24,0,0" Spacing="8">
+                    <TextBlock x:Uid="/Editor/TypeThat_ActivationGroup" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                    <toolkit:SettingsCard x:Uid="/Editor/TypeThat_ActivationShortcut" HeaderIcon="{ui:FontIcon Glyph=&#xEDA7;}" IsEnabled="{x:Bind EnableToggle.IsOn, Mode=OneWay}">
+                        <Button
+                            x:Name="PickerShortcutControl"
+                            AutomationProperties.AutomationId="TypeThatPickerShortcut"
+                            Click="ChangeShortcut_Click"
+                            Style="{ThemeResource SubtleButtonStyle}" />
+                    </toolkit:SettingsCard>
+                </StackPanel>
+
+                <ContentControl
+                    Margin="0,16,0,0"
+                    HorizontalContentAlignment="Stretch"
+                    IsEnabled="{x:Bind EnableToggle.IsOn, Mode=OneWay}"
+                    IsTabStop="False">
+                    <Grid
+                        x:Name="WorkspaceGrid"
+                        ColumnSpacing="16"
+                        RowSpacing="16"
+                        SizeChanged="WorkspaceGrid_SizeChanged">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition x:Name="LibraryColumn" Width="280" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <Grid
+                            x:Name="LibraryPanel"
+                            Padding="0,8"
+                            VerticalAlignment="Top"
+                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="{ThemeResource ControlCornerRadius}"
+                            RowSpacing="8">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <Grid
+                                Margin="16,0"
+                                ColumnDefinitions="Auto,*"
+                                ColumnSpacing="8">
+                                <TextBlock
+                                    x:Uid="/Editor/TypeThatLibrary_Heading"
+                                    Margin="4,0,0,0"
+                                    VerticalAlignment="Center"
+                                    AutomationProperties.HeadingLevel="Level2"
+                                    Style="{ThemeResource SubtitleTextBlockStyle}" />
+                                <DropDownButton
+                                    x:Name="LibraryMenuButton"
+                                    x:Uid="/Editor/TypeThatLibrary_Actions"
+                                    Grid.Column="1"
+                                    MinHeight="36"
+                                    Padding="8,2"
+                                    HorizontalAlignment="Right"
+                                    AutomationProperties.AutomationId="TypeThatLibraryMenu"
+                                    Background="Transparent"
+                                    BorderBrush="Transparent"
+                                    IsEnabled="False">
+                                    <DropDownButton.Flyout>
+                                        <MenuFlyout Placement="BottomEdgeAlignedRight" Opening="LibraryMenu_Opening">
+                                            <MenuFlyoutItem
+                                                x:Name="NewFolderMenuItem"
+                                                x:Uid="/Editor/TypeThatLibrary_NewFolderCommand"
+                                                AutomationProperties.AutomationId="TypeThatNewFolder"
+                                                Click="NewFolder_Click"
+                                                Icon="{ui:FontIcon Glyph=&#xE8F4;}" />
+                                            <MenuFlyoutItem
+                                                x:Name="AddTextFilesMenuItem"
+                                                x:Uid="/Editor/TypeThatLibrary_AddTextFiles"
+                                                AutomationProperties.AutomationId="TypeThatAddTextFiles"
+                                                Click="AddTextFiles_Click"
+                                                Icon="{ui:FontIcon Glyph=&#xE8E5;}" />
+                                            <MenuFlyoutItem
+                                                x:Name="AddFolderOfTextsMenuItem"
+                                                x:Uid="/Editor/TypeThatLibrary_AddFolderOfTexts"
+                                                AutomationProperties.AutomationId="TypeThatAddFolderOfTexts"
+                                                Click="AddFolderOfTexts_Click"
+                                                Icon="{ui:FontIcon Glyph=&#xE8F4;}" />
+                                            <MenuFlyoutItem
+                                                x:Name="OneDriveMenuItem"
+                                                x:Uid="/Editor/TypeThatLibrary_OneDrive"
+                                                AutomationProperties.AutomationId="TypeThatOneDrive"
+                                                Click="OneDrive_Click"
+                                                Icon="{ui:FontIcon Glyph=&#xE753;}"
+                                                Visibility="Collapsed" />
+                                            <MenuFlyoutSubItem
+                                                x:Uid="/Editor/TypeThatLibrary_TransferMenu"
+                                                AutomationProperties.AutomationId="TypeThatLibraryTransferMenu"
+                                                Icon="{ui:FontIcon Glyph=&#xE8B5;}">
+                                                <MenuFlyoutItem
+                                                    x:Name="ImportLibraryMenuItem"
+                                                    x:Uid="/Editor/TypeThatLibrary_ImportLibrary"
+                                                    AutomationProperties.AutomationId="TypeThatImportLibrary"
+                                                    Click="ImportLibrary_Click"
+                                                    Icon="{ui:FontIcon Glyph=&#xE8B5;}" />
+                                                <MenuFlyoutItem
+                                                    x:Name="ExportLibraryMenuItem"
+                                                    x:Uid="/Editor/TypeThatLibrary_ExportLibrary"
+                                                    AutomationProperties.AutomationId="TypeThatExportLibrary"
+                                                    Click="ExportLibrary_Click"
+                                                    Icon="{ui:FontIcon Glyph=&#xE898;}" />
+                                            </MenuFlyoutSubItem>
+                                        </MenuFlyout>
+                                    </DropDownButton.Flyout>
+                                </DropDownButton>
+                            </Grid>
+                            <TextBox
+                                x:Name="LibrarySearch"
+                                x:Uid="/Editor/TypeThatLibrary_Search"
+                                Grid.Row="1"
+                                Margin="16,0"
+                                AutomationProperties.AutomationId="TypeThatLibrarySearch"
+                                IsEnabled="False"
+                                IsSpellCheckEnabled="False"
+                                TextChanged="LibrarySearch_TextChanged">
+                                <TextBox.Resources>
+                                    <ResourceDictionary>
+                                        <ResourceDictionary.ThemeDictionaries>
+                                            <ResourceDictionary x:Key="Default">
+                                                <StaticResource x:Key="TextControlBorderBrush" ResourceKey="ControlStrokeColorDefaultBrush" />
+                                                <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="ControlStrokeColorDefaultBrush" />
+                                            </ResourceDictionary>
+                                            <ResourceDictionary x:Key="HighContrast">
+                                                <StaticResource x:Key="TextControlBorderBrush" ResourceKey="SystemControlForegroundBaseMediumBrush" />
+                                                <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="SystemControlHighlightBaseMediumHighBrush" />
+                                            </ResourceDictionary>
+                                        </ResourceDictionary.ThemeDictionaries>
+                                    </ResourceDictionary>
+                                </TextBox.Resources>
+                            </TextBox>
+                            <ListView
+                                x:Name="TextList"
+                                x:Uid="/Editor/TypeThatLibrary_Entries"
+                                Grid.Row="2"
+                                AutomationProperties.AutomationId="TypeThatTextList"
+                                CanDragItems="True"
+                                ContainerContentChanging="TextList_ContainerContentChanging"
+                                ContextRequested="TextList_ContextRequested"
+                                DragItemsCompleted="TextList_DragItemsCompleted"
+                                DragItemsStarting="TextList_DragItemsStarting"
+                                IsEnabled="False"
+                                IsItemClickEnabled="True"
+                                ItemClick="TextList_ItemClick"
+                                KeyDown="TextList_KeyDown"
+                                PreviewKeyDown="TextList_PreviewKeyDown"
+                                ScrollViewer.HorizontalScrollMode="Disabled"
+                                ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                SelectionChanged="TextList_SelectionChanged"
+                                SingleSelectionFollowsFocus="False">
+                                <ListView.Resources>
+                                    <ResourceDictionary>
+                                        <ResourceDictionary.ThemeDictionaries>
+                                            <ResourceDictionary x:Key="Default">
+                                                <Style x:Key="LibraryIconStyle" TargetType="FontIcon">
+                                                    <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+                                                </Style>
+                                                <Style x:Key="LibraryCaptionStyle" BasedOn="{StaticResource CaptionTextBlockStyle}" TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+                                                </Style>
+                                            </ResourceDictionary>
+                                            <!-- Use the row's own text/highlight pair without automatic text backplates. -->
+                                            <ResourceDictionary x:Key="HighContrast">
+                                                <Style x:Key="LibraryIconStyle" TargetType="FontIcon">
+                                                    <Setter Property="HighContrastAdjustment" Value="None" />
+                                                </Style>
+                                                <Style x:Key="LibraryCaptionStyle" BasedOn="{StaticResource CaptionTextBlockStyle}" TargetType="TextBlock">
+                                                    <Setter Property="HighContrastAdjustment" Value="None" />
+                                                </Style>
+                                            </ResourceDictionary>
+                                        </ResourceDictionary.ThemeDictionaries>
+                                    </ResourceDictionary>
+                                </ListView.Resources>
+                                <ListView.Footer>
+                                    <Grid
+                                        x:Name="UnfiledDropSpace"
+                                        MinHeight="32"
+                                        Margin="8,0"
+                                        AllowDrop="True"
+                                        Background="Transparent"
+                                        DragLeave="LibraryTarget_DragLeave"
+                                        DragOver="LibraryTarget_DragOver"
+                                        Drop="LibraryTarget_Drop"
+                                        Unloaded="LibraryTarget_Unloaded">
+                                        <Border
+                                            x:Name="UnfiledDropCue"
+                                            BorderBrush="{ThemeResource FocusStrokeColorOuterBrush}"
+                                            BorderThickness="2"
+                                            CornerRadius="{ThemeResource ControlCornerRadius}"
+                                            IsHitTestVisible="False"
+                                            Visibility="Collapsed" />
+                                    </Grid>
+                                </ListView.Footer>
+                                <ListView.ItemContainerStyle>
+                                    <Style TargetType="ListViewItem">
+                                        <Setter Property="Margin" Value="8,0" />
+                                        <Setter Property="Padding" Value="0" />
+                                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                        <Setter Property="VerticalContentAlignment" Value="Stretch" />
+                                    </Style>
+                                </ListView.ItemContainerStyle>
+                                <ListView.ItemTemplate>
+                                    <DataTemplate x:DataType="views:TypeThatLibraryEntry">
+                                        <Grid
+                                            Padding="8,6,12,6"
+                                            AllowDrop="True"
+                                            Background="Transparent"
+                                            ColumnDefinitions="28,Auto,*,Auto"
+                                            ColumnSpacing="8"
+                                            DragLeave="LibraryTarget_DragLeave"
+                                            DragOver="LibraryTarget_DragOver"
+                                            Drop="LibraryTarget_Drop"
+                                            Unloaded="LibraryTarget_Unloaded">
+                                            <ToggleButton
+                                                Width="28"
+                                                MinWidth="0"
+                                                MinHeight="28"
+                                                Padding="0"
+                                                VerticalAlignment="Top"
+                                                AutomationProperties.Name="{x:Bind views:TypeThatPage.FolderToggleName(Name, IsExpanded)}"
+                                                Background="Transparent"
+                                                BorderThickness="0"
+                                                Click="FolderToggle_Click"
+                                                IsChecked="{x:Bind IsExpanded}"
+                                                ToolTipService.ToolTip="{x:Bind views:TypeThatPage.FolderToggleName(Name, IsExpanded)}"
+                                                Visibility="{x:Bind views:TypeThatPage.FolderToggleVisibility(IsFolderTarget)}">
+                                                <ToggleButton.Resources>
+                                                    <ResourceDictionary>
+                                                        <ResourceDictionary.ThemeDictionaries>
+                                                            <ResourceDictionary x:Key="Default">
+                                                                <SolidColorBrush x:Key="ToggleButtonBackgroundPointerOver" Color="{ThemeResource SubtleFillColorSecondary}" />
+                                                                <SolidColorBrush x:Key="ToggleButtonBackgroundPressed" Color="{ThemeResource SubtleFillColorTertiary}" />
+                                                                <SolidColorBrush x:Key="ToggleButtonBackgroundDisabled" Color="Transparent" />
+                                                                <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="Transparent" />
+                                                                <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="{ThemeResource SubtleFillColorSecondary}" />
+                                                                <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="{ThemeResource SubtleFillColorTertiary}" />
+                                                                <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedDisabled" Color="Transparent" />
+                                                                <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="{ThemeResource TextFillColorPrimary}" />
+                                                                <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="{ThemeResource TextFillColorPrimary}" />
+                                                                <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPressed" Color="{ThemeResource TextFillColorSecondary}" />
+                                                                <SolidColorBrush x:Key="ToggleButtonForegroundCheckedDisabled" Color="{ThemeResource TextFillColorDisabled}" />
+                                                            </ResourceDictionary>
+                                                            <ResourceDictionary x:Key="HighContrast">
+                                                                <SolidColorBrush x:Key="ToggleButtonBackgroundPointerOver" Color="Transparent" />
+                                                                <SolidColorBrush x:Key="ToggleButtonBackgroundPressed" Color="Transparent" />
+                                                                <SolidColorBrush x:Key="ToggleButtonBackgroundDisabled" Color="Transparent" />
+                                                                <SolidColorBrush x:Key="ToggleButtonBackgroundChecked" Color="Transparent" />
+                                                                <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="Transparent" />
+                                                                <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="Transparent" />
+                                                                <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedDisabled" Color="Transparent" />
+                                                                <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="{ThemeResource SystemColorButtonTextColor}" />
+                                                                <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="{ThemeResource SystemColorHighlightColor}" />
+                                                                <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPressed" Color="{ThemeResource SystemColorHighlightColor}" />
+                                                                <SolidColorBrush x:Key="ToggleButtonForegroundCheckedDisabled" Color="{ThemeResource SystemColorGrayTextColor}" />
+                                                            </ResourceDictionary>
+                                                        </ResourceDictionary.ThemeDictionaries>
+                                                    </ResourceDictionary>
+                                                </ToggleButton.Resources>
+                                                <FontIcon
+                                                    AutomationProperties.AccessibilityView="Raw"
+                                                    FontSize="10"
+                                                    Glyph="{x:Bind views:TypeThatPage.FolderChevron(IsExpanded)}"
+                                                    MirroredWhenRightToLeft="True" />
+                                            </ToggleButton>
+                                            <FontIcon
+                                                Grid.Column="1"
+                                                Margin="{x:Bind views:TypeThatPage.LibraryEntryIndent(IsIndented)}"
+                                                VerticalAlignment="Top"
+                                                AutomationProperties.AccessibilityView="Raw"
+                                                FontSize="16"
+                                                Glyph="{x:Bind views:TypeThatPage.LibraryEntryGlyph(Folder, Text)}"
+                                                Style="{ThemeResource LibraryIconStyle}" />
+                                            <StackPanel Grid.Column="2" Spacing="2">
+                                                <TextBlock
+                                                    x:Name="NameText"
+                                                    app:TitleForeground.Color="{x:Bind TitleColor}"
+                                                    app:TitleForeground.ContrastBackground="{ThemeResource TypeThatTitleContrastBackground}"
+                                                    HighContrastAdjustment="None"
+                                                    Text="{x:Bind Name, Mode=OneWay}"
+                                                    TextTrimming="CharacterEllipsis">
+                                                    <ToolTipService.ToolTip>
+                                                        <ToolTip IsEnabled="{Binding IsTextTrimmed, ElementName=NameText, Mode=OneWay}">
+                                                            <TextBlock Text="{x:Bind Name, Mode=OneWay}" TextWrapping="Wrap" />
+                                                        </ToolTip>
+                                                    </ToolTipService.ToolTip>
+                                                </TextBlock>
+                                                <TextBlock
+                                                    x:Name="SubtitleText"
+                                                    AutomationProperties.AccessibilityView="Raw"
+                                                    Style="{ThemeResource LibraryCaptionStyle}"
+                                                    Text="{x:Bind views:TypeThatPage.LibraryEntrySubtitle(Folder, Text, ParentFolder, IsDraft)}"
+                                                    TextTrimming="CharacterEllipsis">
+                                                    <ToolTipService.ToolTip>
+                                                        <ToolTip IsEnabled="{Binding IsTextTrimmed, ElementName=SubtitleText, Mode=OneWay}">
+                                                            <TextBlock Text="{x:Bind views:TypeThatPage.LibraryEntrySubtitle(Folder, Text, ParentFolder, IsDraft)}" TextWrapping="Wrap" />
+                                                        </ToolTip>
+                                                    </ToolTipService.ToolTip>
+                                                </TextBlock>
+                                            </StackPanel>
+                                            <TextBlock
+                                                Grid.Column="3"
+                                                VerticalAlignment="Center"
+                                                AutomationProperties.AccessibilityView="Raw"
+                                                Style="{ThemeResource LibraryCaptionStyle}"
+                                                Text="{x:Bind FolderCountLabel}"
+                                                Visibility="{x:Bind views:TypeThatPage.FolderToggleVisibility(IsFolderTarget)}" />
+                                            <Border
+                                                x:Name="RowDropCue"
+                                                Grid.ColumnSpan="4"
+                                                Margin="-8,-6,-12,-6"
+                                                BorderBrush="{ThemeResource FocusStrokeColorOuterBrush}"
+                                                BorderThickness="2"
+                                                CornerRadius="{ThemeResource ControlCornerRadius}"
+                                                IsHitTestVisible="False"
+                                                Visibility="Collapsed" />
+                                            <Grid
+                                                x:Name="RowInsertBefore"
+                                                Grid.ColumnSpan="4"
+                                                Height="8"
+                                                Margin="-8,-6,-12,0"
+                                                VerticalAlignment="Top"
+                                                IsHitTestVisible="False"
+                                                Visibility="Collapsed">
+                                                <Rectangle
+                                                    Height="2"
+                                                    Margin="4,0,0,0"
+                                                    VerticalAlignment="Center"
+                                                    Fill="{ThemeResource AccentFillColorDefaultBrush}"
+                                                    RadiusX="1"
+                                                    RadiusY="1" />
+                                                <Ellipse
+                                                    Width="8"
+                                                    Height="8"
+                                                    HorizontalAlignment="Left"
+                                                    Fill="{ThemeResource SolidBackgroundFillColorBaseBrush}"
+                                                    Stroke="{ThemeResource AccentFillColorDefaultBrush}"
+                                                    StrokeThickness="2" />
+                                            </Grid>
+                                            <Grid
+                                                x:Name="RowInsertAfter"
+                                                Grid.ColumnSpan="4"
+                                                Height="8"
+                                                Margin="-8,0,-12,-6"
+                                                VerticalAlignment="Bottom"
+                                                IsHitTestVisible="False"
+                                                Visibility="Collapsed">
+                                                <Rectangle
+                                                    Height="2"
+                                                    Margin="4,0,0,0"
+                                                    VerticalAlignment="Center"
+                                                    Fill="{ThemeResource AccentFillColorDefaultBrush}"
+                                                    RadiusX="1"
+                                                    RadiusY="1" />
+                                                <Ellipse
+                                                    Width="8"
+                                                    Height="8"
+                                                    HorizontalAlignment="Left"
+                                                    Fill="{ThemeResource SolidBackgroundFillColorBaseBrush}"
+                                                    Stroke="{ThemeResource AccentFillColorDefaultBrush}"
+                                                    StrokeThickness="2" />
+                                            </Grid>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListView.ItemTemplate>
+                            </ListView>
+                            <TextBlock
+                                x:Name="LibraryEmptyMessage"
+                                Grid.Row="2"
+                                Margin="16,4,16,0"
+                                AutomationProperties.AutomationId="TypeThatLibraryEmptyMessage"
+                                AutomationProperties.LiveSetting="Polite"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                TextWrapping="Wrap"
+                                Visibility="Collapsed" />
+                        </Grid>
+
+                        <ContentControl
+                            x:Name="EditorPanel"
+                            Grid.Column="1"
+                            VerticalAlignment="Top"
+                            HorizontalContentAlignment="Stretch"
+                            IsEnabled="False"
+                            IsTabStop="False"
+                            SizeChanged="EditorPanel_SizeChanged">
+                            <Border
+                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                BorderThickness="1"
+                                CornerRadius="{ThemeResource ControlCornerRadius}">
+                                <Border.Resources>
+                                    <SolidColorBrush x:Key="SettingsCardBackground" Color="Transparent" />
+                                    <!--  The expanders inside this card would otherwise paint a second fill under an expanded header and a frame around their content, so they read as cards stacked on the editor card.  -->
+                                    <SolidColorBrush x:Key="ToggleButtonBackground" Color="Transparent" />
+                                    <SolidColorBrush x:Key="ExpanderContentBackground" Color="Transparent" />
+                                    <SolidColorBrush x:Key="ExpanderContentBorderBrush" Color="Transparent" />
+                                    <Thickness x:Key="ExpanderHeaderBorderThickness">0,1,0,0</Thickness>
+                                    <Thickness x:Key="ExpanderContentDownBorderThickness">0</Thickness>
+                                </Border.Resources>
+                                <StackPanel>
+                                    <toolkit:SettingsCard
+                                        x:Name="EditorCard"
+                                        Background="Transparent"
+                                        BorderThickness="0"
+                                        CornerRadius="0"
+                                        HeaderIcon="{ui:FontIcon Glyph=&#xE70F;}">
+                                        <toolkit:SettingsCard.Description>
+                                            <!--  One line keeps the header height stable when switching texts; the full text stays available on hover and to assistive technology.  -->
+                                            <TextBlock
+                                                x:Name="EditorDescription"
+                                                MaxLines="1"
+                                                TextTrimming="CharacterEllipsis"
+                                                TextWrapping="NoWrap">
+                                                <ToolTipService.ToolTip>
+                                                    <ToolTip IsEnabled="{Binding IsTextTrimmed, ElementName=EditorDescription, Mode=OneWay}">
+                                                        <TextBlock Text="{x:Bind EditorDescription.Text, Mode=OneWay}" TextWrapping="Wrap" />
+                                                    </ToolTip>
+                                                </ToolTipService.ToolTip>
+                                            </TextBlock>
+                                        </toolkit:SettingsCard.Description>
+                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                            <Button
+                                                x:Name="NewTextButton"
+                                                x:Uid="/Editor/TypeThatLibrary_New"
+                                                AutomationProperties.AutomationId="TypeThatNewText"
+                                                Click="NewText_Click" />
+                                        </StackPanel>
+                                    </toolkit:SettingsCard>
+
+                                    <toolkit:SettingsCard
+                                        x:Uid="/Editor/TypeThatLibrary_NameCard"
+                                        Background="Transparent"
+                                        BorderThickness="0,1,0,0"
+                                        CornerRadius="0"
+                                        HeaderIcon="{ui:FontIcon Glyph=&#xE8AC;}">
+                                        <TextBox
+                                            x:Name="NameBox"
+                                            x:Uid="/Editor/TypeThatLibrary_Name"
+                                            MinWidth="{StaticResource SettingActionControlMinWidth}"
+                                            AutomationProperties.AutomationId="TypeThatName"
+                                            TextChanged="NameBox_TextChanged">
+                                            <TextBox.Resources>
+                                                <ResourceDictionary>
+                                                    <ResourceDictionary.ThemeDictionaries>
+                                                        <ResourceDictionary x:Key="Default">
+                                                            <StaticResource x:Key="TextControlBorderBrush" ResourceKey="ControlStrokeColorDefaultBrush" />
+                                                            <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="ControlStrokeColorDefaultBrush" />
+                                                        </ResourceDictionary>
+                                                        <ResourceDictionary x:Key="HighContrast">
+                                                            <StaticResource x:Key="TextControlBorderBrush" ResourceKey="SystemControlForegroundBaseMediumBrush" />
+                                                            <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="SystemControlHighlightBaseMediumHighBrush" />
+                                                        </ResourceDictionary>
+                                                    </ResourceDictionary.ThemeDictionaries>
+                                                </ResourceDictionary>
+                                            </TextBox.Resources>
+                                        </TextBox>
+                                    </toolkit:SettingsCard>
+                                    <toolkit:SettingsCard
+                                        x:Uid="/Editor/TypeThatLibrary_FolderCard"
+                                        Background="Transparent"
+                                        BorderThickness="0,1,0,0"
+                                        CornerRadius="0"
+                                        HeaderIcon="{ui:FontIcon Glyph=&#xE8B7;}">
+                                        <DropDownButton
+                                            x:Name="EditorFolder"
+                                            AutomationProperties.AutomationId="TypeThatEditorFolder"
+                                            HighContrastAdjustment="None"
+                                            IsEnabled="False">
+                                            <DropDownButton.Flyout>
+                                                <MenuFlyout x:Name="EditorFolderMenu" Placement="BottomEdgeAlignedRight">
+                                                    <MenuFlyoutSeparator x:Name="EditorFolderRemoveSeparator" />
+                                                    <MenuFlyoutItem
+                                                        x:Name="EditorFolderRemove"
+                                                        x:Uid="/Editor/TypeThatLibrary_EditorRemoveFromFolder"
+                                                        Click="EditorFolderRemove_Click" />
+                                                </MenuFlyout>
+                                            </DropDownButton.Flyout>
+                                            <TextBlock
+                                                x:Name="EditorFolderLabel"
+                                                MaxWidth="200"
+                                                TextTrimming="CharacterEllipsis">
+                                                <ToolTipService.ToolTip>
+                                                    <ToolTip IsEnabled="{Binding IsTextTrimmed, ElementName=EditorFolderLabel, Mode=OneWay}">
+                                                        <TextBlock Text="{x:Bind EditorFolderLabel.Text, Mode=OneWay}" TextWrapping="Wrap" />
+                                                    </ToolTip>
+                                                </ToolTipService.ToolTip>
+                                            </TextBlock>
+                                        </DropDownButton>
+                                    </toolkit:SettingsCard>
+
+                                    <toolkit:SettingsCard
+                                        x:Uid="/Editor/TypeThatLibrary_ContentCard"
+                                        HorizontalContentAlignment="Stretch"
+                                        Background="Transparent"
+                                        BorderThickness="0,1,0,0"
+                                        ContentAlignment="Vertical"
+                                        CornerRadius="0"
+                                        HeaderIcon="{ui:FontIcon Glyph=&#xE8D2;}">
+                                        <StackPanel>
+                                            <TextBox
+                                                x:Name="ContentBox"
+                                                x:Uid="/Editor/TypeThatLibrary_Content"
+                                                Height="180"
+                                                MinHeight="96"
+                                                MaxHeight="600"
+                                                AcceptsReturn="True"
+                                                AutomationProperties.AutomationId="TypeThatContent"
+                                                ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                                TextChanged="Editor_TextChanged"
+                                                TextWrapping="Wrap">
+                                                <TextBox.Resources>
+                                                    <ResourceDictionary>
+                                                        <ResourceDictionary.ThemeDictionaries>
+                                                            <ResourceDictionary x:Key="Default">
+                                                                <StaticResource x:Key="TextControlBorderBrush" ResourceKey="ControlStrokeColorDefaultBrush" />
+                                                                <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="ControlStrokeColorDefaultBrush" />
+                                                            </ResourceDictionary>
+                                                            <ResourceDictionary x:Key="HighContrast">
+                                                                <StaticResource x:Key="TextControlBorderBrush" ResourceKey="SystemControlForegroundBaseMediumBrush" />
+                                                                <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="SystemControlHighlightBaseMediumHighBrush" />
+                                                            </ResourceDictionary>
+                                                        </ResourceDictionary.ThemeDictionaries>
+                                                        <Style BasedOn="{StaticResource TypeThatExpandedScrollBarStyle}" TargetType="ScrollBar" />
+                                                    </ResourceDictionary>
+                                                </TextBox.Resources>
+                                            </TextBox>
+                                            <toolkit:ContentSizer
+                                                x:Name="ContentResizeHandle"
+                                                x:Uid="/Editor/TypeThatLibrary_ContentResize"
+                                                Height="16"
+                                                Margin="0,4,0,0"
+                                                AutomationProperties.AutomationId="TypeThatContentResize"
+                                                KeyDown="ResizeHandle_KeyDown"
+                                                KeyboardIncrement="12"
+                                                ManipulationDelta="ResizeHandle_ManipulationDelta"
+                                                ManipulationStarted="ResizeHandle_ManipulationStarted"
+                                                Orientation="Horizontal"
+                                                TargetControl="{x:Bind ContentBox}" />
+                                            <InfoBar
+                                                x:Uid="/Editor/TypeThat_InternalNotice"
+                                                Margin="0,8,0,0"
+                                                HighContrastAdjustment="None"
+                                                IsClosable="False"
+                                                IsOpen="True" />
+                                            <HyperlinkButton
+                                                x:Uid="/Editor/TypeThatLibrary_TypingLimitsLink"
+                                                Padding="0,4"
+                                                AutomationProperties.AutomationId="TypeThatTypingLimitsGuide"
+                                                Tag="what-gets-typed"
+                                                Click="TypingLimitsGuide_Click" />
+                                        </StackPanel>
+                                    </toolkit:SettingsCard>
+
+                                    <toolkit:SettingsExpander
+                                        x:Name="TypingOptionsExpander"
+                                        x:Uid="/Editor/TypeThatLibrary_TypingOptions"
+                                        AutomationProperties.AutomationId="TypeThatTypingOptions"
+                                        CornerRadius="0"
+                                        HeaderIcon="{ui:FontIcon Glyph=&#xE916;}"
+                                        IsExpanded="True">
+                                        <toolkit:SettingsExpander.Items>
+                                            <toolkit:SettingsCard x:Uid="/Editor/TypeThatLibrary_KeyDriven">
+                                                <ToggleSwitch
+                                                    x:Name="KeyDrivenToggle"
+                                                    x:Uid="/Editor/ToggleSwitch"
+                                                    AutomationProperties.AutomationId="TypeThatKeyDriven"
+                                                    AutomationProperties.Name="Type as I press keys" />
+                                            </toolkit:SettingsCard>
+                                            <toolkit:SettingsCard x:Name="SpeedCard" x:Uid="/Editor/TypeThatLibrary_Speed">
+                                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                                    <Grid
+                                                        x:Name="SpeedWarningTarget"
+                                                        Width="20"
+                                                        Background="Transparent">
+                                                        <FontIcon
+                                                            x:Name="SpeedWarning"
+                                                            FontSize="18"
+                                                            Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                                            Glyph="&#xE7BA;"
+                                                            IsHitTestVisible="False"
+                                                            Visibility="Collapsed" />
+                                                    </Grid>
+                                                    <NumberBox
+                                                        x:Name="SpeedBox"
+                                                        Width="{ThemeResource NumberBoxMinWidth}"
+                                                        VerticalAlignment="Center"
+                                                        AutomationProperties.AutomationId="TypeThatSpeedValue"
+                                                        AutomationProperties.Name="Words per minute"
+                                                        LargeChange="10"
+                                                        Maximum="{x:Bind core:SavedText.MaxWordsPerMinute}"
+                                                        Minimum="{x:Bind core:SavedText.MinWordsPerMinute}"
+                                                        SmallChange="1"
+                                                        SpinButtonPlacementMode="Compact"
+                                                        Value="{x:Bind core:SavedText.DefaultWordsPerMinute}"
+                                                        Loaded="SpeedBox_Loaded"
+                                                        ValueChanged="SpeedBox_ValueChanged" />
+                                                    <Slider
+                                                        x:Name="SpeedSlider"
+                                                        MinWidth="{StaticResource SettingActionControlMinWidth}"
+                                                        VerticalAlignment="Center"
+                                                        AutomationProperties.AutomationId="TypeThatSpeed"
+                                                        AutomationProperties.Name="Typing speed"
+                                                        Maximum="{x:Bind core:SavedText.MaxWordsPerMinute}"
+                                                        Minimum="{x:Bind core:SavedText.MinWordsPerMinute}"
+                                                        StepFrequency="1"
+                                                        Value="{x:Bind core:SavedText.DefaultWordsPerMinute}" />
+                                                </StackPanel>
+                                            </toolkit:SettingsCard>
+                                            <toolkit:SettingsCard x:Name="PausesCard" x:Uid="/Editor/TypeThatLibrary_Pauses">
+                                                <ToggleSwitch
+                                                    x:Name="NaturalPausesToggle"
+                                                    x:Uid="/Editor/ToggleSwitch"
+                                                    AutomationProperties.AutomationId="TypeThatNaturalPauses"
+                                                    AutomationProperties.Name="Natural pauses"
+                                                    IsOn="True" />
+                                            </toolkit:SettingsCard>
+                                            <toolkit:SettingsCard x:Name="DelayCard" x:Uid="/Editor/TypeThatLibrary_Delay">
+                                                <NumberBox
+                                                    x:Name="DelayBox"
+                                                    MinWidth="{StaticResource SettingActionControlMinWidth}"
+                                                    AutomationProperties.AutomationId="TypeThatStartDelay"
+                                                    AutomationProperties.Name="Seconds before typing starts"
+                                                    Maximum="10"
+                                                    Minimum="0"
+                                                    SpinButtonPlacementMode="Compact"
+                                                    Value="2"
+                                                    ValueChanged="DelayBox_ValueChanged" />
+                                            </toolkit:SettingsCard>
+                                        </toolkit:SettingsExpander.Items>
+                                    </toolkit:SettingsExpander>
+
+                                    <toolkit:SettingsCard
+                                        x:Name="TextShortcutCard"
+                                        x:Uid="/Editor/TypeThatLibrary_KeyboardShortcut"
+                                        Background="Transparent"
+                                        BorderThickness="0,1,0,0"
+                                        CornerRadius="0"
+                                        HeaderIcon="{ui:FontIcon Glyph=&#xEDA7;}">
+                                        <Button
+                                            x:Name="TextShortcutControl"
+                                            AutomationProperties.AutomationId="TypeThatTextShortcut"
+                                            Click="ChangeShortcut_Click"
+                                            Style="{ThemeResource SubtleButtonStyle}" />
+                                    </toolkit:SettingsCard>
+
+                                    <toolkit:SettingsExpander
+                                        x:Name="PreviewExpander"
+                                        x:Uid="/Editor/TypeThatLibrary_PreviewExpander"
+                                        CornerRadius="0"
+                                        HeaderIcon="{ui:FontIcon Glyph=&#xE768;}"
+                                        IsExpanded="True"
+                                        PreviewKeyDown="PreviewCard_PreviewKeyDown"
+                                        PreviewKeyUp="PreviewCard_PreviewKeyUp">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <Button
+                                                x:Name="PausePreviewButton"
+                                                AutomationProperties.AutomationId="TypeThatPausePreview"
+                                                Click="PausePreview_Click"
+                                                Style="{StaticResource AccentButtonStyle}"
+                                                Visibility="Collapsed">
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <FontIcon x:Name="PausePreviewGlyph" FontSize="16" />
+                                                    <TextBlock x:Name="PausePreviewText" />
+                                                </StackPanel>
+                                            </Button>
+                                            <Button
+                                                x:Name="PreviewButton"
+                                                AutomationProperties.AutomationId="TypeThatPreview"
+                                                Click="Preview_Click">
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <FontIcon x:Name="PreviewButtonGlyph" FontSize="16" Glyph="&#xE71A;" />
+                                                    <TextBlock x:Name="PreviewButtonText" />
+                                                </StackPanel>
+                                            </Button>
+                                        </StackPanel>
+                                        <toolkit:SettingsExpander.Items>
+                                            <toolkit:SettingsCard HorizontalContentAlignment="Stretch" ContentAlignment="Vertical">
+                                                <StackPanel>
+                                                    <TextBox
+                                                        x:Name="PreviewBox"
+                                                        x:Uid="/Editor/TypeThatLibrary_Preview"
+                                                        Height="96"
+                                                        MinHeight="60"
+                                                        MaxHeight="600"
+                                                        AcceptsReturn="True"
+                                                        AutomationProperties.AutomationId="TypeThatPreviewOutput"
+                                                        IsReadOnly="True"
+                                                        ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                                        TextWrapping="Wrap">
+                                                        <TextBox.Resources>
+                                                            <ResourceDictionary>
+                                                                <ResourceDictionary.ThemeDictionaries>
+                                                                    <ResourceDictionary x:Key="Default">
+                                                                        <StaticResource x:Key="TextControlBorderBrush" ResourceKey="ControlStrokeColorDefaultBrush" />
+                                                                        <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="ControlStrokeColorDefaultBrush" />
+                                                                    </ResourceDictionary>
+                                                                    <ResourceDictionary x:Key="HighContrast">
+                                                                        <StaticResource x:Key="TextControlBorderBrush" ResourceKey="SystemControlForegroundBaseMediumBrush" />
+                                                                        <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="SystemControlHighlightBaseMediumHighBrush" />
+                                                                    </ResourceDictionary>
+                                                                </ResourceDictionary.ThemeDictionaries>
+                                                                <Style BasedOn="{StaticResource TypeThatExpandedScrollBarStyle}" TargetType="ScrollBar" />
+                                                            </ResourceDictionary>
+                                                        </TextBox.Resources>
+                                                    </TextBox>
+                                                    <toolkit:ContentSizer
+                                                        x:Name="PreviewResizeHandle"
+                                                        x:Uid="/Editor/TypeThatLibrary_PreviewResize"
+                                                        Height="16"
+                                                        Margin="0,4,0,0"
+                                                        AutomationProperties.AutomationId="TypeThatPreviewResize"
+                                                        KeyDown="ResizeHandle_KeyDown"
+                                                        KeyboardIncrement="12"
+                                                        ManipulationDelta="ResizeHandle_ManipulationDelta"
+                                                        ManipulationStarted="ResizeHandle_ManipulationStarted"
+                                                        Orientation="Horizontal"
+                                                        TargetControl="{x:Bind PreviewBox}" />
+                                                </StackPanel>
+                                            </toolkit:SettingsCard>
+                                        </toolkit:SettingsExpander.Items>
+                                    </toolkit:SettingsExpander>
+                                    <Grid
+                                        Padding="16"
+                                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                        BorderThickness="0,1,0,0">
+                                        <Button
+                                            x:Name="SaveTextButton"
+                                            x:Uid="/Editor/TypeThatLibrary_Save"
+                                            HorizontalAlignment="Right"
+                                            AutomationProperties.AcceleratorKey="Ctrl+S"
+                                            AutomationProperties.AutomationId="TypeThatSave"
+                                            Click="Save_Click"
+                                            HighContrastAdjustment="None"
+                                            KeyboardAcceleratorPlacementMode="Hidden"
+                                            Style="{ThemeResource AccentButtonStyle}">
+                                            <Button.KeyboardAccelerators>
+                                                <KeyboardAccelerator
+                                                    Key="S"
+                                                    Invoked="SaveAccelerator_Invoked"
+                                                    Modifiers="Control" />
+                                            </Button.KeyboardAccelerators>
+                                        </Button>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </ContentControl>
+                    </Grid>
+                </ContentControl>
+
+                <InfoBar
+                    x:Name="StatusBar"
+                    Margin="0,8,0,0"
+                    AutomationProperties.AutomationId="TypeThatStatus"
+                    IsClosable="True"
+                    IsOpen="False" />
+
+                <StackPanel Margin="0,24,0,0" Spacing="8">
+                    <TextBlock x:Uid="/Editor/TypeThat_TroubleshootingGroup" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                    <toolkit:SettingsCard x:Uid="/Editor/TypeThat_Logs" HeaderIcon="{ui:FontIcon Glyph=&#xEBE8;}">
+                        <Button
+                            x:Name="ExportLogsButton"
+                            x:Uid="/Editor/TypeThat_ExportLogs"
+                            AutomationProperties.AutomationId="TypeThatExportLogs"
+                            Click="ExportLogs_Click" />
+                    </toolkit:SettingsCard>
+                </StackPanel>
+                <HyperlinkButton x:Uid="/Editor/TypeThat_LearnMore" Padding="0,8" Click="TypingLimitsGuide_Click" />
+                <TextBlock x:Uid="/Editor/TypeThat_Attribution" Margin="0,12,0,0" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                <HyperlinkButton x:Uid="/Editor/Attribution_TypeThat" Padding="0,8" NavigateUri="https://github.com/likamrat/TypeThat" />
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</Page>

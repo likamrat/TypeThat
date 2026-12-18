@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="InvalidArguments" xml:space="preserve"><value>Open TypeThat without arguments, or use --background to start in the tray. To use a separate library, add --data-directory followed by the full path of a local folder.</value></data>
+  <data name="ActivationFailed" xml:space="preserve"><value>TypeThat couldn't open its window. Close any running copy of TypeThat and try again.</value></data>
+  <data name="OpenFailed" xml:space="preserve"><value>TypeThat couldn't open your data. Check that Library is a folder and that you can read and write the TypeThat folder, then reopen the app.</value></data>
+  <data name="InvalidSettings" xml:space="preserve"><value>TypeThat couldn't read settings.json. Keep a copy, then restore it from a backup or move it out of the TypeThat folder and reopen the app. Your saved texts are separate.</value></data>
+  <data name="ReloadFailed" xml:space="preserve"><value>TypeThat couldn't refresh the picker. Check that the library is available, then reopen TypeThat.</value></data>
+  <data name="TrayOpen" xml:space="preserve"><value>&amp;Open TypeThat</value></data>
+  <data name="TrayNewText" xml:space="preserve"><value>&amp;New text</value></data>
+  <data name="TrayTurnOffShortcuts" xml:space="preserve"><value>&amp;Turn off shortcuts</value></data>
+  <data name="TrayTurnOnShortcuts" xml:space="preserve"><value>&amp;Turn on shortcuts</value></data>
+  <data name="TrayExit" xml:space="preserve"><value>E&amp;xit</value></data>
+  <data name="TrayShortcutsOffTip" xml:space="preserve"><value>TypeThat — shortcuts off</value></data>
+  <data name="TrayShortcutWarningTip" xml:space="preserve"><value>TypeThat — shortcut warning</value></data>
+  <data name="TrayDisabledTip" xml:space="preserve"><value>TypeThat — disabled</value></data>
+  <data name="TrayShortcutWarning" xml:space="preserve"><value>Open TypeThat to check a warning.</value></data>
+  <data name="TrayUnavailable" xml:space="preserve"><value>Windows couldn't show the TypeThat tray icon. Minimize this window to keep shortcuts active. Closing it will exit TypeThat.</value></data>
+  <data name="ExitFailed" xml:space="preserve"><value>TypeThat couldn't close. Finish any open dialogs and save your changes, then try Exit again.</value></data>
+  <data name="WelcomeTitle.Text" xml:space="preserve"><value>Welcome to TypeThat</value></data>
+  <data name="WelcomeDescription.Text" xml:space="preserve"><value>Choose the folder with library.json to copy your saved texts and any picker preferences. TypeThat copies them once and leaves the originals unchanged. Or start fresh with an empty library.</value></data>
+  <data name="CopyFolder.Text" xml:space="preserve"><value>Copy from folder</value></data>
+  <data name="StartFresh.Text" xml:space="preserve"><value>Start fresh</value></data>
+  <data name="CancelSetup.Text" xml:space="preserve"><value>Cancel</value></data>
+  <data name="CopyCanceled" xml:space="preserve"><value>No folder selected. Nothing was copied.</value></data>
+  <data name="Copying" xml:space="preserve"><value>Copying saved texts…</value></data>
+  <data name="CopySucceeded" xml:space="preserve"><value>Your saved texts were copied. The original files are unchanged.</value></data>
+  <data name="CopyFailed" xml:space="preserve"><value>Nothing was copied. Choose the original folder, not a link. Check that library.json and any picker.json are valid and readable, then try again.</value></data>
+  <data name="StartFreshFailed" xml:space="preserve"><value>TypeThat couldn't create an empty library. Check that the TypeThat folder is writable, then reopen the app.</value></data>
+  <data name="NewTextFailed" xml:space="preserve"><value>TypeThat couldn't start a new text. Finish any open dialogs and try again.</value></data>
+</root>

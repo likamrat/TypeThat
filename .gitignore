@@ -6,11 +6,7 @@
 .vscode/
 /.impeccable/hook.cache.json
 
-# Build output (PowerToys layout: <Platform>\<Configuration> and <Configuration>\<Platform>)
-/x64/
-/ARM64/
-/Debug/
-/Release/
+# Build output
 bin/
 obj/
 artifacts/
@@ -23,11 +19,15 @@ TestResults/
 *.coverage
 
 # Local TypeThat data: saved texts and error logs can contain private text
-TypeThat.LocalData/
+*.LocalData/
+library.json
+library.lock
+picker.json
+*.typethat
+TypeThat_*.log
 errors.log
 
-# Scratch PowerToys checkouts and patch leftovers
-/PowerToys/
+# Patch leftovers
 *.orig
 *.rej
 

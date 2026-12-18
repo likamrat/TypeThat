@@ -1,0 +1,77 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="TypeThat" Manufacturer="Lior Kamrat" Version="$(Version)"
+           UpgradeCode="AD2B5370-1FE7-4645-B7A3-7C381E2AE751" Scope="perUser">
+    <MajorUpgrade Schedule="afterInstallInitialize" AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="A newer version of TypeThat is already installed." />
+    <Launch Condition="NOT ALLUSERS"
+            Message="Setup installs TypeThat just for you. Run setup without the ALLUSERS option." />
+    <!-- Without rollback, Windows Installer also skips the commit action that removes startup. -->
+    <Launch Condition="NOT RollbackDisabled AND DISABLEROLLBACK &lt;&gt; &quot;1&quot;"
+            Message="Windows Installer rollback is disabled. Enable rollback before changing TypeThat so Windows can undo an interrupted setup." />
+    <Property Id="PROMPTROLLBACKCOST" Value="F" />
+    <MediaTemplate EmbedCab="yes" />
+    <Icon Id="TypeThat.exe" SourceFile="$(PublishDir)\TypeThat.exe" />
+    <Property Id="ARPPRODUCTICON" Value="TypeThat.exe" />
+    <Property Id="INSTALLFOLDER" Secure="yes" />
+    <Property Id="LongestFile" Value="$(LongestFile)" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <SetProperty Id="ARPINSTALLLOCATION" Value="[INSTALLFOLDER]" After="ValidateFolder" Sequence="execute" />
+
+    <Binary Id="StartupCleanup" SourceFile="$(Cleanup)" />
+    <CustomAction Id="FindInstallation" BinaryRef="StartupCleanup" DllEntry="FindInstallation" Return="check" />
+    <CustomAction Id="ValidateFolder" BinaryRef="StartupCleanup" DllEntry="ValidateFolder" Return="check" />
+    <CustomAction Id="RequireClosed" BinaryRef="StartupCleanup" DllEntry="RequireClosed" Return="check" />
+    <UI>
+      <EmbeddedUI Id="TypeThatSetup" SourceFile="$(Setup)" SupportBasicUI="no" />
+    </UI>
+    <Property Id="TTCANCELLED" Secure="yes" />
+    <CustomAction Id="CancelSetup" BinaryRef="StartupCleanup" DllEntry="CancelSetup" Return="check" />
+    <CustomAction Id="SetupUnavailable" Error="TypeThat Setup could not open. No changes were made." />
+    <InstallUISequence>
+      <!-- Never silently install if Windows Installer cannot load the embedded window. -->
+      <Custom Action="SetupUnavailable" Before="ExecuteAction" Condition="UILevel = 5 AND NOT REMOVE AND NOT REINSTALL" />
+      <Custom Action="FindInstallation" Before="CostInitialize" Condition="Installed OR WIX_UPGRADE_DETECTED" />
+    </InstallUISequence>
+    <CustomAction Id="CloseTypeThat" BinaryRef="StartupCleanup" DllEntry="CloseTypeThat" Return="check" />
+    <CustomAction Id="OfferDataRemoval" BinaryRef="StartupCleanup" DllEntry="OfferDataRemoval" Return="check" />
+    <!-- The app owns this opt-in value. Never create it or clear it on upgrade. -->
+    <SetProperty Id="RemoveStartup" Value="&quot;[INSTALLFOLDER]TypeThat.exe&quot; --background"
+                 Before="RemoveStartup" Sequence="execute" />
+    <CustomAction Id="RemoveStartup" BinaryRef="StartupCleanup" DllEntry="RemoveStartup"
+                  Execute="commit" Impersonate="yes" Return="check" HideTarget="yes" />
+    <InstallExecuteSequence>
+      <Custom Action="CancelSetup" Before="FindRelatedProducts" Condition="TTCANCELLED = 1" />
+      <Custom Action="FindInstallation" Before="CostInitialize" Condition="Installed OR WIX_UPGRADE_DETECTED" />
+      <Custom Action="ValidateFolder" After="CostFinalize" Condition="NOT Installed AND NOT WIX_UPGRADE_DETECTED" />
+      <!-- Recheck at execution time, including unattended runs. Never authorize an exit here. -->
+      <Custom Action="RequireClosed" Before="CloseTypeThat" Condition="&amp;Application=3 AND NOT UPGRADINGPRODUCTCODE" />
+      <!-- REMOVE can become ALL only during InstallValidate. Check the feature action after costing instead. -->
+      <Custom Action="CloseTypeThat" Before="InstallValidate"
+              Condition="Installed AND &amp;Application=2 AND NOT UPGRADINGPRODUCTCODE" />
+      <Custom Action="RemoveStartup" Before="InstallFinalize"
+              Condition="Installed AND REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+      <!-- Installed apps uses basic UI. Never offer irreversible cleanup until removal has committed. -->
+      <Custom Action="OfferDataRemoval" After="InstallFinalize"
+              Condition="Installed AND REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE AND UILevel >= 3" />
+    </InstallExecuteSequence>
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="UserPrograms" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="TypeThat">
+          <?include Payload.wxi?>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenu" Guid="*" Feature="Application">
+        <Shortcut Id="TypeThat" Name="TypeThat" Target="[INSTALLFOLDER]TypeThat.exe"
+                  Description="Open TypeThat to manage saved texts and shortcuts."
+                  WorkingDirectory="INSTALLFOLDER" Icon="TypeThat.exe" />
+        <RegistryValue Root="HKCU" Key="Software\TypeThat\Installer" Name="StartMenu"
+                       Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+    <Feature Id="Application" Title="TypeThat" />
+  </Package>
+</Wix>

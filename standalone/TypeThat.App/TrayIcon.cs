@@ -1,0 +1,292 @@
+// Copyright (c) Microsoft Corporation
+// The Microsoft Corporation licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for more information.
+
+using System.Runtime.CompilerServices;
+using Microsoft.Windows.ApplicationModel.Resources;
+using Windows.Win32;
+using Windows.Win32.Foundation;
+using Windows.Win32.UI.Shell;
+using Windows.Win32.UI.WindowsAndMessaging;
+using WinUIEx;
+using WinUIEx.Messaging;
+using static Windows.Win32.UI.Shell.NOTIFY_ICON_DATA_FLAGS;
+using static Windows.Win32.UI.Shell.NOTIFY_ICON_INFOTIP_FLAGS;
+using static Windows.Win32.UI.Shell.NOTIFY_ICON_MESSAGE;
+using static Windows.Win32.UI.WindowsAndMessaging.MENU_ITEM_FLAGS;
+using static Windows.Win32.UI.WindowsAndMessaging.TRACK_POPUP_MENU_FLAGS;
+
+namespace TypeThat.App;
+
+internal readonly record struct TrayMenuState(
+    bool CanNewText,
+    bool ShortcutsEnabled,
+    bool CanToggleShortcuts,
+    bool ShortcutRegistrationFailed,
+    bool AppEnabled);
+
+internal sealed class TrayIcon : IDisposable
+{
+    private const uint Callback = PInvoke.WM_APP + 27;
+    private const uint KeySelect = PInvoke.NIN_SELECT | 1;
+    private const int Open = 1;
+    private const int Exit = 2;
+    private const int NewText = 3;
+    private const int ToggleShortcuts = 4;
+    private readonly uint _taskbarCreated = PInvoke.RegisterWindowMessage("TaskbarCreated");
+    private readonly uint _uninstall = PInvoke.RegisterWindowMessage("TypeThat.CloseForUninstall");
+    private readonly WindowMessageMonitor _monitor;
+    private readonly Action _open;
+    private readonly Action<bool> _exit;
+    private readonly Action _unavailable;
+    private readonly Func<TrayMenuState> _getState;
+    private readonly Action _newText;
+    private readonly Action<bool> _setShortcutsEnabled;
+    private readonly ResourceLoader _resources = new();
+    private NOTIFYICONDATAW _icon;
+
+    internal TrayIcon(MainWindow window, Action open, Action<bool> exit, Action unavailable,
+        Func<TrayMenuState> getState, Action newText, Action<bool> setShortcutsEnabled)
+    {
+        _open = open;
+        _exit = exit;
+        _unavailable = unavailable;
+        _getState = getState;
+        _newText = newText;
+        _setShortcutsEnabled = setShortcutsEnabled;
+        var tooltip = Tooltip;
+        _monitor = new WindowMessageMonitor(window);
+        _monitor.WindowMessageReceived += MessageReceived;
+        _icon = new NOTIFYICONDATAW
+        {
+            cbSize = (uint)Unsafe.SizeOf<NOTIFYICONDATAW>(),
+            hWnd = (HWND)window.GetWindowHandle(),
+            uID = 1,
+            uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP | NIF_SHOWTIP,
+            uCallbackMessage = Callback,
+            hIcon = LoadIcon(),
+            szTip = tooltip,
+            Anonymous = { uVersion = PInvoke.NOTIFYICON_VERSION_4 },
+        };
+        IsAvailable = Add();
+    }
+
+    internal bool IsAvailable { get; private set; }
+
+    private string Tooltip => _getState() switch
+    {
+        { AppEnabled: false } => _resources.GetString("TrayDisabledTip"),
+        { ShortcutsEnabled: false } => _resources.GetString("TrayShortcutsOffTip"),
+        { ShortcutRegistrationFailed: true } => _resources.GetString("TrayShortcutWarningTip"),
+        _ => "TypeThat",
+    };
+
+    internal void RefreshTooltip()
+    {
+        if (IsAvailable && _icon.szTip.ToString() != Tooltip && !EnsureAvailable())
+        {
+            _unavailable();
+        }
+    }
+
+    internal bool TryShowShortcutWarning()
+    {
+        if (!IsAvailable)
+        {
+            return false;
+        }
+
+        // Keep the notification separate from the persistent icon so it isn't replayed on restore.
+        var warning = _icon;
+        warning.uFlags = NIF_INFO | NIF_REALTIME | NIF_SHOWTIP;
+        warning.dwInfoFlags = NIIF_WARNING | NIIF_RESPECT_QUIET_TIME;
+        warning.szInfoTitle = "TypeThat";
+        warning.szInfo = _resources.GetString("TrayShortcutWarning");
+        return PInvoke.Shell_NotifyIcon(NIM_MODIFY, warning);
+    }
+
+    internal bool EnsureAvailable()
+    {
+        _icon.szTip = Tooltip;
+        IsAvailable = PInvoke.Shell_NotifyIcon(NIM_MODIFY, _icon) || Add();
+        return IsAvailable;
+    }
+
+    public void Dispose()
+    {
+        _monitor.WindowMessageReceived -= MessageReceived;
+        _monitor.Dispose();
+        if (IsAvailable)
+        {
+            PInvoke.Shell_NotifyIcon(NIM_DELETE, _icon);
+            IsAvailable = false;
+        }
+
+        if (!_icon.hIcon.IsNull)
+        {
+            PInvoke.DestroyIcon(_icon.hIcon);
+            _icon.hIcon = default;
+        }
+    }
+
+    private static unsafe HICON LoadIcon()
+    {
+        // The tray follows the primary display, not the monitor hosting the editor.
+        int size = PInvoke.GetSystemMetricsForDpi(SYSTEM_METRICS_INDEX.SM_CXSMICON, PInvoke.GetDpiForSystem());
+        fixed (char* path = Path.Combine(AppContext.BaseDirectory, "Assets", "TypeThatTray.ico"))
+        {
+            var image = PInvoke.LoadImage(default(HINSTANCE), path, GDI_IMAGE_TYPE.IMAGE_ICON, size, size,
+                IMAGE_FLAGS.LR_LOADFROMFILE);
+            return (HICON)image.Value;
+        }
+    }
+
+    private bool Add()
+    {
+        if (_taskbarCreated == 0 || _icon.hIcon.IsNull || !PInvoke.Shell_NotifyIcon(NIM_ADD, _icon))
+        {
+            return false;
+        }
+
+        if (PInvoke.Shell_NotifyIcon(NIM_SETVERSION, _icon))
+        {
+            return true;
+        }
+
+        PInvoke.Shell_NotifyIcon(NIM_DELETE, _icon);
+        return false;
+    }
+
+    private void MessageReceived(object? sender, WindowMessageEventArgs args)
+    {
+        var message = args.Message;
+        if (_uninstall != 0 && message.MessageId == _uninstall)
+        {
+            args.Handled = true;
+            _exit(true);
+        }
+        else if (_taskbarCreated != 0 && message.MessageId == _taskbarCreated)
+        {
+            // TaskbarCreated also fires when the primary display scale changes.
+            if (!IsAvailable)
+            {
+                return;
+            }
+
+            var replacement = LoadIcon();
+            if (!replacement.IsNull)
+            {
+                PInvoke.DestroyIcon(_icon.hIcon);
+                _icon.hIcon = replacement;
+            }
+
+            if (!EnsureAvailable())
+            {
+                _unavailable();
+            }
+        }
+        else if (message.MessageId == Callback && IsAvailable && (ushort)(message.LParam >> 16) == _icon.uID)
+        {
+            args.Handled = true;
+            switch ((uint)message.LParam & 0xffff)
+            {
+                case PInvoke.NIN_SELECT:
+                case KeySelect:
+                case PInvoke.NIN_BALLOONUSERCLICK:
+                    _open();
+                    break;
+                case PInvoke.WM_CONTEXTMENU:
+                    ShowMenu();
+                    break;
+            }
+        }
+    }
+
+    private void ShowMenu()
+    {
+        // Version 4 doesn't define wParam for WM_CONTEXTMENU. The cursor may be on another display.
+        var identifier = new NOTIFYICONIDENTIFIER
+        {
+            cbSize = (uint)Unsafe.SizeOf<NOTIFYICONIDENTIFIER>(),
+            hWnd = _icon.hWnd,
+            uID = _icon.uID,
+        };
+        var placement = new TPMPARAMS { cbSize = (uint)Unsafe.SizeOf<TPMPARAMS>() };
+        int x, y;
+        if (PInvoke.Shell_NotifyIconGetRect(identifier, out var bounds).Succeeded)
+        {
+            placement.rcExclude = bounds;
+            x = (bounds.left + bounds.right) / 2;
+            y = bounds.top;
+        }
+        else if (PInvoke.GetCursorPos(out var cursor))
+        {
+            x = cursor.X;
+            y = cursor.Y;
+        }
+        else
+        {
+            MenuUnavailable();
+            return;
+        }
+
+        var state = _getState();
+        using var menu = PInvoke.CreatePopupMenu_SafeHandle();
+        if (menu.IsInvalid || !PopulateMenu(menu, state))
+        {
+            MenuUnavailable();
+            return;
+        }
+
+        PInvoke.SetForegroundWindow(_icon.hWnd);
+        const uint flags = (uint)(TPM_RETURNCMD | TPM_RIGHTBUTTON | TPM_NONOTIFY | TPM_WORKAREA | TPM_CENTERALIGN | TPM_BOTTOMALIGN);
+        int command = PInvoke.TrackPopupMenuEx(menu, flags, x, y, _icon.hWnd, placement);
+        PInvoke.PostMessage(_icon.hWnd, PInvoke.WM_NULL, default, default);
+        // The native menu pumps messages, so a picker or dialog could have opened since it was built.
+        if (!IsAvailable)
+        {
+            return;
+        }
+
+        switch (command)
+        {
+            case Open:
+                _open();
+                return;
+            case Exit:
+                _exit(false);
+                return;
+            case NewText when _getState() is { AppEnabled: true, CanNewText: true }:
+                _newText();
+                return;
+            case ToggleShortcuts when _getState() is { AppEnabled: true, CanToggleShortcuts: true }:
+                _setShortcutsEnabled(!state.ShortcutsEnabled);
+                break;
+        }
+
+        RefreshTooltip();
+        if (IsAvailable && PInvoke.GetForegroundWindow() == _icon.hWnd)
+        {
+            // Escape returns focus to the tray. Don't steal it back after an outside click.
+            PInvoke.Shell_NotifyIcon(NIM_SETFOCUS, _icon);
+        }
+    }
+
+    private bool PopulateMenu(DestroyMenuSafeHandle menu, TrayMenuState state)
+    {
+        string toggle = state.ShortcutsEnabled ? "TrayTurnOffShortcuts" : "TrayTurnOnShortcuts";
+        return PInvoke.AppendMenu(menu, MF_STRING, Open, _resources.GetString("TrayOpen")) &&
+            PInvoke.AppendMenu(menu, state.AppEnabled && state.CanNewText ? MF_ENABLED : MF_GRAYED, NewText, _resources.GetString("TrayNewText")) &&
+            PInvoke.AppendMenu(menu, MF_SEPARATOR, 0) &&
+            PInvoke.AppendMenu(menu, state.AppEnabled && state.CanToggleShortcuts ? MF_ENABLED : MF_GRAYED, ToggleShortcuts, _resources.GetString(toggle)) &&
+            PInvoke.AppendMenu(menu, MF_SEPARATOR, 0) &&
+            PInvoke.AppendMenu(menu, MF_STRING, Exit, _resources.GetString("TrayExit"));
+    }
+
+    private void MenuUnavailable()
+    {
+        PInvoke.Shell_NotifyIcon(NIM_DELETE, _icon);
+        IsAvailable = false;
+        _unavailable();
+    }
+}

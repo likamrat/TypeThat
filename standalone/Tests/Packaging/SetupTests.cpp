@@ -1,0 +1,216 @@
+// Copyright (c) 2026 Lior Kamrat
+// Licensed under the MIT license. See LICENSE in the project root.
+
+// From the repository root: pwsh -NoProfile -File .\standalone\Packaging\Build-Installer.ps1 -TestSetup
+#include "../../Packaging/Setup.h"
+#include <cassert>
+#include <commctrl.h>
+#include <vector>
+
+namespace
+{
+    void CheckLayout(HWND window)
+    {
+        RECT client{}, bounds{};
+        GetClientRect(window, &client);
+        GetWindowRect(window, &bounds);
+        MONITORINFO monitor{ sizeof(monitor) };
+        assert(GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), &monitor));
+        const auto& work = monitor.rcWork;
+        assert(bounds.left >= work.left && bounds.top >= work.top && bounds.right <= work.right && bounds.bottom <= work.bottom);
+        std::vector<RECT> controls;
+        for (auto child = GetWindow(window, GW_CHILD); child; child = GetWindow(child, GW_HWNDNEXT))
+        {
+            if (!(GetWindowLongW(child, GWL_STYLE) & WS_VISIBLE)) continue;
+            RECT area{};
+            GetWindowRect(child, &area);
+            MapWindowPoints(nullptr, window, reinterpret_cast<POINT*>(&area), 2);
+            assert(area.left >= 0 && area.top >= 0 && area.right <= client.right && area.bottom <= client.bottom);
+            for (auto other : controls)
+            {
+                RECT overlap{};
+                assert(!IntersectRect(&overlap, &area, &other));
+            }
+            controls.push_back(area);
+            wchar_t name[32]{}, text[512]{};
+            GetClassNameW(child, name, ARRAYSIZE(name));
+            if (_wcsicmp(name, L"Static") && _wcsicmp(name, L"Button")) continue;
+            GetWindowTextW(child, text, ARRAYSIZE(text));
+            auto dc = GetDC(child);
+            auto previous = SelectObject(dc, reinterpret_cast<HFONT>(SendMessageW(child, WM_GETFONT, 0, 0)));
+            RECT size = area;
+            DrawTextW(dc, text, -1, &size, DT_CALCRECT | (!_wcsicmp(name, L"Static") ? DT_WORDBREAK : DT_SINGLELINE));
+            SelectObject(dc, previous);
+            ReleaseDC(child, dc);
+            assert(size.right <= area.right && size.bottom <= area.bottom);
+        }
+        assert(!controls.empty());
+    }
+}
+
+int main()
+{
+    using namespace setup;
+    _set_error_mode(_OUT_TO_STDERR);
+    assert(ChooseMode(L"{current}", L"{current}", 1, 1) == Mode::Repair);
+    assert(ChooseMode(L"{current}", L"{old}", 1, 1) == Mode::Replace);
+    assert(ChooseMode(L"{current}", L"{old}", 2, 1) == Mode::Update);
+    assert(ChooseMode(L"{current}", L"{old}", 1, 2) == Mode::Newer);
+    const auto compact = FitDpi(192, 980, 600);
+    assert(MulDiv(596, compact, 96) <= 980 && MulDiv(394, compact, 96) <= 600);
+    assert(FitDpi(144, 1600, 900) == 144);
+
+    Progress progress;
+    progress.Change(0, 200, 0);
+    progress.Change(1, 10, 1);
+    progress.ActionData();
+    progress.Change(2, 90, 0);
+    assert(progress.Percent() == 50);
+    progress.Change(3, 200, 0);
+    assert(progress.Percent() == 25);
+    progress.Change(0, 100, 1);
+    progress.Change(2, 30, 0);
+    assert(progress.Percent() == 70);
+
+    Setup repair;
+    repair.product = L"{current}";
+    repair.mode = Mode::Repair;
+    // A new registration proves installation even without a matching end record.
+    // The unchanged registration of a repair proves nothing about its outcome.
+    Setup run;
+    run.product = L"{current}";
+    assert(run.Confirmed(true) && !run.Confirmed(false));
+    assert(!repair.Confirmed(true));
+
+    PMSIHANDLE end = MsiCreateRecord(3);
+    MsiRecordSetStringW(end, 1, L"TypeThat");
+    MsiRecordSetStringW(end, 2, L"{current}");
+    run.Message(INSTALLMESSAGE_INSTALLEND, end);
+    repair.Message(INSTALLMESSAGE_INSTALLEND, end);
+    assert(run.Confirmed(true) && !repair.Confirmed(true));
+
+    // Only the current product's result counts, not a previous product's removal.
+    MsiRecordSetStringW(end, 2, L"{old}");
+    MsiRecordSetInteger(end, 3, ERROR_SUCCESS);
+    repair.Message(INSTALLMESSAGE_INSTALLEND, end);
+    assert(!repair.Confirmed(true));
+    MsiRecordSetStringW(end, 2, L"{current}");
+    repair.Message(INSTALLMESSAGE_INSTALLEND, end);
+    assert(repair.Confirmed(true) && !repair.Confirmed(false));
+
+    for (auto error : { ERROR_INSTALL_USEREXIT, ERROR_INSTALL_FAILURE })
+    {
+        Setup failed;
+        failed.product = L"{current}";
+        MsiRecordSetInteger(end, 3, error);
+        failed.Message(INSTALLMESSAGE_INSTALLEND, end);
+        assert(!failed.Confirmed(true));
+    }
+
+    // Use the real dialog resource and controls without showing a window or starting MSI.
+    const auto richEdit = LoadLibraryExW(L"Msftedit.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    INITCOMMONCONTROLSEX controls{ sizeof(controls), ICC_PROGRESS_CLASS };
+    assert(richEdit && InitCommonControlsEx(&controls));
+    auto window = CreateDialogParamW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(101), nullptr, Dialog, reinterpret_cast<LPARAM>(&run));
+    assert(window && !IsWindowVisible(window));
+    CheckLayout(window);
+    assert(!IsWindowEnabled(GetDlgItem(window, Back)));
+    SendMessageW(window, WM_COMMAND, IDOK, 0);
+    assert(run.page == Page::About && GetWindowTextLengthW(GetDlgItem(window, Notices)) > 2000);
+    CheckLayout(window);
+    SendMessageW(window, WM_COMMAND, IDOK, 0);
+    assert(run.page == Page::Folder);
+    wchar_t normal[256]{}, warning[256]{};
+    GetDlgItemTextW(window, Hint, normal, ARRAYSIZE(normal));
+    SetDlgItemTextW(window, Path, L"relative");
+    SendMessageW(window, WM_COMMAND, IDOK, 0);
+    GetDlgItemTextW(window, Hint, warning, ARRAYSIZE(warning));
+    assert(run.page == Page::Folder && *warning && wcscmp(normal, warning));
+    CheckLayout(window);
+    SetDlgItemTextW(window, Path, L"C:\\Tools");
+    SendMessageW(window, WM_COMMAND, Back, 0);
+    assert(run.page == Page::About);
+    SendMessageW(window, WM_COMMAND, IDOK, 0);
+    wchar_t saved[MAX_PATH]{};
+    GetDlgItemTextW(window, Path, saved, ARRAYSIZE(saved));
+    assert(!wcscmp(saved, L"C:\\Tools"));
+    wchar_t current[MAX_PATH]{};
+    const auto length = GetCurrentDirectoryW(ARRAYSIZE(current), current);
+    assert(length && length < MAX_PATH);
+    const auto parent = std::wstring(current) + L"\\Tools";
+    SetDlgItemTextW(window, Path, parent.c_str());
+    SendMessageW(window, WM_COMMAND, IDOK, 0);
+    assert(run.page == Page::Ready);
+    CheckLayout(window);
+    GetDlgItemTextW(window, Destination, saved, ARRAYSIZE(saved));
+    assert(saved == parent + L"\\TypeThat\\" && GetFileAttributesW(saved) == INVALID_FILE_ATTRIBUTES);
+    SendMessageW(window, WM_COMMAND, Back, 0);
+    GetDlgItemTextW(window, Path, saved, ARRAYSIZE(saved));
+    assert(saved == parent);
+
+    const auto destination = GetDlgItem(window, Destination);
+    run.folder = L"C:\\Users\\Sample\\AppData\\Local\\Programs\\TypeThat\\";
+    run.Show(Page::Ready);
+    CheckLayout(window);
+    const auto style = GetWindowLongW(destination, GWL_STYLE);
+    assert((style & ES_READONLY) && !(style & (WS_HSCROLL | WS_VSCROLL)));
+    RECT compactPath{};
+    GetClientRect(destination, &compactPath);
+    assert(SendMessageW(destination, EM_GETLINECOUNT, 0, 0) == 1);
+    assert(compactPath.bottom <= MulDiv(28, run.dpi, 96));
+    run.folder = L"C:\\" + std::wstring(150, L'W') + L"\\TypeThat\\";
+    run.Show(Page::Ready);
+    CheckLayout(window);
+    GetDlgItemTextW(window, Destination, saved, ARRAYSIZE(saved));
+    assert(saved == run.folder && SendMessageW(destination, EM_GETFIRSTVISIBLELINE, 0, 0) == 0);
+    const auto secondLine = SendMessageW(destination, EM_LINEINDEX, 1, 0);
+    assert(secondLine > 0);
+    const auto lineHeight = HIWORD(SendMessageW(destination, EM_POSFROMCHAR, secondLine, 0));
+    const auto last = SendMessageW(destination, EM_POSFROMCHAR, run.folder.size() - 1, 0);
+    RECT wrappedPath{};
+    GetClientRect(destination, &wrappedPath);
+    assert(last != -1 && lineHeight > 0 && HIWORD(last) + lineHeight <= wrappedPath.bottom);
+    run.folder = parent + L"\\TypeThat\\";
+    for (auto mode : { Mode::Repair, Mode::Replace, Mode::Update })
+    {
+        run.mode = mode;
+        run.Show(Page::Existing);
+        CheckLayout(window);
+    }
+    run.Show(Page::Running);
+    CheckLayout(window);
+    run.Show(Page::Progress);
+    CheckLayout(window);
+    run.canCancel = false;
+    SendMessageW(window, WM_CLOSE, 0, 0);
+    assert(!run.cancel);
+    run.canCancel = true;
+    SendMessageW(window, WM_COMMAND, IDCANCEL, 0);
+    assert(run.cancel && run.Message(INSTALLMESSAGE_PROGRESS, end) == IDCANCEL);
+    assert(!run.Confirmed(true));
+    run.cancel = false;
+    run.mode = Mode::Fresh;
+    SendMessageW(window, EndSetup, run.Confirmed(false), 0);
+    assert(run.page == Page::Error);
+    SendMessageW(window, EndSetup, run.Confirmed(true), 0);
+    assert(run.page == Page::Complete);
+    CheckLayout(window);
+    assert(!IsDlgButtonChecked(window, Open));
+    CheckDlgButton(window, Open, BST_CHECKED);
+    SendMessageW(window, WM_CLOSE, 0, 0);
+    assert(!run.launch);
+    DestroyWindow(window);
+    Setup optedIn;
+    window = CreateDialogParamW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(101), nullptr, Dialog, reinterpret_cast<LPARAM>(&optedIn));
+    optedIn.Show(Page::Complete);
+    CheckDlgButton(window, Open, BST_CHECKED);
+    SendMessageW(window, WM_COMMAND, IDOK, 0);
+    assert(optedIn.launch);
+    DestroyWindow(window);
+    Setup aborted;
+    window = CreateDialogParamW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(101), nullptr, Dialog, reinterpret_cast<LPARAM>(&aborted));
+    SendMessageW(window, WM_COMMAND, IDCANCEL, 0);
+    assert(aborted.cancel && !aborted.launch);
+    DestroyWindow(window);
+    FreeLibrary(richEdit);
+}
