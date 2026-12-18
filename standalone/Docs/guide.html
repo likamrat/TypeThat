@@ -69,7 +69,7 @@
       <li><b>Install</b> replaces the app with a different build of the same version.</li>
       <li><b>Repair</b> restores missing or damaged app files when you open the same installer again.</li>
     </ul>
-    <p>To go back to an older version, <a href="#back-up-or-move-your-library">back up your library</a>, <a href="#uninstall-typethat">uninstall TypeThat</a> and choose <b>No</b> when asked to delete your data. Install a version that can <a href="#back-up-or-move-your-library">read your library format</a>.</p>
+    <p>To go back to an older version, <a href="#back-up-or-move-your-library">back up your library</a>, <a href="#uninstall-typethat">uninstall TypeThat</a> and choose <b>Keep data</b>. Install a version that can <a href="#back-up-or-move-your-library">read your library format</a>.</p>
     <h3>If TypeThat is running</h3>
     <p>Save your edits first. Setup can't close TypeThat while you have unsaved changes. Select <b>Close TypeThat</b> to let setup close the app, or right-click the tray icon, choose <b>Exit</b> and select <b>Check again</b> in setup. By default, closing Settings only hides it. Choose <b>Cancel</b> to try later.</p>
     <h2 id="get-started">Open TypeThat and set up your library</h2>
@@ -219,12 +219,16 @@
 
     <h2 id="uninstall-typethat">Uninstall TypeThat</h2>
     <p>Save any edits first. If you want a separate copy of your texts, <a href="#back-up-or-move-your-library">export a backup</a>.</p>
-    <p>In Windows <b>Settings &gt; Apps &gt; Installed apps</b>, find <b>TypeThat</b> and choose <b>Uninstall</b>. You can also right-click the <code>.msi</code> file you used to install this copy and choose <b>Uninstall</b>.</p>
-    <p>You can leave TypeThat running. If you see <b>TypeThat is still running</b>, save your changes, choose <b>Exit</b> from the TypeThat tray menu and try uninstalling again.</p>
-    <p>After Windows removes the app, you may be asked whether to delete your saved texts, folders, pins, recent list, TypeThat settings and logs. Choose <b>No</b> (the default) to keep them or <b>Yes</b> to delete them permanently. Neither choice removes your original files, exported backups or unrelated files.</p>
+    <ol>
+      <li>Open Windows <b>Settings &gt; Apps &gt; Installed apps</b>. Find <b>TypeThat</b>, open its menu and choose <b>Uninstall</b>.</li>
+      <li>In the <b>Uninstall TypeThat?</b> window, select <b>Uninstall</b> to continue or <b>Cancel</b> to leave the app installed.</li>
+      <li>If TypeThat is running, save any changes and select <b>Close TypeThat</b>. To close it yourself, choose <b>Exit</b> from the tray menu, then select <b>Check again</b>. By default, closing Settings only hides it.</li>
+      <li>When you see <b>TypeThat was uninstalled</b>, select <b>Keep data</b> (the default) or close the window.</li>
+    </ol>
+    <p><b>Delete data</b> permanently removes your saved texts, folders, pins, recent list, settings and logs from <code>%LOCALAPPDATA%\TypeThat</code>. Neither choice removes your original files, exported backups or unrelated files.</p>
     <p>Uninstalling turns off <b>Start TypeThat when I sign in</b> even if you keep your data. If you reinstall, turn it back on in Settings to start TypeThat automatically.</p>
     <p>If you see a warning that some data couldn't be removed, open <code>%LOCALAPPDATA%\TypeThat</code> in File Explorer. Check for <code>settings.json</code> and look inside the <code>Library</code> and <code>Logs</code> folders if they're still there.</p>
-    <p>Upgrades keep your saved texts, TypeThat settings and logs without asking.</p>
+    <p>Upgrades and silent uninstalls keep your data without asking.</p>
     <p><a href="#contents">Back to contents</a></p>
   </main>
 </body>

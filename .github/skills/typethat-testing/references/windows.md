@@ -30,10 +30,10 @@ If Windows installed the expected files but the wizard reported failure, record 
 
 ## Removal and handback
 
-Use the requested route. For normal Windows removal, open **Settings > Apps > Installed apps > TypeThat > Uninstall**. Removing through the installer file does not verify the Settings entry point.
+Use the requested route. For normal Windows removal, open **Settings > Apps > Installed apps > TypeThat > Uninstall**. This uses Windows Installer's basic UI (`/qb`). Removing through the installer file or running a silent uninstall doesn't verify the Settings entry point.
 
-Choose **No** to keep data by default. Confirm the tray process exits, the installed app entry, shortcuts and startup entry disappear, and no app files or empty program folder remain. Check saved data and unrelated files are intact. Distinguish a downloaded installer from an installed app in search results.
+On **TypeThat was uninstalled**, choose **Keep data** (the default). Confirm the tray process exits, the installed app entry, shortcuts and startup entry disappear, and no app files or empty program folder remain. Check saved data and unrelated files are intact. Distinguish a downloaded installer from an installed app in search results.
 
-Only test explicit data deletion when requested, using a disposable Windows profile with sample data and no originals in `%LOCALAPPDATA%\TypeThat`. A separate `--data-directory` does not protect the default data from uninstall. Preserve exports and unrelated files.
+Only test **Delete data** when requested, using a disposable Windows profile with sample data and no originals in `%LOCALAPPDATA%\TypeThat`. A separate `--data-directory` does not protect the default data from uninstall. Preserve exports and unrelated files.
 
 If the user wants to install the app themselves, confirm removal and no pending installer activity. Leave the verified package selected and unopened in File Explorer. Give its full path rather than launching it.

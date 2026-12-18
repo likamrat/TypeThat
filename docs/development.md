@@ -43,9 +43,11 @@ Setup installs TypeThat only for you, without administrator permissions. Windows
 
 If you run setup without the wizard, save your edits and choose **Exit** from the tray menu first. Setup can't ask to close the app during an unattended installation.
 
-After you [uninstall TypeThat](usage.md#uninstall-typethat), the app files should be gone from the installation folder. Uninstalling removes the Windows startup entry for this installation even if you keep your data. TypeThat stores your data separately in `%LOCALAPPDATA%\TypeThat`.
+To [uninstall TypeThat](usage.md#uninstall-typethat), use Windows **Settings > Apps > Installed apps > TypeThat > Uninstall**. This route uses Windows Installer's basic UI (`/qb`), not silent removal. Check that the tray app exits and Windows removes the app listing, shortcuts, startup entry, app files and empty installation folder.
 
-When asked whether to delete saved texts, TypeThat settings and logs, choose **No** (the default) to keep them. **Yes** permanently deletes `settings.json`, `Library\library.json`, `Library\picker.json` and dated `Logs\TypeThat_yyyy-MM-dd.log` files under the default data folder. The uninstaller also removes `Library\library.lock` only if it's an empty regular file. It removes `Library` and `Logs` if they're empty. The choice doesn't apply to a separate `--data-directory`. Upgrades and silent uninstalls keep the data without asking.
+When you see **TypeThat was uninstalled**, select **Keep data** (the default) or close the window. Both leave the data in `%LOCALAPPDATA%\TypeThat` intact. Upgrades and silent uninstalls keep it without asking.
+
+Test **Delete data** only in a disposable Windows profile. A separate `--data-directory` doesn't protect the default data folder. **Delete data** permanently removes `settings.json`, `Library\library.json`, `Library\picker.json` and dated `Logs\TypeThat_yyyy-MM-dd.log` files from the default folder only. The uninstaller removes `Library\library.lock` only if it's an empty regular file. It removes `Library` and `Logs` if they're empty. Check that exported backups, original files and unrelated files remain intact.
 
 To return to an older build, back up first, uninstall the current version, keep your data and install a version that can [read your library format](usage.md#type-as-you-press-keys).
 

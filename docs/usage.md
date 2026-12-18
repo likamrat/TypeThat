@@ -49,7 +49,7 @@ Setup keeps your installation folder, saved texts and settings. The choice depen
 - **Install** replaces the app with a different build of the same version.
 - **Repair** restores missing or damaged app files when you open the same installer again.
 
-To go back to an older version, [back up your library](#back-up-or-move-your-library), [uninstall TypeThat](#uninstall-typethat) and choose **No** when asked to delete your data. Install a version that can [read your library format](#type-as-you-press-keys).
+To go back to an older version, [back up your library](#back-up-or-move-your-library), [uninstall TypeThat](#uninstall-typethat) and choose **Keep data**. Install a version that can [read your library format](#type-as-you-press-keys).
 
 ### If TypeThat is running
 
@@ -372,14 +372,15 @@ Before you rely on TypeThat, read [Known limitations](limitations.md).
 
 Save any edits first. If you want a separate copy of your texts, [export a backup](#back-up-or-move-your-library).
 
-In Windows **Settings > Apps > Installed apps**, find **TypeThat** and choose **Uninstall**. You can also right-click the `.msi` file you used to install this copy and choose **Uninstall**.
+1. Open Windows **Settings > Apps > Installed apps**. Find **TypeThat**, open its menu and choose **Uninstall**.
+2. In the **Uninstall TypeThat?** window, select **Uninstall** to continue or **Cancel** to leave the app installed.
+3. If TypeThat is running, save any changes and select **Close TypeThat**. To close it yourself, choose **Exit** from the tray menu, then select **Check again**. By default, closing Settings only hides it.
+4. When you see **TypeThat was uninstalled**, select **Keep data** (the default) or close the window.
 
-You can leave TypeThat running. If you see **TypeThat is still running**, save your changes, choose **Exit** from the TypeThat tray menu and try uninstalling again.
-
-After Windows removes the app, you may be asked whether to delete your saved texts, folders, pins, recent list, TypeThat settings and logs. Choose **No** (the default) to keep them or **Yes** to delete them permanently. Neither choice removes your original files, exported backups or unrelated files.
+**Delete data** permanently removes your saved texts, folders, pins, recent list, settings and logs from `%LOCALAPPDATA%\TypeThat`. Neither choice removes your original files, exported backups or unrelated files.
 
 Uninstalling turns off **Start TypeThat when I sign in** even if you keep your data. If you reinstall, turn it back on in Settings to start TypeThat automatically.
 
 If you see a warning that some data couldn't be removed, open `%LOCALAPPDATA%\TypeThat` in File Explorer. Check for `settings.json` and look inside the `Library` and `Logs` folders if they're still there.
 
-Upgrades keep your saved texts, TypeThat settings and logs without asking.
+Upgrades and silent uninstalls keep your data without asking.
