@@ -192,7 +192,9 @@ Thanks for joining the call. Today we'll cover:
 3. Next steps and owners
 ```
 
-TypeThat never types the `[end]` lines. Each part keeps the line break before its `[end]` line, so the next part starts on a new line. Case and spaces around `[end]` don't matter. An `[end]` line at the start or end of the text, or two in a row, adds no empty part. The line under **Typing options** shows how many parts the text has, and its time includes the delay before each part.
+TypeThat skips the `[end]` lines but keeps the line break before each one, so the next part starts on a new line. Case and spaces around `[end]` don't matter. A marker at either end or two markers in a row won't add an empty part. If the text consists only of `[end]` lines, TypeThat types them as written.
+
+The line under **Typing options** shows how many parts the text has, and its time includes the delay before each part.
 
 - To type the next part, press the text's shortcut or choose the text in the picker. Each part waits the delay before typing, unless the text types as you press keys.
 - Between parts, the picker shows **Part 2 of 4 next** above the list. Select **Type part 2** to type it, or **Back** to go back one part without typing.
@@ -208,7 +210,7 @@ Pausing works within a part:
 
 TypeThat goes back to the first part after it types the last one. Closing the bar, starting another text, changing the text's content or exiting the app also resets the position.
 
-**Preview typing** runs through all parts without the `[end]` lines. An automatic preview waits only once at the start. The estimate includes a delay before each part, so the preview can finish sooner.
+**Preview typing** runs through all parts in one go. An automatic preview waits only once at the start. The estimate includes a delay before each part, so the preview can finish sooner.
 
 ## Type as you press keys
 
