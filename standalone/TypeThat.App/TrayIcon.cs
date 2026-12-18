@@ -33,7 +33,6 @@ internal sealed class TrayIcon : IDisposable
     private const int NewText = 3;
     private const int ToggleShortcuts = 4;
     private readonly uint _taskbarCreated = PInvoke.RegisterWindowMessage("TaskbarCreated");
-    private readonly uint _uninstall = PInvoke.RegisterWindowMessage("TypeThat.CloseForUninstall");
     private readonly WindowMessageMonitor _monitor;
     private readonly Action _open;
     private readonly Action<bool> _exit;
@@ -158,7 +157,7 @@ internal sealed class TrayIcon : IDisposable
     private void MessageReceived(object? sender, WindowMessageEventArgs args)
     {
         var message = args.Message;
-        if (_uninstall != 0 && message.MessageId == _uninstall)
+        if (MainWindow.IsUninstallRequest(message.MessageId))
         {
             args.Handled = true;
             _exit(true);

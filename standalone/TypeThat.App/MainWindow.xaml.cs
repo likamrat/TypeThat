@@ -14,11 +14,13 @@ using TypeThat.Data;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using WinUIEx;
+using WinUIEx.Messaging;
 
 namespace TypeThat.App;
 
 public sealed partial class MainWindow : WindowEx
 {
+    private static readonly uint CloseForUninstall = PInvoke.RegisterWindowMessage("TypeThat.CloseForUninstall");
     private readonly ResourceLoader _resources = new();
     private readonly TaskCompletionSource<bool> _setup = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly CancellationTokenSource _cancelCopy = new();
@@ -60,8 +62,21 @@ public sealed partial class MainWindow : WindowEx
             "TypeThatWarning");
     }
 
+    internal static bool IsUninstallRequest(uint messageId) => CloseForUninstall != 0 && messageId == CloseForUninstall;
+
     internal async Task<bool> ChooseLibraryAsync(string destination)
     {
+        // The tray takes over after setup. Never interrupt the folder picker or a running copy.
+        using var monitor = new WindowMessageMonitor(this);
+        monitor.WindowMessageReceived += (_, args) =>
+        {
+            if (IsUninstallRequest(args.Message.MessageId) && CopyFolder.IsEnabled)
+            {
+                args.Handled = true;
+                _setup.TrySetResult(false);
+            }
+        };
+
         _destination = destination;
         Welcome.Visibility = Visibility.Visible;
         AppWindow.Closing += CancelSetup;
