@@ -198,7 +198,7 @@ function Get-SetupHash($database) {
     finally { [void]$view.Close() }
 }
 
-function Assert-WizardClient($processes, $owner, $path, $product, $clientId) {
+function Assert-WizardClient($processes, $owner, $path, $product, $clientId, $serviceId) {
     $package = [regex]::Escape($path)
     if ($clientId) {
         $exe = [regex]::Escape("$env:WINDIR\System32\msiexec.exe")
@@ -211,7 +211,6 @@ function Assert-WizardClient($processes, $owner, $path, $product, $clientId) {
     $client = @($processes | Where-Object CommandLine -Match $command)
     $hostProcess = @($processes | Where-Object ProcessId -eq $owner)
     if ($client.Count -ne 1 -or ($clientId -and $client[0].ProcessId -ne $clientId) -or $hostProcess.Count -ne 1 -or
-        $processes.Count -ne (1 + [int]($owner -ne $client[0].ProcessId)) -or
         !$client[0].CreationDate -or !$hostProcess[0].CreationDate -or $hostProcess[0].CreationDate -lt $client[0].CreationDate -or
         ($processes | Where-Object {
             # CIM can omit the image path for the separate Windows Installer UI host.
@@ -220,6 +219,15 @@ function Assert-WizardClient($processes, $owner, $path, $product, $clientId) {
             $image -ne "$env:WINDIR\System32\msiexec.exe"
         })) {
         throw 'Unverified wizard: expected one setup client and its host in this session.'
+    }
+
+    # A removal custom action can keep a second, windowless msiserver child alive on the data page.
+    $extra = @($processes | Where-Object { $_.ProcessId -notin $owner,$client[0].ProcessId })
+    if ($extra.Count -and (!$clientId -or !$serviceId -or $owner -eq $clientId -or $extra.Count -ne 1 -or
+        $hostProcess[0].ParentProcessId -ne $serviceId -or $extra[0].ParentProcessId -ne $serviceId -or
+        !$extra[0].CreationDate -or $extra[0].CreationDate -le $hostProcess[0].CreationDate -or $extra[0].CommandLine -or
+        (Get-Process -Id $extra[0].ProcessId -ErrorAction Stop).MainWindowHandle -ne [IntPtr]::Zero)) {
+        throw 'Unverified wizard: unexpected additional installer process.'
     }
 }
 
@@ -325,7 +333,10 @@ public static class TypeThatSetupWindow {
         if (!$session -or !$owner) { throw 'No foreground owner.' }
         $filter = "Name='msiexec.exe' AND SessionId=$session"
         $processes = @(Get-CimInstance Win32_Process -Filter $filter)
-        Assert-WizardClient $processes $owner (Resolve-Path -LiteralPath $Msi).Path $new.ProductCode $ClientProcessId
+        $serviceId = if ($RemovalPhase -in 'Progress','Data' -and $processes.Count -eq 3) {
+            (Get-CimInstance Win32_Service -Filter "Name='msiserver' AND State='Running'").ProcessId
+        }
+        Assert-WizardClient $processes $owner (Resolve-Path -LiteralPath $Msi).Path $new.ProductCode $ClientProcessId $serviceId
         foreach ($process in $processes) {
             $user = Invoke-CimMethod -InputObject $process -MethodName GetOwnerSid
             if ($user.Sid -ne [Security.Principal.WindowsIdentity]::GetCurrent().User.Value) { throw 'Different user.' }
