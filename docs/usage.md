@@ -27,13 +27,15 @@ In Settings, **Learn more about TypeThat** opens the offline guide. **Learn more
 
 ## Install or update TypeThat
 
-Run the [TypeThat installer](../README.md#install-typethat). If TypeThat is already installed, setup skips the folder choice.
+Run the TypeThat `.msi` file (see [availability and Windows requirements](../README.md#install-typethat)). If TypeThat is already installed, setup skips the folder choice.
 
 ### New installation
 
-1. Select **Next** on **Welcome to TypeThat Setup**. Read the license notices on **About TypeThat** and select **Next**.
-2. On **Installation folder**, keep `%LOCALAPPDATA%\Programs\TypeThat` or enter another path. You can also select **Browse...**, choose a folder and select **OK**.
-3. Select **Next** and check the path on **Ready to install TypeThat**. Setup adds `TypeThat` to the path unless the folder is already named `TypeThat`. For example, choosing `C:\Tools` installs the app in `C:\Tools\TypeThat`. Select **Back** to change the path or **Install** to continue.
+Setup opens on **Ready to install TypeThat**. Select **Install** to use the default folder, `%LOCALAPPDATA%\Programs\TypeThat`. To open the app right away, check **Open TypeThat** before selecting **Finish**.
+
+Before selecting **Install**, you can read the **License notices** or select **Cancel** to install later.
+
+To install somewhere else, select **Change folder**. Setup adds `TypeThat` to the path unless the folder is already named `TypeThat`. For example, choosing `C:\Tools` installs the app in `C:\Tools\TypeThat`.
 
 The `TypeThat` folder must be new or empty. Choose a location you can write to on a local fixed drive, outside the data folder `%LOCALAPPDATA%\TypeThat`. If setup rejects the path, try a shorter one and avoid links to other folders.
 
