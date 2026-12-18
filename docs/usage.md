@@ -27,7 +27,7 @@ In Settings, **Learn more about TypeThat** opens the offline guide. **Learn more
 
 ## Install or update TypeThat
 
-Run the TypeThat `.msi` file (see [availability and Windows requirements](../README.md#install-typethat)). If TypeThat is already installed, setup skips the folder choice.
+See [Windows requirements and installer download instructions](../README.md#install-typethat). Open the TypeThat `.msi` file. If TypeThat is already installed, setup skips the folder choice.
 
 ### New installation
 
