@@ -94,16 +94,15 @@
     <ul>
       <li><b>Open TypeThat</b> returns to Settings. If you see a shortcut warning, open Settings to read the details.</li>
       <li><b>New text</b> starts a draft. TypeThat asks before discarding unsaved changes.</li>
-      <li><b>Turn off shortcuts</b> disables the picker and saved-text shortcuts until you choose <b>Turn on shortcuts</b> or restart TypeThat. It doesn't change <b>Enable TypeThat</b> or pause typing. Press <kbd>Esc</kbd> to stop typing.</li>
+      <li><b>Turn off shortcuts</b> disables the picker and saved-text shortcuts until you choose <b>Turn on shortcuts</b> or restart TypeThat. You can still edit and preview texts in Settings.</li>
       <li><b>Exit</b> quits TypeThat regardless of the <b>Close</b> setting. TypeThat still asks before discarding unsaved changes.</li>
     </ul>
-    <p><b>New text</b> and the shortcut switch are unavailable while the picker is open, while TypeThat is typing or when <b>Enable TypeThat</b> is off. If you're editing a shortcut or a dialog is open, finish that action first.</p>
+    <p><b>New text</b> and the shortcut switch are unavailable while the picker is open or TypeThat is typing. Press <kbd>Esc</kbd> to stop typing. If you're editing a shortcut or a dialog is open, finish that action first.</p>
     <p>If Windows can't show the tray icon, <b>Minimize</b> uses the taskbar and <b>Close</b> exits after checking for unsaved changes. If the icon disappears as you close Settings, the window stays visible with a warning first.</p>
 
     <h2 id="save">Save and type your first text</h2>
     <ol>
-      <li>In Settings, make sure <b>Enable TypeThat</b> is on.</li>
-      <li>Enter a <b>Title</b> and the <b>Text to type</b>. To start another text, select <b>New text</b>. To edit a saved text, select it in <b>Saved texts</b>.</li>
+      <li>In Settings, enter a <b>Title</b> and the <b>Text to type</b>. To start another text, select <b>New text</b>. To edit a saved text, select it in <b>Saved texts</b>. A new text appears in the list marked <b>Unsaved</b>, and its title updates as you type.</li>
       <li>Select <b>Preview typing</b> to try the draft in Settings. You can change the speed and delay under <b>Typing options</b>.</li>
       <li>Select <b>Save text</b> or press <kbd>Ctrl</kbd>+<kbd>S</kbd>. The picker and shortcuts use the saved version, even if you make more changes in the editor.</li>
       <li>Click in a blank Notepad document. Press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>, the default picker shortcut. Choose your text and press <kbd>Enter</kbd> or select <b>Type selected text</b>.</li>
@@ -112,7 +111,7 @@
     <p>If another text in the same folder has the same title, <b>Replace</b> overwrites that text with the draft, options and shortcut in the editor. Choose <b>Cancel</b> to keep editing without replacing it. TypeThat ignores capitalization and spaces at either end of the title. It compares texts with no folder to each other.</p>
 
     <h2 id="settings">Change shortcuts and typing options</h2>
-    <p>The picker and saved-text shortcuts are inactive while Settings has focus. Click a text field in another app before pressing a shortcut.</p>
+    <p>The picker and saved-text shortcuts are inactive while Settings has focus. If you turned them off in the <a href="#tray">tray menu</a>, choose <b>Turn on shortcuts</b>.</p>
     <p>To change the picker shortcut, select the current shortcut under <b>Activation</b>, press the new combination and select <b>Save</b>.</p>
     <p>To skip the picker, select <b>Keyboard shortcut for this text (optional)</b> in the editor. Press the combination and select <b>Save</b>, or select <b>Clear</b> to remove it. Then select <b>Save text</b>.</p>
     <p>Use <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd> with a letter, number or function key from F1 to F24. If Windows, another app or a saved text already uses the shortcut, choose another one. You can't assign the current picker shortcut to a text. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> stays reserved even if you change the picker shortcut.</p>
@@ -140,7 +139,7 @@
     <p>Press <kbd>Esc</kbd> to stop. Anything already typed stays in the field. If you stop, pause or switch windows, a character already on its way can still appear, sometimes in the other window.</p>
     <p>Once automatic typing starts, pressing another key, clicking, scrolling or switching windows or fields pauses it. The key or click still reaches the app. If you interrupt the initial delay before the first character, start the text again.</p>
     <p>Click the field where you want the rest of the text. Open the picker and select <b>Resume</b> under <b>Typing paused</b>, or press the paused text's own shortcut. TypeThat checks the field again. Automatic typing resumes after the start delay. With <b>Type as I press keys</b> on, typing continues with your next key press. Selecting the text in the list instead restarts the text or the current part.</p>
-    <p>TypeThat remembers one paused text. Starting a text from the beginning, closing the paused message, changing the paused text's content, disabling TypeThat or exiting the app clears the pause.</p>
+    <p>TypeThat remembers one paused text. Starting a text from the beginning, closing the <b>Typing paused</b> bar, changing the paused text's content or exiting the app clears the pause.</p>
     <h3>Pause a preview</h3>
     <p>In <b>Typing preview</b>, press <kbd>Space</kbd> to pause or resume automatic typing, or use <b>Pause preview</b> and <b>Resume preview</b>. Press <kbd>Esc</kbd> or select <b>Stop preview</b> to stop. Pausing before the first character stops the preview. If you change the text, start a new preview.</p>
     <p>The time under <b>Typing preview</b> includes the initial delay but excludes pauses. The delay after <b>Resume preview</b> counts as part of the pause. If you pause for half a second or more in total, TypeThat shows that time separately.</p>
@@ -157,7 +156,7 @@
     <p>TypeThat skips the marker lines and keeps the line break before each marker. It ignores case and spaces around the marker. A marker at either end or two markers in a row won't add an empty part. <b>Preview typing</b> runs through all parts in one go.</p>
     <p>After the first part, open the picker and select <b>Type part 2</b>, choose the text again or press its shortcut. Each part waits for the start delay unless you type as you press keys. After the last part, the next run starts at the beginning.</p>
     <p><b>Back</b> goes back one part without typing. If the text's shortcut doesn't include <kbd>Shift</kbd> and the combination is available, hold <kbd>Shift</kbd> while pressing the shortcut to go back. Point to <b>Back</b> to check the shortcut.</p>
-    <p>If you pause within a part, <b>Resume</b> or the text's shortcut finishes that part. Choosing the text in the list restarts the current part. <kbd>Esc</kbd> stops the part so you can start it again. Closing the progress message, starting a different text, changing the saved content, disabling TypeThat or exiting the app resets the position.</p>
+    <p>If you pause within a part, <b>Resume</b> or the text's shortcut finishes that part. Choosing the text in the list restarts the current part. <kbd>Esc</kbd> stops the part so you can start it again. Closing the progress message, starting a different text, changing the saved content or exiting the app resets the position.</p>
 
     <h2 id="type-as-you-press-keys">Type as you press keys</h2>
     <p>Turn on <b>Type as I press keys</b> under <b>Typing options</b> and save the text. Start it as usual. TypeThat waits for your first key press. Speed, natural pauses and the start delay don't apply.</p>

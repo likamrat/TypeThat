@@ -69,7 +69,7 @@ If you don't have a library yet, **Welcome to TypeThat** gives you three choices
 - **Start fresh** opens the editor with an empty library. If you have a `.typethat` backup, start here and [import it](#back-up-or-move-your-library).
 - **Cancel** closes TypeThat without creating a library. Open it again when you're ready.
 
-<img src="images/typethat-initial-light.png" width="720" alt="After Start fresh, Settings shows an empty Saved texts list and a blank Title. TypeThat is on, startup at sign-in is off and Ctrl+Alt+T opens the picker.">
+<img src="images/typethat-initial-light.png" width="720" alt="After Start fresh, Settings shows an empty Saved texts list and a blank Title. Start TypeThat when I sign in is off, and Ctrl+Alt+T opens the picker.">
 
 TypeThat keeps your library in `%LOCALAPPDATA%\TypeThat\Library`. To move your texts and picker preferences to a new PC, exit TypeThat and copy `library.json` and `picker.json` (if present) to a private folder on the new PC. In **Welcome to TypeThat**, choose **Copy from folder** and select that folder. Keep the originals until you've checked your texts.
 
@@ -102,26 +102,25 @@ Right-click the icon or press <kbd>Shift</kbd>+<kbd>F10</kbd> with it focused to
 
 - **Open TypeThat** returns to Settings. If you see a shortcut warning, open Settings to read the details.
 - **New text** starts a draft. If you have unsaved changes, TypeThat asks before discarding them.
-- **Turn off shortcuts** disables the picker and saved-text shortcuts until you choose **Turn on shortcuts** or restart TypeThat. It doesn't change **Enable TypeThat** or pause typing. To stop typing, press <kbd>Esc</kbd>.
+- **Turn off shortcuts** disables the picker and saved-text shortcuts until you choose **Turn on shortcuts** or restart TypeThat. You can still edit and preview texts in Settings.
 - **Exit** quits TypeThat regardless of the **Close** setting. TypeThat still asks before discarding unsaved changes.
 
-**New text** and the shortcut switch are unavailable while the picker is open, while TypeThat is typing or when **Enable TypeThat** is off. If you're editing a shortcut or a dialog is open, finish that action first.
+**New text** and the shortcut switch are unavailable while the picker is open or TypeThat is typing. Press <kbd>Esc</kbd> to stop typing. If you're editing a shortcut or a dialog is open, finish that action first.
 
 ## Type a saved text
 
-1. In Settings, make sure **Enable TypeThat** is on.
-2. Enter a title and the text to type in the editor. To start another text, select **New text** at the top of the editor. To change a saved text, select it in **Saved texts**. A new text appears in the list marked **Unsaved**, and its title follows the editor until you save.
-3. Adjust the typing speed, natural pauses and delay before typing. Drag the slider or enter 20 to 1,000 words per minute in the box next to it. A red warning icon appears beside the box only when you type a number above 1,000. Point to the icon to see the limits. When you press <kbd>Enter</kbd>, leave the box or press <kbd>Ctrl</kbd>+<kbd>S</kbd>, TypeThat adjusts any speed outside the range to the nearest limit. For example, you can type 200 without a warning, but if you enter 2 and press <kbd>Enter</kbd>, the speed changes to 20. Clear the delay to use 0 seconds. Each saved text keeps its own values. The line under **Typing options** shows about how long typing takes, including the delay, and updates as you edit.
-4. To skip the picker, select **Keyboard shortcut for this text (optional)**, press a combination and select **Save**. If the shortcut is taken, choose another one. Use **Clear** to remove a shortcut.
-5. Select **Preview typing** to try your draft in Settings, including the delay. You can [pause the preview](#pause-and-resume). When it finishes, compare the time under **Typing preview** with the estimate under **Typing options**. The time stays there until you start another preview or change the text or its options.
-6. Select **Save text** at the bottom of the editor, or press <kbd>Ctrl</kbd>+<kbd>S</kbd>. The picker and saved-text shortcuts use only saved texts and values.
-7. Click a text field in another app. Open the picker with your shortcut (default: <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>). Choose a text and press <kbd>Enter</kbd> or select **Type selected text**. To skip the picker, press the text's own shortcut instead.
+1. In Settings, enter a **Title** and the **Text to type**. To start another text, select **New text**. To edit a saved text, select it in **Saved texts**. A new text appears in the list marked **Unsaved**, and its title updates as you type.
+2. Adjust the [typing speed](#settings), natural pauses and delay under **Typing options**. Each saved text keeps its own values. Clear the delay to start immediately. The estimated time includes the delay and updates as you edit.
+3. To skip the picker, select **Keyboard shortcut for this text (optional)**, press a combination and select **Save**. If the shortcut is taken, choose another one. Use **Clear** to remove a shortcut.
+4. Select **Preview typing** to try your draft in Settings, including the delay. You can [pause the preview](#pause-and-resume). When it finishes, compare the time under **Typing preview** with the estimate under **Typing options**. The time stays there until you start another preview or change the text or its options.
+5. Select **Save text** at the bottom of the editor, or press <kbd>Ctrl</kbd>+<kbd>S</kbd>. The picker and shortcuts use the saved version, even if you make more changes in the editor.
+6. Click a text field in another app. Open the picker with your shortcut (default: <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>). Choose a text and press <kbd>Enter</kbd> or select **Type selected text**. To skip the picker, press the text's own shortcut instead.
 
 <img src="images/typethat-overview-light.png" width="720" alt="TypeThat Settings with Welcome script selected in the Customer calls folder. The editor shows its four parts separated by [end] lines, and Saved texts lists folders and texts in their title colors.">
 
 <img src="images/typethat-options-light.png" width="600" alt="Typing options for Welcome script: 4 parts that take about 39 seconds, 50 words per minute, natural pauses on, a 2-second delay and the shortcut Ctrl+Alt+1, above Typing preview and Save text.">
 
-TypeThat suspends the picker and saved-text shortcuts while Settings has focus. If a shortcut doesn't work in another app, check **Enable TypeThat** in Settings and [the shortcut switch in the tray](#use-the-system-tray).
+The picker and saved-text shortcuts are inactive while Settings has focus. If you turned them off in the [tray menu](#use-the-system-tray), choose **Turn on shortcuts**.
 
 Settings reports results in a bar below **Saved texts** and the editor. When an action finishes, such as saving a text, its confirmation closes after about 5 seconds unless you point at it or move focus to it. A confirmation with a button, such as **Show in folder** after you export logs, stays for about 7 seconds. Warnings and errors stay until you close them.
 
@@ -165,7 +164,7 @@ Click the field where you want the rest of the text. Open the picker and select 
 
 The progress count includes four characters for each tab.
 
-TypeThat remembers one paused text. Starting a text from the beginning, closing the **Typing paused** bar, changing the paused text's content, disabling TypeThat or exiting the app clears the pause.
+TypeThat remembers one paused text. Starting a text from the beginning, closing the **Typing paused** bar, changing the paused text's content or exiting the app clears the pause.
 
 To try pausing before you type into another app, use **Preview typing** in Settings. While the preview plays or is paused, the **Typing preview** card lists these keys under its name.
 
@@ -207,7 +206,7 @@ Pausing works within a part:
 - Choosing the text in the picker types that part again from its start.
 - <kbd>Esc</kbd> stops the part, and the next part to type is the same one, from its start. <kbd>Esc</kbd> in the first part starts the text over.
 
-TypeThat goes back to the first part after it types the last one. Closing the bar, starting another text, changing the text's content, disabling TypeThat or exiting the app also resets the position.
+TypeThat goes back to the first part after it types the last one. Closing the bar, starting another text, changing the text's content or exiting the app also resets the position.
 
 **Preview typing** runs through all parts without the `[end]` lines. An automatic preview waits only once at the start. The estimate includes a delay before each part, so the preview can finish sooner.
 
@@ -246,14 +245,15 @@ To change the picker shortcut, select the current combination under **Activation
 
 | Setting | Default | Allowed values |
 |---|---|---|
-| Enable TypeThat | On | Turning it off stops the preview and disables shortcuts without discarding your draft |
-| Start TypeThat when I sign in | Off | On or off, independent of **Enable TypeThat** |
+| Start TypeThat when I sign in | Off | On or off |
 | Keyboard shortcut to open the text picker | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> | <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd> plus a letter, number or F1 to F24 |
 | Typing speed (per text) | 50 words per minute | 20 to 1,000 |
 | Natural pauses (per text) | On | Varies each delay by ±25% and pauses longer after `. , ! ?` and line breaks |
 | Delay before typing (per text) | 2 seconds | 0 to 10 seconds |
 | Type as I press keys (per text) | Off | When on, each key you press types the next character, and speed, natural pauses and the delay don't apply |
 | Keyboard shortcut for this text (optional) | None | <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd> plus a letter, number or F1 to F24. One text per shortcut. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> and the picker shortcut are reserved |
+
+To set the speed, drag the slider or enter 20 to 1,000 words per minute in the box next to it. A red warning icon appears only above 1,000. Point to it to see the limits. When you press <kbd>Enter</kbd>, leave the box or press <kbd>Ctrl</kbd>+<kbd>S</kbd>, TypeThat adjusts any speed outside the range to the nearest limit. For example, you can type 200 without a warning, but if you enter 2 and press <kbd>Enter</kbd>, the speed changes to 20.
 
 The 50-word-per-minute default is rounded from [a large keyboard-transcription study](https://userinterfaces.aalto.fi/136Mkeystrokes/) that reported a mean of 51.56. It is a starting pace, not a speed that represents everyone.
 
