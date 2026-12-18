@@ -31,7 +31,31 @@ pwsh -NoProfile -File .\standalone\Packaging\Build-Installer.ps1 -Wix (Join-Path
 
 The script restores packages and publishes a self-contained x64 Release build. Release builds record source paths relative to the repository, and the build stops if a TypeThat binary contains the build folder or your user folder. It checks the app version, runtime files, icons and [bundled guide](../standalone/Docs/guide.html), adds license notices, then builds and validates the Windows Installer package. It doesn't launch the app.
 
-A successful build prints the path and SHA-256 hash of `artifacts\installer\TypeThat-<version>-win-x64.msi`. The version comes from `standalone\TypeThat.App\TypeThat.App.csproj`. The package is unsigned. If the build fails, don't use a file left there by an earlier run.
+A successful build prints the path and SHA-256 hash of `artifacts\installer\TypeThat-<version>-win-x64.msi`. The version comes from `standalone\TypeThat.App\TypeThat.App.csproj`. Local development builds are unsigned. If the build fails, don't use a file left there by an earlier run.
+
+### Sign a release installer
+
+**Sign TypeThat installer** (`.github/workflows/sign-release.yml`) runs only by manual dispatch (`workflow_dispatch`) on `main`. In GitHub Actions, restrict the protected `release` environment to `main`, require the repository owner's approval and disable bypass.
+
+Use GitHub OpenID Connect (OIDC) to sign in to Azure without a client secret. Grant the workflow identity the signer role only on the certificate profile. Configure these values in the `release` environment:
+
+- Secrets: `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`
+- Variables: `AZURE_SIGNING_ENDPOINT`, `AZURE_SIGNING_ACCOUNT`, `AZURE_CERTIFICATE_PROFILE`
+
+Before WiX packages the app, the workflow signs only these files:
+
+- App: `TypeThat.exe`, `TypeThat.dll`, `TypeThat.Core.dll`, `TypeThat.Data.dll`, `TypeThat.Windows.dll`
+- Installer: `TypeThatSetup.dll`, `StartupCleanup.dll`
+
+The workflow signs the MSI after the final metadata edits and validation. It uses SHA-256 for signatures and RFC 3161 timestamps, then verifies the publisher **Lior Kamrat** and the timestamp on each of the eight files.
+
+The workflow artifact contains the signed MSI, its `.msi.sha256` file and `SHA256SUMS` with hashes for all eight signed files. The workflow doesn't publish a release or submit a package to WinGet.
+
+To check the signing configuration offline without credentials or signing any files, run:
+
+```powershell
+pwsh -NoProfile -File .\standalone\Tests\Packaging\Test-ReleaseSigning.ps1
+```
 
 ## Install and run
 
