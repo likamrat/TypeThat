@@ -1,7 +1,7 @@
 #Requires -Version 7.2
 <#
 .SYNOPSIS
-Builds an unsigned Windows 11 x64 development installer without running the app.
+Builds a Windows 11 x64 installer without running the app. Local builds are unsigned by default.
 .DESCRIPTION
 Use PowerShell 7.2+, the app's .NET SDK, Visual Studio C++ x64 build tools
 with the Windows SDK, and WiX CLI 5.0.2. Pass -Wix with the
@@ -22,11 +22,17 @@ pwsh -NoProfile -File .\standalone\Packaging\Build-Installer.ps1
 .PARAMETER TestSetup
 Check the real wizard controls, navigation and installer messages using the staged
 objects and resources before linking the package. Does not show setup or install anything.
+.PARAMETER Sign
+Sign and verify TypeThat binaries and the final MSI in the protected manual GitHub Actions release.
 #>
-param([string] $Wix = 'wix.exe', [switch] $TestSetup)
+param([string] $Wix = 'wix.exe', [switch] $TestSetup, [switch] $Sign)
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
+if ($Sign) {
+    . "$PSScriptRoot\ReleaseSigning.ps1"
+    Assert-ReleaseEnvironment
+}
 $env:DOTNET_GENERATE_ASPNET_CERTIFICATE = 'false'
 $root = Split-Path (Split-Path $PSScriptRoot)
 $project = Join-Path $root 'standalone\TypeThat.App\TypeThat.App.csproj'
@@ -221,6 +227,10 @@ try {
     ('{\rtf1\ansi\deff0{\fonttbl{\f0 Segoe UI;}}\fs21 ' + ($notices -join '\par\par ') + '}') |
         Set-Content -LiteralPath "$stage\Notices.rtf" -Encoding ascii
     Build-InstallerActions
+    if ($Sign) {
+        $binaries = @(Get-ReleaseBinaries -Publish $publish -Stage $stage.FullName)
+        Invoke-ReleaseSigning -Path $binaries
+    }
     $name = "TypeThat-$version-win-x64.msi"
     & $Wix build "$PSScriptRoot\TypeThat.wxs" -arch x64 -d "Version=$version" -d "PublishDir=$publish" `
         -d "Cleanup=$stage\StartupCleanup.dll" -d "Setup=$stage\TypeThatSetup.dll" -d "LongestFile=$longestFile" `
@@ -229,7 +239,9 @@ try {
     Set-WinUILanguageMetadata "$stage\$name"
     & $Wix msi validate "$stage\$name"
     if ($LASTEXITCODE) { throw 'Windows Installer validation failed.' }
+    if ($Sign) { Invoke-ReleaseSigning -Path "$stage\$name" }
     Move-Item -LiteralPath "$stage\$name" -Destination "$output\$name" -Force
+    if ($Sign) { Write-ReleaseHashes -Binaries $binaries -Msi "$output\$name" }
     Get-FileHash -LiteralPath "$output\$name" -Algorithm SHA256
 }
 finally {
