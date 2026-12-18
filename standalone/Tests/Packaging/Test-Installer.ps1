@@ -195,7 +195,12 @@ function Assert-WizardClient($processes, $owner, $path) {
     if ($client.Count -ne 1 -or $hostProcess.Count -ne 1 -or
         $processes.Count -ne (1 + [int]($owner -ne $client[0].ProcessId)) -or
         !$client[0].CreationDate -or !$hostProcess[0].CreationDate -or $hostProcess[0].CreationDate -lt $client[0].CreationDate -or
-        ($processes | Where-Object ExecutablePath -NE "$env:WINDIR\System32\msiexec.exe")) {
+        ($processes | Where-Object {
+            # CIM can omit the image path for the separate Windows Installer UI host.
+            $image = $_.ExecutablePath
+            if (!$image) { $image = [TypeThatSetupWindow]::ProcessImage($_.ProcessId) }
+            $image -ne "$env:WINDIR\System32\msiexec.exe"
+        })) {
         throw 'Unverified wizard: expected one setup client and its host in this session.'
     }
 }
@@ -230,11 +235,21 @@ public static class TypeThatSetupWindow {
     [DllImport("user32")] static extern IntPtr GetDlgItem(IntPtr w, int id);
     [DllImport("user32")] static extern IntPtr GetWindowLongPtrW(IntPtr w, int index);
     [DllImport("kernel32")] static extern SafeProcessHandle OpenProcess(uint access, bool inherit, int pid);
+    [DllImport("kernel32", CharSet=CharSet.Unicode)] static extern bool QueryFullProcessImageNameW(
+        SafeProcessHandle process, uint flags, StringBuilder path, ref int size);
     [DllImport("kernel32", CharSet=CharSet.Unicode)] static extern uint K32GetMappedFileNameW(
         SafeProcessHandle process, IntPtr address, StringBuilder path, int size);
     [DllImport("kernel32", CharSet=CharSet.Unicode)] static extern uint QueryDosDeviceW(
         string drive, StringBuilder device, int size);
 
+    public static string ProcessImage(int pid) {
+        using var process = OpenProcess(0x1000, false, pid); // PROCESS_QUERY_LIMITED_INFORMATION
+        var path = new StringBuilder(32768);
+        int size = path.Capacity;
+        if (process.IsInvalid || !QueryFullProcessImageNameW(process, 0, path, ref size))
+            throw new InvalidOperationException();
+        return path.ToString();
+    }
     public static int Owner(IntPtr window) {
         GetWindowThreadProcessId(window, out int pid);
         return pid;
