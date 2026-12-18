@@ -48,7 +48,7 @@ namespace setup
         bool contrast{};
 
         int Message(UINT type, MSIHANDLE record);
-        bool Confirmed(bool installed) const;
+        bool Confirmed(const std::wstring& registeredFolder, DWORD executableAttributes) const;
         void Show(Page next);
         void Layout();
         void Command(int id);

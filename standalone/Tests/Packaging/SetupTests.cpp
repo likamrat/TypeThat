@@ -79,32 +79,45 @@ int main()
     // The unchanged registration of a repair proves nothing about its outcome.
     Setup run;
     run.product = L"{current}";
-    assert(run.Confirmed(true) && !run.Confirmed(false));
-    assert(!repair.Confirmed(true));
+    const std::wstring registered = L"C:\\Tools\\TypeThat\\";
+    run.folder = repair.folder = registered;
+    assert(run.Confirmed(registered, FILE_ATTRIBUTE_ARCHIVE) && !run.Confirmed({}, FILE_ATTRIBUTE_ARCHIVE));
+    assert(!repair.Confirmed(registered, FILE_ATTRIBUTE_ARCHIVE));
 
     PMSIHANDLE end = MsiCreateRecord(3);
     MsiRecordSetStringW(end, 1, L"TypeThat");
     MsiRecordSetStringW(end, 2, L"{current}");
     run.Message(INSTALLMESSAGE_INSTALLEND, end);
     repair.Message(INSTALLMESSAGE_INSTALLEND, end);
-    assert(run.Confirmed(true) && !repair.Confirmed(true));
+    assert(run.Confirmed(registered, FILE_ATTRIBUTE_ARCHIVE) && !repair.Confirmed(registered, FILE_ATTRIBUTE_ARCHIVE));
 
     // Only the current product's result counts, not a previous product's removal.
     MsiRecordSetStringW(end, 2, L"{old}");
-    MsiRecordSetInteger(end, 3, ERROR_SUCCESS);
+    MsiRecordSetInteger(end, 3, 1);
     repair.Message(INSTALLMESSAGE_INSTALLEND, end);
-    assert(!repair.Confirmed(true));
+    assert(!repair.Confirmed(registered, FILE_ATTRIBUTE_ARCHIVE));
     MsiRecordSetStringW(end, 2, L"{current}");
+    run.Message(INSTALLMESSAGE_INSTALLEND, end);
+    assert(run.Confirmed(registered, FILE_ATTRIBUTE_ARCHIVE));
+    assert(!run.Confirmed(L"C:\\Other\\TypeThat\\", FILE_ATTRIBUTE_ARCHIVE));
+    assert(!run.Confirmed(registered, INVALID_FILE_ATTRIBUTES));
+    assert(!run.Confirmed(registered, FILE_ATTRIBUTE_DIRECTORY));
+    assert(!run.Confirmed(registered, FILE_ATTRIBUTE_REPARSE_POINT));
     repair.Message(INSTALLMESSAGE_INSTALLEND, end);
-    assert(repair.Confirmed(true) && !repair.Confirmed(false));
+    assert(repair.Confirmed(registered, FILE_ATTRIBUTE_ARCHIVE));
 
-    for (auto error : { ERROR_INSTALL_USEREXIT, ERROR_INSTALL_FAILURE })
+    // Not executed, canceled, failed or suspended. A later success must not erase a failure.
+    for (int error : { 0, 2, 3, 4 })
     {
         Setup failed;
         failed.product = L"{current}";
+        failed.folder = registered;
         MsiRecordSetInteger(end, 3, error);
         failed.Message(INSTALLMESSAGE_INSTALLEND, end);
-        assert(!failed.Confirmed(true));
+        assert(!failed.Confirmed(registered, FILE_ATTRIBUTE_ARCHIVE));
+        MsiRecordSetInteger(end, 3, 1);
+        failed.Message(INSTALLMESSAGE_INSTALLEND, end);
+        assert(!failed.Confirmed(registered, FILE_ATTRIBUTE_ARCHIVE));
     }
 
     // Use the real dialog resource and controls without showing a window or starting MSI.
@@ -223,12 +236,12 @@ int main()
     run.canCancel = true;
     SendMessageW(window, WM_COMMAND, IDCANCEL, 0);
     assert(run.cancel && run.Message(INSTALLMESSAGE_PROGRESS, end) == IDCANCEL);
-    assert(!run.Confirmed(true));
+    assert(!run.Confirmed(run.folder, FILE_ATTRIBUTE_ARCHIVE));
     run.cancel = false;
     run.mode = Mode::Fresh;
-    SendMessageW(window, EndSetup, run.Confirmed(false), 0);
+    SendMessageW(window, EndSetup, run.Confirmed(registered, FILE_ATTRIBUTE_ARCHIVE), 0);
     assert(run.page == Page::Error);
-    SendMessageW(window, EndSetup, run.Confirmed(true), 0);
+    SendMessageW(window, EndSetup, run.Confirmed(run.folder, FILE_ATTRIBUTE_ARCHIVE), 0);
     assert(run.page == Page::Complete);
     CheckLayout(window);
     assert(!IsDlgButtonChecked(window, Open));

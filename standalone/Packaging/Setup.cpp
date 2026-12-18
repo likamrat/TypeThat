@@ -42,9 +42,11 @@ namespace setup
         return total > 0 ? static_cast<int>(std::clamp(position, 0LL, total) * 100 / total) : 0;
     }
 
-    bool Setup::Confirmed(bool installed) const
+    bool Setup::Confirmed(const std::wstring& registeredFolder, DWORD executableAttributes) const
     {
-        if (cancel || !installed || result == Result::Failed) return false;
+        if (cancel || result == Result::Failed || registeredFolder.empty() || _wcsicmp(registeredFolder.c_str(), folder.c_str()) ||
+            executableAttributes == INVALID_FILE_ATTRIBUTES || (executableAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)))
+            return false;
         // Only a repair had this product code installed before setup began.
         return result == Result::Succeeded || mode == Mode::Fresh || mode == Mode::Replace || mode == Mode::Update;
     }
@@ -63,7 +65,8 @@ namespace setup
             {
                 if (result != Result::Failed && MsiRecordGetFieldCount(record) >= 3 && !MsiRecordIsNull(record, 3))
                 {
-                    result = MsiRecordGetInteger(record, 3) == ERROR_SUCCESS ? Result::Succeeded : Result::Failed;
+                    // INSTALLEND carries the INSTALL action result (1 = success), not the process exit code (0).
+                    result = MsiRecordGetInteger(record, 3) == 1 ? Result::Succeeded : Result::Failed;
                 }
                 canCancel = false;
                 if (window) PostMessageW(window, Refresh, 0, 0);
@@ -175,13 +178,12 @@ namespace
         return run.mode == Mode::Newer || RegisteredFolder(previous, run.folder);
     }
 
-    bool Installed(const Setup& run)
+    bool ConfirmInstallation(const Setup& run)
     {
         std::wstring folder;
         // InstallLocation is available only for an installed product, not an advertised one.
-        if (!RegisteredFolder(run.product.c_str(), folder) || _wcsicmp(folder.c_str(), run.folder.c_str())) return false;
-        const auto attributes = GetFileAttributesW((folder + L"TypeThat.exe").c_str());
-        return attributes != INVALID_FILE_ATTRIBUTES && !(attributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT));
+        return RegisteredFolder(run.product.c_str(), folder) &&
+               run.Confirmed(folder, GetFileAttributesW((run.folder + L"TypeThat.exe").c_str()));
     }
 
     void Stop(Setup& run, bool finished)
@@ -254,9 +256,9 @@ extern "C" __declspec(dllexport) DWORD __stdcall ShutdownEmbeddedUI()
     std::unique_ptr<setup::Setup> run(active);
     active = nullptr;
     if (!run) return ERROR_SUCCESS;
-    const bool finished = run->Confirmed(Installed(*run));
+    const bool finished = ConfirmInstallation(*run);
     Stop(*run, finished);
-    if (finished && run->launch && run->mode != Mode::Repair && Installed(*run))
+    if (finished && run->launch && run->mode != Mode::Repair && ConfirmInstallation(*run))
     {
         STARTUPINFOW startup{ sizeof(startup) };
         PROCESS_INFORMATION process{};
