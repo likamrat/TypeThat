@@ -111,14 +111,46 @@ int main()
     const auto richEdit = LoadLibraryExW(L"Msftedit.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
     INITCOMMONCONTROLSEX controls{ sizeof(controls), ICC_PROGRESS_CLASS };
     assert(richEdit && InitCommonControlsEx(&controls));
-    auto window = CreateDialogParamW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(101), nullptr, Dialog, reinterpret_cast<LPARAM>(&run));
+    wchar_t current[MAX_PATH]{}, saved[MAX_PATH]{};
+    const auto length = GetCurrentDirectoryW(ARRAYSIZE(current), current);
+    assert(length && length < MAX_PATH);
+    const auto defaultFolder = std::wstring(current) + L"\\Programs\\TypeThat";
+    Setup fresh;
+    fresh.folder = defaultFolder;
+    fresh.ready = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    assert(fresh.ready);
+    auto window = CreateDialogParamW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(101), nullptr, Dialog, reinterpret_cast<LPARAM>(&fresh));
     assert(window && !IsWindowVisible(window));
+    assert(fresh.page == Page::Ready && LOWORD(SendMessageW(window, DM_GETDEFID, 0, 0)) == IDOK);
+    GetDlgItemTextW(window, Destination, saved, ARRAYSIZE(saved));
+    assert(saved == defaultFolder + L"\\");
+    const int actions[]{ ChangeFolder, License, IDOK, IDCANCEL };
+    for (int id : actions)
+    {
+        const auto style = GetWindowLongW(GetDlgItem(window, id), GWL_STYLE);
+        assert((style & WS_VISIBLE) && (style & WS_TABSTOP));
+    }
     CheckLayout(window);
-    assert(!IsWindowEnabled(GetDlgItem(window, Back)));
     SendMessageW(window, WM_COMMAND, IDOK, 0);
+    assert(fresh.page == Page::Progress && WaitForSingleObject(fresh.ready, 0) == WAIT_OBJECT_0);
+    DestroyWindow(window);
+    CloseHandle(fresh.ready);
+
+    run.ready = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+    assert(run.ready);
+    run.folder = std::wstring(current) + L"\\Setup.res\\TypeThat";
+    window = CreateDialogParamW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(101), nullptr, Dialog, reinterpret_cast<LPARAM>(&run));
+    assert(window && run.page == Page::Ready);
+    SendMessageW(window, WM_COMMAND, IDOK, 0);
+    assert(run.page == Page::Folder && WaitForSingleObject(run.ready, 0) == WAIT_TIMEOUT);
+    SendMessageW(window, WM_COMMAND, Back, 0);
+    assert(run.page == Page::Ready);
+    SendMessageW(window, WM_COMMAND, License, 0);
     assert(run.page == Page::About && GetWindowTextLengthW(GetDlgItem(window, Notices)) > 2000);
     CheckLayout(window);
     SendMessageW(window, WM_COMMAND, IDOK, 0);
+    assert(run.page == Page::Ready);
+    SendMessageW(window, WM_COMMAND, ChangeFolder, 0);
     assert(run.page == Page::Folder);
     wchar_t normal[256]{}, warning[256]{};
     GetDlgItemTextW(window, Hint, normal, ARRAYSIZE(normal));
@@ -127,16 +159,6 @@ int main()
     GetDlgItemTextW(window, Hint, warning, ARRAYSIZE(warning));
     assert(run.page == Page::Folder && *warning && wcscmp(normal, warning));
     CheckLayout(window);
-    SetDlgItemTextW(window, Path, L"C:\\Tools");
-    SendMessageW(window, WM_COMMAND, Back, 0);
-    assert(run.page == Page::About);
-    SendMessageW(window, WM_COMMAND, IDOK, 0);
-    wchar_t saved[MAX_PATH]{};
-    GetDlgItemTextW(window, Path, saved, ARRAYSIZE(saved));
-    assert(!wcscmp(saved, L"C:\\Tools"));
-    wchar_t current[MAX_PATH]{};
-    const auto length = GetCurrentDirectoryW(ARRAYSIZE(current), current);
-    assert(length && length < MAX_PATH);
     const auto parent = std::wstring(current) + L"\\Tools";
     SetDlgItemTextW(window, Path, parent.c_str());
     SendMessageW(window, WM_COMMAND, IDOK, 0);
@@ -144,9 +166,23 @@ int main()
     CheckLayout(window);
     GetDlgItemTextW(window, Destination, saved, ARRAYSIZE(saved));
     assert(saved == parent + L"\\TypeThat\\" && GetFileAttributesW(saved) == INVALID_FILE_ATTRIBUTES);
+    SendMessageW(window, WM_COMMAND, ChangeFolder, 0);
+    SetDlgItemTextW(window, Path, defaultFolder.c_str());
     SendMessageW(window, WM_COMMAND, Back, 0);
+    assert(run.page == Page::Ready && run.folder == parent + L"\\TypeThat\\");
+    SendMessageW(window, WM_COMMAND, ChangeFolder, 0);
     GetDlgItemTextW(window, Path, saved, ARRAYSIZE(saved));
-    assert(saved == parent);
+    assert(saved == run.folder);
+    SendMessageW(window, WM_COMMAND, Back, 0);
+
+    // A destination can become unusable between choosing it and pressing Install.
+    const auto obstruction = CreateFileW(parent.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_FLAG_DELETE_ON_CLOSE, nullptr);
+    assert(obstruction != INVALID_HANDLE_VALUE);
+    SendMessageW(window, WM_COMMAND, IDOK, 0);
+    assert(run.page == Page::Folder && WaitForSingleObject(run.ready, 0) == WAIT_TIMEOUT);
+    assert(CloseHandle(obstruction));
+    CloseHandle(run.ready);
+    run.ready = nullptr;
 
     const auto destination = GetDlgItem(window, Destination);
     run.folder = L"C:\\Users\\Sample\\AppData\\Local\\Programs\\TypeThat\\";
@@ -208,6 +244,7 @@ int main()
     assert(optedIn.launch);
     DestroyWindow(window);
     Setup aborted;
+    aborted.folder = defaultFolder;
     window = CreateDialogParamW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(101), nullptr, Dialog, reinterpret_cast<LPARAM>(&aborted));
     SendMessageW(window, WM_COMMAND, IDCANCEL, 0);
     assert(aborted.cancel && !aborted.launch);

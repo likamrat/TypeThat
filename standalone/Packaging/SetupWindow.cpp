@@ -64,7 +64,7 @@ namespace setup
             RECT area{};
             GetClientRect(control, &area);
             const auto px = [&](int n) { return Scale(n, run.dpi); };
-            const bool footer = id == Back || id == IDOK || id == IDCANCEL || id == CloseApp;
+            const bool footer = id == Back || id == IDOK || id == IDCANCEL || id == CloseApp || id == ChangeFolder || id == License;
             SetDCBrushColor(dc, footer ? Frame : Paper);
             FillRect(dc, &area, static_cast<HBRUSH>(GetStockObject(DC_BRUSH)));
             if (id == Bar)
@@ -144,13 +144,14 @@ namespace setup
                 !add(Open, L"Button", L"&Open TypeThat", WS_TABSTOP | BS_AUTOCHECKBOX) ||
                 !add(Hint, L"Static", L"", SS_NOPREFIX) ||
                 !add(Bar, PROGRESS_CLASSW, L"Setup progress", PBS_SMOOTH) ||
+                !add(ChangeFolder, L"Button", L"Change &folder", WS_TABSTOP) ||
+                !add(License, L"Button", L"&License notices", WS_TABSTOP) ||
                 !add(Back, L"Button", L"&Back", WS_TABSTOP) ||
                 !add(CloseApp, L"Button", L"Close TypeThat", WS_TABSTOP) ||
-                !add(IDOK, L"Button", L"&Next", WS_TABSTOP | BS_DEFPUSHBUTTON) ||
+                !add(IDOK, L"Button", L"", WS_TABSTOP | BS_DEFPUSHBUTTON) ||
                 !add(IDCANCEL, L"Button", L"Cancel", WS_TABSTOP)) return false;
 
             SendDlgItemMessageW(run.window, Path, EM_SETLIMITTEXT, MAX_PATH, 0);
-            SetDlgItemTextW(run.window, Path, run.folder.c_str());
             const auto resource = FindResourceW(module, MAKEINTRESOURCEW(102), MAKEINTRESOURCEW(10));
             const auto data = resource ? LoadResource(module, resource) : nullptr;
             if (!data) return false;
@@ -192,8 +193,8 @@ namespace setup
             area.bottom = area.top + 1;
             SetDCBrushColor(dc, run.contrast ? GetSysColor(COLOR_WINDOWTEXT) : Line);
             FillRect(dc, &area, static_cast<HBRUSH>(GetStockObject(DC_BRUSH)));
-            if (run.page == Page::Welcome || run.page == Page::Complete)
-                DrawIconEx(dc, px(32), px(run.page == Page::Welcome ? 78 : 54), run.icon, px(68), px(68), 0, nullptr, DI_NORMAL);
+            if (run.page == Page::Complete)
+                DrawIconEx(dc, px(32), px(54), run.icon, px(68), px(68), 0, nullptr, DI_NORMAL);
             if (run.page == Page::About || run.page == Page::Folder || run.page == Page::Ready ||
                 (run.page == Page::Existing && (run.mode == Mode::Replace || run.mode == Mode::Update)))
             {
@@ -275,7 +276,7 @@ namespace setup
         {
             SetWindowPos(GetDlgItem(window, id), nullptr, px(x), px(y), px(w), px(h), SWP_NOZORDER | SWP_NOACTIVATE);
         };
-        const bool welcome = page == Page::Welcome, complete = page == Page::Complete;
+        const bool complete = page == Page::Complete;
         const bool single = complete || page == Page::Error;
         if (page == Page::Ready)
         {
@@ -305,12 +306,11 @@ namespace setup
         {
             const bool fresh = page == Page::About || page == Page::Folder;
             const int top = fresh ? 28 : page == Page::Running ? 56 : page == Page::Existing ? 46 : 92;
-            place(Title, welcome || complete ? 116 : 32, welcome ? 96 : complete ? 56 : top, welcome || complete ? 448 : 532, 36);
-            place(Intro, complete ? 116 : 32, welcome ? 170 : complete ? 94 : top + 48, complete ? 448 : 532,
-                  welcome || page == Page::Progress ? 32 : fresh || complete ? 44 : 64);
+            place(Title, complete ? 116 : 32, complete ? 56 : top, complete ? 448 : 532, 36);
+            place(Intro, complete ? 116 : 32, complete ? 94 : top + 48, complete ? 448 : 532,
+                  page == Page::Progress ? 32 : fresh || complete ? 44 : 64);
             place(Destination, 82, 182, 470, 78);
-            place(Hint, complete ? 64 : 32, welcome ? 208 : complete ? 190 : page == Page::Folder ? 216 : 190,
-                  complete ? 500 : 532, 72);
+            place(Hint, complete ? 64 : 32, page == Page::Folder ? 216 : 190, complete ? 500 : 532, 72);
         }
         place(Notices, 44, 140, 508, 140);
         place(FolderLabel, 32, 132, 532, 22);
@@ -318,6 +318,8 @@ namespace setup
         place(Browse, 468, 162, 96, 36);
         place(Open, 32, 154, 320, 32);
         place(Bar, 32, 183, 532, 6);
+        place(ChangeFolder, 24, 340, 128, 34);
+        place(License, 160, 340, 136, 34);
         place(Back, 268, 340, 96, 34);
         place(CloseApp, 188, 340, 148, 34);
         place(IDOK, single ? 476 : page == Page::Running ? 344 : 372, 340, page == Page::Running ? 116 : 96, 34);
@@ -336,38 +338,34 @@ namespace setup
         for (auto child = GetWindow(window, GW_CHILD); child; child = GetWindow(child, GW_HWNDNEXT)) ShowWindow(child, SW_HIDE);
         int focus = IDOK;
         if (page != Page::Complete && page != Page::Error) show(IDCANCEL);
-        if (page == Page::Welcome || page == Page::About || page == Page::Folder || page == Page::Ready)
-        {
-            show(Back);
-            EnableWindow(GetDlgItem(window, Back), page != Page::Welcome);
-            show(IDOK, page == Page::Ready ? L"&Install" : L"&Next");
-        }
         switch (page)
         {
-        case Page::Welcome:
-            show(Title, L"Welcome to TypeThat Setup");
-            show(Intro, L"Setup installs TypeThat just for you.");
-            show(Hint, L"Choose Next to review the license and installation folder.");
+        case Page::Ready:
+            show(Title, L"Ready to install TypeThat");
+            show(Intro, L"Setup installs TypeThat in this folder just for you.");
+            show(Destination, folder.c_str());
+            show(Hint, L"TypeThat stores your saved texts and settings separately.");
+            show(ChangeFolder);
+            show(License);
+            show(IDOK, L"&Install");
             break;
         case Page::About:
-            show(Title, L"About TypeThat");
+            show(Title, L"License notices");
             show(Intro, L"Save text once, then use a shortcut to type it in another app. Choose a speed or press a key for each character.");
             show(Notices);
+            show(IDOK, L"&Back");
+            focus = Notices;
             break;
         case Page::Folder:
             show(Title, L"Installation folder");
             show(Intro, L"Choose a folder for TypeThat. Setup adds a TypeThat subfolder unless the folder is already named TypeThat.");
             show(FolderLabel);
-            show(Path);
+            show(Path, folder.c_str());
             show(Browse);
             show(Hint, L"Choose a writable local folder. The TypeThat subfolder must be new or empty. Your saved texts and settings stay separate.");
+            show(Back);
+            show(IDOK, L"&Use folder");
             focus = Path;
-            break;
-        case Page::Ready:
-            show(Title, L"Ready to install TypeThat");
-            show(Intro, L"Setup installs TypeThat in this folder just for you.");
-            show(Destination, folder.c_str());
-            show(Hint, L"Choose Install to begin.");
             break;
         case Page::Existing:
             if (mode == Mode::Repair)
@@ -440,34 +438,36 @@ namespace setup
             return;
         }
         if (id == Browse && page == Page::Folder) { BrowseFolder(window); return; }
-        if (id == Back)
+        if (page == Page::Ready && (id == ChangeFolder || id == License))
         {
-            if (page == Page::Ready) Show(Page::Folder);
-            else if (page == Page::Folder) Show(Page::About);
-            else if (page == Page::About) Show(Page::Welcome);
+            Show(id == ChangeFolder ? Page::Folder : Page::About);
             return;
         }
+        if (id == Back && page == Page::Folder) { Show(Page::Ready); return; }
         if (id != IDOK && !(id == CloseApp && page == Page::Running)) return;
-        switch (page)
+        if (mode == Mode::Fresh && (page == Page::Folder || page == Page::Ready || page == Page::Running))
         {
-        case Page::Welcome: Show(Page::About); break;
-        case Page::About: Show(Page::Folder); break;
-        case Page::Folder:
-        {
-            wchar_t input[MAX_PATH + 1]{};
-            GetDlgItemTextW(window, Path, input, ARRAYSIZE(input));
-            std::wstring chosen(input);
-            if (GetWindowTextLengthW(GetDlgItem(window, Path)) >= MAX_PATH || !AppFolder(chosen) || !WritableDestination(chosen, longest))
+            std::wstring chosen = folder;
+            if (page == Page::Folder)
             {
+                wchar_t input[MAX_PATH + 1]{};
+                GetDlgItemTextW(window, Path, input, ARRAYSIZE(input));
+                chosen = input;
+            }
+            if (chosen.size() >= MAX_PATH || !AppFolder(chosen) || !WritableDestination(chosen, longest))
+            {
+                if (page != Page::Folder) Show(Page::Folder);
                 SetDlgItemTextW(window, Hint, L"Choose a shorter, writable folder on a local drive, outside the TypeThat data folder. Don't use a link or a TypeThat folder that already contains files.");
                 SetFocus(GetDlgItem(window, Path));
                 NotifyWinEvent(EVENT_SYSTEM_ALERT, GetDlgItem(window, Hint), OBJID_CLIENT, CHILDID_SELF);
                 return;
             }
             folder = chosen;
-            Show(Page::Ready);
-            break;
         }
+        switch (page)
+        {
+        case Page::About:
+        case Page::Folder: Show(Page::Ready); break;
         case Page::Existing:
         case Page::Ready:
         case Page::Running:
@@ -509,7 +509,9 @@ namespace setup
             SendMessageW(window, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(run->smallIcon));
             SendMessageW(window, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(run->icon));
             if (!run->icon || !CreateControls(*run)) { EndDialog(window, -1); return TRUE; }
-            run->Show(run->mode == Mode::Fresh ? Page::Welcome : Page::Existing);
+            SendMessageW(window, DM_SETDEFID, IDOK, 0);
+            if (run->mode != Mode::Fresh) run->Show(Page::Existing);
+            else run->Show(AppFolder(run->folder) ? Page::Ready : Page::Folder);
             return FALSE;
         }
         if (!run) return FALSE;

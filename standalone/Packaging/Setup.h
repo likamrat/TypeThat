@@ -11,8 +11,8 @@ namespace setup
 {
     enum class Mode { Fresh, Replace, Update, Repair, Newer };
     enum class Result { Unknown, Succeeded, Failed };
-    enum class Page { Welcome, About, Folder, Ready, Existing, Running, Progress, Complete, Error };
-    enum Control { Title = 100, Intro, Hint, Notices, Path, Browse, Destination, Open, Bar, Back, CloseApp, FolderLabel };
+    enum class Page { Ready, About, Folder, Existing, Running, Progress, Complete, Error };
+    enum Control { Title = 100, Intro, Hint, Notices, Path, Browse, Destination, Open, Bar, Back, CloseApp, FolderLabel, ChangeFolder, License };
     constexpr UINT Refresh = WM_APP + 1;
     constexpr UINT EndSetup = WM_APP + 2;
 
@@ -41,7 +41,7 @@ namespace setup
         Progress progress;
         Result result{ Result::Unknown };
         bool launch{};
-        Page page{ Page::Welcome };
+        Page page{ Page::Ready };
         UINT dpi{ 96 };
         HFONT heading{}, body{}, emphasis{};
         HICON icon{}, smallIcon{};
