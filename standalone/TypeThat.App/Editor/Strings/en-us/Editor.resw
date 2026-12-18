@@ -20,7 +20,6 @@
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
   <data name="TypeThat_Title.Text" xml:space="preserve"><value>TypeThat</value></data>
   <data name="TypeThat_Description.Text" xml:space="preserve"><value>Type saved text into the app you are using, at a natural pace you control.</value></data>
-  <data name="TypeThat_Enable.Header" xml:space="preserve"><value>Enable TypeThat</value></data>
   <data name="TypeThat_Startup.Header" xml:space="preserve"><value>Start TypeThat when I sign in</value></data>
   <data name="TypeThat_Startup.Description" xml:space="preserve"><value>Run TypeThat in the system tray when you sign in to Windows.</value></data>
   <data name="TypeThat_StartupToggle.OnContent" xml:space="preserve"><value>On</value></data>

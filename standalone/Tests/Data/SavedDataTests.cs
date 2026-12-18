@@ -286,18 +286,24 @@ namespace TypeThat.Data.Tests
         }
 
         [TestMethod]
-        public async Task OlderSettingsKeepTheirShortcutAndUseTheOriginalWindowActions()
+        public async Task OlderSettingsKeepTheirShortcutAndDropTheMasterSwitchOnlyOnSave()
         {
             const string legacy = """{"Enabled":false,"PickerShortcut":{"Modifiers":6,"Key":88}}""";
             var path = Path.Combine(Directory.CreateDirectory(_app).FullName, "settings.json");
             File.WriteAllText(path, legacy);
 
             var app = await AppData.OpenAsync(_app);
-            Assert.IsFalse(app.Enabled);
             Assert.AreEqual(new TextShortcut(6, 0x58), app.PickerShortcut);
             Assert.AreEqual(WindowAction.MinimizeToTaskbar, app.WindowBehavior.OnMinimize(trayAvailable: true));
             Assert.AreEqual(WindowAction.HideInTray, app.WindowBehavior.OnClose(trayAvailable: true));
             Assert.AreEqual(legacy, File.ReadAllText(path));
+
+            app.SaveWindowBehavior(new(true, true));
+            using var saved = JsonDocument.Parse(File.ReadAllText(path));
+            Assert.IsFalse(saved.RootElement.TryGetProperty("Enabled", out _));
+            var reopened = await AppData.OpenAsync(_app);
+            Assert.AreEqual(new TextShortcut(6, 0x58), reopened.PickerShortcut);
+            Assert.AreEqual(new WindowBehavior(true, true), reopened.WindowBehavior);
         }
 
         [TestMethod]
@@ -310,17 +316,14 @@ namespace TypeThat.Data.Tests
         {
             var app = await AppData.OpenAsync(_app);
             var shortcut = new TextShortcut(6, 0x58);
-            app.SaveSettings(false, shortcut);
+            app.SavePickerShortcut(shortcut);
             app.SaveWindowBehavior(new(minimizeToTray, exitOnClose));
 
             app = await AppData.OpenAsync(_app);
-            Assert.IsFalse(app.Enabled);
             Assert.AreEqual(shortcut, app.PickerShortcut);
-            app.SaveSettings(true, app.PickerShortcut);
-            app.SaveSettings(app.Enabled, new TextShortcut(3, 0x55));
+            app.SavePickerShortcut(new TextShortcut(3, 0x55));
 
             var reopened = await AppData.OpenAsync(_app);
-            Assert.IsTrue(reopened.Enabled);
             Assert.AreEqual(new TextShortcut(3, 0x55), reopened.PickerShortcut);
             Assert.AreEqual(minimize, reopened.WindowBehavior.OnMinimize(trayAvailable: true));
             Assert.AreEqual(close, reopened.WindowBehavior.OnClose(trayAvailable: true));
@@ -348,26 +351,23 @@ namespace TypeThat.Data.Tests
         {
             var app = await AppData.OpenAsync(_app);
             var shortcut = new TextShortcut(6, 0x58);
-            Assert.IsTrue(app.Enabled);
             Assert.AreEqual(new TextShortcut(3, 0x54), app.PickerShortcut);
             Assert.AreEqual(new WindowBehavior(false, false), app.WindowBehavior);
-            app.SaveSettings(false, shortcut);
+            app.SavePickerShortcut(shortcut);
             var reopened = await AppData.OpenAsync(_app);
-            Assert.IsFalse(reopened.Enabled);
             Assert.AreEqual(shortcut, reopened.PickerShortcut);
             var path = Path.Combine(_app, "settings.json");
             var before = File.ReadAllBytes(path);
             using (File.OpenRead(path))
             {
-                var error = Assert.Throws<Exception>(() => app.SaveSettings(true, new TextShortcut(3, 0x55)));
+                var error = Assert.Throws<Exception>(() => app.SavePickerShortcut(new TextShortcut(3, 0x55)));
                 Assert.IsTrue(error is IOException or UnauthorizedAccessException);
                 error = Assert.Throws<Exception>(() => app.SaveWindowBehavior(new(true, true)));
                 Assert.IsTrue(error is IOException or UnauthorizedAccessException);
             }
 
-            Assert.Throws<ArgumentException>(() => app.SaveSettings(true, new TextShortcut(0, 0x55)));
+            Assert.Throws<ArgumentException>(() => app.SavePickerShortcut(new TextShortcut(0, 0x55)));
             Assert.AreEqual(new WindowBehavior(false, false), app.WindowBehavior);
-            Assert.IsFalse(app.Enabled);
             Assert.AreEqual(shortcut, app.PickerShortcut);
             CollectionAssert.AreEqual(before, File.ReadAllBytes(path));
             Assert.AreEqual(1, Directory.GetFileSystemEntries(_app).Length);
@@ -403,7 +403,7 @@ namespace TypeThat.Data.Tests
             var app = await AppData.OpenAsync(_app);
             await LibrarySnapshot.CopyAsync(_source, app.DataDirectory, true);
             var text = (await app.Store.ReadAsync()).Texts.First();
-            app.SaveSettings(true, app.PickerShortcut);
+            app.SavePickerShortcut(app.PickerShortcut);
             app.Log("picker.open");
             app.Log(text.Name);
             app.Log(text.Text);

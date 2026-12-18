@@ -24,8 +24,8 @@ namespace TypeThat.App.Picker
 
         internal bool Suspended => _suspensions != 0;
 
-        internal bool CanToggle(bool enabled, bool busy, bool pickerVisible) =>
-            enabled && !busy && !pickerVisible && _captures == 0;
+        internal bool CanToggle(bool busy, bool pickerVisible) =>
+            !busy && !pickerVisible && _captures == 0;
 
         internal IDisposable Suspend(bool forEditor, Action refresh)
         {

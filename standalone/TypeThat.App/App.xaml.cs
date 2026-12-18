@@ -158,18 +158,17 @@ public partial class App : Application
 
     private TrayMenuState GetTrayState()
     {
-        if (_picker is null || _editor is null || _data is null)
+        if (_picker is null || _editor is null)
         {
             return default;
         }
 
-        var available = !_closing && !_creatingText && _data.Enabled && _picker.CanToggleShortcuts;
+        var available = !_closing && !_creatingText && _picker.CanToggleShortcuts;
         return new TrayMenuState(
             CanNewText: available && _editor.CanNewText,
             ShortcutsEnabled: !_picker.ShortcutsPaused,
             CanToggleShortcuts: available && _editor.CanToggleShortcuts,
-            ShortcutRegistrationFailed: _picker.ShortcutRegistrationFailed,
-            AppEnabled: _data.Enabled);
+            ShortcutRegistrationFailed: _picker.ShortcutRegistrationFailed);
     }
 
     private void RequestNewText()

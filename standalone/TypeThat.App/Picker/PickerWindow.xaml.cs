@@ -177,7 +177,7 @@ namespace TypeThat.App.Picker
         public bool ShortcutsPaused => _shortcuts.Paused;
 
         public bool CanToggleShortcuts => !_closed && !_shutdownRequested &&
-            _shortcuts.CanToggle(_data.Enabled, _playback is not null, AppWindow.IsVisible);
+            _shortcuts.CanToggle(_playback is not null, AppWindow.IsVisible);
 
         public bool ShortcutRegistrationFailed { get; private set; }
 
@@ -199,9 +199,7 @@ namespace TypeThat.App.Picker
             return _shortcuts.Suspend(forEditor, ApplyShortcuts);
         }
 
-        private bool Enabled => !_closed && _data.Enabled;
-
-        private bool CanActivate => Enabled && !_shortcuts.Suspended;
+        private bool CanActivate => !_closed && !_shortcuts.Suspended;
 
         private void ApplyShortcuts()
         {
@@ -212,7 +210,7 @@ namespace TypeThat.App.Picker
 
             try
             {
-                var conflicts = _shortcuts.Apply(Enabled ? _data.PickerShortcut : null, Enabled && _ready ? _texts : []);
+                var conflicts = _shortcuts.Apply(_data.PickerShortcut, _ready ? _texts : []);
                 ShortcutRegistrationFailed = conflicts.Count > 0;
                 if (ShortcutRegistrationFailed)
                 {
@@ -234,18 +232,6 @@ namespace TypeThat.App.Picker
         {
             if (_closed)
             {
-                return;
-            }
-
-            if (!_data.Enabled)
-            {
-                _revision++;
-                _playback?.Cancel();
-                _target = null;
-                _paused = null;
-                _next = null;
-                this.Hide();
-                ApplyShortcuts();
                 return;
             }
 
@@ -890,7 +876,7 @@ namespace TypeThat.App.Picker
             {
                 // Bringing the editor forward suspends global shortcuts, not the user's progress.
                 _paused = started ? PlaybackActivation.PauseAfterInterruption(
-                    text, progress.TypedElements, part, Enabled, _interruption?.StopRequested == true) : null;
+                    text, progress.TypedElements, part, _closed, _interruption?.StopRequested == true) : null;
                 StopPart(part);
                 if (started)
                 {

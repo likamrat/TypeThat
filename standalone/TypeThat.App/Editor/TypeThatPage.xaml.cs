@@ -90,8 +90,6 @@ namespace TypeThat.App.Editor
             _window = owner;
             _picker = picker;
             InitializeComponent();
-            EnableToggle.IsOn = data.Enabled;
-            EnableToggle.Toggled += EnableToggle_Toggled;
             ShowWindowBehavior();
             MinimizeBehavior.SelectionChanged += WindowBehavior_SelectionChanged;
             CloseBehavior.SelectionChanged += WindowBehavior_SelectionChanged;
@@ -278,30 +276,6 @@ namespace TypeThat.App.Editor
                 ShowWindowBehavior();
                 WindowBehaviorError.IsOpen = true;
                 WindowBehaviorError.StartBringIntoView();
-            }
-        }
-
-        private void EnableToggle_Toggled(object sender, RoutedEventArgs e)
-        {
-            if (_data.Enabled == EnableToggle.IsOn)
-            {
-                return;
-            }
-
-            try
-            {
-                _data.SaveSettings(EnableToggle.IsOn, _data.PickerShortcut);
-                if (!_data.Enabled)
-                {
-                    StopPreview();
-                }
-
-                TryNotifyLibraryChanged();
-            }
-            catch (Exception exception) when (IsExpectedError(exception))
-            {
-                EnableToggle.IsOn = _data.Enabled;
-                ShowError(exception, "SaveSettingsFailed");
             }
         }
 
@@ -989,17 +963,12 @@ namespace TypeThat.App.Editor
             !_refreshing && ExportLogsButton.IsEnabled &&
             (XamlRoot is null || !VisualTreeHelper.GetOpenPopupsForXamlRoot(XamlRoot).Any(popup => popup.Child is ContentDialog));
 
-        public bool CanNewText => _data.Enabled && CanToggleShortcuts && (_ready || !IsLoaded || _loading);
+        public bool CanNewText => CanToggleShortcuts && (_ready || !IsLoaded || _loading);
 
         public async Task NewTextAsync()
         {
             if (!CanNewText)
             {
-                if (!_data.Enabled && CanToggleShortcuts)
-                {
-                    EnableToggle.Focus(FocusState.Programmatic);
-                }
-
                 return;
             }
 
@@ -1253,7 +1222,7 @@ namespace TypeThat.App.Editor
             NameBox.SelectAll();
         }
 
-        private bool CanSave => _ready && XamlRoot is not null && _data.Enabled && CanToggleShortcuts;
+        private bool CanSave => _ready && XamlRoot is not null && CanToggleShortcuts;
 
         private async void Save_Click(object sender, RoutedEventArgs e) => await SaveEditorAsync(SaveTextButton);
 
@@ -1432,7 +1401,6 @@ namespace TypeThat.App.Editor
         private void SetEditingBusy(bool busy)
         {
             _saving = busy;
-            EnableToggle.IsEnabled = !busy;
             var editable = _ready && !busy;
             PickerShortcutControl.IsEnabled = editable;
             LibraryMenuButton.IsEnabled = editable;

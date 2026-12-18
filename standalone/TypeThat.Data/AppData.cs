@@ -43,8 +43,6 @@ namespace TypeThat.Data
 
         public string LogDirectory => _log.Directory;
 
-        public bool Enabled => _settings.Enabled;
-
         public TextShortcut PickerShortcut => _settings.PickerShortcut;
 
         public WindowBehavior WindowBehavior => _settings.WindowBehavior;
@@ -83,13 +81,13 @@ namespace TypeThat.Data
             return new AppData(root, settings);
         }
 
-        public void SaveSettings(bool enabled, TextShortcut pickerShortcut)
+        public void SavePickerShortcut(TextShortcut pickerShortcut)
         {
             ArgumentNullException.ThrowIfNull(pickerShortcut);
             pickerShortcut.Validate();
             lock (_settingsGate)
             {
-                WriteSettings(_settings with { Enabled = enabled, PickerShortcut = pickerShortcut });
+                WriteSettings(_settings with { PickerShortcut = pickerShortcut });
             }
         }
 
@@ -203,9 +201,13 @@ namespace TypeThat.Data
             }
         }
 
-        private sealed record Settings(bool Enabled, TextShortcut PickerShortcut, WindowBehavior WindowBehavior = default)
+        private sealed record Settings(TextShortcut PickerShortcut, WindowBehavior WindowBehavior = default)
         {
-            internal static Settings Default { get; } = new(true, new TextShortcut(3, 0x54));
+            // Accept the former master switch in older files without writing it back.
+            [JsonIgnore(Condition = JsonIgnoreCondition.WhenWriting)]
+            public bool Enabled { get; init; }
+
+            internal static Settings Default { get; } = new(new TextShortcut(3, 0x54));
         }
     }
 }

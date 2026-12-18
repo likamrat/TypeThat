@@ -8,9 +8,9 @@ namespace TypeThat.App.Picker
 {
     internal static class PlaybackActivation
     {
-        internal static PausedTyping? PauseAfterInterruption(SavedText text, int typed, int part, bool enabled, bool stopRequested)
+        internal static PausedTyping? PauseAfterInterruption(SavedText text, int typed, int part, bool closed, bool stopRequested)
         {
-            if (!enabled || stopRequested)
+            if (closed || stopRequested)
             {
                 return null;
             }

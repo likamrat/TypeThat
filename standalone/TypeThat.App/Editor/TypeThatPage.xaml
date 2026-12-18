@@ -739,16 +739,8 @@
             <StackPanel MaxWidth="1000" HorizontalAlignment="Stretch">
                 <TextBlock x:Uid="/Editor/TypeThat_Title" Style="{ThemeResource TitleTextBlockStyle}" />
                 <TextBlock x:Uid="/Editor/TypeThat_Description" Margin="0,4,0,16" TextWrapping="Wrap" />
-                <toolkit:SettingsCard x:Uid="/Editor/TypeThat_Enable" HeaderIcon="{ui:BitmapIcon Source=/Assets/TypeThat.png}">
-                    <ToggleSwitch
-                        x:Name="EnableToggle"
-                        x:Uid="/Editor/ToggleSwitch"
-                        AutomationProperties.AutomationId="TypeThatEnable"
-                        AutomationProperties.Name="Enable TypeThat" />
-                </toolkit:SettingsCard>
                 <toolkit:SettingsCard
                     x:Uid="/Editor/TypeThat_Startup"
-                    Margin="0,4,0,0"
                     HeaderIcon="{ui:FontIcon Glyph=&#xE7E8;}">
                     <ToggleSwitch
                         x:Name="StartupToggle"
@@ -803,7 +795,7 @@
 
                 <StackPanel Margin="0,24,0,0" Spacing="8">
                     <TextBlock x:Uid="/Editor/TypeThat_ActivationGroup" Style="{ThemeResource BodyStrongTextBlockStyle}" />
-                    <toolkit:SettingsCard x:Uid="/Editor/TypeThat_ActivationShortcut" HeaderIcon="{ui:FontIcon Glyph=&#xEDA7;}" IsEnabled="{x:Bind EnableToggle.IsOn, Mode=OneWay}">
+                    <toolkit:SettingsCard x:Uid="/Editor/TypeThat_ActivationShortcut" HeaderIcon="{ui:FontIcon Glyph=&#xEDA7;}">
                         <Button
                             x:Name="PickerShortcutControl"
                             AutomationProperties.AutomationId="TypeThatPickerShortcut"
@@ -815,7 +807,6 @@
                 <ContentControl
                     Margin="0,16,0,0"
                     HorizontalContentAlignment="Stretch"
-                    IsEnabled="{x:Bind EnableToggle.IsOn, Mode=OneWay}"
                     IsTabStop="False">
                     <Grid
                         x:Name="WorkspaceGrid"

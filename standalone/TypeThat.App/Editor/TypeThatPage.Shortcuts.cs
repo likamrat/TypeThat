@@ -142,7 +142,7 @@ namespace TypeThat.App.Editor
                         return;
                     }
 
-                    _data.SaveSettings(_data.Enabled, selected);
+                    _data.SavePickerShortcut(selected);
                     ShowShortcut(button, _data.PickerShortcut);
                     TryNotifyLibraryChanged();
                 }

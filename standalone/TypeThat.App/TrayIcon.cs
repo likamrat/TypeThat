@@ -22,8 +22,7 @@ internal readonly record struct TrayMenuState(
     bool CanNewText,
     bool ShortcutsEnabled,
     bool CanToggleShortcuts,
-    bool ShortcutRegistrationFailed,
-    bool AppEnabled);
+    bool ShortcutRegistrationFailed);
 
 internal sealed class TrayIcon : IDisposable
 {
@@ -75,7 +74,6 @@ internal sealed class TrayIcon : IDisposable
 
     private string Tooltip => _getState() switch
     {
-        { AppEnabled: false } => _resources.GetString("TrayDisabledTip"),
         { ShortcutsEnabled: false } => _resources.GetString("TrayShortcutsOffTip"),
         { ShortcutRegistrationFailed: true } => _resources.GetString("TrayShortcutWarningTip"),
         _ => "TypeThat",
@@ -256,10 +254,10 @@ internal sealed class TrayIcon : IDisposable
             case Exit:
                 _exit(false);
                 return;
-            case NewText when _getState() is { AppEnabled: true, CanNewText: true }:
+            case NewText when _getState().CanNewText:
                 _newText();
                 return;
-            case ToggleShortcuts when _getState() is { AppEnabled: true, CanToggleShortcuts: true }:
+            case ToggleShortcuts when _getState().CanToggleShortcuts:
                 _setShortcutsEnabled(!state.ShortcutsEnabled);
                 break;
         }
@@ -276,9 +274,9 @@ internal sealed class TrayIcon : IDisposable
     {
         string toggle = state.ShortcutsEnabled ? "TrayTurnOffShortcuts" : "TrayTurnOnShortcuts";
         return PInvoke.AppendMenu(menu, MF_STRING, Open, _resources.GetString("TrayOpen")) &&
-            PInvoke.AppendMenu(menu, state.AppEnabled && state.CanNewText ? MF_ENABLED : MF_GRAYED, NewText, _resources.GetString("TrayNewText")) &&
+            PInvoke.AppendMenu(menu, state.CanNewText ? MF_ENABLED : MF_GRAYED, NewText, _resources.GetString("TrayNewText")) &&
             PInvoke.AppendMenu(menu, MF_SEPARATOR, 0) &&
-            PInvoke.AppendMenu(menu, state.AppEnabled && state.CanToggleShortcuts ? MF_ENABLED : MF_GRAYED, ToggleShortcuts, _resources.GetString(toggle)) &&
+            PInvoke.AppendMenu(menu, state.CanToggleShortcuts ? MF_ENABLED : MF_GRAYED, ToggleShortcuts, _resources.GetString(toggle)) &&
             PInvoke.AppendMenu(menu, MF_SEPARATOR, 0) &&
             PInvoke.AppendMenu(menu, MF_STRING, Exit, _resources.GetString("TrayExit"));
     }

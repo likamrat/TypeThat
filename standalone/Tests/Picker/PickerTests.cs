@@ -81,16 +81,16 @@ namespace TypeThat.Picker.Tests
             Assert.AreEqual(0, keys.Registered.Count);
             using (registry.Suspend(forEditor: true, Reload))
             {
-                Assert.IsTrue(registry.CanToggle(true, false, false));
+                Assert.IsTrue(registry.CanToggle(busy: false, pickerVisible: false));
                 using (registry.Suspend(forEditor: false, Reload))
                 {
-                    Assert.IsFalse(registry.CanToggle(true, false, false));
+                    Assert.IsFalse(registry.CanToggle(busy: false, pickerVisible: false));
                     Assert.IsTrue(registry.IsAvailable(Second));
                     text = text with { Shortcut = Second };
                     Reload();
                 }
 
-                Assert.IsTrue(registry.CanToggle(true, false, false));
+                Assert.IsTrue(registry.CanToggle(busy: false, pickerVisible: false));
                 Assert.AreEqual(0, keys.Registered.Count);
             }
 
@@ -124,10 +124,9 @@ namespace TypeThat.Picker.Tests
             var conflicts = registry.Apply(Picker, [Sample]);
             Assert.AreEqual(Picker, conflicts.Single().Shortcut);
             Assert.IsTrue(keys.Registered.ContainsValue(First));
-            Assert.IsTrue(registry.CanToggle(true, false, false));
-            Assert.IsFalse(registry.CanToggle(false, false, false));
-            Assert.IsFalse(registry.CanToggle(true, true, false));
-            Assert.IsFalse(registry.CanToggle(true, false, true));
+            Assert.IsTrue(registry.CanToggle(busy: false, pickerVisible: false));
+            Assert.IsFalse(registry.CanToggle(busy: true, pickerVisible: false));
+            Assert.IsFalse(registry.CanToggle(busy: false, pickerVisible: true));
             registry.Paused = true;
             registry.Apply(Picker, [Sample]);
             Assert.AreEqual(0, keys.Registered.Count);
@@ -228,7 +227,7 @@ namespace TypeThat.Picker.Tests
             var progress = new PlaybackProgress();
             var engine = new PlaybackEngine((_, _) => throw new OperationCanceledException(), () => 0.5);
             await Assert.ThrowsExceptionAsync<OperationCanceledException>(() => engine.PlayAsync(part, original, progress));
-            var paused = PlaybackActivation.PauseAfterInterruption(Sample, progress.TypedElements, 1, enabled: true, stopRequested: false);
+            var paused = PlaybackActivation.PauseAfterInterruption(Sample, progress.TypedElements, 1, closed: false, stopRequested: false);
             Assert.IsNotNull(paused);
             Assert.AreEqual(1, paused.Part);
             Assert.IsFalse(paused.CanResume(Sample with { Text = "edited" }));
@@ -251,7 +250,7 @@ namespace TypeThat.Picker.Tests
             var engine = new PlaybackEngine((_, _) => throw new AssertFailedException("Unexpected delay"), () => 0.5);
             await Assert.ThrowsExceptionAsync<OperationCanceledException>(() =>
                 engine.PlayAsync(part, output, progress, _ => throw new OperationCanceledException()));
-            var paused = PlaybackActivation.PauseAfterInterruption(text, progress.TypedElements, 1, true, false);
+            var paused = PlaybackActivation.PauseAfterInterruption(text, progress.TypedElements, 1, closed: false, stopRequested: false);
             Assert.IsNotNull(paused);
             Assert.AreEqual(0, paused.TypedElements);
             Assert.AreEqual(1, paused.Part);
@@ -265,14 +264,14 @@ namespace TypeThat.Picker.Tests
         }
 
         [TestMethod]
-        [DataRow(true, true)]
-        [DataRow(false, false)]
-        public void EscapeOrDisablingDoesNotKeepAPause(bool enabled, bool stopRequested)
+        [DataRow(false, true)]
+        [DataRow(true, false)]
+        public void EscapeOrClosingDoesNotKeepAPause(bool closed, bool stopRequested)
         {
             var text = Sample with { KeyDriven = true };
-            Assert.IsNull(PlaybackActivation.PauseAfterInterruption(text, 0, 0, enabled, stopRequested));
-            Assert.IsNull(PlaybackActivation.PauseAfterInterruption(text, 1, 1, enabled, stopRequested));
-            Assert.IsNull(PlaybackActivation.PauseAfterInterruption(Sample, 1, 0, enabled, stopRequested));
+            Assert.IsNull(PlaybackActivation.PauseAfterInterruption(text, 0, 0, closed, stopRequested));
+            Assert.IsNull(PlaybackActivation.PauseAfterInterruption(text, 1, 1, closed, stopRequested));
+            Assert.IsNull(PlaybackActivation.PauseAfterInterruption(Sample, 1, 0, closed, stopRequested));
         }
 
         [TestMethod]
