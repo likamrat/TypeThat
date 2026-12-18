@@ -51,7 +51,7 @@ The workflow signs the MSI after the final metadata edits and validation. It use
 
 The workflow artifact contains the signed MSI, its `.msi.sha256` file and `SHA256SUMS` with hashes for all eight signed files. The workflow doesn't publish a release or submit a package to WinGet.
 
-To check the signing configuration offline without credentials or signing any files, run:
+The offline test checks which files get signed, verifies checksum output and tests rejection rules with sample data. It doesn't sign files or check your Azure account, GitHub environment settings or credentials. Run it from the repository root:
 
 ```powershell
 pwsh -NoProfile -File .\standalone\Tests\Packaging\Test-ReleaseSigning.ps1
