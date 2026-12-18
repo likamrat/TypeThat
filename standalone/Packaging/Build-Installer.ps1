@@ -131,6 +131,29 @@ function Write-Payload([string] $directory) {
     if ($relative -ne '.') { '</Directory>' }
 }
 
+function Set-WinUILanguageMetadata([string] $msi) {
+    # WiX harvests the resource LANGIDs, but ICE03 rejects gd-GB, mi-NZ and ug-CN.
+    # Leave MSI Language unspecified (not neutral) for these versioned satellites only.
+    $database = (New-Object -ComObject WindowsInstaller.Installer).OpenDatabase($msi, 1)
+    $view = $database.OpenView('SELECT `File`, `FileName`, `Language`, `Version` FROM `File`')
+    try {
+        [void]$view.Execute()
+        while ($row = $view.Fetch()) {
+            if ($row.StringData(3) -in '1169','1153','1152' -and $row.StringData(4) -and
+                ($row.StringData(2) -split '\|')[-1] -in 'Microsoft.UI.Xaml.dll.mui','Microsoft.UI.Xaml.Phone.dll.mui') {
+                $row.StringData(3) = ''
+                [void]$view.Modify(2, $row)
+            }
+        }
+        [void]$database.Commit()
+    }
+    finally {
+        [void]$view.Close()
+        [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($view)
+        [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($database)
+    }
+}
+
 $stage = New-Item -ItemType Directory -Path (Join-Path $output ([IO.Path]::GetRandomFileName()))
 $publish = Join-Path $stage 'publish'
 try {
@@ -202,6 +225,7 @@ try {
         -d "Cleanup=$stage\StartupCleanup.dll" -d "Setup=$stage\TypeThatSetup.dll" -d "LongestFile=$longestFile" `
         -i $stage -pdbtype none -out "$stage\$name"
     if ($LASTEXITCODE) { throw 'WiX compilation failed.' }
+    Set-WinUILanguageMetadata "$stage\$name"
     & $Wix msi validate "$stage\$name"
     if ($LASTEXITCODE) { throw 'Windows Installer validation failed.' }
     Move-Item -LiteralPath "$stage\$name" -Destination "$output\$name" -Force

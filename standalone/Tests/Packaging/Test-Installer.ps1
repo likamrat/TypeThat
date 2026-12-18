@@ -72,7 +72,7 @@ if ($upgrade.UpgradeCode -ne $old.UpgradeCode -or $upgrade.VersionMin -or
 $sequence = @{}
 Read-Table $current InstallExecuteSequence Action,Sequence,Condition | ForEach-Object { $sequence[$_.Action] = $_ }
 $last = 0
-foreach ($action in 'FindRelatedProducts','LaunchConditions','FindInstallation','CostInitialize','CostFinalize','ValidateFolder',
+foreach ($action in 'FindRelatedProducts','LaunchConditions','SetINSTALLFOLDER','FindInstallation','CostInitialize','CostFinalize','ValidateFolder',
                      'SetARPINSTALLLOCATION','RequireClosed','CloseTypeThat','InstallValidate','InstallInitialize',
                      'RemoveExistingProducts','InstallFiles','RegisterProduct','SetRemoveStartup','RemoveStartup','InstallFinalize','OfferDataRemoval') {
     $next = [int]$sequence[$action].Sequence
@@ -88,7 +88,7 @@ foreach ($name in 'CloseTypeThat','OfferDataRemoval','CancelSetup','RequireClose
 $ui = @{}
 Read-Table $current InstallUISequence Action,Sequence,Condition | ForEach-Object { $ui[$_.Action] = $_ }
 $last = 0
-foreach ($name in 'FindRelatedProducts','LaunchConditions','FindInstallation','CostInitialize','CostFinalize','SetupUnavailable','ExecuteAction') {
+foreach ($name in 'FindRelatedProducts','LaunchConditions','SetINSTALLFOLDER','FindInstallation','CostInitialize','CostFinalize','SetupUnavailable','ExecuteAction') {
     if ([int]$ui[$name].Sequence -le $last) { throw "Missing or out-of-order setup step: $name" }
     $last = [int]$ui[$name].Sequence
 }
@@ -120,12 +120,16 @@ if ($conditions -notcontains 'NOT WIX_DOWNGRADE_DETECTED' -or $conditions -notco
 }
 
 $location = $actions | Where-Object Source -eq ARPINSTALLLOCATION
+$default = $actions | Where-Object Action -eq SetINSTALLFOLDER
 $directories = Read-Table $current Directory Directory,Directory_Parent,DefaultDir
-$programs = $directories | Where-Object Directory -eq UserPrograms
 $install = $directories | Where-Object Directory -eq INSTALLFOLDER
-if ($location.Target -ne '[INSTALLFOLDER]' -or $programs.Directory_Parent -ne 'LocalAppDataFolder' -or
-    $programs.DefaultDir -ne 'Programs' -or $install.Directory_Parent -ne 'UserPrograms' -or
-    $install.DefaultDir -ne 'TypeThat') { throw 'The default folder must be under LocalAppData\Programs and the chosen path registered.' }
+if ($location.Target -ne '[INSTALLFOLDER]' -or $install.Directory_Parent -ne 'LocalAppDataFolder' -or
+    $install.DefaultDir -ne 'TypeThat' -or [int]$default.Type -ne 51 -or $default.Source -ne 'INSTALLFOLDER' -or
+    $default.Target -ne '[LocalAppDataFolder]Programs\TypeThat\' -or
+    $ui.SetINSTALLFOLDER.Condition -ne 'NOT INSTALLFOLDER AND NOT Installed AND NOT WIX_UPGRADE_DETECTED' -or
+    $sequence.SetINSTALLFOLDER.Condition -ne $ui.SetINSTALLFOLDER.Condition) {
+    throw 'Default to LocalAppData\Programs\TypeThat only for a fresh install without an explicit destination.'
+}
 
 $shortcut = Read-Table $current Shortcut Directory_,Target,Icon_,Arguments,WkDir
 if ($new.ALLUSERS -or $new.ARPNOREMOVE -or $new.ARPNOREPAIR -or $new.ARPSYSTEMCOMPONENT -or
@@ -152,7 +156,19 @@ if ((Read-Table $current Registry Root,Key | Where-Object { $_.Root -ne 1 -or $_
     !($removals | Where-Object { $_.DirProperty -eq 'INSTALLFOLDER' -and $_.InstallMode -eq '2' })) {
     throw 'Setup must own only per-user installer markers and remove only empty folders outside the file list.'
 }
-$files = Read-Table $current File FileName,Version
+$files = Read-Table $current File FileName,Version,Language,Component_
+$components = Read-Table $current Component Component,Directory_
+foreach ($locale in 'gd-GB','mi-NZ','ug-CN','en-US') {
+    $folder = $directories | Where-Object { $_.Directory_Parent -eq 'INSTALLFOLDER' -and $_.DefaultDir -eq $locale }
+    $owners = $components | Where-Object Directory_ -eq $folder.Directory
+    foreach ($name in 'Microsoft.UI.Xaml.dll.mui','Microsoft.UI.Xaml.Phone.dll.mui') {
+        $resource = @($files | Where-Object { $_.Component_ -in $owners.Component -and ($_.FileName -split '\|')[-1] -eq $name })
+        $language = if ($locale -eq 'en-US') { '1033' } else { '' }
+        if ($resource.Count -ne 1 -or !$resource[0].Version -or $resource[0].Language -ne $language) {
+            throw "Check the version and language of the packaged resource: $locale\$name"
+        }
+    }
+}
 $app = $files | Where-Object FileName -eq 'TypeThat.exe'
 if ($app.Version -ne "$($new.ProductVersion).0" -or
     !($files.FileName -match '(^|\|)TypeThatTray\.ico$')) { throw 'Missing tray artwork or incorrect executable version.' }

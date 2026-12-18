@@ -15,6 +15,9 @@
     <Property Id="INSTALLFOLDER" Secure="yes" />
     <Property Id="LongestFile" Value="$(LongestFile)" />
     <Property Id="ARPNOMODIFY" Value="1" />
+    <!-- Programs is shared. Set the default before costing without owning or removing that directory. -->
+    <SetProperty Id="INSTALLFOLDER" Value="[LocalAppDataFolder]Programs\TypeThat\" After="LaunchConditions"
+                 Condition="NOT INSTALLFOLDER AND NOT Installed AND NOT WIX_UPGRADE_DETECTED" />
     <SetProperty Id="ARPINSTALLLOCATION" Value="[INSTALLFOLDER]" After="ValidateFolder" Sequence="execute" />
 
     <Binary Id="StartupCleanup" SourceFile="$(Cleanup)" />
@@ -56,10 +59,8 @@
     </InstallExecuteSequence>
 
     <StandardDirectory Id="LocalAppDataFolder">
-      <Directory Id="UserPrograms" Name="Programs">
-        <Directory Id="INSTALLFOLDER" Name="TypeThat">
-          <?include Payload.wxi?>
-        </Directory>
+      <Directory Id="INSTALLFOLDER" Name="TypeThat">
+        <?include Payload.wxi?>
       </Directory>
     </StandardDirectory>
 
