@@ -4,8 +4,6 @@
 
 namespace TypeThat.Core
 {
-    // A text row, or a folder row that opens and closes in the library tree. Number is the 1 to 9 key that types a text
-    // row, or 0. Folder is the folder a text is in, or the folder of a folder row.
     public sealed record PickerRow(SavedText? Text, TextFolder? Folder)
     {
         public bool IsFolder => Text is null;

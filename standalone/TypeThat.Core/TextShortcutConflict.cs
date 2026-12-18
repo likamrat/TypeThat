@@ -13,14 +13,7 @@ namespace TypeThat.Core
             Windows = 3,
         }
 
-        /// <summary>
-        /// Finds what already uses a text's shortcut, in the order the user is most likely to fix it.
-        /// </summary>
-        /// <param name="texts">Saved texts. A saved shortcut is registered by the TypeThat app, so Windows is asked only about others.</param>
-        /// <param name="textId">The text being edited, which may keep its own saved shortcut.</param>
-        /// <param name="shortcut">The shortcut to check.</param>
-        /// <param name="picker">The picker shortcut, or null when it is turned off.</param>
-        /// <param name="isAvailable">Asks Windows whether the shortcut can be registered.</param>
+        // Check TypeThat's own registrations first. Windows would report them as unavailable.
         public static TextShortcutConflict? Find(
             IEnumerable<SavedText> texts,
             Guid? textId,
@@ -42,14 +35,13 @@ namespace TypeThat.Core
                 return new(Kind.Text, other.Name);
             }
 
-            // The TypeThat app also registers Shift with the shortcut of a text in parts to go back one part. A text's
-            // own shortcut takes that key combination over, so Windows isn't asked about it.
-            if (saved.Length == 0 && texts.Any(text => TextParts.BackShortcut(text) == shortcut))
+            // An explicit shortcut takes priority over the optional Back binding.
+            if (saved.Length != 0 || texts.Any(text => TextParts.BackShortcut(text) == shortcut))
             {
                 return null;
             }
 
-            return saved.Length == 0 && !isAvailable(shortcut) ? new(Kind.Windows) : null;
+            return isAvailable(shortcut) ? null : new(Kind.Windows);
         }
     }
 }

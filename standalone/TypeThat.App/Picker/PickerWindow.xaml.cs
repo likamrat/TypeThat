@@ -294,7 +294,7 @@ namespace TypeThat.App.Picker
         private void RefreshTexts(Guid? selected = null)
         {
             var groups = PickerLayout.Build(_pickerState, _texts, _folders, PickerSearch.Text)
-                .Select(group => new PickerItemGroup(group, GroupHeader(group), group.Rows.Select(row => new PickerItem(row)).ToArray()))
+                .Select(group => new PickerItemGroup(group, GroupHeader(group)))
                 .ToArray();
             _items = groups.SelectMany(group => group).ToArray();
             PickerList.ItemsSource = new CollectionViewSource { Source = groups, IsSourceGrouped = true }.View;
@@ -501,7 +501,6 @@ namespace TypeThat.App.Picker
             ? GetString("SourceManual")
             : string.Format(System.Globalization.CultureInfo.CurrentCulture, GetString("SourceImported"), sourceFileName);
 
-        // The number is the key that types the row's text; rows after the ninth have none.
         public static string? NumberTip(string number) => number.Length == 0
             ? null
             : string.Format(System.Globalization.CultureInfo.CurrentCulture, GetString("TypeNumberTip"), number);
@@ -914,8 +913,7 @@ namespace TypeThat.App.Picker
             }
         }
 
-        // A stopped part types again from its start, so the picker keeps showing it, unless it was the first part. A pause
-        // keeps the position too, for after the pause is closed.
+        // Keep later parts available for replay even after a pause is dismissed.
         private void StopPart(int part)
         {
             if (part == 0 && _paused is null)

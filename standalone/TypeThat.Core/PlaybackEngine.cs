@@ -25,21 +25,12 @@ namespace TypeThat.Core
             _nextRandom = nextRandom;
         }
 
-        public Task PlayAsync(SavedText text, IPlaybackOutput output, CancellationToken cancellationToken = default) =>
-            PlayAsync(text, output, new PlaybackProgress(), cancellationToken);
-
-        // Starts after progress.TypedElements text elements and advances it after each element the output accepts,
-        // so a stopped run can be resumed where it left off.
-        public Task PlayAsync(SavedText text, IPlaybackOutput output, PlaybackProgress progress, CancellationToken cancellationToken = default) =>
-            PlayAsync(text, output, progress, null, cancellationToken);
-
-        // A key-driven text waits for nextKeyPress before each text element instead of pacing itself, and has no start
-        // delay. The rest of a tab's spaces follow its first space without another key press.
+        // Advance progress only after the destination accepts an element, so resume never skips text.
         public async Task PlayAsync(
             SavedText text,
             IPlaybackOutput output,
             PlaybackProgress progress,
-            Func<CancellationToken, Task>? nextKeyPress,
+            Func<CancellationToken, Task>? nextKeyPress = null,
             CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(text);

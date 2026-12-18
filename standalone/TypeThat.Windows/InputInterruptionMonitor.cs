@@ -9,10 +9,10 @@ namespace TypeThat.Windows
 {
     public sealed class InputInterruptionMonitor : IDisposable
     {
-        // Key presses that wait to type a text element. More presses than this, made faster than TypeThat can type, are
-        // swallowed without typing anything.
+        // Swallow excess key presses rather than queuing unbounded input.
         public const int MaxPendingKeyPresses = 16;
 
+        private static readonly TimeSpan IdleTimeout = TimeSpan.FromSeconds(30);
         private readonly HookProcedure _keyboardCallback;
         private readonly HookProcedure _mouseCallback;
         private readonly SemaphoreSlim? _keyPresses;
@@ -21,15 +21,7 @@ namespace TypeThat.Windows
         private nint _mouseHook;
         private int _interrupted;
         private int _stopRequested;
-        private int _idle;
 
-        public InputInterruptionMonitor()
-            : this(driveTyping: false)
-        {
-        }
-
-        // With driveTyping, the hook swallows each typing key the user presses and counts it for WaitForKeyPressAsync
-        // instead of pausing typing. Esc still stops typing, and other keys, shortcuts and clicks still pause it.
         public InputInterruptionMonitor(bool driveTyping)
         {
             if (driveTyping)
@@ -59,11 +51,6 @@ namespace TypeThat.Windows
         // Escape stops typing for good; any other input only pauses it.
         public bool StopRequested => Volatile.Read(ref _stopRequested) != 0;
 
-        // Typing driven by key presses paused because no key was pressed for IdleTimeout.
-        public bool IdleTimedOut => Volatile.Read(ref _idle) != 0;
-
-        public static TimeSpan IdleTimeout { get; } = TimeSpan.FromSeconds(30);
-
         internal enum KeyRole
         {
             Ignore,
@@ -72,14 +59,12 @@ namespace TypeThat.Windows
             Stop,
         }
 
-        // Waits until the user presses a typing key. If none comes within IdleTimeout, typing pauses, so the hook doesn't
-        // keep swallowing keys after the user has moved on.
+        // Pause on idle so the hook doesn't keep swallowing keys after the user has moved on.
         public async Task WaitForKeyPressAsync(CancellationToken cancellationToken)
         {
             var keyPresses = _keyPresses ?? throw new InvalidOperationException("This monitor doesn't drive typing.");
             if (!await keyPresses.WaitAsync(IdleTimeout, cancellationToken).ConfigureAwait(false))
             {
-                Interlocked.Exchange(ref _idle, 1);
                 Interlocked.Exchange(ref _interrupted, 1);
                 throw new OperationCanceledException("No key was pressed to continue typing.");
             }
@@ -132,24 +117,23 @@ namespace TypeThat.Windows
 
         private nint KeyboardCallback(int code, nint message, nint data)
         {
-            if (code >= 0 && _keyPresses is not null && Marshal.PtrToStructure<NativeMethods.KeyboardHookData>(data) is var typed && typed.ExtraInfo != NativeMethods.InputTag)
-            {
-                if (DriveTyping(message, typed.VirtualKey & 0xFF))
-                {
-                    return 1;
-                }
-
-                return NativeMethods.CallNextHookEx(0, code, message, data);
-            }
-
             if (code >= 0 && Marshal.PtrToStructure<NativeMethods.KeyboardHookData>(data) is var key && key.ExtraInfo != NativeMethods.InputTag)
             {
-                if (key.VirtualKey == 0x1B)
+                if (_keyPresses is not null)
+                {
+                    if (DriveTyping(message, key.VirtualKey & 0xFF))
+                    {
+                        return 1;
+                    }
+                }
+                else if (key.VirtualKey == 0x1B)
                 {
                     RequestStop();
                 }
-
-                Interlocked.Exchange(ref _interrupted, 1);
+                else
+                {
+                    Interlocked.Exchange(ref _interrupted, 1);
+                }
             }
 
             return NativeMethods.CallNextHookEx(0, code, message, data);

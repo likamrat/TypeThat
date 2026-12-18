@@ -343,7 +343,6 @@ namespace TypeThat.App.Editor
         private void Report(string key, InfoBarSeverity severity = InfoBarSeverity.Informational) =>
             ShowStatus(GetString(key), severity, dismiss: false);
 
-        // A confirmation that an action finished is shown as Success and fades out on its own.
         private void Confirm(string key, ButtonBase action = null)
         {
             _data.Log("settings.done");
@@ -1496,8 +1495,6 @@ namespace TypeThat.App.Editor
             }
         }
 
-        // Clicking the preview pauses it and other keys pressed in it pause it. Tab and modifier keys are ignored so keyboard
-        // users can still move focus. Space and Esc are handled for the whole card.
         private void PreviewBox_PointerPressed(object sender, PointerRoutedEventArgs e) => PausePreview();
 
         private void PreviewBox_KeyDown(object sender, KeyRoutedEventArgs e)
@@ -1511,9 +1508,7 @@ namespace TypeThat.App.Editor
             }
         }
 
-        // While a preview plays or is paused, Space pauses and resumes it and Esc stops it wherever focus is in the preview
-        // card. Handling them before the buttons see them keeps Space on Stop preview from stopping the preview, or on
-        // Preview typing from starting it over.
+        // Handle Space before the focused button can stop or restart a timed preview.
         private void PreviewCard_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
         {
             if (_preview is null && _pausedPreview is null)
@@ -1521,8 +1516,7 @@ namespace TypeThat.App.Editor
                 return;
             }
 
-            // A preview typed by key presses types the next character for each typing key pressed anywhere in the card,
-            // and Esc stops it. Tab types too, so keyboard focus stays in the card until the preview ends.
+            // In key-driven mode, Tab advances the preview instead of moving focus.
             if (_previewKeyPresses is SemaphoreSlim keyPresses && e.Key != global::Windows.System.VirtualKey.Escape)
             {
                 var ctrl = global::Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(global::Windows.System.VirtualKey.Control);
@@ -1572,14 +1566,12 @@ namespace TypeThat.App.Editor
             }
         }
 
-        // resumeFrom is the number of text elements a paused preview of the same content already typed, or 0 to start over.
-        // Like typing into another app, resuming waits the start delay again and applies edits other than the content.
+        // Resume reapplies the start delay and any option edits, but requires unchanged content.
         private async void PlayPreview(int resumeFrom)
         {
             SavedText text;
             try
             {
-                // A preview types the parts of a text in parts in one run, without their [end] lines.
                 text = ReadEditor();
                 text = text with { Text = TextParts.WithoutMarkers(text.Text) };
             }
@@ -1754,7 +1746,6 @@ namespace TypeThat.App.Editor
             }
         }
 
-        // Stops a running or paused preview for good.
         private void StopPreview()
         {
             ++_previewGeneration;

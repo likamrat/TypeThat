@@ -6,9 +6,6 @@ namespace TypeThat.Core
 {
     public static class PickerLayout
     {
-        // Without a search: pinned and recent texts, then each folder in library order, open or closed, with its texts
-        // in library order, then the remaining texts with no folder. A search lists matching texts grouped by folder;
-        // a folder whose name matches lists all its texts. Numbers go to the first nine text rows.
         public static PickerGroup[] Build(PickerState state, IReadOnlyList<SavedText> texts, IReadOnlyList<TextFolder> folders, string? query)
         {
             var search = query?.Trim() ?? string.Empty;
@@ -17,8 +14,19 @@ namespace TypeThat.Core
 
             TextFolder? FolderOf(SavedText text) => text.FolderId is Guid id && foldersById.TryGetValue(id, out var folder) ? folder : null;
 
-            PickerRow TextRow(SavedText text, bool indented, bool showsFolder) =>
-                new(text, FolderOf(text)) { IsPinned = state.IsPinned(text.Id), IsIndented = indented, ShowsFolder = showsFolder && FolderOf(text) is not null };
+            // Text rows are built in display order. Folder headers don't consume a digit.
+            var number = 0;
+            PickerRow TextRow(SavedText text, bool indented, bool showsFolder)
+            {
+                var folder = FolderOf(text);
+                return new(text, folder)
+                {
+                    IsPinned = state.IsPinned(text.Id),
+                    IsIndented = indented,
+                    ShowsFolder = showsFolder && folder is not null,
+                    Number = number < PickerState.NumberedCount ? ++number : 0,
+                };
+            }
 
             var groups = new List<PickerGroup>();
             if (search.Length == 0)
@@ -34,9 +42,9 @@ namespace TypeThat.Core
                 var rows = new List<PickerRow>();
                 foreach (var folder in folderOrder)
                 {
-                    var children = byFolder[folder.Id].ToArray();
+                    var children = byFolder[folder.Id];
                     var expanded = state.IsExpanded(folder.Id);
-                    rows.Add(new PickerRow(null, folder) { IsExpanded = expanded, FolderTextCount = children.Length });
+                    rows.Add(new PickerRow(null, folder) { IsExpanded = expanded, FolderTextCount = children.Count() });
                     if (expanded)
                     {
                         rows.AddRange(children.Select(text => TextRow(text, true, false)));
@@ -67,23 +75,7 @@ namespace TypeThat.Core
                 }
             }
 
-            var number = 0;
-            var numbered = new PickerGroup[groups.Count];
-            for (var index = 0; index < groups.Count; index++)
-            {
-                var rows = groups[index].Rows.ToArray();
-                for (var row = 0; row < rows.Length && number < PickerState.NumberedCount; row++)
-                {
-                    if (!rows[row].IsFolder)
-                    {
-                        rows[row] = rows[row] with { Number = ++number };
-                    }
-                }
-
-                numbered[index] = groups[index] with { Rows = rows };
-            }
-
-            return numbered;
+            return [.. groups];
 
             bool Matches(string value) => value.Contains(search, StringComparison.CurrentCultureIgnoreCase);
         }

@@ -8,8 +8,6 @@ using TypeThat.Core;
 
 namespace TypeThat.App.Picker
 {
-    // One row in the picker list: a saved text, or a folder that opens and closes. Number is the 1 to 9 key that types
-    // a text, or empty.
     public sealed record PickerItem(PickerRow Row)
     {
         private const double IndentWidth = 28;
@@ -30,7 +28,6 @@ namespace TypeThat.App.Picker
 
         public string? TitleColor => Row.TitleColor;
 
-        // A folder row shows how many texts it holds where a text row shows its number.
         public string CountOrNumber => IsFolder ? Row.FolderTextCount.ToString("N0", CultureInfo.CurrentCulture) : Number;
 
         public string FolderCaption => Row.ShowsFolder ? Row.Folder!.Name : string.Empty;

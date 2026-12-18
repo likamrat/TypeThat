@@ -8,8 +8,7 @@ using TypeThat.Core;
 
 namespace TypeThat.App.Picker
 {
-    // The rows of one picker group, with the header shown above them.
-    public sealed partial class PickerItemGroup(PickerGroup group, string headerName, PickerItem[] items) : List<PickerItem>(items)
+    public sealed partial class PickerItemGroup(PickerGroup group, string headerName) : List<PickerItem>(group.Rows.Select(row => new PickerItem(row)))
     {
         public Visibility HeaderVisibility => group.HasHeader ? Visibility.Visible : Visibility.Collapsed;
 

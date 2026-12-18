@@ -17,7 +17,7 @@ namespace TypeThat.Picker.Tests
             var engine = FastEngine();
             var text = CreateText("A\U0001F469\u200D\U0001F4BB e\u0301\r\n[end]");
 
-            await engine.PlayAsync(text, output);
+            await engine.PlayAsync(text, output, new PlaybackProgress());
 
             Assert.AreEqual(text.Text, string.Concat(output.Elements));
             Assert.Contains("\U0001F469\u200D\U0001F4BB", output.Elements);
@@ -27,7 +27,9 @@ namespace TypeThat.Picker.Tests
         }
 
         [TestMethod]
-        public async Task CancellationDuringStartDelayDoesNotWriteAnything()
+        [DataRow(2000, "")]
+        [DataRow(0, "a")]
+        public async Task CancellationDuringFirstDelayStopsBeforeTheNextElement(int startDelay, string expected)
         {
             using var cancellation = new CancellationTokenSource();
             var output = new RecordingOutput();
@@ -39,27 +41,10 @@ namespace TypeThat.Picker.Tests
                 },
                 () => 0.5);
 
-            await Assert.ThrowsAsync<OperationCanceledException>(() => engine.PlayAsync(CreateText("hello") with { StartDelayMilliseconds = 2000 }, output, cancellation.Token));
-
-            Assert.IsEmpty(output.Elements);
-        }
-
-        [TestMethod]
-        public async Task CancellationDuringPlaybackDoesNotWriteNextCharacter()
-        {
-            using var cancellation = new CancellationTokenSource();
-            var output = new RecordingOutput();
-            var engine = new PlaybackEngine(
-                (_, token) =>
-                {
-                    cancellation.Cancel();
-                    return Task.FromCanceled(token);
-                },
-                () => 0.5);
-
-            await Assert.ThrowsAsync<OperationCanceledException>(() => engine.PlayAsync(CreateText("abc"), output, cancellation.Token));
-
-            Assert.AreEqual("a", string.Concat(output.Elements));
+            var text = CreateText("abc") with { StartDelayMilliseconds = startDelay };
+            await Assert.ThrowsAsync<OperationCanceledException>(() => engine.PlayAsync(text, output, new PlaybackProgress(), cancellationToken: cancellation.Token));
+            Assert.AreEqual(expected.Length, output.Elements.Count);
+            Assert.AreEqual(expected, string.Concat(output.Elements));
         }
 
         [TestMethod]
@@ -68,11 +53,11 @@ namespace TypeThat.Picker.Tests
             var output = new RecordingOutput { FailAfter = 1 };
             var engine = FastEngine();
 
-            await Assert.ThrowsAsync<InvalidOperationException>(() => engine.PlayAsync(CreateText("abc"), output));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => engine.PlayAsync(CreateText("abc"), output, new PlaybackProgress()));
 
             Assert.AreEqual("a", string.Concat(output.Elements));
             output.FailAfter = int.MaxValue;
-            await engine.PlayAsync(CreateText("z"), output);
+            await engine.PlayAsync(CreateText("z"), output, new PlaybackProgress());
             Assert.AreEqual("az", string.Concat(output.Elements));
         }
 
@@ -89,10 +74,10 @@ namespace TypeThat.Picker.Tests
                 },
                 () => 0.5);
             var output = new RecordingOutput();
-            var first = engine.PlayAsync(CreateText("a") with { StartDelayMilliseconds = 1 }, output);
+            var first = engine.PlayAsync(CreateText("a") with { StartDelayMilliseconds = 1 }, output, new PlaybackProgress());
             await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
-            await Assert.ThrowsAsync<InvalidOperationException>(() => engine.PlayAsync(CreateText("b"), output).WaitAsync(TimeSpan.FromSeconds(5)));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => engine.PlayAsync(CreateText("b"), output, new PlaybackProgress()).WaitAsync(TimeSpan.FromSeconds(5)));
             release.SetResult();
             await first;
 
@@ -103,15 +88,7 @@ namespace TypeThat.Picker.Tests
         public async Task NewTextUsesTheDefaultHumanTypingPace()
         {
             var delays = new List<TimeSpan>();
-            var engine = new PlaybackEngine(
-                (delay, _) =>
-                {
-                    delays.Add(delay);
-                    return Task.CompletedTask;
-                },
-                () => 0.5);
-
-            await engine.PlayAsync(new SavedText(Guid.NewGuid(), "New text", "abc"), new RecordingOutput());
+            await FastEngine(delays).PlayAsync(new SavedText(Guid.NewGuid(), "New text", "abc"), new RecordingOutput(), new PlaybackProgress());
 
             CollectionAssert.AreEqual(
                 new[] { TimeSpan.FromMilliseconds(2000), TimeSpan.FromMilliseconds(240), TimeSpan.FromMilliseconds(240) },
@@ -122,15 +99,8 @@ namespace TypeThat.Picker.Tests
         public async Task PacingUsesConfiguredSpeedStartDelayAndPunctuationPauses()
         {
             var delays = new List<TimeSpan>();
-            var engine = new PlaybackEngine(
-                (delay, _) =>
-                {
-                    delays.Add(delay);
-                    return Task.CompletedTask;
-                },
-                () => 0.5);
-
-            await engine.PlayAsync(CreateText("a.b") with { WordsPerMinute = 60, StartDelayMilliseconds = 1000 }, new RecordingOutput());
+            var text = CreateText("a.b") with { WordsPerMinute = 60, StartDelayMilliseconds = 1000 };
+            await FastEngine(delays).PlayAsync(text, new RecordingOutput(), new PlaybackProgress());
 
             CollectionAssert.AreEqual(new[] { TimeSpan.FromMilliseconds(1000), TimeSpan.FromMilliseconds(200), TimeSpan.FromMilliseconds(600) }, delays);
         }
@@ -150,7 +120,7 @@ namespace TypeThat.Picker.Tests
                 () => throw new AssertFailedException("Steady pacing must not request randomness."));
 
             var output = new RecordingOutput();
-            await engine.PlayAsync(CreateText("a.b") with { WordsPerMinute = wordsPerMinute, NaturalPauses = false }, output);
+            await engine.PlayAsync(CreateText("a.b") with { WordsPerMinute = wordsPerMinute, NaturalPauses = false }, output, new PlaybackProgress());
 
             CollectionAssert.AreEqual(new[] { TimeSpan.FromMilliseconds(expectedDelayMilliseconds), TimeSpan.FromMilliseconds(expectedDelayMilliseconds) }, delays);
             Assert.AreEqual("a.b", string.Concat(output.Elements));
@@ -161,7 +131,7 @@ namespace TypeThat.Picker.Tests
         public async Task TabsAreTypedAsSpacesAndTheTargetChecksTheTypedText()
         {
             var output = new RecordingOutput();
-            await FastEngine().PlayAsync(CreateText("if (x)\r\n\treturn;\t// done"), output);
+            await FastEngine().PlayAsync(CreateText("if (x)\r\n\treturn;\t// done"), output, new PlaybackProgress());
 
             Assert.AreEqual("if (x)\r\n    return;    // done", string.Concat(output.Elements));
             Assert.AreEqual("if (x)\r\n    return;    // done", output.ValidatedText);
@@ -173,16 +143,9 @@ namespace TypeThat.Picker.Tests
         public async Task EstimateMatchesTheAverageTypingDelays(bool naturalPauses)
         {
             var delays = new List<TimeSpan>();
-            var engine = new PlaybackEngine(
-                (delay, _) =>
-                {
-                    delays.Add(delay);
-                    return Task.CompletedTask;
-                },
-                () => 0.5);
             var text = CreateText("Hi, there!\r\n\tA\U0001F469\u200D\U0001F4BB.") with { WordsPerMinute = 73, NaturalPauses = naturalPauses };
 
-            await engine.PlayAsync(text, new RecordingOutput());
+            await FastEngine(delays).PlayAsync(text, new RecordingOutput(), new PlaybackProgress());
 
             var expected = TimeSpan.FromTicks(delays.Sum(delay => delay.Ticks));
             var estimate = TypingPlan.EstimateTypingTime(text.Text, text.WordsPerMinute, text.NaturalPauses);
@@ -202,7 +165,7 @@ namespace TypeThat.Picker.Tests
             var engine = FastEngine();
             foreach (var content in new[] { "\uD800", "text\0", "\u001B[31m" })
             {
-                await Assert.ThrowsAsync<ArgumentException>(() => engine.PlayAsync(CreateText(content), output));
+                await Assert.ThrowsAsync<ArgumentException>(() => engine.PlayAsync(CreateText(content), output, new PlaybackProgress()));
             }
 
             Assert.IsEmpty(output.Elements);
@@ -221,13 +184,7 @@ namespace TypeThat.Picker.Tests
 
             var resumed = new RecordingOutput();
             var delays = new List<TimeSpan>();
-            await new PlaybackEngine(
-                (delay, _) =>
-                {
-                    delays.Add(delay);
-                    return Task.CompletedTask;
-                },
-                () => 0.5).PlayAsync(text, resumed, progress);
+            await FastEngine(delays).PlayAsync(text, resumed, progress);
 
             Assert.AreEqual("e\u0301z", resumed.ValidatedText);
             Assert.AreEqual("e\u0301z", string.Concat(resumed.Elements));
@@ -286,18 +243,11 @@ namespace TypeThat.Picker.Tests
         public async Task KeyDrivenTypingTypesOneElementPerKeyPressWithoutDelays()
         {
             var delays = new List<TimeSpan>();
-            var engine = new PlaybackEngine(
-                (delay, _) =>
-                {
-                    delays.Add(delay);
-                    return Task.CompletedTask;
-                },
-                () => 0.5);
             var output = new RecordingOutput();
             var typedAtPress = new List<int>();
             var text = CreateText("a\tb.") with { KeyDriven = true, StartDelayMilliseconds = 2000 };
 
-            await engine.PlayAsync(text, output, new PlaybackProgress(), _ =>
+            await FastEngine(delays).PlayAsync(text, output, new PlaybackProgress(), _ =>
             {
                 typedAtPress.Add(output.Elements.Count);
                 return Task.CompletedTask;
@@ -347,10 +297,16 @@ namespace TypeThat.Picker.Tests
 
             Assert.AreEqual("a", string.Concat(output.Elements));
             Assert.AreEqual(1, progress.TypedElements);
-            await Assert.ThrowsAsync<ArgumentException>(() => FastEngine().PlayAsync(text, output));
+            await Assert.ThrowsAsync<ArgumentException>(() => FastEngine().PlayAsync(text, output, new PlaybackProgress()));
         }
 
-        private static PlaybackEngine FastEngine() => new((_, _) => Task.CompletedTask, () => 0.5);
+        private static PlaybackEngine FastEngine(List<TimeSpan>? delays = null) => new(
+            (delay, _) =>
+            {
+                delays?.Add(delay);
+                return Task.CompletedTask;
+            },
+            () => 0.5);
 
         private static SavedText CreateText(string text) => new(Guid.NewGuid(), "Demo", text, StartDelayMilliseconds: 0);
 

@@ -152,7 +152,7 @@ namespace TypeThat.Picker.Tests
 
             var error = await Assert.ThrowsAsync<TypeThatProblemException>(() => engine.PlayAsync(
                 new SavedText(Guid.NewGuid(), "Demo", "echo harmless\nanother command"),
-                output));
+                output, new PlaybackProgress()));
 
             Assert.AreEqual(TypeThatProblemException.Kind.SingleLineOnly, error.Problem);
             Assert.AreEqual(0, output.Writes);

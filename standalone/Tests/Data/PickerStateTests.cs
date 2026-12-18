@@ -16,6 +16,11 @@ namespace TypeThat.Data.Tests
         private static readonly int[] TreeNumbers = [1, 2, 0, 3, 4, 0, 5];
         private static readonly int[] SearchNumbers = [1, 2, 3];
 
+        private DirectoryInfo? _directory;
+
+        [TestCleanup]
+        public void Cleanup() => _directory?.Delete(recursive: true);
+
         private static SavedText[] Texts(int count) =>
             Enumerable.Range(1, count).Select(index => new SavedText(Guid.NewGuid(), $"Text {index}", "Hello")).ToArray();
 
@@ -39,7 +44,7 @@ namespace TypeThat.Data.Tests
         [TestMethod]
         public void RecentListShowsTheLastFiveUnpinnedTexts()
         {
-            var texts = Texts(8);
+            var texts = Texts(10);
             var state = new PickerState().Pin(texts[6].Id);
             foreach (var text in texts.Reverse())
             {
@@ -47,9 +52,11 @@ namespace TypeThat.Data.Tests
             }
 
             state = state.RecordUse(texts[3].Id);
-            var favorites = PickerLayout.Build(state, texts, [], query: null).Single(group => group.Kind == PickerGroupKind.Favorites);
+            var groups = PickerLayout.Build(state, texts, [], query: null);
+            var favorites = groups.Single(group => group.Kind == PickerGroupKind.Favorites);
 
             CollectionAssert.AreEqual(PinnedAndFiveRecent, favorites.Rows.Select(row => Array.IndexOf(texts, row.Text)).ToArray());
+            CollectionAssert.AreEqual(new[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 0 }, groups.SelectMany(group => group.Rows).Select(row => row.Number).ToArray());
         }
 
         [TestMethod]
@@ -126,26 +133,16 @@ namespace TypeThat.Data.Tests
         [TestMethod]
         public void ExpandedFoldersArePrunedSavedAndMissingInOlderFiles()
         {
-            var directory = Directory.CreateTempSubdirectory("TypeThatPicker-").FullName;
-            var path = Path.Combine(directory, "picker.json");
-            try
-            {
-                var kept = new TextFolder(Guid.NewGuid(), "Kept");
-                var state = new PickerState().SetExpanded(kept.Id, true).SetExpanded(Guid.NewGuid(), true).Prune([], [kept]);
-                state.Save(path);
-                CollectionAssert.AreEqual(new[] { kept.Id }, PickerState.Load(path).Expanded);
-                Assert.IsFalse(state.SetExpanded(kept.Id, false).IsExpanded(kept.Id));
+            _directory = Directory.CreateTempSubdirectory("TypeThatPicker-");
+            var path = Path.Combine(_directory.FullName, "picker.json");
+            var kept = new TextFolder(Guid.NewGuid(), "Kept");
+            var state = new PickerState().SetExpanded(kept.Id, true).SetExpanded(Guid.NewGuid(), true).Prune([], [kept]);
+            state.Save(path);
+            CollectionAssert.AreEqual(new[] { kept.Id }, PickerState.Load(path).Expanded);
+            Assert.IsFalse(state.SetExpanded(kept.Id, false).IsExpanded(kept.Id));
 
-                File.WriteAllText(path, "{ \"Pinned\": [], \"Recent\": [] }");
-                Assert.AreEqual(0, PickerState.Load(path).Expanded.Length);
-            }
-            finally
-            {
-                if (Directory.Exists(directory))
-                {
-                    Directory.Delete(directory, recursive: true);
-                }
-            }
+            File.WriteAllText(path, "{ \"Pinned\": [], \"Recent\": [] }");
+            Assert.AreEqual(0, PickerState.Load(path).Expanded.Length);
         }
 
         [TestMethod]
@@ -162,31 +159,21 @@ namespace TypeThat.Data.Tests
         [TestMethod]
         public void SaveAndLoadRoundTripAndDamagedFilesLoadEmpty()
         {
-            var directory = Directory.CreateTempSubdirectory("TypeThatPicker-").FullName;
-            var path = Path.Combine(directory, "picker.json");
-            try
-            {
-                Assert.AreEqual(0, PickerState.Load(path).Pinned.Length);
-                var texts = Texts(2);
-                new PickerState().Pin(texts[0].Id).RecordUse(texts[1].Id).Save(path);
+            _directory = Directory.CreateTempSubdirectory("TypeThatPicker-");
+            var path = Path.Combine(_directory.FullName, "picker.json");
+            Assert.AreEqual(0, PickerState.Load(path).Pinned.Length);
+            var texts = Texts(2);
+            new PickerState().Pin(texts[0].Id).RecordUse(texts[1].Id).Save(path);
 
-                var loaded = PickerState.Load(path);
-                CollectionAssert.AreEqual(new[] { texts[0].Id }, loaded.Pinned);
-                CollectionAssert.AreEqual(new[] { texts[1].Id }, loaded.Recent);
-                CollectionAssert.AreEqual(OnlyStateFile, Directory.GetFiles(directory).Select(Path.GetFileName).ToArray());
+            var loaded = PickerState.Load(path);
+            CollectionAssert.AreEqual(new[] { texts[0].Id }, loaded.Pinned);
+            CollectionAssert.AreEqual(new[] { texts[1].Id }, loaded.Recent);
+            CollectionAssert.AreEqual(OnlyStateFile, Directory.GetFiles(_directory.FullName).Select(Path.GetFileName).ToArray());
 
-                File.WriteAllText(path, "{ \"Pinned\": [");
-                Assert.AreEqual(0, PickerState.Load(path).Pinned.Length);
-                File.WriteAllText(path, "{ \"Pinned\": null, \"Recent\": [] }");
-                Assert.AreEqual(0, PickerState.Load(path).Pinned.Length);
-            }
-            finally
-            {
-                if (Directory.Exists(directory))
-                {
-                    Directory.Delete(directory, recursive: true);
-                }
-            }
+            File.WriteAllText(path, "{ \"Pinned\": [");
+            Assert.AreEqual(0, PickerState.Load(path).Pinned.Length);
+            File.WriteAllText(path, "{ \"Pinned\": null, \"Recent\": [] }");
+            Assert.AreEqual(0, PickerState.Load(path).Pinned.Length);
         }
     }
 }
