@@ -31,11 +31,13 @@ Run the TypeThat `.msi` file (see [availability and Windows requirements](../REA
 
 ### New installation
 
-Setup opens on **Ready to install TypeThat**. Select **Install** to use the default folder, `%LOCALAPPDATA%\Programs\TypeThat`. To open the app right away, check **Open TypeThat** before selecting **Finish**.
+Setup opens on **Ready to install TypeThat**. Select **Install** to use the default folder, `%LOCALAPPDATA%\Programs\TypeThat`.
 
 Before selecting **Install**, you can read the **License notices** or select **Cancel** to install later.
 
-To install somewhere else, select **Change folder**. Setup adds `TypeThat` to the path unless the folder is already named `TypeThat`. For example, choosing `C:\Tools` installs the app in `C:\Tools\TypeThat`.
+To install somewhere else, select **Change folder**. Enter a path or browse to a folder, then select **Use folder**. To keep the previous path, select **Back** instead.
+
+Check the path before selecting **Install**. Setup adds `TypeThat` to the path unless the folder is already named `TypeThat`. For example, choosing `C:\Tools` installs the app in `C:\Tools\TypeThat`.
 
 The `TypeThat` folder must be new or empty. Choose a location you can write to on a local fixed drive, outside the data folder `%LOCALAPPDATA%\TypeThat`. If setup rejects the path, try a shorter one and avoid links to other folders.
 
