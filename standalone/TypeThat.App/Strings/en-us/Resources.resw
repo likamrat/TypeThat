@@ -14,8 +14,8 @@
   <data name="TrayTurnOffShortcuts" xml:space="preserve"><value>&amp;Turn off shortcuts</value></data>
   <data name="TrayTurnOnShortcuts" xml:space="preserve"><value>&amp;Turn on shortcuts</value></data>
   <data name="TrayExit" xml:space="preserve"><value>E&amp;xit</value></data>
-  <data name="TrayShortcutsOffTip" xml:space="preserve"><value>TypeThat — shortcuts off</value></data>
-  <data name="TrayShortcutWarningTip" xml:space="preserve"><value>TypeThat — shortcut warning</value></data>
+  <data name="TrayShortcutsOffTip" xml:space="preserve"><value>TypeThat: shortcuts off</value></data>
+  <data name="TrayShortcutWarningTip" xml:space="preserve"><value>TypeThat: shortcut warning</value></data>
   <data name="TrayShortcutWarning" xml:space="preserve"><value>Open TypeThat to check a warning.</value></data>
   <data name="TrayUnavailable" xml:space="preserve"><value>Windows couldn't show the TypeThat tray icon. Minimize this window to keep shortcuts active. Closing it will exit TypeThat.</value></data>
   <data name="ExitFailed" xml:space="preserve"><value>TypeThat couldn't close. Finish any open dialogs and save your changes, then try Exit again.</value></data>
