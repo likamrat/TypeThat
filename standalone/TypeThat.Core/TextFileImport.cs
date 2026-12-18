@@ -25,24 +25,7 @@ namespace TypeThat.Core
             public FailureReason Reason { get; } = reason;
         }
 
-        /// <summary>
-        /// Reads a text file into an unsaved, editable draft without changing the file.
-        /// A byte order mark selects UTF-8, UTF-16 or UTF-32; otherwise the file must be UTF-8.
-        /// Invalid bytes are reported instead of being replaced.
-        /// </summary>
         public static async Task<SavedText> ReadAsync(Stream stream, string fileName, CancellationToken cancellationToken = default)
-        {
-            try
-            {
-                return await ReadWithFailureReasonAsync(stream, fileName, cancellationToken).ConfigureAwait(false);
-            }
-            catch (FileReadException exception)
-            {
-                throw new InvalidDataException(exception.Message, exception);
-            }
-        }
-
-        public static async Task<SavedText> ReadWithFailureReasonAsync(Stream stream, string fileName, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(stream);
             var leaf = Path.GetFileName(fileName);
@@ -100,6 +83,7 @@ namespace TypeThat.Core
             return buffer.ToArray();
         }
 
+        // Check UTF-32 before UTF-16 because their little-endian preambles share a prefix.
         private static (Encoding Encoding, int Preamble) DetectEncoding(ReadOnlySpan<byte> bytes) => bytes switch
         {
             [0xEF, 0xBB, 0xBF, ..] => (new UTF8Encoding(false, true), 3),

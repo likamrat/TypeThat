@@ -31,13 +31,7 @@ public partial class App : Application
     private bool _closing;
     private bool _creatingText;
 
-    public App()
-    {
-        InitializeComponent();
-        UnhandledException += (_, args) => TypeThatUnhandled.Log("xaml", args.Exception);
-        AppDomain.CurrentDomain.UnhandledException += (_, args) => TypeThatUnhandled.Log("domain", args.ExceptionObject as Exception);
-        TaskScheduler.UnobservedTaskException += (_, args) => TypeThatUnhandled.Log("task", args.Exception);
-    }
+    public App() => InitializeComponent();
 
     protected override async void OnLaunched(LaunchActivatedEventArgs args)
     {
@@ -76,7 +70,11 @@ public partial class App : Application
         try
         {
             _data = await AppData.OpenAsync(launch.DataDirectory);
-            TypeThatUnhandled.Install(_ => _data.Log("operation.failed"));
+            var unhandled = new TypeThatUnhandled(_data.Log);
+            UnhandledException += (_, args) => unhandled.Log(args.Exception);
+            AppDomain.CurrentDomain.UnhandledException += (_, args) => unhandled.Log(args.ExceptionObject as Exception);
+            TaskScheduler.UnobservedTaskException += (_, args) => unhandled.Log(args.Exception);
+            AppDomain.CurrentDomain.FirstChanceException += unhandled.OnFirstChance;
             _data.Log("app.start");
             if (FirstRunLibrary.NeedsSetup(_data.DataDirectory))
             {

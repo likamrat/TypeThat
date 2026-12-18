@@ -32,7 +32,7 @@ namespace TypeThat.Data
             Store = new ActiveLibraryStore(DataDirectory);
             _settingsPath = Path.Combine(root, "settings.json");
             _settings = settings;
-            _log = new TypeThatLogFile(Path.Combine(root, "Logs"), "TypeThat");
+            _log = new TypeThatLogFile(Path.Combine(root, "Logs"));
         }
 
         public event EventHandler? LibraryChanged;
@@ -124,20 +124,7 @@ namespace TypeThat.Data
 
         public void NotifyLibraryChanged() => LibraryChanged?.Invoke(this, EventArgs.Empty);
 
-        // Event codes only. Even a valid-looking single word can be a saved title.
-        public void Log(string eventCode) => _log.Info(TypeThatLog.Event(SafeEvent(eventCode)));
-
-        private static string SafeEvent(string eventCode) => eventCode switch
-        {
-            "app.start" or "app.exit" or "app.start.refused" or
-            "library.load" or "library.save" or "library.import" or "library.import.skip" or "library.export" or
-            "logs.export" or "logs.export.reveal" or "operation.failed" or "operation.refused" or
-            "settings.done" or "settings.save" or "shortcut.register" or "shortcut.failed" or "shortcut.conflict" or
-            "picker.open" or "picker.failed" or "picker.state.failed" or "picker.library.failed" or
-            "typing.start" or "typing.finish" or "typing.stop" or "typing.pause" or "typing.part" or
-            "typing.refused" or "typing.failed" => eventCode,
-            _ => "event.redacted",
-        };
+        public void Log(string eventCode) => _log.Info(TypeThatLog.Event(eventCode));
 
         public int ExportLogs(string destination)
         {
@@ -196,7 +183,7 @@ namespace TypeThat.Data
                     TimeOnly.TryParse(header.AsSpan(1, end - 1), CultureInfo.InvariantCulture, out var time) &&
                     reader.ReadLine() is { } message && message.StartsWith(prefix, StringComparison.Ordinal))
                 {
-                    writer.WriteLine(FormattableString.Invariant($"[{time:HH:mm:ss.fffffff}] TypeThat {SafeEvent(message[prefix.Length..])}"));
+                    writer.WriteLine(FormattableString.Invariant($"[{time:HH:mm:ss.fffffff}] {TypeThatLog.Event(message[prefix.Length..])}"));
                 }
             }
         }

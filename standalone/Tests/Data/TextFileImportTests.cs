@@ -14,10 +14,13 @@ namespace TypeThat.Data.Tests
         [TestMethod]
         public async Task ExactSizeLimitIsAcceptedAndOneMoreByteIsRejected()
         {
-            var atLimit = await Import(Enumerable.Repeat((byte)'a', TextFileImport.MaxFileBytes).ToArray());
-
+            var bytes = new byte[TextFileImport.MaxFileBytes + 1];
+            Array.Fill(bytes, (byte)'a');
+            using var stream = new MemoryStream(bytes, 0, TextFileImport.MaxFileBytes, writable: false);
+            var atLimit = await TextFileImport.ReadAsync(stream, "sample.txt");
             Assert.AreEqual(TextFileImport.MaxFileBytes, atLimit.Text.Length);
-            await Assert.ThrowsAsync<InvalidDataException>(() => Import(Enumerable.Repeat((byte)'a', TextFileImport.MaxFileBytes + 1).ToArray()));
+            var error = await Assert.ThrowsAsync<TextFileImport.FileReadException>(() => Import(bytes));
+            Assert.AreEqual(TextFileImport.FailureReason.TooLarge, error.Reason);
         }
 
         [TestMethod]
@@ -37,17 +40,18 @@ namespace TypeThat.Data.Tests
         [TestMethod]
         public async Task InvalidOrEmptyFilesAreReportedInsteadOfReplaced()
         {
-            var inputs = new byte[][]
+            (byte[] Bytes, TextFileImport.FailureReason Reason)[] inputs =
             {
-                [],
-                [0xEF, 0xBB, 0xBF],
-                [0x48, 0xC3, 0x28],
-                [0xFF, 0xFE, 0x00, 0xD8],
-                Encoding.UTF8.GetBytes("bell\u0007"),
+                ([], TextFileImport.FailureReason.Empty),
+                ([0xEF, 0xBB, 0xBF], TextFileImport.FailureReason.Empty),
+                ([0x48, 0xC3, 0x28], TextFileImport.FailureReason.InvalidEncoding),
+                ([0xFF, 0xFE, 0x00, 0xD8], TextFileImport.FailureReason.InvalidEncoding),
+                (Encoding.UTF8.GetBytes("bell\u0007"), TextFileImport.FailureReason.UnsupportedContent),
             };
-            foreach (var input in inputs)
+            foreach (var (bytes, reason) in inputs)
             {
-                await Assert.ThrowsAsync<InvalidDataException>(() => Import(input));
+                var error = await Assert.ThrowsAsync<TextFileImport.FileReadException>(() => Import(bytes));
+                Assert.AreEqual(reason, error.Reason);
             }
         }
 
@@ -58,8 +62,6 @@ namespace TypeThat.Data.Tests
 
             var draft = await TextFileImport.ReadAsync(stream, @"C:\Users\me\Docs\notes.md");
 
-            Assert.AreEqual("notes", draft.Name);
-            Assert.AreEqual("notes.md", draft.SourceFileName);
             Assert.AreEqual(new SavedText(draft.Id, "notes", "Hello", SourceFileName: "notes.md"), draft);
             Assert.AreNotEqual(Guid.Empty, draft.Id);
         }

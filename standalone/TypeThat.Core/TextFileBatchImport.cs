@@ -9,7 +9,7 @@ namespace TypeThat.Core
         private const long MaxBatchCharacters = 16 * 1024 * 1024;
         private const int MaxReportedFailures = 8;
 
-        public sealed record Failure(string FileName, TextFileImport.FailureReason Reason, Exception Diagnostic);
+        public sealed record Failure(string FileName, TextFileImport.FailureReason Reason);
 
         public sealed record Result(
             TextLibrary Library,
@@ -96,7 +96,7 @@ namespace TypeThat.Core
                     }
 
                     await using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, useAsync: true);
-                    text = await TextFileImport.ReadWithFailureReasonAsync(stream, file, cancellationToken).ConfigureAwait(false);
+                    text = await TextFileImport.ReadAsync(stream, file, cancellationToken).ConfigureAwait(false);
                 }
                 catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException)
                 {
@@ -104,7 +104,7 @@ namespace TypeThat.Core
                     if (failures.Count < MaxReportedFailures)
                     {
                         var reason = exception is TextFileImport.FileReadException fileError ? fileError.Reason : TextFileImport.FailureReason.Unreadable;
-                        failures.Add(new Failure(Path.GetFileName(file), reason, exception));
+                        failures.Add(new Failure(Path.GetFileName(file), reason));
                     }
 
                     continue;

@@ -3,56 +3,31 @@
 // See the LICENSE file in the project root for more information.
 
 using System.Diagnostics;
+using System.Runtime.ExceptionServices;
 
 namespace TypeThat.Core
 {
-    // Logs exceptions that end the process. WinUI stops the process with 0xC000027B, without raising
-    // Application.UnhandledException, when an exception escapes an async void method. The runtime rethrows that exception
-    // from Task.ThrowAsync, so a first-chance handler that sees that frame can log it before the process ends.
-    public static class TypeThatUnhandled
+    public sealed class TypeThatUnhandled(Action<string> write)
     {
-        private static readonly object Gate = new();
-        private static Action<string>? _write;
-        private static Func<Exception, bool> _filter = _ => true;
-        private static Exception? _last;
-        private static bool _hooked;
+        private Exception? _last;
 
         [ThreadStatic]
         private static bool _handling;
 
-        // filter limits which escaping async void exceptions are logged, for a process that hosts other code.
-        public static void Install(Action<string> write, Func<Exception, bool>? filter = null)
-        {
-            ArgumentNullException.ThrowIfNull(write);
-            lock (Gate)
-            {
-                _write = write;
-                _filter = filter ?? (_ => true);
-                if (!_hooked)
-                {
-                    AppDomain.CurrentDomain.FirstChanceException += (_, args) => OnFirstChance(args.Exception);
-                    _hooked = true;
-                }
-            }
-        }
-
-        public static void Log(string source, Exception? exception)
+        public void Log(Exception? exception)
         {
             // The same exception can reach more than one handler; log it once.
-            if (_write is not { } write || (exception is not null && ReferenceEquals(Interlocked.Exchange(ref _last, exception), exception)))
+            if (exception is not null && ReferenceEquals(Interlocked.Exchange(ref _last, exception), exception))
             {
                 return;
             }
 
-            write(exception is null
-                ? TypeThatLog.Event("app.unhandled", ("source", source))
-                : TypeThatLog.Failure("app.unhandled", exception, ("source", source)));
+            write("operation.failed");
         }
 
-        public static bool IsAsyncVoidRethrow(StackTrace stack)
+        private static bool IsAsyncVoidRethrow()
         {
-            ArgumentNullException.ThrowIfNull(stack);
-            foreach (var frame in stack.GetFrames())
+            foreach (var frame in new StackTrace(false).GetFrames())
             {
                 if (frame.GetMethod() is { DeclaringType.DeclaringType: var owner, Name: var name } &&
                     owner == typeof(Task) && name.Contains("ThrowAsync", StringComparison.Ordinal))
@@ -64,7 +39,9 @@ namespace TypeThat.Core
             return false;
         }
 
-        private static void OnFirstChance(Exception exception)
+        // WinUI can terminate on an async void exception without raising UnhandledException.
+        // The runtime rethrows it from Task.ThrowAsync before the process exits.
+        public void OnFirstChance(object? sender, FirstChanceExceptionEventArgs args)
         {
             if (_handling)
             {
@@ -74,9 +51,9 @@ namespace TypeThat.Core
             _handling = true;
             try
             {
-                if (IsAsyncVoidRethrow(new StackTrace(false)) && _filter(exception))
+                if (IsAsyncVoidRethrow())
                 {
-                    Log("async", exception);
+                    Log(args.Exception);
                 }
             }
             catch (Exception)

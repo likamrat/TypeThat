@@ -16,28 +16,10 @@ namespace TypeThat.Core
             UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
         };
 
-        public static TextLibrary Deserialize(ReadOnlySpan<byte> json)
-        {
-            return Validate(JsonSerializer.Deserialize<TextLibrary>(json, Options));
-        }
-
         public static async Task<TextLibrary> DeserializeAsync(Stream stream, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(stream);
             return Validate(await JsonSerializer.DeserializeAsync<TextLibrary>(stream, Options, cancellationToken).ConfigureAwait(false));
-        }
-
-        public static Task SerializeAsync(Stream stream, TextLibrary library, CancellationToken cancellationToken = default)
-        {
-            ArgumentNullException.ThrowIfNull(stream);
-            ArgumentNullException.ThrowIfNull(library);
-            library.Validate();
-            if (library.Version != TextLibrary.CurrentVersion)
-            {
-                throw new InvalidDataException("Only the current text library version can be saved.");
-            }
-
-            return JsonSerializer.SerializeAsync(stream, library with { Version = library.RequiredVersion }, Options, cancellationToken);
         }
 
         internal static TextLibrary Validate(TextLibrary? library)

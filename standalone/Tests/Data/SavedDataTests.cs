@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information.
 
 using System.IO.Compression;
+using System.Text;
 using System.Text.Json;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TypeThat.Core;
@@ -43,11 +44,11 @@ namespace TypeThat.Data.Tests
             _app = Path.Combine(_root, "app");
         }
 
-        private void CreateSourceLibrary()
+        private void CreateSourceLibrary(string library = RawLibrary, string preferences = Preferences)
         {
             _source = Directory.CreateDirectory(Path.Combine(_root, "source")).FullName;
-            File.WriteAllText(Path.Combine(_source, "library.json"), RawLibrary);
-            File.WriteAllText(Path.Combine(_source, "picker.json"), Preferences);
+            File.WriteAllText(Path.Combine(_source, "library.json"), library);
+            File.WriteAllText(Path.Combine(_source, "picker.json"), preferences);
             File.WriteAllText(Path.Combine(_source, "settings.json"), "unrelated legacy settings");
         }
 
@@ -101,11 +102,10 @@ namespace TypeThat.Data.Tests
         [DataRow(3)]
         public async Task OlderFormatsUpgradeOnlyOnStandaloneSave(int version)
         {
-            CreateSourceLibrary();
             var imported = version == 1 ? "" : ",\"SourceFileName\":\"file.txt\"";
             var raw = $$$"""{"Version":{{{version}}},"Texts":[{"Id":"00000000-0000-0000-0000-000000000001","Name":"A","Text":"B"{{{imported}}}}]}""";
+            CreateSourceLibrary(library: raw);
             var original = Path.Combine(_source, "library.json");
-            File.WriteAllText(original, raw);
             var app = await AppData.OpenAsync(_app);
             await LibrarySnapshot.CopyAsync(_source, app.DataDirectory);
             var local = Path.Combine(app.DataDirectory, "library.json");
@@ -145,11 +145,10 @@ namespace TypeThat.Data.Tests
         [TestMethod]
         public async Task SelectedFolderCopiesLegacyPreferencesOrSucceedsWithoutThem()
         {
-            CreateSourceLibrary();
+            CreateSourceLibrary(preferences: """{"Pinned":["00000000-0000-0000-0000-000000000002"],"Recent":[]}""");
             var app = await AppData.OpenAsync(_app);
             app.Log("app.start");
             var picker = Path.Combine(_source, "picker.json");
-            File.WriteAllText(picker, """{"Pinned":["00000000-0000-0000-0000-000000000002"],"Recent":[]}""");
             await LibrarySnapshot.CopySelectedFolderAsync(_source, app.DataDirectory);
             AssertSnapshot(app.DataDirectory);
             var state = PickerState.Load(Path.Combine(app.DataDirectory, "picker.json"));
@@ -380,13 +379,13 @@ namespace TypeThat.Data.Tests
         [TestMethod]
         public async Task OnlyExplicitNotificationsAndNoStaleOrCancelledWrites()
         {
-            CreateSourceLibrary();
             var app = await AppData.OpenAsync(_app);
             var other = await AppData.OpenAsync(_app);
             var count = 0;
             app.LibraryChanged += (_, _) => count++;
             var basis = await app.Store.ReadAsync();
-            var desired = TextLibraryJson.Deserialize(File.ReadAllBytes(Path.Combine(_source, "library.json")));
+            using var source = new MemoryStream(Encoding.UTF8.GetBytes(RawLibrary));
+            var desired = await TextLibraryJson.DeserializeAsync(source);
             await app.Store.SaveAsync(basis, desired);
             Assert.AreEqual(0, count);
             app.NotifyLibraryChanged();
@@ -410,8 +409,8 @@ namespace TypeThat.Data.Tests
             app.Log(text.SourceFileName!);
             app.Log("library.save " + app.DataDirectory);
             app.Log("typing.failed\r\n" + Body);
-            var old = new TypeThatLogFile(app.LogDirectory, "Settings");
-            old.Error("operation.failed " + _source);
+            var old = Path.Combine(app.LogDirectory, "Settings_2026-03-09.log");
+            File.WriteAllText(old, $"[12:00:00] [Error]\r\n    operation.failed {_source}\r\n");
             var privateLog = Path.Combine(app.LogDirectory, Title + ".log");
             File.WriteAllText(privateLog, Body);
             var current = Directory.GetFiles(app.LogDirectory, "TypeThat_*.log").Single();
@@ -425,7 +424,7 @@ namespace TypeThat.Data.Tests
                 Assert.AreEqual(1, app.ExportLogs(zip));
             }
             Assert.AreEqual(Body, File.ReadAllText(privateLog));
-            StringAssert.Contains(File.ReadAllText(old.CurrentPath), _source);
+            StringAssert.Contains(File.ReadAllText(old), _source);
             using var archive = ZipFile.OpenRead(zip);
             var entry = archive.Entries.Single();
             using var reader = new StreamReader(entry.Open());
@@ -440,17 +439,22 @@ namespace TypeThat.Data.Tests
         }
 
         [TestMethod]
-        public void FailureDetailsOmitExceptionMessagesAndPrivatePaths()
+        public async Task UnhandledFailureLogsOneFixedEventWithoutExceptionDetails()
         {
+            var app = await AppData.OpenAsync(_app);
+            var unhandled = new TypeThatUnhandled(app.Log);
             var error = new AggregateException(
                 new IOException(Path.Combine(_root, FileName)),
                 new TypeThatProblemException(TypeThatProblemException.Kind.ReadOnly, new IOException(Body)));
-            var details = TypeThatLog.Failure("operation.failed", error);
+            unhandled.Log(error);
+            unhandled.Log(error);
 
-            StringAssert.Contains(details, "ReadOnly");
-            Assert.IsFalse(details.Contains(_root, StringComparison.Ordinal));
-            Assert.IsFalse(details.Contains(FileName, StringComparison.Ordinal));
-            Assert.IsFalse(details.Contains(Body, StringComparison.Ordinal));
+            var lines = File.ReadAllLines(Directory.GetFiles(app.LogDirectory).Single());
+            Assert.AreEqual(2, lines.Length);
+            Assert.AreEqual("    TypeThat operation.failed", lines[1]);
+            Assert.IsFalse(lines[0].Contains(_root, StringComparison.Ordinal));
+            Assert.IsFalse(lines[0].Contains(FileName, StringComparison.Ordinal));
+            Assert.IsFalse(lines[0].Contains(Body, StringComparison.Ordinal));
         }
 
         [TestMethod]

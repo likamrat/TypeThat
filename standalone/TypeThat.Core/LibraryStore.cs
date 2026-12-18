@@ -2,6 +2,8 @@
 // The Microsoft Corporation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using System.Text.Json;
+
 namespace TypeThat.Core
 {
     public sealed class LibraryStore
@@ -42,6 +44,11 @@ namespace TypeThat.Core
             library.Validate();
             var snapshot = library with { Texts = library.Texts.ToArray(), Folders = library.Folders.ToArray() };
             snapshot.Validate();
+            if (snapshot.Version != TextLibrary.CurrentVersion)
+            {
+                throw new InvalidDataException("Only the current text library version can be saved.");
+            }
+
             var directory = Path.GetDirectoryName(_path)!;
             Directory.CreateDirectory(directory);
             var temporaryPath = Path.Combine(directory, $".{Path.GetFileName(_path)}.{Guid.NewGuid():N}.tmp");
@@ -50,7 +57,7 @@ namespace TypeThat.Core
             {
                 await using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 {
-                    await TextLibraryJson.SerializeAsync(stream, snapshot, cancellationToken).ConfigureAwait(false);
+                    await JsonSerializer.SerializeAsync(stream, snapshot with { Version = snapshot.RequiredVersion }, TextLibraryJson.Options, cancellationToken).ConfigureAwait(false);
                     await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
                     stream.Flush(flushToDisk: true);
                 }

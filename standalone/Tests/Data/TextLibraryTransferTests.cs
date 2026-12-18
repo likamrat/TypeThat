@@ -12,16 +12,12 @@ namespace TypeThat.Data.Tests
     [TestClass]
     public sealed class TextLibraryTransferTests
     {
-        private string _directory = string.Empty;
+        private DirectoryInfo? _directory;
 
-        [TestInitialize]
-        public void Initialize()
-        {
-            _directory = Directory.CreateTempSubdirectory("TypeThatTransfer-").FullName;
-        }
+        private string DirectoryPath => (_directory ??= Directory.CreateTempSubdirectory("TypeThatTransfer-")).FullName;
 
         [TestCleanup]
-        public void Cleanup() => Directory.Delete(_directory, recursive: true);
+        public void Cleanup() => _directory?.Delete(recursive: true);
 
         [TestMethod]
         public async Task BundleTransfersSavedTextsAndEmptyFoldersBetweenLibraries()
@@ -35,9 +31,9 @@ namespace TypeThat.Data.Tests
             };
             var second = first with { Id = Guid.NewGuid(), Shortcut = null, FolderId = null, SourceFileName = null, TitleColor = "#8000FF" };
             var original = new TextLibrary { Folders = [folder, emptyFolder], Texts = [first, second] };
-            var source = new LibraryStore(Path.Combine(_directory, "source", "library.json"));
-            var destination = new LibraryStore(Path.Combine(_directory, "destination", "library.json"));
-            var bundlePath = Path.Combine(_directory, "demo.typethat");
+            var source = new LibraryStore(Path.Combine(DirectoryPath, "source", "library.json"));
+            var destination = new LibraryStore(Path.Combine(DirectoryPath, "destination", "library.json"));
+            var bundlePath = Path.Combine(DirectoryPath, "demo.typethat");
 
             await source.SaveAsync(original);
             await TextLibraryBundle.ExportAsync(bundlePath, await source.LoadAsync());
@@ -56,8 +52,8 @@ namespace TypeThat.Data.Tests
         [TestMethod]
         public async Task FailedExportDoesNotReplaceAnyExistingFile()
         {
-            var existing = Path.Combine(_directory, "existing.typethat");
-            var other = Path.Combine(_directory, "library.json");
+            var existing = Path.Combine(DirectoryPath, "existing.typethat");
+            var other = Path.Combine(DirectoryPath, "library.json");
             await File.WriteAllTextAsync(existing, "keep bundle");
             await File.WriteAllTextAsync(other, "keep source");
 
@@ -66,7 +62,7 @@ namespace TypeThat.Data.Tests
 
             Assert.AreEqual("keep bundle", await File.ReadAllTextAsync(existing));
             Assert.AreEqual("keep source", await File.ReadAllTextAsync(other));
-            Assert.IsEmpty(Directory.GetFiles(_directory, "*.tmp"));
+            Assert.IsEmpty(Directory.GetFiles(DirectoryPath, "*.tmp"));
         }
 
         [TestMethod]

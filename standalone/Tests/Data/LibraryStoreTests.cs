@@ -11,19 +11,14 @@ namespace TypeThat.Data.Tests
     [TestClass]
     public sealed class LibraryStoreTests
     {
-        private string _directory = string.Empty;
+        private DirectoryInfo? _directory;
 
-        [TestInitialize]
-        public void Initialize()
-        {
-            _directory = Directory.CreateTempSubdirectory("TypeThatStore-").FullName;
-        }
+        private string DirectoryPath => (_directory ??= Directory.CreateTempSubdirectory("TypeThatStore-")).FullName;
+
+        private string LibraryPath => Path.Combine(DirectoryPath, "library.json");
 
         [TestCleanup]
-        public void Cleanup()
-        {
-            Directory.Delete(_directory, recursive: true);
-        }
+        public void Cleanup() => _directory?.Delete(recursive: true);
 
         [TestMethod]
         public async Task FolderCopyKeepsSavedContentsAndLeavesOriginalsAndTheirShortcutsAlone()
@@ -43,9 +38,7 @@ namespace TypeThat.Data.Tests
 
             var (candidate, copy) = library.DuplicateFolder(original.Id, "Practice");
             var (withEmptyCopy, emptyCopy) = candidate.DuplicateFolder(empty.Id, "Empty copy");
-            using var cancellation = new CancellationTokenSource();
-            cancellation.Cancel();
-            await Assert.ThrowsAsync<OperationCanceledException>(() => store.SaveAsync(withEmptyCopy, cancellation.Token));
+            await Assert.ThrowsAsync<OperationCanceledException>(() => store.SaveAsync(withEmptyCopy, new CancellationToken(true)));
             var beforeCommit = await store.LoadAsync();
             CollectionAssert.AreEqual(library.Folders, beforeCommit.Folders);
             CollectionAssert.AreEqual(library.Texts, beforeCommit.Texts);
@@ -86,7 +79,7 @@ namespace TypeThat.Data.Tests
 
             var store = Store();
             await store.SaveAsync(library);
-            Assert.AreEqual(TextLibrary.FoldersVersion, JsonDocument.Parse(await File.ReadAllBytesAsync(Path.Combine(_directory, "library.json"))).RootElement.GetProperty("Version").GetInt32());
+            Assert.AreEqual(TextLibrary.FoldersVersion, JsonElement.Parse(await File.ReadAllBytesAsync(LibraryPath)).GetProperty("Version").GetInt32());
             var restored = await store.LoadAsync();
             CollectionAssert.AreEqual(library.Folders, restored.Folders);
             CollectionAssert.AreEqual(library.Texts, restored.Texts);
@@ -147,7 +140,7 @@ namespace TypeThat.Data.Tests
             var restored = await store.LoadAsync();
 
             Assert.AreEqual(text, restored.Texts.Single());
-            Assert.IsEmpty(Directory.GetFiles(_directory, "*.tmp"));
+            Assert.IsEmpty(Directory.GetFiles(DirectoryPath, "*.tmp"));
         }
 
         [TestMethod]
@@ -172,13 +165,12 @@ namespace TypeThat.Data.Tests
         [TestMethod]
         public async Task CorruptLibraryIsReportedAndNotSilentlyReplaced()
         {
-            var path = Path.Combine(_directory, "library.json");
             const string corrupt = "{\"Version\":1,\"Texts\":[";
-            await File.WriteAllTextAsync(path, corrupt);
+            await File.WriteAllTextAsync(LibraryPath, corrupt);
 
             await Assert.ThrowsAsync<JsonException>(() => Store().LoadAsync());
 
-            Assert.AreEqual(corrupt, await File.ReadAllTextAsync(path));
+            Assert.AreEqual(corrupt, await File.ReadAllTextAsync(LibraryPath));
         }
 
         [TestMethod]
@@ -222,19 +214,16 @@ namespace TypeThat.Data.Tests
             var store = Store();
             var original = new SavedText(Guid.NewGuid(), "Original", "Keep this");
             await store.SaveAsync(new TextLibrary { Texts = [original] });
-            using var cancellation = new CancellationTokenSource();
-            cancellation.Cancel();
-
-            await Assert.ThrowsAsync<OperationCanceledException>(() => store.SaveAsync(new TextLibrary { Texts = [] }, cancellation.Token));
+            await Assert.ThrowsAsync<OperationCanceledException>(() => store.SaveAsync(new TextLibrary { Texts = [] }, new CancellationToken(true)));
 
             Assert.AreEqual(original, (await store.LoadAsync()).Texts.Single());
-            Assert.IsEmpty(Directory.GetFiles(_directory, "*.tmp"));
+            Assert.IsEmpty(Directory.GetFiles(DirectoryPath, "*.tmp"));
         }
 
         [TestMethod]
         public async Task UnsupportedVersionIsReported()
         {
-            await File.WriteAllTextAsync(Path.Combine(_directory, "library.json"), "{\"Version\":5,\"Texts\":[]}");
+            await File.WriteAllTextAsync(LibraryPath, "{\"Version\":5,\"Texts\":[]}");
 
             await Assert.ThrowsAsync<InvalidDataException>(() => Store().LoadAsync());
         }
@@ -244,7 +233,7 @@ namespace TypeThat.Data.Tests
         {
             foreach (var json in new[] { "{}", "{\"Version\":1}", "{\"Texts\":[]}" })
             {
-                await File.WriteAllTextAsync(Path.Combine(_directory, "library.json"), json);
+                await File.WriteAllTextAsync(LibraryPath, json);
                 await Assert.ThrowsAsync<JsonException>(() => Store().LoadAsync());
             }
         }
@@ -255,16 +244,15 @@ namespace TypeThat.Data.Tests
         public async Task LegacyLibraryLoadsUnfiledWithoutWritingUntilSave(int version, string? sourceFileName)
         {
             var id = Guid.NewGuid();
-            var path = Path.Combine(_directory, "library.json");
             var source = sourceFileName is null ? string.Empty : $",\"SourceFileName\":\"{sourceFileName}\"";
             var original = $$$"""{"Version":{{{version}}},"Texts":[{"Id":"{{{id}}}","Name":"Kept","Text":"Hello","WordsPerMinute":90,"StartDelayMilliseconds":500,"NaturalPauses":false,"Shortcut":{"Modifiers":3,"Key":49}{{{source}}}}]}""";
-            await File.WriteAllTextAsync(path, original);
+            await File.WriteAllTextAsync(LibraryPath, original);
             var store = Store();
 
             var library = await store.LoadAsync();
-            Assert.AreEqual(original, await File.ReadAllTextAsync(path));
+            Assert.AreEqual(original, await File.ReadAllTextAsync(LibraryPath));
             await store.SaveAsync(library);
-            var saved = await File.ReadAllTextAsync(path);
+            var saved = await File.ReadAllTextAsync(LibraryPath);
 
             Assert.AreEqual(new SavedText(id, "Kept", "Hello", 90, 500, false, new TextShortcut(3, 49), sourceFileName), library.Texts.Single());
             var persisted = JsonElement.Parse(saved);
@@ -277,7 +265,7 @@ namespace TypeThat.Data.Tests
         [TestMethod]
         public async Task VersionOneLibraryCannotCarryImportedFileNames()
         {
-            await File.WriteAllTextAsync(Path.Combine(_directory, "library.json"), $$$"""{"Version":1,"Texts":[{"Id":"{{{Guid.NewGuid()}}}","Name":"A","Text":"B","SourceFileName":"a.txt"}]}""");
+            await File.WriteAllTextAsync(LibraryPath, $$$"""{"Version":1,"Texts":[{"Id":"{{{Guid.NewGuid()}}}","Name":"A","Text":"B","SourceFileName":"a.txt"}]}""");
 
             await Assert.ThrowsAsync<InvalidDataException>(() => Store().LoadAsync());
         }
@@ -285,14 +273,13 @@ namespace TypeThat.Data.Tests
         [TestMethod]
         public async Task OnlyLibrariesWithKeyDrivenTextsSaveAsVersionFour()
         {
-            var path = Path.Combine(_directory, "library.json");
             var text = new SavedText(Guid.NewGuid(), "A", "B");
             var store = Store();
 
             await store.SaveAsync(new TextLibrary { Texts = [text] });
-            var timed = JsonElement.Parse(await File.ReadAllTextAsync(path));
+            var timed = JsonElement.Parse(await File.ReadAllTextAsync(LibraryPath));
             await store.SaveAsync(new TextLibrary { Texts = [text with { KeyDriven = true }] });
-            var keyDriven = JsonElement.Parse(await File.ReadAllTextAsync(path));
+            var keyDriven = JsonElement.Parse(await File.ReadAllTextAsync(LibraryPath));
 
             Assert.AreEqual(3, timed.GetProperty("Version").GetInt32());
             Assert.IsFalse(timed.GetProperty("Texts")[0].TryGetProperty("KeyDriven", out _));
@@ -304,7 +291,7 @@ namespace TypeThat.Data.Tests
         [TestMethod]
         public async Task VersionThreeLibraryCannotCarryKeyDrivenTexts()
         {
-            await File.WriteAllTextAsync(Path.Combine(_directory, "library.json"), $$$"""{"Version":3,"Texts":[{"Id":"{{{Guid.NewGuid()}}}","Name":"A","Text":"B","KeyDriven":true}],"Folders":[]}""");
+            await File.WriteAllTextAsync(LibraryPath, $$$"""{"Version":3,"Texts":[{"Id":"{{{Guid.NewGuid()}}}","Name":"A","Text":"B","KeyDriven":true}],"Folders":[]}""");
 
             await Assert.ThrowsAsync<InvalidDataException>(() => Store().LoadAsync());
         }
@@ -384,6 +371,6 @@ namespace TypeThat.Data.Tests
             }
         }
 
-        private LibraryStore Store() => new(Path.Combine(_directory, "library.json"));
+        private LibraryStore Store() => new(LibraryPath);
     }
 }
