@@ -146,6 +146,27 @@ int main()
     CheckLayout(window);
     SendMessageW(window, WM_COMMAND, IDOK, 0);
     assert(fresh.page == Page::Progress && WaitForSingleObject(fresh.ready, 0) == WAIT_OBJECT_0);
+    PMSIHANDLE action = MsiCreateRecord(1);
+    auto checkProgress = [&](const wchar_t* name, const wchar_t* expected)
+    {
+        assert(MsiRecordSetStringW(action, 1, name) == ERROR_SUCCESS);
+        fresh.Message(INSTALLMESSAGE_ACTIONSTART, action);
+        MSG refresh{};
+        assert(PeekMessageW(&refresh, window, Refresh, Refresh, PM_REMOVE));
+        DispatchMessageW(&refresh);
+        GetDlgItemTextW(window, Intro, saved, ARRAYSIZE(saved));
+        assert(!wcscmp(saved, expected));
+    };
+    checkProgress(L"RemoveExistingProducts", L"Preparing setup...");
+    checkProgress(L"InstallFiles", L"Copying TypeThat files...");
+    fresh.mode = Mode::Repair;
+    checkProgress(L"RemoveExistingProducts", L"Copying TypeThat files...");
+    for (auto mode : { Mode::Replace, Mode::Update })
+    {
+        fresh.mode = mode;
+        checkProgress(L"RemoveExistingProducts", L"Replacing the previous installation...");
+        checkProgress(L"InstallFiles", L"Copying TypeThat files...");
+    }
     DestroyWindow(window);
     CloseHandle(fresh.ready);
 

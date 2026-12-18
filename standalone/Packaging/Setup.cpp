@@ -87,7 +87,8 @@ namespace setup
                 if (!wcscmp(text, L"InstallFiles")) status = L"Copying TypeThat files...";
                 else if (!wcscmp(text, L"CreateShortcuts")) status = L"Updating the Start menu...";
                 else if (!wcscmp(text, L"InstallFinalize")) status = L"Finishing setup...";
-                else if (!wcscmp(text, L"RemoveExistingProducts")) status = L"Replacing the previous installation...";
+                else if ((mode == Mode::Replace || mode == Mode::Update) && !wcscmp(text, L"RemoveExistingProducts"))
+                    status = L"Replacing the previous installation...";
                 PostMessageW(window, Refresh, 0, 0);
             }
             return IDOK;
