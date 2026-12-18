@@ -32,8 +32,10 @@ If Windows installed the expected files but the wizard reported failure, record 
 
 Use the requested route. For normal Windows removal, open **Settings > Apps > Installed apps > TypeThat > Uninstall**. This uses Windows Installer's basic UI (`/qb`). Removing through the installer file or running a silent uninstall doesn't verify the Settings entry point.
 
-On **TypeThat was uninstalled**, choose **Keep data** (the default). Confirm the tray process exits, the installed app entry, shortcuts and startup entry disappear, and no app files or empty program folder remain. Check saved data and unrelated files are intact. Distinguish a downloaded installer from an installed app in search results.
+In the **Uninstall TypeThat?** window, check that **Keep data** is selected and **Cancel** has keyboard focus. Choosing an option alone deletes nothing. **Cancel** leaves the app and data intact. Leave **Keep data** selected and choose **Uninstall**. If TypeThat is running, save any edits before choosing **Close TypeThat**.
 
-Only test **Delete data** when requested, using a disposable Windows profile with sample data and no originals in `%LOCALAPPDATA%\TypeThat`. A separate `--data-directory` does not protect the default data from uninstall. Preserve exports and unrelated files.
+Check that **TypeThat was uninstalled** reports the result and offers only **Finish**. Confirm the tray process exits, the installed app entry, shortcuts and startup entry disappear, and no app files or empty program folder remain. Check saved data and unrelated files are intact. Distinguish a downloaded installer from an installed app in search results.
+
+Only test **Delete data** when requested, using a disposable Windows profile with sample data and no originals in `%LOCALAPPDATA%\TypeThat`. A separate `--data-directory` does not protect the default data from uninstall. Check the permanent deletion warning before selecting **Uninstall**. Deletion must wait for Windows to confirm successful removal. Preserve exported backups and unrelated files.
 
 If the user wants to install the app themselves, confirm removal and no pending installer activity. Leave the verified package selected and unopened in File Explorer. Give its full path rather than launching it.

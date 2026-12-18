@@ -49,7 +49,7 @@ Setup keeps your installation folder, saved texts and settings. The choice depen
 - **Install** replaces the app with a different build of the same version.
 - **Repair** restores missing or damaged app files when you open the same installer again.
 
-To go back to an older version, [back up your library](#back-up-or-move-your-library), [uninstall TypeThat](#uninstall-typethat) and choose **Keep data**. Install a version that can [read your library format](#type-as-you-press-keys).
+To go back to an older version, [back up your library](#back-up-or-move-your-library) and leave **Keep data** selected when you [uninstall TypeThat](#uninstall-typethat). Install a version that can [read your library format](#type-as-you-press-keys).
 
 ### If TypeThat is running
 
@@ -373,11 +373,11 @@ Before you rely on TypeThat, read [Known limitations](limitations.md).
 Save any edits first. If you want a separate copy of your texts, [export a backup](#back-up-or-move-your-library).
 
 1. Open Windows **Settings > Apps > Installed apps**. Find **TypeThat**, open its menu and choose **Uninstall**.
-2. In the **Uninstall TypeThat?** window, select **Uninstall** to continue or **Cancel** to leave the app installed.
-3. If TypeThat is running, save any changes and select **Close TypeThat**. To close it yourself, choose **Exit** from the tray menu, then select **Check again**. By default, closing Settings only hides it.
-4. When you see **TypeThat was uninstalled**, select **Keep data** (the default) or close the window.
-
-**Delete data** permanently removes your saved texts, folders, pins, recent list, settings and logs from `%LOCALAPPDATA%\TypeThat`. Neither choice removes your original files, exported backups or unrelated files.
+2. In the **Uninstall TypeThat?** window, leave **Keep data** selected (the default) or choose **Delete data**. Choosing an option alone deletes nothing.
+3. If you chose **Delete data**, read the warning before you continue. The uninstaller permanently deletes your saved texts, folders, pins, recent list, settings and logs from `%LOCALAPPDATA%\TypeThat` only after Windows confirms successful removal. Both options preserve your original files, exported backups and unrelated files.
+4. Select **Uninstall** to continue or **Cancel** to keep the app and your data.
+5. If TypeThat is running, save any changes and select **Close TypeThat**. To close it yourself, choose **Exit** from the tray menu, then select **Check again**. By default, closing Settings only hides it.
+6. When you see **TypeThat was uninstalled**, check whether the uninstaller kept or deleted your data or reported a problem, then select **Finish**.
 
 Uninstalling turns off **Start TypeThat when I sign in** even if you keep your data. If you reinstall, turn it back on in Settings to start TypeThat automatically.
 

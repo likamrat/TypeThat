@@ -45,9 +45,9 @@ If you run setup without the wizard, save your edits and choose **Exit** from th
 
 To [uninstall TypeThat](usage.md#uninstall-typethat), use Windows **Settings > Apps > Installed apps > TypeThat > Uninstall**. This route uses Windows Installer's basic UI (`/qb`), not silent removal. Check that the tray app exits and Windows removes the app listing, shortcuts, startup entry, app files and empty installation folder.
 
-When you see **TypeThat was uninstalled**, select **Keep data** (the default) or close the window. Both leave the data in `%LOCALAPPDATA%\TypeThat` intact. Upgrades and silent uninstalls keep it without asking.
+In the **Uninstall TypeThat?** window, leave **Keep data** selected (the default) before selecting **Uninstall**. Choosing an option alone deletes nothing. **Cancel** leaves the app and data intact. After removal, **TypeThat was uninstalled** reports the result and offers only **Finish**. Upgrades and silent uninstalls keep your data without asking.
 
-Test **Delete data** only in a disposable Windows profile. A separate `--data-directory` doesn't protect the default data folder. **Delete data** permanently removes `settings.json`, `Library\library.json`, `Library\picker.json` and dated `Logs\TypeThat_yyyy-MM-dd.log` files from the default folder only. The uninstaller removes `Library\library.lock` only if it's an empty regular file. It removes `Library` and `Logs` if they're empty. Check that exported backups, original files and unrelated files remain intact.
+Test **Delete data** only in a disposable Windows profile. A separate `--data-directory` doesn't protect the default data folder, `%LOCALAPPDATA%\TypeThat`. Check the permanent deletion warning before selecting **Uninstall**. Deletion starts only after Windows confirms successful removal. The uninstaller deletes `settings.json`, `Library\library.json`, `Library\picker.json` and dated `Logs\TypeThat_yyyy-MM-dd.log` files from the default folder. It removes `Library\library.lock` only if it's an empty regular file. It removes `Library` and `Logs` if they're empty. Check that exported backups, original files and unrelated files remain intact.
 
 To return to an older build, back up first, uninstall the current version, keep your data and install a version that can [read your library format](usage.md#type-as-you-press-keys).
 
@@ -79,7 +79,7 @@ These tests cover library storage and imports, drop targets, editor focus and se
 
 The optional `-WizardSha256` takes the current `.msi` file's trusted build hash. It compares the setup module loaded by the foreground wizard's host with the one in the package. This check requires an authorized, isolated Windows test machine and 64-bit PowerShell in the same session as the already-open wizard. An ambiguous match remains unverified.
 
-To check an uninstall window, pass `-WizardSha256` with `-RemovalPhase` (`Confirm`, `Running`, `Progress` or `Data`) and `-ClientProcessId`. Use the original Windows Installer client's process ID, not the separate UI host's. This read-only check identifies the foreground window at that moment. It doesn't authorize input or starting another wizard.
+To check an uninstall window, pass `-WizardSha256` with `-RemovalPhase` (`Confirm`, `Running`, `Progress` or `Complete`) and `-ClientProcessId`. Use the original Windows Installer client's process ID, not the separate UI host's. This read-only check identifies the foreground window at that moment. It doesn't authorize input or starting another wizard.
 
 Add `-TestSetup` to the installer build command to check the native wizard's layout, navigation and handling of installer messages without showing the wizard.
 
