@@ -17,13 +17,24 @@ namespace setup
     namespace
     {
         const auto module = reinterpret_cast<HINSTANCE>(&__ImageBase);
-        constexpr int Width = 596, Body = 320, Height = Body + 74;
+        constexpr int Inset = 24, ButtonWidth = 128, ButtonHeight = 36, ButtonGap = 8;
+        constexpr int Width = 2 * Inset + 4 * ButtonWidth + 2 * ButtonGap + 20;
+        constexpr int Footer = ButtonHeight + 2 * 16, Body = 200, ExpandedBody = 320;
+        constexpr int IconSize = 56, FolderGlyph = 16, FieldInset = 12;
         constexpr COLORREF Paper = RGB(255, 255, 255), Frame = RGB(243, 243, 243), Line = RGB(222, 222, 222);
         constexpr COLORREF Ink = RGB(26, 26, 26), Muted = RGB(81, 86, 91), Blue = RGB(0, 103, 192);
 
         int Scale(int size, UINT dpi)
         {
             return MulDiv(size, dpi, 96);
+        }
+
+        RECT Bounds(HWND window, int id)
+        {
+            RECT area{};
+            GetWindowRect(GetDlgItem(window, id), &area);
+            MapWindowPoints(nullptr, window, reinterpret_cast<POINT*>(&area), 2);
+            return area;
         }
 
         void Box(HDC dc, RECT area, COLORREF fill, COLORREF edge, int radius)
@@ -142,8 +153,7 @@ namespace setup
                 !add(FolderLabel, L"Static", L"Installation &folder", 0) ||
                 !add(Path, L"Edit", L"", WS_TABSTOP | ES_AUTOHSCROLL) ||
                 !add(Browse, L"Button", L"B&rowse...", WS_TABSTOP) ||
-                !add(Destination, L"Edit", L"", WS_TABSTOP | ES_MULTILINE | ES_READONLY |
-                     (run.mode == Mode::Fresh ? 0 : WS_VSCROLL)) ||
+                !add(Destination, L"Edit", L"", WS_TABSTOP | ES_MULTILINE | ES_READONLY) ||
                 !add(Open, L"Button", L"&Open TypeThat", WS_TABSTOP | BS_AUTOCHECKBOX) ||
                 !add(Hint, L"Static", L"", SS_NOPREFIX) ||
                 !add(Bar, PROGRESS_CLASSW, L"Setup progress", PBS_SMOOTH) ||
@@ -191,43 +201,54 @@ namespace setup
             const auto px = [&](int n) { return Scale(n, run.dpi); };
             SetDCBrushColor(dc, run.contrast ? GetSysColor(COLOR_WINDOW) : Paper);
             FillRect(dc, &area, static_cast<HBRUSH>(GetStockObject(DC_BRUSH)));
-            area.top = px(Body);
+            area.top = area.bottom - px(Footer);
             SetDCBrushColor(dc, run.contrast ? GetSysColor(COLOR_BTNFACE) : Frame);
             FillRect(dc, &area, static_cast<HBRUSH>(GetStockObject(DC_BRUSH)));
             area.bottom = area.top + 1;
             SetDCBrushColor(dc, run.contrast ? GetSysColor(COLOR_WINDOWTEXT) : Line);
             FillRect(dc, &area, static_cast<HBRUSH>(GetStockObject(DC_BRUSH)));
             if (run.page == Page::Complete)
-                DrawIconEx(dc, px(32), px(54), run.icon, px(68), px(68), 0, nullptr, DI_NORMAL);
-            if (run.page == Page::About || run.page == Page::Folder || run.page == Page::Ready ||
-                (run.page == Page::Existing && (run.mode == Mode::Replace || run.mode == Mode::Update)))
             {
-                const int id = run.page == Page::About ? Notices : run.page == Page::Folder ? Path : Destination;
-                RECT border{};
-                GetWindowRect(GetDlgItem(run.window, id), &border);
-                MapWindowPoints(nullptr, run.window, reinterpret_cast<POINT*>(&border), 2);
-                const bool ready = run.page == Page::Ready;
-                InflateRect(&border, ready ? px(16) : px(12), ready ? px(16) : px(8));
-                if (id == Destination) border.left = px(32);
-                const auto edge = run.contrast ? GetSysColor(COLOR_WINDOWTEXT) :
-                    GetFocus() == GetDlgItem(run.window, id) ? Blue : ready ? Line : RGB(188, 195, 203);
-                Box(dc, border, run.contrast ? GetSysColor(COLOR_WINDOW) : id == Destination ? Frame : Paper, edge, px(5));
-                if (id == Destination)
+                const int top = (Bounds(run.window, Title).top + Bounds(run.window, Intro).bottom - px(IconSize)) / 2;
+                DrawIconEx(dc, px(Inset), top, run.icon, px(IconSize), px(IconSize), 0, nullptr, DI_NORMAL);
+            }
+            if (run.page == Page::About || run.page == Page::Folder)
+            {
+                const int id = run.page == Page::About ? Notices : Path;
+                auto border = Bounds(run.window, id);
+                InflateRect(&border, px(FieldInset), px(8));
+                if (id == Path)
                 {
-                    const auto glyph = CreateFontW(-px(22), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
-                        OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Segoe Fluent Icons");
-                    const auto previous = SelectObject(dc, glyph);
-                    SetBkMode(dc, TRANSPARENT);
-                    SetTextColor(dc, run.contrast ? GetSysColor(COLOR_WINDOWTEXT) : Blue);
-                    if (ready)
-                    {
-                        border.left = px(48);
-                        DrawTextW(dc, L"\xe8b7", 1, &border, DT_SINGLELINE | DT_VCENTER);
-                    }
-                    else TextOutW(dc, px(48), border.top + px(10), L"\xe8b7", 1);
-                    SelectObject(dc, previous);
-                    DeleteObject(glyph);
+                    const auto browse = Bounds(run.window, Browse);
+                    border.top = browse.top;
+                    border.bottom = browse.bottom;
                 }
+                const auto edge = run.contrast ? GetSysColor(COLOR_WINDOWTEXT) :
+                    GetFocus() == GetDlgItem(run.window, id) ? Blue : RGB(188, 195, 203);
+                Box(dc, border, run.contrast ? GetSysColor(COLOR_WINDOW) : Paper, edge, px(5));
+            }
+            const auto destination = GetDlgItem(run.window, Destination);
+            if (GetWindowLongW(destination, GWL_STYLE) & WS_VISIBLE)
+            {
+                auto path = Bounds(run.window, Destination);
+                if (GetFocus() == destination)
+                {
+                    auto focus = path;
+                    InflateRect(&focus, px(3), px(3));
+                    DrawFocusRect(dc, &focus);
+                }
+                const int lines = static_cast<int>(SendMessageW(destination, EM_GETLINECOUNT, 0, 0));
+                path.bottom = path.top + (path.bottom - path.top) / lines;
+                path.left = px(Inset);
+                path.right = path.left + px(FolderGlyph);
+                const auto glyph = CreateFontW(-px(FolderGlyph), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
+                    OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Segoe Fluent Icons");
+                const auto previous = SelectObject(dc, glyph);
+                SetBkMode(dc, TRANSPARENT);
+                SetTextColor(dc, run.contrast ? GetSysColor(COLOR_WINDOWTEXT) : Muted);
+                DrawTextW(dc, L"\xe8b7", 1, &path, DT_SINGLELINE | DT_VCENTER | DT_CENTER);
+                SelectObject(dc, previous);
+                DeleteObject(glyph);
             }
             EndPaint(run.window, &paint);
         }
@@ -236,7 +257,9 @@ namespace setup
     UINT FitDpi(UINT dpi, int availableWidth, int availableHeight)
     {
         if (availableWidth <= 0 || availableHeight <= 0) return dpi;
-        return (std::min)({ dpi, static_cast<UINT>(availableWidth * 96 / Width), static_cast<UINT>(availableHeight * 96 / Height) });
+        // Leave room for notices and wrapped destinations at the same scale as the other pages.
+        return (std::min)({ dpi, static_cast<UINT>(availableWidth * 96 / Width),
+                           static_cast<UINT>(availableHeight * 96 / (ExpandedBody + Footer)) });
     }
 
     void Setup::Layout()
@@ -249,8 +272,8 @@ namespace setup
         GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), &monitor);
         const auto& work = monitor.rcWork;
         RECT frame{};
-        dpi = GetDpiForWindow(window);
-        AdjustWindowRectExForDpi(&frame, GetWindowLongW(window, GWL_STYLE), FALSE, GetWindowLongW(window, GWL_EXSTYLE), dpi);
+        AdjustWindowRectExForDpi(&frame, GetWindowLongW(window, GWL_STYLE), FALSE,
+                                 GetWindowLongW(window, GWL_EXSTYLE), GetDpiForWindow(window));
         const int frameWidth = frame.right - frame.left, frameHeight = frame.bottom - frame.top;
         const int availableWidth = work.right - work.left - frameWidth, availableHeight = work.bottom - work.top - frameHeight;
         dpi = FitDpi(dpi, availableWidth, availableHeight);
@@ -270,66 +293,91 @@ namespace setup
             if (id != Notices)
                 SendMessageW(child, WM_SETFONT, reinterpret_cast<WPARAM>(id == Title ? heading : id == FolderLabel ? emphasis : body), FALSE);
         }
-        RECT old{};
-        GetWindowRect(window, &old);
-        const int width = px(Width) + frameWidth, height = px(Height) + frameHeight;
-        const auto x = std::clamp((old.left + old.right - width) / 2, work.left, (std::max)(work.left, work.right - width));
-        const auto y = std::clamp((old.top + old.bottom - height) / 2, work.top, (std::max)(work.top, work.bottom - height));
-        SetWindowPos(window, nullptr, x, y, width, height, SWP_NOZORDER | SWP_NOACTIVATE);
-        auto place = [&](int id, int x, int y, int w, int h)
-        {
-            SetWindowPos(GetDlgItem(window, id), nullptr, px(x), px(y), px(w), px(h), SWP_NOZORDER | SWP_NOACTIVATE);
-        };
+        const int left = px(Inset), right = px(Width) - left, inner = right - left;
+        const int gap = px(12), buttonWidth = px(ButtonWidth), buttonHeight = px(ButtonHeight);
+        const int step = buttonWidth + px(ButtonGap), last = right - buttonWidth;
         const bool complete = page == Page::Complete;
-        const bool single = complete || page == Page::Error;
-        if (page == Page::Ready)
+        const int headingLeft = complete ? left + px(IconSize + 16) : left;
+        const auto visible = [&](int id) { return (GetWindowLongW(GetDlgItem(window, id), GWL_STYLE) & WS_VISIBLE) != 0; };
+        const bool showPath = visible(Destination), showOpen = visible(Open);
+        const int hintLeft = showOpen ? left + px(32) : left;
+        const auto dc = GetDC(window);
+        const auto previous = SelectObject(dc, body);
+        TEXTMETRICW metrics{};
+        GetTextMetricsW(dc, &metrics);
+        const auto measure = [&](int id, int width)
+        {
+            wchar_t text[512]{};
+            GetDlgItemTextW(window, id, text, ARRAYSIZE(text));
+            RECT area{ 0, 0, width, 0 };
+            SelectObject(dc, reinterpret_cast<HFONT>(SendDlgItemMessageW(window, id, WM_GETFONT, 0, 0)));
+            return DrawTextW(dc, text, -1, &area, DT_CALCRECT | DT_WORDBREAK | DT_NOPREFIX);
+        };
+        const int titleHeight = measure(Title, right - headingLeft);
+        const int introHeight = measure(Intro, right - headingLeft);
+        const int hintHeight = visible(Hint) ? measure(Hint, right - hintLeft) : 0;
+        SelectObject(dc, previous);
+        ReleaseDC(window, dc);
+
+        const auto place = [&](int id, int x, int y, int w, int h)
+        {
+            SetWindowPos(GetDlgItem(window, id), nullptr, x, y, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
+        };
+        const auto button = [&](int id, int x, int y) { place(id, x, y, buttonWidth, buttonHeight); };
+        const int pathLeft = left + px(FolderGlyph) + px(8);
+        int detailHeight = 0;
+        if (showPath)
         {
             // Let the read-only edit wrap at its final width before measuring its lines.
-            constexpr int pathWidth = 466, padding = 16, titleHeight = 36, lineHeight = 20;
-            place(Destination, 82, 136, pathWidth, 22);
             const auto destination = GetDlgItem(window, Destination);
-            const auto dc = GetDC(destination);
-            const auto previous = SelectObject(dc, body);
-            TEXTMETRICW metrics{};
-            GetTextMetricsW(dc, &metrics);
-            SelectObject(dc, previous);
-            ReleaseDC(destination, dc);
-            const int lines = static_cast<int>(SendMessageW(destination, EM_GETLINECOUNT, 0, 0));
-            const int textHeight = (std::max)(22, MulDiv(lines * metrics.tmHeight, 96, dpi) + 1);
-            const int remaining = Body - titleHeight - 2 * lineHeight - 2 * padding - textHeight;
-            const int gap = (std::min)(16, remaining / 3);
-            const int top = (remaining - 3 * gap) / 2;
-            const int introTop = top + titleHeight + gap;
-            const int pathTop = introTop + lineHeight + gap + padding;
-            place(Title, 32, top, 532, titleHeight);
-            place(Intro, 32, introTop, 532, lineHeight);
-            place(Destination, 82, pathTop, pathWidth, textHeight);
-            place(Hint, 32, pathTop + textHeight + padding + gap, 532, lineHeight);
+            SendMessageW(destination, EM_SETMARGINS, EC_LEFTMARGIN | EC_RIGHTMARGIN, 0);
+            SetWindowPos(destination, nullptr, 0, 0, right - pathLeft, metrics.tmHeight,
+                         SWP_NOMOVE | SWP_NOREDRAW | SWP_NOZORDER | SWP_NOACTIVATE);
+            detailHeight = static_cast<int>(SendMessageW(destination, EM_GETLINECOUNT, 0, 0)) * metrics.tmHeight;
         }
-        else
+        else if (page == Page::Folder) detailHeight = metrics.tmHeight + px(8) + buttonHeight;
+        else if (page == Page::About) detailHeight = px(160);
+        else if (page == Page::Progress) detailHeight = px(6);
+        else if (showOpen) detailHeight = px(32);
+
+        const int hintGap = showOpen ? px(4) : gap;
+        const int headerHeight = titleHeight + gap + introHeight;
+        const int content = headerHeight + (detailHeight ? gap + detailHeight : 0) + (hintHeight ? hintGap + hintHeight : 0);
+        const int bodyHeight = (std::max)(px(Body), content + 2 * left);
+        RECT old{};
+        GetWindowRect(window, &old);
+        const int width = px(Width) + frameWidth, height = bodyHeight + px(Footer) + frameHeight;
+        // Halve the change, not the absolute center, so odd-sized page transitions round symmetrically.
+        const auto x = std::clamp(old.left + (old.right - old.left - width) / 2, work.left, (std::max)(work.left, work.right - width));
+        const auto y = std::clamp(old.top + (old.bottom - old.top - height) / 2, work.top, (std::max)(work.top, work.bottom - height));
+        SetWindowPos(window, nullptr, x, y, width, height, SWP_NOZORDER | SWP_NOACTIVATE);
+
+        const int top = (bodyHeight - content) / 2;
+        const int detailTop = top + headerHeight + gap;
+        place(Title, headingLeft, top, right - headingLeft, titleHeight);
+        place(Intro, headingLeft, top + titleHeight + gap, right - headingLeft, introHeight);
+        if (showPath) place(Destination, pathLeft, detailTop, right - pathLeft, detailHeight);
+        if (page == Page::Folder)
         {
-            const bool fresh = page == Page::About || page == Page::Folder;
-            const int top = fresh ? 28 : page == Page::Running ? 56 : page == Page::Existing ? 46 : 92;
-            place(Title, complete ? 116 : 32, complete ? 56 : top, complete ? 448 : 532, 36);
-            place(Intro, complete ? 116 : 32, complete ? 94 : top + 48, complete ? 448 : 532,
-                  page == Page::Progress ? 32 : fresh || complete ? 44 : 64);
-            place(Destination, 82, 182, 470, 78);
-            if (complete && mode == Mode::Uninstall) place(Hint, 32, 158, 532, 118);
-            else place(Hint, complete ? 64 : 32, page == Page::Folder ? 216 : 190, complete ? 500 : 532, 72);
+            const int row = detailTop + detailHeight - buttonHeight;
+            place(FolderLabel, left, detailTop, inner, metrics.tmHeight);
+            place(Path, left + px(FieldInset), row + (buttonHeight - metrics.tmHeight) / 2,
+                  last - left - px(ButtonGap) - 2 * px(FieldInset), metrics.tmHeight);
+            button(Browse, last, row);
         }
-        place(Notices, 44, 140, 508, 140);
-        place(FolderLabel, 32, 132, 532, 22);
-        place(Path, 44, 170, 400, 20);
-        place(Browse, 468, 162, 96, 36);
-        place(Open, 32, 154, 320, 32);
-        place(Bar, 32, 183, 532, 6);
-        place(ChangeFolder, 24, 340, 128, 34);
-        place(License, 160, 340, 136, 34);
-        place(Back, 268, 340, 96, 34);
-        place(CloseApp, 188, 340, 148, 34);
-        place(DeleteData, 24, 340, 120, 34);
-        place(IDOK, single ? 476 : page == Page::Running ? 344 : 372, 340, page == Page::Running ? 116 : 96, 34);
-        place(IDCANCEL, 476, 340, 96, 34);
+        if (page == Page::About) place(Notices, left + px(FieldInset), detailTop + px(8), inner - 2 * px(FieldInset), detailHeight - 2 * px(8));
+        if (showOpen) place(Open, left, detailTop, px(320), detailHeight);
+        if (page == Page::Progress) place(Bar, left, detailTop, inner, detailHeight);
+        if (hintHeight) place(Hint, hintLeft, top + content - hintHeight, right - hintLeft, hintHeight);
+
+        const int footerTop = bodyHeight + (px(Footer) - buttonHeight) / 2;
+        button(ChangeFolder, left, footerTop);
+        button(License, left + step, footerTop);
+        button(Back, last - 2 * step, footerTop);
+        button(CloseApp, last - 2 * step, footerTop);
+        button(DeleteData, left, footerTop);
+        button(IDOK, visible(IDCANCEL) ? last - step : last, footerTop);
+        button(IDCANCEL, last, footerTop);
         RedrawWindow(window, nullptr, nullptr, RDW_INVALIDATE | RDW_ALLCHILDREN);
     }
 
@@ -489,6 +537,7 @@ namespace setup
             {
                 if (page != Page::Folder) Show(Page::Folder);
                 SetDlgItemTextW(window, Hint, L"Choose a shorter, writable folder on a local drive, outside the TypeThat data folder. Don't use a link or a TypeThat folder that already contains files.");
+                Layout();
                 SetFocus(GetDlgItem(window, Path));
                 NotifyWinEvent(EVENT_SYSTEM_ALERT, GetDlgItem(window, Hint), OBJID_CLIENT, CHILDID_SELF);
                 return;
@@ -509,6 +558,7 @@ namespace setup
                 {
                     SetDlgItemTextW(window, Hint, L"TypeThat is still open. Save any unsaved changes in TypeThat, then try again.");
                     ShowWindow(GetDlgItem(window, Hint), SW_SHOWNA);
+                    Layout();
                     NotifyWinEvent(EVENT_SYSTEM_ALERT, GetDlgItem(window, Hint), OBJID_CLIENT, CHILDID_SELF);
                 }
                 return;
@@ -563,22 +613,24 @@ namespace setup
         case WM_CTLCOLORSTATIC:
         case WM_CTLCOLOREDIT:
         {
-            if (run->contrast) return FALSE;
             const auto dc = reinterpret_cast<HDC>(wp);
             const auto id = GetDlgCtrlID(reinterpret_cast<HWND>(lp));
-            SetTextColor(dc, id == Hint || (id == Intro && run->page == Page::Complete) ? Muted : Ink);
-            SetBkColor(dc, id == Destination ? Frame : Paper);
-            SetDCBrushColor(dc, id == Destination ? Frame : Paper);
+            const auto paper = run->contrast ? GetSysColor(COLOR_WINDOW) : Paper;
+            SetTextColor(dc, run->contrast ? GetSysColor(COLOR_WINDOWTEXT) :
+                id == Hint || (id == Intro && run->page == Page::Complete) ? Muted : Ink);
+            SetBkColor(dc, paper);
+            SetDCBrushColor(dc, paper);
             return reinterpret_cast<INT_PTR>(GetStockObject(DC_BRUSH));
         }
         case WM_DPICHANGED:
         {
             const auto rect = reinterpret_cast<RECT*>(lp);
             SetWindowPos(window, nullptr, rect->left, rect->top, rect->right - rect->left, rect->bottom - rect->top, SWP_NOZORDER | SWP_NOACTIVATE);
+            run->dpi = HIWORD(wp);
             run->Layout();
             return TRUE;
         }
-        case WM_SETTINGCHANGE: run->Layout(); return TRUE;
+        case WM_SETTINGCHANGE: run->dpi = GetDpiForWindow(window); run->Layout(); return TRUE;
         case WM_DESTROY:
             DeleteObject(run->heading);
             DeleteObject(run->body);

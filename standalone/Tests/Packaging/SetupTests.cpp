@@ -5,15 +5,28 @@
 #include "../../Packaging/Setup.h"
 #include <cassert>
 #include <commctrl.h>
+#include <cstdio>
+#include <cstdlib>
 #include <vector>
 
 namespace
 {
+    RECT Bounds(HWND window, int id)
+    {
+        RECT area{};
+        assert(GetWindowRect(GetDlgItem(window, id), &area));
+        MapWindowPoints(nullptr, window, reinterpret_cast<POINT*>(&area), 2);
+        return area;
+    }
+
     void CheckLayout(HWND window)
     {
         RECT client{}, bounds{};
         GetClientRect(window, &client);
         GetWindowRect(window, &bounds);
+        const auto cancel = Bounds(window, IDCANCEL);
+        const auto& run = *reinterpret_cast<setup::Setup*>(GetWindowLongPtrW(window, DWLP_USER));
+        const auto px = [&](int n) { return MulDiv(n, run.dpi, 96); };
         MONITORINFO monitor{ sizeof(monitor) };
         assert(GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), &monitor));
         const auto& work = monitor.rcWork;
@@ -22,9 +35,8 @@ namespace
         for (auto child = GetWindow(window, GW_CHILD); child; child = GetWindow(child, GW_HWNDNEXT))
         {
             if (!(GetWindowLongW(child, GWL_STYLE) & WS_VISIBLE)) continue;
-            RECT area{};
-            GetWindowRect(child, &area);
-            MapWindowPoints(nullptr, window, reinterpret_cast<POINT*>(&area), 2);
+            const int id = GetDlgCtrlID(child);
+            RECT area = Bounds(window, id);
             assert(area.left >= 0 && area.top >= 0 && area.right <= client.right && area.bottom <= client.bottom);
             for (auto other : controls)
             {
@@ -34,17 +46,189 @@ namespace
             controls.push_back(area);
             wchar_t name[32]{}, text[512]{};
             GetClassNameW(child, name, ARRAYSIZE(name));
-            if (_wcsicmp(name, L"Static") && _wcsicmp(name, L"Button")) continue;
+            const bool button = !_wcsicmp(name, L"Button");
+            if (!button && _wcsicmp(name, L"Static")) continue;
+            if (button && id != setup::Open)
+            {
+                assert(area.right - area.left == cancel.right - cancel.left && area.bottom - area.top == cancel.bottom - cancel.top);
+                if (id != setup::Browse) assert(area.top == cancel.top);
+                else assert(area.right == cancel.right);
+                InflateRect(&area, -px(8), -px(4));
+            }
+            if (id == setup::Open) area.left += px(32);
             GetWindowTextW(child, text, ARRAYSIZE(text));
             auto dc = GetDC(child);
             auto previous = SelectObject(dc, reinterpret_cast<HFONT>(SendMessageW(child, WM_GETFONT, 0, 0)));
             RECT size = area;
-            DrawTextW(dc, text, -1, &size, DT_CALCRECT | (!_wcsicmp(name, L"Static") ? DT_WORDBREAK : DT_SINGLELINE));
+            DrawTextW(dc, text, -1, &size, DT_CALCRECT | (button ? DT_SINGLELINE : DT_WORDBREAK));
             SelectObject(dc, previous);
             ReleaseDC(child, dc);
             assert(size.right <= area.right && size.bottom <= area.bottom);
         }
         assert(!controls.empty());
+    }
+
+    void CheckDestination(const setup::Setup& run, bool wrapped)
+    {
+        using namespace setup;
+        const auto window = run.window;
+        const auto destination = GetDlgItem(window, Destination);
+        const auto style = GetWindowLongW(destination, GWL_STYLE);
+        assert((style & WS_VISIBLE) && (style & ES_READONLY) && (style & ES_MULTILINE) && (style & WS_TABSTOP));
+        assert(!(style & (WS_HSCROLL | WS_VSCROLL | WS_BORDER | ES_AUTOHSCROLL)));
+        wchar_t text[MAX_PATH]{};
+        GetWindowTextW(destination, text, ARRAYSIZE(text));
+        assert(run.folder == text && SendMessageW(destination, EM_GETFIRSTVISIBLELINE, 0, 0) == 0);
+        const auto area = Bounds(window, Destination);
+        const auto intro = Bounds(window, Intro);
+        assert(area.top > intro.bottom && area.top - intro.bottom <= MulDiv(16, run.dpi, 96));
+        const auto lines = SendMessageW(destination, EM_GETLINECOUNT, 0, 0);
+        if (wrapped) assert(lines > 1);
+        else assert(lines == 1 && area.bottom - area.top <= MulDiv(24, run.dpi, 96));
+        const auto dc = GetDC(destination);
+        const auto previous = SelectObject(dc, reinterpret_cast<HFONT>(SendMessageW(destination, WM_GETFONT, 0, 0)));
+        for (int line = 0; line < lines; ++line)
+        {
+            const auto first = SendMessageW(destination, EM_LINEINDEX, line, 0);
+            assert(first >= 0 && static_cast<size_t>(first) < run.folder.size());
+            const int length = static_cast<int>(SendMessageW(destination, EM_LINELENGTH, first, 0));
+            SIZE size{};
+            assert(GetTextExtentPoint32W(dc, text + first, length, &size));
+            const auto position = SendMessageW(destination, EM_POSFROMCHAR, first, 0);
+            assert(position != -1 && LOWORD(position) + size.cx <= area.right - area.left);
+            assert(HIWORD(position) + size.cy <= area.bottom - area.top);
+        }
+        SendMessageW(window, WM_CTLCOLORSTATIC, reinterpret_cast<WPARAM>(dc), reinterpret_cast<LPARAM>(GetDlgItem(window, Intro)));
+        const auto paper = GetBkColor(dc);
+        SendMessageW(window, WM_CTLCOLORSTATIC, reinterpret_cast<WPARAM>(dc), reinterpret_cast<LPARAM>(destination));
+        assert(GetBkColor(dc) == paper && GetDCBrushColor(dc) == paper);
+        SelectObject(dc, previous);
+        ReleaseDC(destination, dc);
+        SendMessageW(destination, EM_SETSEL, 0, -1);
+        assert(HIWORD(SendMessageW(destination, EM_GETSEL, 0, 0)) == run.folder.size());
+    }
+
+    void CheckPages(setup::Setup& run)
+    {
+        using namespace setup;
+        const auto window = run.window;
+        const std::wstring shortPath = L"C:\\Users\\Sample\\AppData\\Local\\Programs\\TypeThat\\";
+        const std::wstring longPath = L"C:\\" + std::wstring(246, L'W') + L"\\TypeThat\\";
+        MONITORINFO monitor{ sizeof(monitor) };
+        assert(GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), &monitor));
+        RECT frame{};
+        assert(AdjustWindowRectExForDpi(&frame, GetWindowLongW(window, GWL_STYLE), FALSE,
+                                       GetWindowLongW(window, GWL_EXSTYLE), GetDpiForWindow(window)));
+        const auto work = monitor.rcWork;
+        for (UINT dpi : { 96u, 120u, 144u, 192u })
+        {
+            RECT suggested{};
+            GetWindowRect(window, &suggested);
+            SendMessageW(window, WM_DPICHANGED, MAKELONG(dpi, dpi), reinterpret_cast<LPARAM>(&suggested));
+            const auto fitted = FitDpi(dpi, work.right - work.left - (frame.right - frame.left),
+                                       work.bottom - work.top - (frame.bottom - frame.top));
+            const auto px = [&](int n) { return MulDiv(n, run.dpi, 96); };
+            const auto cancel = Bounds(window, IDCANCEL);
+            std::printf("Wizard: %u DPI requested, %u DPI fitted, %ld x %ld buttons\n",
+                        dpi, run.dpi, cancel.right - cancel.left, cancel.bottom - cancel.top);
+            auto check = [&](HWND dialog)
+            {
+                CheckLayout(dialog);
+                const auto action = Bounds(dialog, IDCANCEL);
+                assert(action.left == cancel.left && action.right == cancel.right && action.bottom - action.top == cancel.bottom - cancel.top);
+            };
+            for (auto mode : { Mode::Replace, Mode::Update })
+            {
+                Setup existing;
+                existing.mode = mode;
+                existing.folder = shortPath;
+                const auto other = CreateDialogParamW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(101), nullptr,
+                                                      Dialog, reinterpret_cast<LPARAM>(&existing));
+                assert(other && !IsWindowVisible(other) && existing.page == Page::Existing);
+                SendMessageW(other, WM_DPICHANGED, MAKELONG(dpi, dpi), reinterpret_cast<LPARAM>(&suggested));
+                assert(existing.dpi == fitted);
+                check(other);
+                CheckDestination(existing, false);
+                existing.folder = longPath;
+                existing.Show(Page::Existing);
+                check(other);
+                CheckDestination(existing, true);
+                DestroyWindow(other);
+            }
+            run.mode = Mode::Fresh;
+            run.folder = longPath;
+            run.Show(Page::Ready);
+            check(window);
+            CheckDestination(run, true);
+            run.folder = shortPath;
+            run.Show(Page::Ready);
+            check(window);
+            assert(run.dpi == fitted && GetFocus() == GetDlgItem(window, IDOK));
+            CheckDestination(run, false);
+            const auto change = Bounds(window, ChangeFolder), license = Bounds(window, License), install = Bounds(window, IDOK);
+            assert(license.left - change.right == cancel.left - install.right && install.left > license.right);
+            assert(change.left == Bounds(window, Intro).left && cancel.right == Bounds(window, Intro).right);
+            assert(GetNextDlgTabItem(window, GetDlgItem(window, Destination), FALSE) == GetDlgItem(window, ChangeFolder));
+            const auto ready = Bounds(window, IDCANCEL);
+            for (auto page : { Page::Folder, Page::About })
+            {
+                run.Show(page);
+                check(window);
+                if (page == Page::Folder)
+                {
+                    const auto path = GetDlgItem(window, Path);
+                    assert(GetFocus() == path && !(GetWindowLongW(path, GWL_STYLE) & ES_READONLY));
+                    assert(GetNextDlgTabItem(window, path, FALSE) == GetDlgItem(window, Browse));
+                    const auto field = Bounds(window, Path), browse = Bounds(window, Browse);
+                    assert(std::abs(field.top + field.bottom - browse.top - browse.bottom) <= 1);
+                    SetWindowTextW(path, L"relative");
+                    SendMessageW(window, WM_COMMAND, IDOK, 0);
+                    assert(run.page == Page::Folder && GetFocus() == path);
+                    check(window);
+                }
+                run.Show(Page::Ready);
+                RECT before{}, after{};
+                GetWindowRect(window, &before);
+                run.Show(page);
+                run.Show(Page::Ready);
+                GetWindowRect(window, &after);
+                assert(EqualRect(&before, &after));
+            }
+            for (auto page : { Page::Running, Page::Progress, Page::Complete, Page::Error })
+            {
+                run.Show(page);
+                check(window);
+                assert(Bounds(window, IDCANCEL).top == ready.top);
+            }
+            run.mode = Mode::Repair;
+            run.Show(Page::Existing);
+            check(window);
+            run.mode = Mode::Uninstall;
+            run.Show(Page::Existing);
+            check(window);
+            assert(GetFocus() == GetDlgItem(window, IDCANCEL));
+            const auto gap = Bounds(window, Hint).top - Bounds(window, Intro).bottom;
+            assert(gap > 0 && gap <= px(16) && Bounds(window, IDCANCEL).top == ready.top);
+            run.Show(Page::Complete);
+            check(window);
+            assert(GetFocus() == GetDlgItem(window, IDOK) && !run.deleteData);
+        }
+
+        const auto compact = FitDpi(192, 980, 600);
+        RECT suggested{};
+        GetWindowRect(window, &suggested);
+        SendMessageW(window, WM_DPICHANGED, MAKELONG(compact, compact), reinterpret_cast<LPARAM>(&suggested));
+        run.mode = Mode::Fresh;
+        run.folder = longPath;
+        for (auto page : { Page::Ready, Page::About, Page::Folder })
+        {
+            run.Show(page);
+            CheckLayout(window);
+            if (page == Page::Ready) CheckDestination(run, true);
+            RECT client{};
+            GetClientRect(window, &client);
+            assert(client.right <= 980 && client.bottom <= 600);
+        }
     }
 
     void CheckUninstall(const std::wstring& folder)
@@ -159,8 +343,6 @@ int main()
     assert(ChooseMode(L"{current}", L"{old}", 1, 1) == Mode::Replace);
     assert(ChooseMode(L"{current}", L"{old}", 2, 1) == Mode::Update);
     assert(ChooseMode(L"{current}", L"{old}", 1, 2) == Mode::Newer);
-    const auto compact = FitDpi(192, 980, 600);
-    assert(MulDiv(596, compact, 96) <= 980 && MulDiv(394, compact, 96) <= 600);
     assert(FitDpi(144, 1600, 900) == 144);
 
     Progress progress;
@@ -322,28 +504,7 @@ int main()
     CloseHandle(run.ready);
     run.ready = nullptr;
 
-    const auto destination = GetDlgItem(window, Destination);
-    run.folder = L"C:\\Users\\Sample\\AppData\\Local\\Programs\\TypeThat\\";
-    run.Show(Page::Ready);
-    CheckLayout(window);
-    const auto style = GetWindowLongW(destination, GWL_STYLE);
-    assert((style & ES_READONLY) && !(style & (WS_HSCROLL | WS_VSCROLL)));
-    RECT compactPath{};
-    GetClientRect(destination, &compactPath);
-    assert(SendMessageW(destination, EM_GETLINECOUNT, 0, 0) == 1);
-    assert(compactPath.bottom <= MulDiv(28, run.dpi, 96));
-    run.folder = L"C:\\" + std::wstring(150, L'W') + L"\\TypeThat\\";
-    run.Show(Page::Ready);
-    CheckLayout(window);
-    GetDlgItemTextW(window, Destination, saved, ARRAYSIZE(saved));
-    assert(saved == run.folder && SendMessageW(destination, EM_GETFIRSTVISIBLELINE, 0, 0) == 0);
-    const auto secondLine = SendMessageW(destination, EM_LINEINDEX, 1, 0);
-    assert(secondLine > 0);
-    const auto lineHeight = HIWORD(SendMessageW(destination, EM_POSFROMCHAR, secondLine, 0));
-    const auto last = SendMessageW(destination, EM_POSFROMCHAR, run.folder.size() - 1, 0);
-    RECT wrappedPath{};
-    GetClientRect(destination, &wrappedPath);
-    assert(last != -1 && lineHeight > 0 && HIWORD(last) + lineHeight <= wrappedPath.bottom);
+    CheckPages(run);
     run.folder = parent + L"\\TypeThat\\";
     for (auto mode : { Mode::Repair, Mode::Replace, Mode::Update })
     {
