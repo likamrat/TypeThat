@@ -2,12 +2,23 @@
 // Licensed under the MIT license. See LICENSE in the project root.
 
 #include "Setup.h"
+#include "SetupChecks.h"
 #include <shlobj.h>
 #include <algorithm>
 #include <memory>
 
 namespace setup
 {
+    Wizard ChooseWizard(DWORD level, const wchar_t* remove, bool reinstall, bool upgrading)
+    {
+        const auto ui = level & 0xf;
+        if (reinstall || upgrading || (ui != INSTALLUILEVEL_FULL && ui != INSTALLUILEVEL_BASIC) ||
+            (level & (INSTALLUILEVEL_PROGRESSONLY | INSTALLUILEVEL_HIDECANCEL)))
+            return Wizard::Internal;
+        if (!wcscmp(remove, L"ALL") || !wcscmp(remove, L"Application")) return Wizard::Uninstall;
+        return !*remove && ui == INSTALLUILEVEL_FULL ? Wizard::Install : Wizard::Internal;
+    }
+
     Mode ChooseMode(const wchar_t* product, const wchar_t* installed, DWORD currentVersion, DWORD installedVersion)
     {
         if (installedVersion > currentVersion) return Mode::Newer;
@@ -44,11 +55,18 @@ namespace setup
 
     bool Setup::Confirmed(const std::wstring& registeredFolder, DWORD executableAttributes) const
     {
-        if (cancel || result == Result::Failed || registeredFolder.empty() || _wcsicmp(registeredFolder.c_str(), folder.c_str()) ||
+        if (mode == Mode::Uninstall || cancel || result == Result::Failed ||
+            registeredFolder.empty() || _wcsicmp(registeredFolder.c_str(), folder.c_str()) ||
             executableAttributes == INVALID_FILE_ATTRIBUTES || (executableAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)))
             return false;
         // Only a repair had this product code installed before setup began.
         return result == Result::Succeeded || mode == Mode::Fresh || mode == Mode::Replace || mode == Mode::Update;
+    }
+
+    bool Setup::RemovalConfirmed(INSTALLSTATE state, DWORD fileError) const
+    {
+        return mode == Mode::Uninstall && !cancel && result == Result::Succeeded &&
+               (state == INSTALLSTATE_UNKNOWN || state == INSTALLSTATE_ABSENT) && Missing(fileError);
     }
 
     int Setup::Message(UINT type, MSIHANDLE record)
@@ -84,7 +102,13 @@ namespace setup
             progress.increment = 0;
             if (MsiRecordGetStringW(record, 1, text, &length) == ERROR_SUCCESS)
             {
-                if (!wcscmp(text, L"InstallFiles")) status = L"Copying TypeThat files...";
+                if (mode == Mode::Uninstall)
+                {
+                    if (!wcscmp(text, L"RemoveShortcuts")) status = L"Removing the Start menu shortcut...";
+                    else if (!wcscmp(text, L"RemoveFiles")) status = L"Removing TypeThat files...";
+                    else if (!wcscmp(text, L"InstallFinalize")) status = L"Finishing uninstall...";
+                }
+                else if (!wcscmp(text, L"InstallFiles")) status = L"Copying TypeThat files...";
                 else if (!wcscmp(text, L"CreateShortcuts")) status = L"Updating the Start menu...";
                 else if (!wcscmp(text, L"InstallFinalize")) status = L"Finishing setup...";
                 else if ((mode == Mode::Replace || mode == Mode::Update) && !wcscmp(text, L"RemoveExistingProducts"))
@@ -145,13 +169,20 @@ namespace
         return true;
     }
 
-    bool Resolve(MSIHANDLE session, Setup& run)
+    bool Resolve(MSIHANDLE session, Setup& run, Wizard wizard)
     {
         // Initialization precedes FindRelatedProducts and costing. Do not read their output properties here.
         wchar_t product[39]{}, upgrade[39]{}, previous[39]{}, version[64]{}, longest[12]{}, path[MAX_PATH]{};
-        if (!Read(session, L"ProductCode", product) || !*product || !Read(session, L"UpgradeCode", upgrade) || !*upgrade ||
-            !Read(session, L"ProductVersion", version) || !Read(session, L"LongestFile", longest)) return false;
+        if (!Read(session, L"ProductCode", product) || !*product) return false;
         run.product = product;
+        if (wizard == Wizard::Uninstall)
+        {
+            run.mode = Mode::Uninstall;
+            run.status = L"Preparing to uninstall...";
+            return RegisteredFolder(product, run.folder);
+        }
+        if (!Read(session, L"UpgradeCode", upgrade) || !*upgrade || !Read(session, L"ProductVersion", version) ||
+            !Read(session, L"LongestFile", longest)) return false;
         run.longest = wcstoul(longest, nullptr, 10);
         if (!run.longest || run.longest >= MAX_PATH) return false;
 
@@ -187,6 +218,13 @@ namespace
                run.Confirmed(folder, GetFileAttributesW((run.folder + L"TypeThat.exe").c_str()));
     }
 
+    bool ConfirmRemoval(const Setup& run)
+    {
+        const auto attributes = GetFileAttributesW((run.folder + L"TypeThat.exe").c_str());
+        const auto error = attributes == INVALID_FILE_ATTRIBUTES ? GetLastError() : ERROR_SUCCESS;
+        return run.RemovalConfirmed(MsiQueryProductStateW(run.product.c_str()), error);
+    }
+
     void Stop(Setup& run, bool finished)
     {
         if (run.thread)
@@ -204,17 +242,19 @@ namespace
 
 extern "C" __declspec(dllexport) UINT __stdcall InitializeEmbeddedUI(MSIHANDLE session, LPCWSTR, LPDWORD level)
 {
-    wchar_t remove[256]{}, reinstall[256]{};
-    if (!Read(session, L"REMOVE", remove) || !Read(session, L"REINSTALL", reinstall)) return ERROR_INSTALL_FAILURE;
-    if ((*level & 0xf) != INSTALLUILEVEL_FULL || *remove || *reinstall) return *level;
+    wchar_t remove[256]{}, reinstall[256]{}, upgrading[39]{};
+    if (!Read(session, L"REMOVE", remove) || !Read(session, L"REINSTALL", reinstall) ||
+        !Read(session, L"UPGRADINGPRODUCTCODE", upgrading)) return ERROR_INSTALL_FAILURE;
+    const auto wizard = ChooseWizard(*level, remove, *reinstall != 0, *upgrading != 0);
+    if (wizard == Wizard::Internal) return *level & 0xf;
     auto run = std::make_unique<setup::Setup>();
-    if (!Resolve(session, *run))
+    if (!Resolve(session, *run, wizard))
     {
         MessageBoxW(nullptr, L"Setup couldn't verify the installation folder or installed version.", L"TypeThat Setup", MB_ICONERROR);
         return ERROR_INSTALL_FAILURE;
     }
     // Let the normal MajorUpgrade launch condition reject a downgrade without touching the app.
-    if (run->mode == setup::Mode::Newer) return *level;
+    if (run->mode == setup::Mode::Newer) return *level & 0xf;
     run->ready = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     if (run->ready) run->thread = CreateThread(nullptr, 0, setup::RunWizard, run.get(), 0, nullptr);
     if (!run->thread)
@@ -237,6 +277,11 @@ extern "C" __declspec(dllexport) UINT __stdcall InitializeEmbeddedUI(MSIHANDLE s
         accepted = MsiSetPropertyW(session, L"REINSTALLMODE", L"amus") == ERROR_SUCCESS &&
                    MsiSetPropertyW(session, L"REINSTALL", L"ALL") == ERROR_SUCCESS;
     }
+    if (accepted && run->mode == Mode::Uninstall)
+    {
+        // This identifies the UI, not consent to delete data. Consent stays in the wizard.
+        accepted = MsiSetPropertyW(session, L"TTUNINSTALLUI", L"1") == ERROR_SUCCESS;
+    }
     if (!accepted || MsiSetPropertyW(session, L"INSTALLFOLDER", run->folder.c_str()) != ERROR_SUCCESS)
     {
         Stop(*run, false);
@@ -257,8 +302,15 @@ extern "C" __declspec(dllexport) DWORD __stdcall ShutdownEmbeddedUI()
     std::unique_ptr<setup::Setup> run(active);
     active = nullptr;
     if (!run) return ERROR_SUCCESS;
-    const bool finished = ConfirmInstallation(*run);
+    const bool uninstall = run->mode == Mode::Uninstall;
+    const bool finished = uninstall ? ConfirmRemoval(*run) : ConfirmInstallation(*run);
     Stop(*run, finished);
+    if (uninstall)
+    {
+        if (finished && run->deleteData && (!ConfirmRemoval(*run) || !RemoveData()))
+            MessageBoxW(nullptr, DataRemovalWarning, L"TypeThat Setup", MB_ICONWARNING);
+        return ERROR_SUCCESS;
+    }
     if (finished && run->launch && run->mode != Mode::Repair && ConfirmInstallation(*run))
     {
         STARTUPINFOW startup{ sizeof(startup) };

@@ -42,6 +42,8 @@ namespace setup
         {
             auto& run = *reinterpret_cast<Setup*>(context);
             const auto id = GetDlgCtrlID(control);
+            // Tabbing to Delete data must not make it the dialog's Enter action. Space still activates it.
+            if (id == DeleteData && msg == WM_GETDLGCODE) return DLGC_BUTTON;
             if (run.contrast) return DefSubclassProc(control, msg, wp, lp);
             if (msg == WM_MOUSEMOVE)
             {
@@ -64,7 +66,8 @@ namespace setup
             RECT area{};
             GetClientRect(control, &area);
             const auto px = [&](int n) { return Scale(n, run.dpi); };
-            const bool footer = id == Back || id == IDOK || id == IDCANCEL || id == CloseApp || id == ChangeFolder || id == License;
+            const bool footer = id == Back || id == IDOK || id == IDCANCEL || id == CloseApp ||
+                                id == ChangeFolder || id == License || id == DeleteData;
             SetDCBrushColor(dc, footer ? Frame : Paper);
             FillRect(dc, &area, static_cast<HBRUSH>(GetStockObject(DC_BRUSH)));
             if (id == Bar)
@@ -148,6 +151,7 @@ namespace setup
                 !add(License, L"Button", L"&License notices", WS_TABSTOP) ||
                 !add(Back, L"Button", L"&Back", WS_TABSTOP) ||
                 !add(CloseApp, L"Button", L"Close TypeThat", WS_TABSTOP) ||
+                !add(DeleteData, L"Button", L"Delete data", WS_TABSTOP) ||
                 !add(IDOK, L"Button", L"", WS_TABSTOP | BS_DEFPUSHBUTTON) ||
                 !add(IDCANCEL, L"Button", L"Cancel", WS_TABSTOP)) return false;
 
@@ -310,7 +314,8 @@ namespace setup
             place(Intro, complete ? 116 : 32, complete ? 94 : top + 48, complete ? 448 : 532,
                   page == Page::Progress ? 32 : fresh || complete ? 44 : 64);
             place(Destination, 82, 182, 470, 78);
-            place(Hint, complete ? 64 : 32, page == Page::Folder ? 216 : 190, complete ? 500 : 532, 72);
+            if (complete && mode == Mode::Uninstall) place(Hint, 32, 158, 532, 118);
+            else place(Hint, complete ? 64 : 32, page == Page::Folder ? 216 : 190, complete ? 500 : 532, 72);
         }
         place(Notices, 44, 140, 508, 140);
         place(FolderLabel, 32, 132, 532, 22);
@@ -322,6 +327,7 @@ namespace setup
         place(License, 160, 340, 136, 34);
         place(Back, 268, 340, 96, 34);
         place(CloseApp, 188, 340, 148, 34);
+        place(DeleteData, 24, 340, 120, 34);
         place(IDOK, single ? 476 : page == Page::Running ? 344 : 372, 340, page == Page::Running ? 116 : 96, 34);
         place(IDCANCEL, 476, 340, 96, 34);
         RedrawWindow(window, nullptr, nullptr, RDW_INVALIDATE | RDW_ALLCHILDREN);
@@ -368,7 +374,15 @@ namespace setup
             focus = Path;
             break;
         case Page::Existing:
-            if (mode == Mode::Repair)
+            if (mode == Mode::Uninstall)
+            {
+                show(Title, L"Uninstall TypeThat?");
+                show(Intro, L"This removes TypeThat from your PC. Save any edits before continuing.");
+                show(Hint, L"After uninstalling, you can keep or delete your saved texts, settings and logs. Your exported backups stay on this PC.");
+                show(IDOK, L"&Uninstall");
+                focus = IDCANCEL;
+            }
+            else if (mode == Mode::Repair)
             {
                 show(Title, L"Repair TypeThat");
                 show(Intro, L"TypeThat is already installed. Repair restores missing or damaged app files without changing your saved texts or settings.");
@@ -390,12 +404,22 @@ namespace setup
             show(IDOK, L"Check &again");
             break;
         case Page::Progress:
-            show(Title, mode == Mode::Update ? L"Updating TypeThat" : mode == Mode::Repair ? L"Repairing TypeThat" : L"Installing TypeThat");
+            show(Title, mode == Mode::Uninstall ? L"Uninstalling TypeThat" : mode == Mode::Update ? L"Updating TypeThat" :
+                 mode == Mode::Repair ? L"Repairing TypeThat" : L"Installing TypeThat");
             show(Intro, status);
             show(Bar);
             focus = IDCANCEL;
             break;
         case Page::Complete:
+            if (mode == Mode::Uninstall)
+            {
+                show(Title, L"TypeThat was uninstalled");
+                show(Intro, L"Keep your data if you plan to reinstall TypeThat.");
+                show(Hint, L"Delete data permanently removes your saved texts, folders, pins, recent list, TypeThat settings and logs from this PC.\r\n\r\nYour exported backups stay on this PC.");
+                show(DeleteData);
+                show(IDOK, L"&Keep data");
+                break;
+            }
             show(Title, mode == Mode::Update ? L"TypeThat is updated" : L"TypeThat is installed");
             show(Intro, L"You can open TypeThat from the Start menu.");
             CheckDlgButton(window, Open, BST_UNCHECKED);
@@ -405,7 +429,7 @@ namespace setup
             focus = Open;
             break;
         case Page::Error:
-            show(Title, L"Setup couldn't confirm installation");
+            show(Title, mode == Mode::Uninstall ? L"Setup couldn't confirm removal" : L"Setup couldn't confirm installation");
             show(Intro, L"Check Installed apps before trying again.");
             show(IDOK, L"Close");
             break;
@@ -418,7 +442,7 @@ namespace setup
     void Setup::RefreshProgress()
     {
         if (page != Page::Progress) return;
-        SetDlgItemTextW(window, Intro, cancel ? L"Canceling setup..." : status.load());
+        SetDlgItemTextW(window, Intro, cancel ? (mode == Mode::Uninstall ? L"Canceling uninstall..." : L"Canceling setup...") : status.load());
         SendDlgItemMessageW(window, Bar, PBM_SETPOS, percent, 0);
         EnableWindow(GetDlgItem(window, IDCANCEL), !cancel && canCancel);
     }
@@ -444,6 +468,13 @@ namespace setup
             return;
         }
         if (id == Back && page == Page::Folder) { Show(Page::Ready); return; }
+        if (page == Page::Complete && mode == Mode::Uninstall)
+        {
+            if (id != IDOK && id != DeleteData) return;
+            deleteData = id == DeleteData;
+            EndDialog(window, id);
+            return;
+        }
         if (id != IDOK && !(id == CloseApp && page == Page::Running)) return;
         if (mode == Mode::Fresh && (page == Page::Folder || page == Page::Ready || page == Page::Running))
         {

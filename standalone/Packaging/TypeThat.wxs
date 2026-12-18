@@ -25,9 +25,10 @@
     <CustomAction Id="ValidateFolder" BinaryRef="StartupCleanup" DllEntry="ValidateFolder" Return="check" />
     <CustomAction Id="RequireClosed" BinaryRef="StartupCleanup" DllEntry="RequireClosed" Return="check" />
     <UI>
-      <EmbeddedUI Id="TypeThatSetup" SourceFile="$(Setup)" SupportBasicUI="no" />
+      <EmbeddedUI Id="TypeThatSetup" SourceFile="$(Setup)" SupportBasicUI="yes" />
     </UI>
     <Property Id="TTCANCELLED" Secure="yes" />
+    <Property Id="TTUNINSTALLUI" Secure="yes" />
     <CustomAction Id="CancelSetup" BinaryRef="StartupCleanup" DllEntry="CancelSetup" Return="check" />
     <CustomAction Id="SetupUnavailable" Error="TypeThat Setup could not open. No changes were made." />
     <InstallUISequence>
@@ -46,6 +47,9 @@
       <Custom Action="CancelSetup" Before="FindRelatedProducts" Condition="TTCANCELLED = 1" />
       <Custom Action="FindInstallation" Before="CostInitialize" Condition="Installed OR WIX_UPGRADE_DETECTED" />
       <Custom Action="ValidateFolder" After="CostFinalize" Condition="NOT Installed AND NOT WIX_UPGRADE_DETECTED" />
+      <!-- Basic UI skips InstallUISequence. Fail before closing the app if the interactive wizard didn't open. -->
+      <Custom Action="SetupUnavailable" Before="RequireClosed"
+              Condition="Installed AND &amp;Application=2 AND NOT UPGRADINGPRODUCTCODE AND NOT REINSTALL AND NOT TTUNINSTALLUI AND (UILevel = 5 OR (UILevel = 3 AND NOT MsiUIProgressOnly AND NOT MsiUIHideCancel))" />
       <!-- Recheck at execution time, including unattended runs. Never authorize an exit here. -->
       <Custom Action="RequireClosed" Before="CloseTypeThat" Condition="&amp;Application=3 AND NOT UPGRADINGPRODUCTCODE" />
       <!-- REMOVE can become ALL only during InstallValidate. Check the feature action after costing instead. -->
@@ -53,9 +57,9 @@
               Condition="Installed AND &amp;Application=2 AND NOT UPGRADINGPRODUCTCODE" />
       <Custom Action="RemoveStartup" Before="InstallFinalize"
               Condition="Installed AND REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
-      <!-- Installed apps uses basic UI. Never offer irreversible cleanup until removal has committed. -->
+      <!-- Other interactive UI levels retain the standard prompt. The wizard owns its post-commit choice. -->
       <Custom Action="OfferDataRemoval" After="InstallFinalize"
-              Condition="Installed AND REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE AND UILevel >= 3" />
+              Condition="Installed AND REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE AND UILevel >= 3 AND NOT REINSTALL AND NOT MsiUIProgressOnly AND NOT TTUNINSTALLUI" />
     </InstallExecuteSequence>
 
     <StandardDirectory Id="LocalAppDataFolder">

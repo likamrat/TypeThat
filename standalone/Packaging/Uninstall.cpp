@@ -220,8 +220,7 @@ extern "C" __declspec(dllexport) UINT __stdcall OfferDataRemoval(MSIHANDLE insta
                 L"Permanently delete your saved texts, folders, pins, recent list, TypeThat settings and logs from this PC?\n\n"
                 L"Your exported backups will stay on this PC.") == IDYES && !RemoveData())
     {
-        Message(install, INSTALLMESSAGE_WARNING | MB_ICONWARNING,
-                L"TypeThat was uninstalled, but some data could not be removed. Check settings.json and the Library and Logs folders in %LOCALAPPDATA%\\TypeThat.");
+        Message(install, INSTALLMESSAGE_WARNING | MB_ICONWARNING, DataRemovalWarning);
     }
     return ERROR_SUCCESS;
 }

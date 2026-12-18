@@ -8,6 +8,8 @@ Checks two built MSI databases read-only. Does not install or launch TypeThat.
 By default no desktop is accessed. On an authorized isolated Windows desktop only,
 pass -WizardSha256 with the trusted installer hash while the wizard started by
 msiexec /i "<absolute MSI path>" (optionally with /norestart) is in the foreground.
+For Settings removal (/qb /x {ProductCode}) or direct /x removal, also provide the
+original msiexec -ClientProcessId and expected -RemovalPhase (Confirm, Running, Progress or Data).
 Use 64-bit PowerShell.
 This checks identity at that instant, not installation success or permission to act.
 .EXAMPLE
@@ -16,10 +18,15 @@ This checks identity at that instant, not installation success or permission to 
 param(
     [Parameter(Mandatory)] [string] $Msi,
     [Parameter(Mandatory)] [string] $PreviousMsi,
-    [ValidatePattern('^[a-fA-F0-9]{64}$')] [string] $WizardSha256
+    [ValidatePattern('^[a-fA-F0-9]{64}$')] [string] $WizardSha256,
+    [ValidateSet('Confirm','Running','Progress','Data')] [string] $RemovalPhase,
+    [ValidateRange(1,2147483647)] [int] $ClientProcessId
 )
 
 $ErrorActionPreference = 'Stop'
+if (($RemovalPhase -or $ClientProcessId) -and (!$WizardSha256 -or !$RemovalPhase -or !$ClientProcessId)) {
+    throw 'Removal identity requires the trusted WizardSha256, original ClientProcessId and expected RemovalPhase.'
+}
 $installer = New-Object -ComObject WindowsInstaller.Installer
 $current = $installer.OpenDatabase((Resolve-Path -LiteralPath $Msi).Path, 0)
 $previous = $installer.OpenDatabase((Resolve-Path -LiteralPath $PreviousMsi).Path, 0)
@@ -53,9 +60,9 @@ if ($new.LIMITUI -or $new.OpenTypeThat -or !(Read-Table $current _Tables Name | 
 }
 $wizard = @(Read-Table $current MsiEmbeddedUI FileName,Attributes,MessageFilter | Where-Object { [int]$_.Attributes -band 1 })
 $required = 0x08000F03 # InstallEnd, CommonData, Progress, ActionData, ActionStart, Error, FatalExit
-if ($wizard.Count -ne 1 -or [int]$wizard[0].Attributes -ne 1 -or $wizard[0].FileName -ne 'TypeThatSetup.dll' -or
+if ($wizard.Count -ne 1 -or [int]$wizard[0].Attributes -ne 3 -or $wizard[0].FileName -ne 'TypeThatSetup.dll' -or
     ([int]$wizard[0].MessageFilter -band $required) -ne $required) {
-    throw 'The wizard must receive progress, error and product completion records, but not take over basic UI.'
+    throw 'The wizard must support Settings removal at basic UI and receive progress, error and product completion records.'
 }
 if ($new.ProductName -ne 'TypeThat' -or !$old.UpgradeCode -or $old.UpgradeCode -ne $new.UpgradeCode -or
     $old.ProductCode -eq $new.ProductCode -or
@@ -73,7 +80,7 @@ $sequence = @{}
 Read-Table $current InstallExecuteSequence Action,Sequence,Condition | ForEach-Object { $sequence[$_.Action] = $_ }
 $last = 0
 foreach ($action in 'FindRelatedProducts','LaunchConditions','SetINSTALLFOLDER','FindInstallation','CostInitialize','CostFinalize','ValidateFolder',
-                     'SetARPINSTALLLOCATION','RequireClosed','CloseTypeThat','InstallValidate','InstallInitialize',
+                     'SetARPINSTALLLOCATION','SetupUnavailable','RequireClosed','CloseTypeThat','InstallValidate','InstallInitialize',
                      'RemoveExistingProducts','InstallFiles','RegisterProduct','SetRemoveStartup','RemoveStartup','InstallFinalize','OfferDataRemoval') {
     $next = [int]$sequence[$action].Sequence
     if ($next -le $last) { throw "Missing or out-of-order installer action: $action" }
@@ -102,9 +109,13 @@ if ($ui.FindInstallation.Condition -ne 'Installed OR WIX_UPGRADE_DETECTED' -or
     $sequence.OpenApp -or $ui.OpenApp -or $ui.RequestSetupExit -or $sequence.RequestSetupExit) {
     throw 'The embedded window owns explicit launch and exit decisions. Cancel must stop before installation.'
 }
-if ($sequence.CloseTypeThat.Condition -ne 'Installed AND &Application=2 AND NOT UPGRADINGPRODUCTCODE' -or
-    $sequence.OfferDataRemoval.Condition -ne "$uninstall AND UILevel >= 3") {
-    throw 'Close only on removal of the app. Offer data removal only on interactive uninstall, never on upgrade.'
+$closing = 'Installed AND &Application=2 AND NOT UPGRADINGPRODUCTCODE'
+if ($sequence.CloseTypeThat.Condition -ne $closing -or $new.TTUNINSTALLUI -or
+    'TTUNINSTALLUI' -notin ($new.SecureCustomProperties -split ';') -or
+    ($actions | Where-Object Action -eq SetupUnavailable).Type -ne '19' -or
+    $sequence.SetupUnavailable.Condition -ne "$closing AND NOT REINSTALL AND NOT TTUNINSTALLUI AND (UILevel = 5 OR (UILevel = 3 AND NOT MsiUIProgressOnly AND NOT MsiUIHideCancel))" -or
+    $sequence.OfferDataRemoval.Condition -ne "$uninstall AND UILevel >= 3 AND NOT REINSTALL AND NOT MsiUIProgressOnly AND NOT TTUNINSTALLUI") {
+    throw 'Require interactive uninstall confirmation before closing TypeThat. Never prompt twice, on upgrade or in silent mode.'
 }
 $cleanup = $actions | Where-Object Action -eq RemoveStartup
 # In-script commit action, without the NoImpersonate flag.
@@ -174,7 +185,7 @@ if ($app.Version -ne "$($new.ProductVersion).0" -or
     !($files.FileName -match '(^|\|)TypeThatTray\.ico$')) { throw 'Missing tray artwork or incorrect executable version.' }
 
 function Get-SetupHash($database) {
-    $view = $database.OpenView('SELECT `Data` FROM `MsiEmbeddedUI` WHERE `Attributes` = 1')
+    $view = $database.OpenView('SELECT `Data` FROM `MsiEmbeddedUI` WHERE `Attributes` = 3')
     try {
         [void]$view.Execute()
         $row = $view.Fetch()
@@ -187,12 +198,19 @@ function Get-SetupHash($database) {
     finally { [void]$view.Close() }
 }
 
-function Assert-WizardClient($processes, $owner, $path) {
+function Assert-WizardClient($processes, $owner, $path, $product, $clientId) {
     $package = [regex]::Escape($path)
-    $command = '^(?:"[^"]+"|\S+)\s+/i\s+"{0}"(?:\s+/norestart)?\s*$' -f $package
+    if ($clientId) {
+        $exe = [regex]::Escape("$env:WINDIR\System32\msiexec.exe")
+        $code = [regex]::Escape($product)
+        $command = '^(?:"{0}"|{0})\s+(?:/qb\s+/x\s+{1}|/x\s+(?:{1}|"{2}"))\s*$' -f $exe,$code,$package
+    }
+    else {
+        $command = '^(?:"[^"]+"|\S+)\s+/i\s+"{0}"(?:\s+/norestart)?\s*$' -f $package
+    }
     $client = @($processes | Where-Object CommandLine -Match $command)
     $hostProcess = @($processes | Where-Object ProcessId -eq $owner)
-    if ($client.Count -ne 1 -or $hostProcess.Count -ne 1 -or
+    if ($client.Count -ne 1 -or ($clientId -and $client[0].ProcessId -ne $clientId) -or $hostProcess.Count -ne 1 -or
         $processes.Count -ne (1 + [int]($owner -ne $client[0].ProcessId)) -or
         !$client[0].CreationDate -or !$hostProcess[0].CreationDate -or $hostProcess[0].CreationDate -lt $client[0].CreationDate -or
         ($processes | Where-Object {
@@ -202,6 +220,18 @@ function Assert-WizardClient($processes, $owner, $path) {
             $image -ne "$env:WINDIR\System32\msiexec.exe"
         })) {
         throw 'Unverified wizard: expected one setup client and its host in this session.'
+    }
+}
+
+function Assert-RemovalPhase($phase, $title, $primary, $delete) {
+    $expected = switch ($phase) {
+        Confirm  { 'Uninstall TypeThat?', '&Uninstall', '' }
+        Running  { 'TypeThat is running', 'Check &again', '' }
+        Progress { 'Uninstalling TypeThat', '', '' }
+        Data     { 'TypeThat was uninstalled', '&Keep data', 'Delete data' }
+    }
+    if ($title -cne $expected[0] -or $primary -cne $expected[1] -or $delete -cne $expected[2]) {
+        throw 'Unexpected uninstall page or controls.'
     }
 }
 
@@ -233,6 +263,9 @@ public static class TypeThatSetupWindow {
     [DllImport("user32")] public static extern IntPtr GetForegroundWindow();
     [DllImport("user32")] static extern uint GetWindowThreadProcessId(IntPtr w, out int pid);
     [DllImport("user32")] static extern IntPtr GetDlgItem(IntPtr w, int id);
+    [DllImport("user32")] static extern bool IsWindowVisible(IntPtr w);
+    [DllImport("user32", CharSet=CharSet.Unicode)] static extern IntPtr SendMessageTimeoutW(
+        IntPtr w, uint msg, IntPtr wp, StringBuilder text, uint flags, uint timeout, out UIntPtr result);
     [DllImport("user32")] static extern IntPtr GetWindowLongPtrW(IntPtr w, int index);
     [DllImport("kernel32")] static extern SafeProcessHandle OpenProcess(uint access, bool inherit, int pid);
     [DllImport("kernel32", CharSet=CharSet.Unicode)] static extern bool QueryFullProcessImageNameW(
@@ -253,6 +286,15 @@ public static class TypeThatSetupWindow {
     public static int Owner(IntPtr window) {
         GetWindowThreadProcessId(window, out int pid);
         return pid;
+    }
+    public static string Caption(IntPtr window, int id) {
+        var control = GetDlgItem(window, id);
+        if (control == IntPtr.Zero || Owner(control) != Owner(window)) throw new InvalidOperationException();
+        if (!IsWindowVisible(control)) return "";
+        var text = new StringBuilder(128);
+        if (SendMessageTimeoutW(control, 0x000D, (IntPtr)text.Capacity, text, 2, 1000, out var length) == IntPtr.Zero ||
+            length == UIntPtr.Zero) throw new InvalidOperationException();
+        return text.ToString();
     }
     public static IntPtr Instance(IntPtr window) {
         var title = GetDlgItem(window, 100);
@@ -283,7 +325,7 @@ public static class TypeThatSetupWindow {
         if (!$session -or !$owner) { throw 'No foreground owner.' }
         $filter = "Name='msiexec.exe' AND SessionId=$session"
         $processes = @(Get-CimInstance Win32_Process -Filter $filter)
-        Assert-WizardClient $processes $owner (Resolve-Path -LiteralPath $Msi).Path
+        Assert-WizardClient $processes $owner (Resolve-Path -LiteralPath $Msi).Path $new.ProductCode $ClientProcessId
         foreach ($process in $processes) {
             $user = Invoke-CimMethod -InputObject $process -MethodName GetOwnerSid
             if ($user.Sid -ne [Security.Principal.WindowsIdentity]::GetCurrent().User.Value) { throw 'Different user.' }
@@ -292,6 +334,12 @@ public static class TypeThatSetupWindow {
         $instance = [TypeThatSetupWindow]::Instance($window)
         if ($instance -eq [IntPtr]::Zero -or (Get-FileHash -LiteralPath ([TypeThatSetupWindow]::Image($owner, $instance))).Hash -ne $setupHash) {
             throw 'Unmatched setup image.'
+        }
+        if ($RemovalPhase) {
+            $step = "checking the $RemovalPhase uninstall controls"
+            # Title, IDOK and DeleteData in Setup.h.
+            Assert-RemovalPhase $RemovalPhase ([TypeThatSetupWindow]::Caption($window, 100)) `
+                ([TypeThatSetupWindow]::Caption($window, 1)) ([TypeThatSetupWindow]::Caption($window, 114))
         }
         $step = 'rechecking the same processes and foreground wizard'
         if ((Compare-Object $processes @(Get-CimInstance Win32_Process -Filter $filter) -Property ProcessId,CreationDate) -or

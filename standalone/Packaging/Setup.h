@@ -9,13 +9,15 @@
 
 namespace setup
 {
-    enum class Mode { Fresh, Replace, Update, Repair, Newer };
+    enum class Wizard { Internal, Install, Uninstall };
+    enum class Mode { Fresh, Replace, Update, Repair, Newer, Uninstall };
     enum class Result { Unknown, Succeeded, Failed };
     enum class Page { Ready, About, Folder, Existing, Running, Progress, Complete, Error };
-    enum Control { Title = 100, Intro, Hint, Notices, Path, Browse, Destination, Open, Bar, Back, CloseApp, FolderLabel, ChangeFolder, License };
+    enum Control { Title = 100, Intro, Hint, Notices, Path, Browse, Destination, Open, Bar, Back, CloseApp, FolderLabel, ChangeFolder, License, DeleteData };
     constexpr UINT Refresh = WM_APP + 1;
     constexpr UINT EndSetup = WM_APP + 2;
 
+    Wizard ChooseWizard(DWORD level, const wchar_t* remove, bool reinstall, bool upgrading);
     Mode ChooseMode(const wchar_t* product, const wchar_t* installed, DWORD currentVersion, DWORD installedVersion);
     UINT FitDpi(UINT dpi, int availableWidth, int availableHeight);
 
@@ -40,7 +42,7 @@ namespace setup
         std::atomic<const wchar_t*> status{ L"Preparing setup..." };
         Progress progress;
         Result result{ Result::Unknown };
-        bool launch{};
+        bool launch{}, deleteData{};
         Page page{ Page::Ready };
         UINT dpi{ 96 };
         HFONT heading{}, body{}, emphasis{};
@@ -49,6 +51,7 @@ namespace setup
 
         int Message(UINT type, MSIHANDLE record);
         bool Confirmed(const std::wstring& registeredFolder, DWORD executableAttributes) const;
+        bool RemovalConfirmed(INSTALLSTATE state, DWORD fileError) const;
         void Show(Page next);
         void Layout();
         void Command(int id);

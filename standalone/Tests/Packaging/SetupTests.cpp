@@ -46,6 +46,109 @@ namespace
         }
         assert(!controls.empty());
     }
+
+    void CheckUninstall(const std::wstring& folder)
+    {
+        using namespace setup;
+        for (DWORD level : { INSTALLUILEVEL_BASIC, INSTALLUILEVEL_FULL })
+        {
+            assert(ChooseWizard(level, L"ALL", false, false) == Wizard::Uninstall);
+            assert(ChooseWizard(level, L"Application", false, false) == Wizard::Uninstall);
+            assert(ChooseWizard(level, L"ALL", true, false) == Wizard::Internal);
+            assert(ChooseWizard(level, L"ALL", false, true) == Wizard::Internal);
+        }
+        assert(ChooseWizard(INSTALLUILEVEL_BASIC, L"", false, false) == Wizard::Internal);
+        assert(ChooseWizard(INSTALLUILEVEL_FULL, L"", false, false) == Wizard::Install);
+        assert(ChooseWizard(INSTALLUILEVEL_FULL, L"", true, false) == Wizard::Internal);
+        assert(ChooseWizard(INSTALLUILEVEL_NONE, L"ALL", false, false) == Wizard::Internal);
+        assert(ChooseWizard(INSTALLUILEVEL_REDUCED, L"ALL", false, false) == Wizard::Internal);
+        assert(ChooseWizard(INSTALLUILEVEL_BASIC | INSTALLUILEVEL_PROGRESSONLY, L"ALL", false, false) == Wizard::Internal);
+        assert(ChooseWizard(INSTALLUILEVEL_BASIC | INSTALLUILEVEL_HIDECANCEL, L"ALL", false, false) == Wizard::Internal);
+
+        Setup run;
+        run.mode = Mode::Uninstall;
+        run.product = L"{current}";
+        run.folder = folder;
+        run.ready = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+        assert(run.ready);
+        auto window = CreateDialogParamW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(101), nullptr, Dialog, reinterpret_cast<LPARAM>(&run));
+        assert(window && !IsWindowVisible(window));
+        auto visible = [&](int id) { return (GetWindowLongW(GetDlgItem(window, id), GWL_STYLE) & WS_VISIBLE) != 0; };
+        wchar_t text[256]{};
+        GetDlgItemTextW(window, Title, text, ARRAYSIZE(text));
+        assert(!wcscmp(text, L"Uninstall TypeThat?") && visible(IDCANCEL) && !visible(DeleteData));
+        CheckLayout(window);
+        SendMessageW(window, WM_COMMAND, DeleteData, 0);
+        assert(!run.deleteData && WaitForSingleObject(run.ready, 0) == WAIT_TIMEOUT);
+        SendMessageW(window, WM_COMMAND, IDOK, 0);
+        assert(run.page == Page::Progress && WaitForSingleObject(run.ready, 0) == WAIT_OBJECT_0);
+        CheckLayout(window);
+        PMSIHANDLE action = MsiCreateRecord(1);
+        MsiRecordSetStringW(action, 1, L"RemoveFiles");
+        run.Message(INSTALLMESSAGE_ACTIONSTART, action);
+        MsiRecordSetStringW(action, 1, L"InstallFiles");
+        run.Message(INSTALLMESSAGE_ACTIONSTART, action);
+        SendMessageW(window, Refresh, 0, 0);
+        GetDlgItemTextW(window, Intro, text, ARRAYSIZE(text));
+        assert(!wcscmp(text, L"Removing TypeThat files...") && !visible(DeleteData));
+
+        PMSIHANDLE end = MsiCreateRecord(3);
+        MsiRecordSetStringW(end, 2, L"{other}");
+        MsiRecordSetInteger(end, 3, 1);
+        run.Message(INSTALLMESSAGE_INSTALLEND, end);
+        assert(!run.RemovalConfirmed(INSTALLSTATE_UNKNOWN, ERROR_FILE_NOT_FOUND));
+        MsiRecordSetStringW(end, 2, run.product.c_str());
+        run.Message(INSTALLMESSAGE_INSTALLEND, end);
+        assert(!run.RemovalConfirmed(INSTALLSTATE_DEFAULT, ERROR_FILE_NOT_FOUND));
+        assert(!run.RemovalConfirmed(INSTALLSTATE_UNKNOWN, ERROR_ACCESS_DENIED));
+        assert(!run.RemovalConfirmed(INSTALLSTATE_UNKNOWN, ERROR_SUCCESS));
+        SendMessageW(window, EndSetup, run.RemovalConfirmed(INSTALLSTATE_UNKNOWN, ERROR_PATH_NOT_FOUND), 0);
+        assert(run.page == Page::Complete && visible(DeleteData) && !visible(Open) && !visible(IDCANCEL));
+        GetDlgItemTextW(window, IDOK, text, ARRAYSIZE(text));
+        assert(!wcscmp(text, L"&Keep data") && !run.deleteData && !run.launch);
+        CheckLayout(window);
+        const auto erase = GetDlgItem(window, DeleteData);
+        SendMessageW(window, WM_NEXTDLGCTL, reinterpret_cast<WPARAM>(erase), TRUE);
+        assert(LOWORD(SendMessageW(window, DM_GETDEFID, 0, 0)) == IDOK);
+        assert(!(SendMessageW(erase, WM_GETDLGCODE, VK_RETURN, 0) & DLGC_DEFPUSHBUTTON));
+        MSG enter{ erase, WM_KEYDOWN, VK_RETURN };
+        assert(IsDialogMessageW(window, &enter));
+        assert(!run.deleteData && !run.launch);
+        DestroyWindow(window);
+        CloseHandle(run.ready);
+
+        // The hidden dialog records the choice only. Never invoke real data removal here.
+        for (int choice : { static_cast<int>(DeleteData), IDCANCEL })
+        {
+            Setup completed;
+            completed.mode = Mode::Uninstall;
+            window = CreateDialogParamW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(101), nullptr, Dialog, reinterpret_cast<LPARAM>(&completed));
+            SendMessageW(window, EndSetup, TRUE, 0);
+            if (choice == IDCANCEL) SendMessageW(window, WM_CLOSE, 0, 0);
+            else SendDlgItemMessageW(window, DeleteData, BM_CLICK, 0, 0);
+            assert(completed.deleteData == (choice == DeleteData) && !completed.launch);
+            DestroyWindow(window);
+        }
+        Setup failed;
+        failed.mode = Mode::Uninstall;
+        failed.product = run.product;
+        window = CreateDialogParamW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(101), nullptr, Dialog, reinterpret_cast<LPARAM>(&failed));
+        MsiRecordSetInteger(end, 3, 3);
+        failed.Message(INSTALLMESSAGE_INSTALLEND, end);
+        SendMessageW(window, EndSetup, failed.RemovalConfirmed(INSTALLSTATE_UNKNOWN, ERROR_FILE_NOT_FOUND), 0);
+        assert(failed.page == Page::Error && !visible(DeleteData) && !visible(Open));
+        CheckLayout(window);
+        SendMessageW(window, WM_COMMAND, DeleteData, 0);
+        assert(!failed.deleteData && !failed.launch);
+        DestroyWindow(window);
+
+        Setup canceled;
+        canceled.mode = Mode::Uninstall;
+        window = CreateDialogParamW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(101), nullptr, Dialog, reinterpret_cast<LPARAM>(&canceled));
+        SendMessageW(window, WM_COMMAND, IDCANCEL, 0);
+        assert(canceled.cancel && !canceled.deleteData && !canceled.launch);
+        DestroyWindow(window);
+    }
 }
 
 int main()
@@ -128,6 +231,7 @@ int main()
     const auto length = GetCurrentDirectoryW(ARRAYSIZE(current), current);
     assert(length && length < MAX_PATH);
     const auto defaultFolder = std::wstring(current) + L"\\Programs\\TypeThat";
+    CheckUninstall(defaultFolder + L"\\");
     Setup fresh;
     fresh.folder = defaultFolder;
     fresh.ready = CreateEventW(nullptr, TRUE, FALSE, nullptr);
