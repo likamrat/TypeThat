@@ -59,7 +59,7 @@ pwsh -NoProfile -File .\standalone\Tests\Packaging\Test-ReleaseSigning.ps1
 
 ### Publish a stable GitHub release
 
-1. Compare the intended commit with the last published release. Write release notes covering user-visible changes, upgrade steps and known limitations.
+1. Compare the intended commit with the last published release. Start the notes with `## What's new in v<version>`. Use short bullets for TypeThat users under `### Highlights`, `### Added`, `### Changed` and `### Fixed`. Omit sections that don't apply. Include any steps users need to install or upgrade TypeThat and note known limitations.
 2. Find the approved, successful **Sign TypeThat installer** run on `main` for that exact commit SHA. Check that the version in `TypeThat.App.csproj` at that commit matches the MSI version. Download the run's artifact.
 3. Confirm the run verified timestamped signatures from **Lior Kamrat** on the seven binaries above and the final MSI. Check that `SHA256SUMS` lists all eight files. Verify the downloaded MSI's signature and timestamp, then compare its SHA-256 hash with both `SHA256SUMS` and the `.msi.sha256` file.
 4. Before making changes, check existing tags, releases, drafts and assets. Keep prior releases intact. Reuse a matching draft and stop on conflicts. If an operation's outcome is unclear, check GitHub before retrying.
