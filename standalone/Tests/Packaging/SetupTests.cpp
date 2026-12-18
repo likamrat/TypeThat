@@ -48,14 +48,15 @@ namespace
             GetClassNameW(child, name, ARRAYSIZE(name));
             const bool button = !_wcsicmp(name, L"Button");
             if (!button && _wcsicmp(name, L"Static")) continue;
-            if (button && id != setup::Open)
+            const bool choice = id == setup::Open || id == setup::KeepData || id == setup::DeleteData;
+            if (button && !choice)
             {
                 assert(area.right - area.left == cancel.right - cancel.left && area.bottom - area.top == cancel.bottom - cancel.top);
                 if (id != setup::Browse) assert(area.top == cancel.top);
                 else assert(area.right == cancel.right);
                 InflateRect(&area, -px(8), -px(4));
             }
-            if (id == setup::Open) area.left += px(32);
+            if (choice) area.left += px(32);
             GetWindowTextW(child, text, ARRAYSIZE(text));
             auto dc = GetDC(child);
             auto previous = SelectObject(dc, reinterpret_cast<HFONT>(SendMessageW(child, WM_GETFONT, 0, 0)));
@@ -207,8 +208,10 @@ namespace
             run.Show(Page::Existing);
             check(window);
             assert(GetFocus() == GetDlgItem(window, IDCANCEL));
-            const auto gap = Bounds(window, Hint).top - Bounds(window, Intro).bottom;
-            assert(gap > 0 && gap <= px(16) && Bounds(window, IDCANCEL).top == ready.top);
+            const auto keep = Bounds(window, KeepData), erase = Bounds(window, DeleteData);
+            assert(keep.left == Bounds(window, Intro).left && keep.top == erase.top && erase.left > keep.right);
+            assert(keep.top > Bounds(window, Intro).bottom && keep.top - Bounds(window, Intro).bottom <= px(16));
+            assert(Bounds(window, Hint).top > erase.bottom && Bounds(window, Hint).bottom < Bounds(window, IDOK).top);
             run.Show(Page::Complete);
             check(window);
             assert(GetFocus() == GetDlgItem(window, IDOK) && !run.deleteData);
@@ -260,12 +263,23 @@ namespace
         auto visible = [&](int id) { return (GetWindowLongW(GetDlgItem(window, id), GWL_STYLE) & WS_VISIBLE) != 0; };
         wchar_t text[256]{};
         GetDlgItemTextW(window, Title, text, ARRAYSIZE(text));
-        assert(!wcscmp(text, L"Uninstall TypeThat?") && visible(IDCANCEL) && !visible(DeleteData));
+        assert(!wcscmp(text, L"Uninstall TypeThat?") && visible(IDCANCEL) && visible(KeepData) && visible(DeleteData));
+        assert(IsDlgButtonChecked(window, KeepData) == BST_CHECKED && !IsDlgButtonChecked(window, DeleteData));
+        assert(GetNextDlgTabItem(window, GetDlgItem(window, IDCANCEL), FALSE) == GetDlgItem(window, KeepData));
+        assert(LOWORD(SendMessageW(window, DM_GETDEFID, 0, 0)) == IDCANCEL);
+        GetDlgItemTextW(window, Hint, text, ARRAYSIZE(text));
+        assert(wcsstr(text, L"permanently") && wcsstr(text, L"exported backups"));
         CheckLayout(window);
-        SendMessageW(window, WM_COMMAND, DeleteData, 0);
+        SendMessageW(window, WM_NEXTDLGCTL, reinterpret_cast<WPARAM>(GetDlgItem(window, KeepData)), TRUE);
+        MSG right{ GetDlgItem(window, KeepData), WM_KEYDOWN, VK_RIGHT };
+        assert(IsDialogMessageW(window, &right));
+        assert(!IsDlgButtonChecked(window, KeepData) && IsDlgButtonChecked(window, DeleteData) == BST_CHECKED);
+        assert(LOWORD(SendMessageW(window, DM_GETDEFID, 0, 0)) == IDCANCEL);
         assert(!run.deleteData && WaitForSingleObject(run.ready, 0) == WAIT_TIMEOUT);
+        SendDlgItemMessageW(window, KeepData, BM_CLICK, 0, 0);
+        assert(IsDlgButtonChecked(window, KeepData) == BST_CHECKED && !IsDlgButtonChecked(window, DeleteData));
         SendMessageW(window, WM_COMMAND, IDOK, 0);
-        assert(run.page == Page::Progress && WaitForSingleObject(run.ready, 0) == WAIT_OBJECT_0);
+        assert(run.page == Page::Progress && !run.deleteData && WaitForSingleObject(run.ready, 0) == WAIT_OBJECT_0);
         CheckLayout(window);
         PMSIHANDLE action = MsiCreateRecord(1);
         MsiRecordSetStringW(action, 1, L"RemoveFiles");
@@ -274,64 +288,112 @@ namespace
         run.Message(INSTALLMESSAGE_ACTIONSTART, action);
         SendMessageW(window, Refresh, 0, 0);
         GetDlgItemTextW(window, Intro, text, ARRAYSIZE(text));
-        assert(!wcscmp(text, L"Removing TypeThat files...") && !visible(DeleteData));
+        assert(!wcscmp(text, L"Removing TypeThat files...") && !visible(KeepData) && !visible(DeleteData));
 
+        // Only count cleanup requests; never access the user's data from these tests.
+        static int calls{};
+        const auto cleanup = [] { ++calls; return true; };
         PMSIHANDLE end = MsiCreateRecord(3);
         MsiRecordSetStringW(end, 2, L"{other}");
         MsiRecordSetInteger(end, 3, 1);
         run.Message(INSTALLMESSAGE_INSTALLEND, end);
-        assert(!run.RemovalConfirmed(INSTALLSTATE_UNKNOWN, ERROR_FILE_NOT_FOUND));
+        assert(!run.FinishRemoval(INSTALLSTATE_UNKNOWN, ERROR_FILE_NOT_FOUND, cleanup));
         MsiRecordSetStringW(end, 2, run.product.c_str());
         run.Message(INSTALLMESSAGE_INSTALLEND, end);
-        assert(!run.RemovalConfirmed(INSTALLSTATE_DEFAULT, ERROR_FILE_NOT_FOUND));
-        assert(!run.RemovalConfirmed(INSTALLSTATE_UNKNOWN, ERROR_ACCESS_DENIED));
-        assert(!run.RemovalConfirmed(INSTALLSTATE_UNKNOWN, ERROR_SUCCESS));
-        SendMessageW(window, EndSetup, run.RemovalConfirmed(INSTALLSTATE_UNKNOWN, ERROR_PATH_NOT_FOUND), 0);
-        assert(run.page == Page::Complete && visible(DeleteData) && !visible(Open) && !visible(IDCANCEL));
+        SendMessageW(window, EndSetup, run.FinishRemoval(INSTALLSTATE_UNKNOWN, ERROR_PATH_NOT_FOUND, cleanup), 0);
+        assert(run.page == Page::Complete && !visible(KeepData) && !visible(DeleteData) && !visible(Open) && !visible(IDCANCEL));
         GetDlgItemTextW(window, IDOK, text, ARRAYSIZE(text));
-        assert(!wcscmp(text, L"&Keep data") && !run.deleteData && !run.launch);
+        assert(!wcscmp(text, L"&Finish") && !run.deleteData && !run.launch && !calls);
+        GetDlgItemTextW(window, Intro, text, ARRAYSIZE(text));
+        assert(wcsstr(text, L"were kept"));
         CheckLayout(window);
-        const auto erase = GetDlgItem(window, DeleteData);
-        SendMessageW(window, WM_NEXTDLGCTL, reinterpret_cast<WPARAM>(erase), TRUE);
         assert(LOWORD(SendMessageW(window, DM_GETDEFID, 0, 0)) == IDOK);
-        assert(!(SendMessageW(erase, WM_GETDLGCODE, VK_RETURN, 0) & DLGC_DEFPUSHBUTTON));
-        MSG enter{ erase, WM_KEYDOWN, VK_RETURN };
-        assert(IsDialogMessageW(window, &enter));
-        assert(!run.deleteData && !run.launch);
+        SendMessageW(window, WM_COMMAND, IDOK, 0);
+        assert(!run.launch && !calls);
         DestroyWindow(window);
         CloseHandle(run.ready);
 
-        // The hidden dialog records the choice only. Never invoke real data removal here.
-        for (int choice : { static_cast<int>(DeleteData), IDCANCEL })
+        Setup unconfirmed;
+        unconfirmed.result = Result::Succeeded;
+        for (auto mode : { Mode::Fresh, Mode::Replace, Mode::Update, Mode::Repair })
+        {
+            unconfirmed.mode = mode;
+            unconfirmed.deleteData = true;
+            assert(!unconfirmed.FinishRemoval(INSTALLSTATE_UNKNOWN, ERROR_FILE_NOT_FOUND, cleanup));
+            assert(!unconfirmed.deleteData && !calls);
+        }
+        unconfirmed.mode = Mode::Uninstall;
+        unconfirmed.deleteData = true;
+        assert(!unconfirmed.FinishRemoval(INSTALLSTATE_DEFAULT, ERROR_FILE_NOT_FOUND, cleanup));
+        unconfirmed.deleteData = true;
+        assert(!unconfirmed.FinishRemoval(INSTALLSTATE_UNKNOWN, ERROR_ACCESS_DENIED, cleanup));
+        unconfirmed.deleteData = true;
+        assert(!unconfirmed.FinishRemoval(INSTALLSTATE_UNKNOWN, ERROR_SUCCESS, cleanup));
+        assert(!unconfirmed.deleteData && !calls);
+
+        for (bool partial : { false, true })
         {
             Setup completed;
             completed.mode = Mode::Uninstall;
+            completed.product = run.product;
+            completed.folder = folder;
+            completed.ready = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+            assert(completed.ready);
             window = CreateDialogParamW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(101), nullptr, Dialog, reinterpret_cast<LPARAM>(&completed));
+            SendDlgItemMessageW(window, DeleteData, BM_CLICK, 0, 0);
+            assert(!completed.deleteData);
+            SendMessageW(window, WM_COMMAND, IDOK, 0);
+            assert(completed.deleteData && completed.page == Page::Progress);
+            completed.Show(Page::Running);
+            SendMessageW(window, WM_COMMAND, IDOK, 0);
+            assert(completed.deleteData && completed.page == Page::Progress);
+            completed.Message(INSTALLMESSAGE_INSTALLEND, end);
+            const auto before = calls;
+            bool (*removeData)() = cleanup;
+            if (partial) removeData = [] { ++calls; return false; };
+            assert(completed.FinishRemoval(INSTALLSTATE_UNKNOWN, ERROR_FILE_NOT_FOUND, removeData));
+            assert(calls == before + 1 && !completed.deleteData);
             SendMessageW(window, EndSetup, TRUE, 0);
-            if (choice == IDCANCEL) SendMessageW(window, WM_CLOSE, 0, 0);
-            else SendDlgItemMessageW(window, DeleteData, BM_CLICK, 0, 0);
-            assert(completed.deleteData == (choice == DeleteData) && !completed.launch);
+            GetDlgItemTextW(window, Intro, text, ARRAYSIZE(text));
+            assert(wcsstr(text, partial ? L"could not be deleted" : L"were deleted"));
+            assert(visible(Hint) == partial && !visible(KeepData) && !visible(DeleteData));
+            CheckLayout(window);
+            SendMessageW(window, WM_CLOSE, 0, 0);
+            assert(!completed.launch && calls == before + 1);
             DestroyWindow(window);
+            CloseHandle(completed.ready);
         }
         Setup failed;
         failed.mode = Mode::Uninstall;
         failed.product = run.product;
         window = CreateDialogParamW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(101), nullptr, Dialog, reinterpret_cast<LPARAM>(&failed));
+        failed.deleteData = true;
         MsiRecordSetInteger(end, 3, 3);
         failed.Message(INSTALLMESSAGE_INSTALLEND, end);
-        SendMessageW(window, EndSetup, failed.RemovalConfirmed(INSTALLSTATE_UNKNOWN, ERROR_FILE_NOT_FOUND), 0);
-        assert(failed.page == Page::Error && !visible(DeleteData) && !visible(Open));
+        SendMessageW(window, EndSetup, failed.FinishRemoval(INSTALLSTATE_UNKNOWN, ERROR_FILE_NOT_FOUND, cleanup), 0);
+        assert(failed.page == Page::Error && !visible(KeepData) && !visible(DeleteData) && !visible(Open));
         CheckLayout(window);
         SendMessageW(window, WM_COMMAND, DeleteData, 0);
-        assert(!failed.deleteData && !failed.launch);
+        assert(!failed.deleteData && !failed.launch && calls == 2);
         DestroyWindow(window);
 
-        Setup canceled;
-        canceled.mode = Mode::Uninstall;
-        window = CreateDialogParamW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(101), nullptr, Dialog, reinterpret_cast<LPARAM>(&canceled));
-        SendMessageW(window, WM_COMMAND, IDCANCEL, 0);
-        assert(canceled.cancel && !canceled.deleteData && !canceled.launch);
-        DestroyWindow(window);
+        for (auto page : { Page::Existing, Page::Running, Page::Progress })
+        {
+            Setup canceled;
+            canceled.mode = Mode::Uninstall;
+            window = CreateDialogParamW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(101), nullptr, Dialog, reinterpret_cast<LPARAM>(&canceled));
+            SendDlgItemMessageW(window, DeleteData, BM_CLICK, 0, 0);
+            if (page != Page::Existing)
+            {
+                canceled.deleteData = true;
+                canceled.Show(page);
+            }
+            SendMessageW(window, WM_COMMAND, IDCANCEL, 0);
+            assert(canceled.cancel && !canceled.deleteData && !canceled.launch);
+            canceled.result = Result::Succeeded;
+            assert(!canceled.FinishRemoval(INSTALLSTATE_UNKNOWN, ERROR_FILE_NOT_FOUND, cleanup) && calls == 2);
+            DestroyWindow(window);
+        }
     }
 }
 

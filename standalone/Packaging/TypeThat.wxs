@@ -37,7 +37,6 @@
       <Custom Action="FindInstallation" Before="CostInitialize" Condition="Installed OR WIX_UPGRADE_DETECTED" />
     </InstallUISequence>
     <CustomAction Id="CloseTypeThat" BinaryRef="StartupCleanup" DllEntry="CloseTypeThat" Return="check" />
-    <CustomAction Id="OfferDataRemoval" BinaryRef="StartupCleanup" DllEntry="OfferDataRemoval" Return="check" />
     <!-- The app owns this opt-in value. Never create it or clear it on upgrade. -->
     <SetProperty Id="RemoveStartup" Value="&quot;[INSTALLFOLDER]TypeThat.exe&quot; --background"
                  Before="RemoveStartup" Sequence="execute" />
@@ -57,9 +56,6 @@
               Condition="Installed AND &amp;Application=2 AND NOT UPGRADINGPRODUCTCODE" />
       <Custom Action="RemoveStartup" Before="InstallFinalize"
               Condition="Installed AND REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
-      <!-- Other interactive UI levels retain the standard prompt. The wizard owns its post-commit choice. -->
-      <Custom Action="OfferDataRemoval" After="InstallFinalize"
-              Condition="Installed AND REMOVE=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE AND UILevel >= 3 AND NOT REINSTALL AND NOT MsiUIProgressOnly AND NOT TTUNINSTALLUI" />
     </InstallExecuteSequence>
 
     <StandardDirectory Id="LocalAppDataFolder">

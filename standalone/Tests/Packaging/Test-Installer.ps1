@@ -9,7 +9,7 @@ By default no desktop is accessed. On an authorized isolated Windows desktop onl
 pass -WizardSha256 with the trusted installer hash while the wizard started by
 msiexec /i "<absolute MSI path>" (optionally with /norestart) is in the foreground.
 For Settings removal (/qb /x {ProductCode}) or direct /x removal, also provide the
-original msiexec -ClientProcessId and expected -RemovalPhase (Confirm, Running, Progress or Data).
+original msiexec -ClientProcessId and expected -RemovalPhase (Confirm, Running, Progress or Complete).
 Use 64-bit PowerShell.
 This checks identity at that instant, not installation success or permission to act.
 .EXAMPLE
@@ -19,7 +19,7 @@ param(
     [Parameter(Mandatory)] [string] $Msi,
     [Parameter(Mandatory)] [string] $PreviousMsi,
     [ValidatePattern('^[a-fA-F0-9]{64}$')] [string] $WizardSha256,
-    [ValidateSet('Confirm','Running','Progress','Data')] [string] $RemovalPhase,
+    [ValidateSet('Confirm','Running','Progress','Complete')] [string] $RemovalPhase,
     [ValidateRange(1,2147483647)] [int] $ClientProcessId
 )
 
@@ -81,14 +81,14 @@ Read-Table $current InstallExecuteSequence Action,Sequence,Condition | ForEach-O
 $last = 0
 foreach ($action in 'FindRelatedProducts','LaunchConditions','SetINSTALLFOLDER','FindInstallation','CostInitialize','CostFinalize','ValidateFolder',
                      'SetARPINSTALLLOCATION','SetupUnavailable','RequireClosed','CloseTypeThat','InstallValidate','InstallInitialize',
-                     'RemoveExistingProducts','InstallFiles','RegisterProduct','SetRemoveStartup','RemoveStartup','InstallFinalize','OfferDataRemoval') {
+                     'RemoveExistingProducts','InstallFiles','RegisterProduct','SetRemoveStartup','RemoveStartup','InstallFinalize') {
     $next = [int]$sequence[$action].Sequence
     if ($next -le $last) { throw "Missing or out-of-order installer action: $action" }
     $last = $next
 }
 $actions = Read-Table $current CustomAction Action,Type,Source,Target
 $uninstall = 'Installed AND REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE'
-foreach ($name in 'CloseTypeThat','OfferDataRemoval','CancelSetup','RequireClosed','FindInstallation','ValidateFolder') {
+foreach ($name in 'CloseTypeThat','CancelSetup','RequireClosed','FindInstallation','ValidateFolder') {
     $action = $actions | Where-Object Action -eq $name
     if ([int]$action.Type -ne 1 -or $action.Target -ne $name) { throw "$name must be a synchronous, checked DLL action." }
 }
@@ -114,8 +114,8 @@ if ($sequence.CloseTypeThat.Condition -ne $closing -or $new.TTUNINSTALLUI -or
     'TTUNINSTALLUI' -notin ($new.SecureCustomProperties -split ';') -or
     ($actions | Where-Object Action -eq SetupUnavailable).Type -ne '19' -or
     $sequence.SetupUnavailable.Condition -ne "$closing AND NOT REINSTALL AND NOT TTUNINSTALLUI AND (UILevel = 5 OR (UILevel = 3 AND NOT MsiUIProgressOnly AND NOT MsiUIHideCancel))" -or
-    $sequence.OfferDataRemoval.Condition -ne "$uninstall AND UILevel >= 3 AND NOT REINSTALL AND NOT MsiUIProgressOnly AND NOT TTUNINSTALLUI") {
-    throw 'Require interactive uninstall confirmation before closing TypeThat. Never prompt twice, on upgrade or in silent mode.'
+    $sequence.OfferDataRemoval -or $ui.OfferDataRemoval -or ($actions | Where-Object Target -eq OfferDataRemoval)) {
+    throw 'Confirm interactive removal before closing TypeThat. Never ask about data after uninstall.'
 }
 $cleanup = $actions | Where-Object Action -eq RemoveStartup
 # In-script commit action, without the NoImpersonate flag.
@@ -221,7 +221,7 @@ function Assert-WizardClient($processes, $owner, $path, $product, $clientId, $se
         throw 'Unverified wizard: expected one setup client and its host in this session.'
     }
 
-    # A removal custom action can keep a second, windowless msiserver child alive on the data page.
+    # A removal custom action can keep a second, windowless msiserver child alive through completion.
     $extra = @($processes | Where-Object { $_.ProcessId -notin $owner,$client[0].ProcessId })
     if ($extra.Count -and (!$clientId -or !$serviceId -or $owner -eq $clientId -or $extra.Count -ne 1 -or
         $hostProcess[0].ParentProcessId -ne $serviceId -or $extra[0].ParentProcessId -ne $serviceId -or
@@ -231,14 +231,15 @@ function Assert-WizardClient($processes, $owner, $path, $product, $clientId, $se
     }
 }
 
-function Assert-RemovalPhase($phase, $title, $primary, $delete) {
+function Assert-RemovalPhase($phase, $title, $primary, $cancel, $keep, $delete) {
     $expected = switch ($phase) {
-        Confirm  { 'Uninstall TypeThat?', '&Uninstall', '' }
-        Running  { 'TypeThat is running', 'Check &again', '' }
-        Progress { 'Uninstalling TypeThat', '', '' }
-        Data     { 'TypeThat was uninstalled', '&Keep data', 'Delete data' }
+        Confirm  { 'Uninstall TypeThat?', '&Uninstall', 'Cancel', '&Keep data', '&Delete data' }
+        Running  { 'TypeThat is running', 'Check &again', 'Cancel', '', '' }
+        Progress { 'Uninstalling TypeThat', '', 'Cancel', '', '' }
+        Complete { 'TypeThat was uninstalled', '&Finish', '', '', '' }
     }
-    if ($title -cne $expected[0] -or $primary -cne $expected[1] -or $delete -cne $expected[2]) {
+    if ($title -cne $expected[0] -or $primary -cne $expected[1] -or $cancel -cne $expected[2] -or
+        $keep -cne $expected[3] -or $delete -cne $expected[4]) {
         throw 'Unexpected uninstall page or controls.'
     }
 }
@@ -304,6 +305,15 @@ public static class TypeThatSetupWindow {
             length == UIntPtr.Zero) throw new InvalidOperationException();
         return text.ToString();
     }
+    public static bool RadioChecked(IntPtr window, int id) {
+        var control = GetDlgItem(window, id);
+        // BS_AUTORADIOBUTTON, BM_GETCHECK. A missing or unresponsive control is not an unchecked one.
+        if (!IsWindowVisible(control) || Owner(control) != Owner(window) ||
+            (GetWindowLongPtrW(control, -16).ToInt64() & 15) != 9 ||
+            SendMessageTimeoutW(control, 0x00F0, IntPtr.Zero, null, 2, 1000, out var state) == IntPtr.Zero ||
+            state.ToUInt64() > 1) throw new InvalidOperationException();
+        return state.ToUInt64() == 1;
+    }
     public static IntPtr Instance(IntPtr window) {
         var title = GetDlgItem(window, 100);
         var instance = GetWindowLongPtrW(window, -6); // GWLP_HINSTANCE
@@ -333,7 +343,7 @@ public static class TypeThatSetupWindow {
         if (!$session -or !$owner) { throw 'No foreground owner.' }
         $filter = "Name='msiexec.exe' AND SessionId=$session"
         $processes = @(Get-CimInstance Win32_Process -Filter $filter)
-        $serviceId = if ($RemovalPhase -in 'Progress','Data' -and $processes.Count -eq 3) {
+        $serviceId = if ($RemovalPhase -in 'Progress','Complete' -and $processes.Count -eq 3) {
             (Get-CimInstance Win32_Service -Filter "Name='msiserver' AND State='Running'").ProcessId
         }
         Assert-WizardClient $processes $owner (Resolve-Path -LiteralPath $Msi).Path $new.ProductCode $ClientProcessId $serviceId
@@ -348,9 +358,16 @@ public static class TypeThatSetupWindow {
         }
         if ($RemovalPhase) {
             $step = "checking the $RemovalPhase uninstall controls"
-            # Title, IDOK and DeleteData in Setup.h.
+            # Title, IDOK, IDCANCEL, KeepData and DeleteData in Setup.h.
             Assert-RemovalPhase $RemovalPhase ([TypeThatSetupWindow]::Caption($window, 100)) `
-                ([TypeThatSetupWindow]::Caption($window, 1)) ([TypeThatSetupWindow]::Caption($window, 114))
+                ([TypeThatSetupWindow]::Caption($window, 1)) ([TypeThatSetupWindow]::Caption($window, 2)) `
+                ([TypeThatSetupWindow]::Caption($window, 114)) ([TypeThatSetupWindow]::Caption($window, 115))
+            if ($RemovalPhase -eq 'Confirm') {
+                $keep = [TypeThatSetupWindow]::RadioChecked($window, 114)
+                $delete = [TypeThatSetupWindow]::RadioChecked($window, 115)
+                if ($keep -eq $delete) { throw 'Expected exactly one data choice.' }
+                $result | Add-Member -NotePropertyName DataChoice -NotePropertyValue ($keep ? 'Keep data' : 'Delete data')
+            }
         }
         $step = 'rechecking the same processes and foreground wizard'
         if ((Compare-Object $processes @(Get-CimInstance Win32_Process -Filter $filter) -Property ProcessId,CreationDate) -or

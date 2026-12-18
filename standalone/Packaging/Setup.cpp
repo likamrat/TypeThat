@@ -63,10 +63,14 @@ namespace setup
         return result == Result::Succeeded || mode == Mode::Fresh || mode == Mode::Replace || mode == Mode::Update;
     }
 
-    bool Setup::RemovalConfirmed(INSTALLSTATE state, DWORD fileError) const
+    bool Setup::FinishRemoval(INSTALLSTATE state, DWORD fileError, bool (*removeData)())
     {
-        return mode == Mode::Uninstall && !cancel && result == Result::Succeeded &&
-               (state == INSTALLSTATE_UNKNOWN || state == INSTALLSTATE_ABSENT) && Missing(fileError);
+        const bool requested = deleteData.exchange(false);
+        if (mode != Mode::Uninstall || cancel || result != Result::Succeeded ||
+            (state != INSTALLSTATE_UNKNOWN && state != INSTALLSTATE_ABSENT) || !Missing(fileError))
+            return false;
+        if (requested) dataOutcome = removeData() ? DataOutcome::Deleted : DataOutcome::Incomplete;
+        return true;
     }
 
     int Setup::Message(UINT type, MSIHANDLE record)
@@ -218,11 +222,12 @@ namespace
                run.Confirmed(folder, GetFileAttributesW((run.folder + L"TypeThat.exe").c_str()));
     }
 
-    bool ConfirmRemoval(const Setup& run)
+    bool FinishUninstall(Setup& run)
     {
+        if (WaitForSingleObject(run.thread, 0) != WAIT_TIMEOUT) return false;
         const auto attributes = GetFileAttributesW((run.folder + L"TypeThat.exe").c_str());
         const auto error = attributes == INVALID_FILE_ATTRIBUTES ? GetLastError() : ERROR_SUCCESS;
-        return run.RemovalConfirmed(MsiQueryProductStateW(run.product.c_str()), error);
+        return run.FinishRemoval(MsiQueryProductStateW(run.product.c_str()), error, RemoveData);
     }
 
     void Stop(Setup& run, bool finished)
@@ -302,15 +307,13 @@ extern "C" __declspec(dllexport) DWORD __stdcall ShutdownEmbeddedUI()
     std::unique_ptr<setup::Setup> run(active);
     active = nullptr;
     if (!run) return ERROR_SUCCESS;
-    const bool uninstall = run->mode == Mode::Uninstall;
-    const bool finished = uninstall ? ConfirmRemoval(*run) : ConfirmInstallation(*run);
-    Stop(*run, finished);
-    if (uninstall)
+    if (run->mode == Mode::Uninstall)
     {
-        if (finished && run->deleteData && (!ConfirmRemoval(*run) || !RemoveData()))
-            MessageBoxW(nullptr, DataRemovalWarning, L"TypeThat Setup", MB_ICONWARNING);
+        Stop(*run, FinishUninstall(*run));
         return ERROR_SUCCESS;
     }
+    const bool finished = ConfirmInstallation(*run);
+    Stop(*run, finished);
     if (finished && run->launch && run->mode != Mode::Repair && ConfirmInstallation(*run))
     {
         STARTUPINFOW startup{ sizeof(startup) };

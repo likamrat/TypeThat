@@ -12,8 +12,9 @@ namespace setup
     enum class Wizard { Internal, Install, Uninstall };
     enum class Mode { Fresh, Replace, Update, Repair, Newer, Uninstall };
     enum class Result { Unknown, Succeeded, Failed };
+    enum class DataOutcome { Kept, Deleted, Incomplete };
     enum class Page { Ready, About, Folder, Existing, Running, Progress, Complete, Error };
-    enum Control { Title = 100, Intro, Hint, Notices, Path, Browse, Destination, Open, Bar, Back, CloseApp, FolderLabel, ChangeFolder, License, DeleteData };
+    enum Control { Title = 100, Intro, Hint, Notices, Path, Browse, Destination, Open, Bar, Back, CloseApp, FolderLabel, ChangeFolder, License, KeepData, DeleteData };
     constexpr UINT Refresh = WM_APP + 1;
     constexpr UINT EndSetup = WM_APP + 2;
 
@@ -42,7 +43,9 @@ namespace setup
         std::atomic<const wchar_t*> status{ L"Preparing setup..." };
         Progress progress;
         Result result{ Result::Unknown };
-        bool launch{}, deleteData{};
+        bool launch{};
+        std::atomic<bool> deleteData{ false };
+        DataOutcome dataOutcome{ DataOutcome::Kept };
         Page page{ Page::Ready };
         UINT dpi{ 96 };
         HFONT heading{}, body{}, emphasis{};
@@ -51,7 +54,7 @@ namespace setup
 
         int Message(UINT type, MSIHANDLE record);
         bool Confirmed(const std::wstring& registeredFolder, DWORD executableAttributes) const;
-        bool RemovalConfirmed(INSTALLSTATE state, DWORD fileError) const;
+        bool FinishRemoval(INSTALLSTATE state, DWORD fileError, bool (*removeData)());
         void Show(Page next);
         void Layout();
         void Command(int id);

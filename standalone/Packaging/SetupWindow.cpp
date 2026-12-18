@@ -48,13 +48,11 @@ namespace setup
             SelectObject(dc, pen);
         }
 
-        // Keep native buttons, checkbox and progress range for keyboard input and accessibility.
+        // Keep native controls for keyboard input and accessibility.
         LRESULT CALLBACK PaintControl(HWND control, UINT msg, WPARAM wp, LPARAM lp, UINT_PTR, DWORD_PTR context)
         {
             auto& run = *reinterpret_cast<Setup*>(context);
             const auto id = GetDlgCtrlID(control);
-            // Tabbing to Delete data must not make it the dialog's Enter action. Space still activates it.
-            if (id == DeleteData && msg == WM_GETDLGCODE) return DLGC_BUTTON;
             if (run.contrast) return DefSubclassProc(control, msg, wp, lp);
             if (msg == WM_MOUSEMOVE)
             {
@@ -78,7 +76,7 @@ namespace setup
             GetClientRect(control, &area);
             const auto px = [&](int n) { return Scale(n, run.dpi); };
             const bool footer = id == Back || id == IDOK || id == IDCANCEL || id == CloseApp ||
-                                id == ChangeFolder || id == License || id == DeleteData;
+                                id == ChangeFolder || id == License;
             SetDCBrushColor(dc, footer ? Frame : Paper);
             FillRect(dc, &area, static_cast<HBRUSH>(GetStockObject(DC_BRUSH)));
             if (id == Bar)
@@ -102,7 +100,15 @@ namespace setup
                 SetBkMode(dc, TRANSPARENT);
                 SetTextColor(dc, disabled ? Muted : primary ? Paper : Ink);
                 RECT label = area;
-                if (id == Open)
+                const bool radio = id == KeepData || id == DeleteData;
+                if (radio)
+                {
+                    const bool checked = IsDlgButtonChecked(run.window, id) == BST_CHECKED;
+                    Box(dc, { px(2), px(6), px(22), px(26) }, checked ? accent : surface, checked ? accent : Muted, px(10));
+                    if (checked) Box(dc, { px(8), px(12), px(16), px(20) }, Paper, Paper, px(4));
+                    label.left = px(32);
+                }
+                else if (id == Open)
                 {
                     const bool checked = IsDlgButtonChecked(run.window, Open) == BST_CHECKED;
                     RECT check{ px(2), px(6), px(22), px(26) };
@@ -125,7 +131,7 @@ namespace setup
                 }
                 wchar_t caption[64]{};
                 GetWindowTextW(control, caption, ARRAYSIZE(caption));
-                DrawTextW(dc, caption, -1, &label, DT_SINGLELINE | DT_VCENTER | (id == Open ? DT_LEFT : DT_CENTER) |
+                DrawTextW(dc, caption, -1, &label, DT_SINGLELINE | DT_VCENTER | (radio || id == Open ? DT_LEFT : DT_CENTER) |
                           ((SendMessageW(control, WM_QUERYUISTATE, 0, 0) & UISF_HIDEACCEL) ? DT_HIDEPREFIX : 0));
                 if (GetFocus() == control && !(SendMessageW(control, WM_QUERYUISTATE, 0, 0) & UISF_HIDEFOCUS))
                 {
@@ -161,8 +167,9 @@ namespace setup
                 !add(License, L"Button", L"&License notices", WS_TABSTOP) ||
                 !add(Back, L"Button", L"&Back", WS_TABSTOP) ||
                 !add(CloseApp, L"Button", L"Close TypeThat", WS_TABSTOP) ||
-                !add(DeleteData, L"Button", L"Delete data", WS_TABSTOP) ||
-                !add(IDOK, L"Button", L"", WS_TABSTOP | BS_DEFPUSHBUTTON) ||
+                !add(KeepData, L"Button", L"&Keep data", WS_GROUP | WS_TABSTOP | BS_AUTORADIOBUTTON) ||
+                !add(DeleteData, L"Button", L"&Delete data", BS_AUTORADIOBUTTON) ||
+                !add(IDOK, L"Button", L"", WS_GROUP | WS_TABSTOP | BS_DEFPUSHBUTTON) ||
                 !add(IDCANCEL, L"Button", L"Cancel", WS_TABSTOP)) return false;
 
             SendDlgItemMessageW(run.window, Path, EM_SETLIMITTEXT, MAX_PATH, 0);
@@ -299,7 +306,7 @@ namespace setup
         const bool complete = page == Page::Complete;
         const int headingLeft = complete ? left + px(IconSize + 16) : left;
         const auto visible = [&](int id) { return (GetWindowLongW(GetDlgItem(window, id), GWL_STYLE) & WS_VISIBLE) != 0; };
-        const bool showPath = visible(Destination), showOpen = visible(Open);
+        const bool showPath = visible(Destination), showOpen = visible(Open), showChoices = visible(KeepData);
         const int hintLeft = showOpen ? left + px(32) : left;
         const auto dc = GetDC(window);
         const auto previous = SelectObject(dc, body);
@@ -338,7 +345,7 @@ namespace setup
         else if (page == Page::Folder) detailHeight = metrics.tmHeight + px(8) + buttonHeight;
         else if (page == Page::About) detailHeight = px(160);
         else if (page == Page::Progress) detailHeight = px(6);
-        else if (showOpen) detailHeight = px(32);
+        else if (showOpen || showChoices) detailHeight = px(32);
 
         const int hintGap = showOpen ? px(4) : gap;
         const int headerHeight = titleHeight + gap + introHeight;
@@ -367,6 +374,11 @@ namespace setup
         }
         if (page == Page::About) place(Notices, left + px(FieldInset), detailTop + px(8), inner - 2 * px(FieldInset), detailHeight - 2 * px(8));
         if (showOpen) place(Open, left, detailTop, px(320), detailHeight);
+        if (showChoices)
+        {
+            place(KeepData, left, detailTop, buttonWidth, detailHeight);
+            place(DeleteData, left + step, detailTop, buttonWidth, detailHeight);
+        }
         if (page == Page::Progress) place(Bar, left, detailTop, inner, detailHeight);
         if (hintHeight) place(Hint, hintLeft, top + content - hintHeight, right - hintLeft, hintHeight);
 
@@ -375,7 +387,6 @@ namespace setup
         button(License, left + step, footerTop);
         button(Back, last - 2 * step, footerTop);
         button(CloseApp, last - 2 * step, footerTop);
-        button(DeleteData, left, footerTop);
         button(IDOK, visible(IDCANCEL) ? last - step : last, footerTop);
         button(IDCANCEL, last, footerTop);
         RedrawWindow(window, nullptr, nullptr, RDW_INVALIDATE | RDW_ALLCHILDREN);
@@ -426,7 +437,10 @@ namespace setup
             {
                 show(Title, L"Uninstall TypeThat?");
                 show(Intro, L"This removes TypeThat from your PC. Save any edits before continuing.");
-                show(Hint, L"After uninstalling, you can keep or delete your saved texts, settings and logs. Your exported backups stay on this PC.");
+                show(KeepData);
+                show(DeleteData);
+                CheckRadioButton(window, KeepData, DeleteData, KeepData);
+                show(Hint, L"Delete data permanently removes your saved texts, folders, pins, recent list, settings and logs. Your exported backups stay on this PC.");
                 show(IDOK, L"&Uninstall");
                 focus = IDCANCEL;
             }
@@ -462,10 +476,15 @@ namespace setup
             if (mode == Mode::Uninstall)
             {
                 show(Title, L"TypeThat was uninstalled");
-                show(Intro, L"Keep your data if you plan to reinstall TypeThat.");
-                show(Hint, L"Delete data permanently removes your saved texts, folders, pins, recent list, TypeThat settings and logs from this PC.\r\n\r\nYour exported backups stay on this PC.");
-                show(DeleteData);
-                show(IDOK, L"&Keep data");
+                if (dataOutcome == DataOutcome::Incomplete)
+                {
+                    show(Intro, L"Some data could not be deleted.");
+                    show(Hint, L"Check settings.json and the Library and Logs folders in %LOCALAPPDATA%\\TypeThat.");
+                    NotifyWinEvent(EVENT_SYSTEM_ALERT, GetDlgItem(window, Intro), OBJID_CLIENT, CHILDID_SELF);
+                }
+                else show(Intro, dataOutcome == DataOutcome::Deleted ?
+                          L"Your saved texts, settings and logs were deleted." : L"Your saved texts, settings and logs were kept.");
+                show(IDOK, L"&Finish");
                 break;
             }
             show(Title, mode == Mode::Update ? L"TypeThat is updated" : L"TypeThat is installed");
@@ -483,6 +502,8 @@ namespace setup
             break;
         }
         Layout();
+        if (mode == Mode::Uninstall)
+            SendMessageW(window, DM_SETDEFID, page == Page::Existing ? IDCANCEL : IDOK, 0);
         SendMessageW(window, WM_NEXTDLGCTL, reinterpret_cast<WPARAM>(GetDlgItem(window, focus)), TRUE);
         NotifyWinEvent(EVENT_SYSTEM_DIALOGSTART, window, OBJID_WINDOW, CHILDID_SELF);
     }
@@ -501,11 +522,16 @@ namespace setup
         {
             if (page == Page::Progress)
             {
-                if (canCancel) cancel = true;
+                if (canCancel)
+                {
+                    cancel = true;
+                    deleteData = false;
+                }
                 RefreshProgress();
                 return;
             }
             cancel = page != Page::Complete && page != Page::Error;
+            deleteData = false;
             EndDialog(window, IDCANCEL);
             return;
         }
@@ -516,13 +542,6 @@ namespace setup
             return;
         }
         if (id == Back && page == Page::Folder) { Show(Page::Ready); return; }
-        if (page == Page::Complete && mode == Mode::Uninstall)
-        {
-            if (id != IDOK && id != DeleteData) return;
-            deleteData = id == DeleteData;
-            EndDialog(window, id);
-            return;
-        }
         if (id != IDOK && !(id == CloseApp && page == Page::Running)) return;
         if (mode == Mode::Fresh && (page == Page::Folder || page == Page::Ready || page == Page::Running))
         {
@@ -549,6 +568,10 @@ namespace setup
         case Page::About:
         case Page::Folder: Show(Page::Ready); break;
         case Page::Existing:
+            if (mode == Mode::Uninstall)
+                deleteData = IsDlgButtonChecked(window, DeleteData) == BST_CHECKED &&
+                             IsDlgButtonChecked(window, KeepData) == BST_UNCHECKED;
+            [[fallthrough]];
         case Page::Ready:
         case Page::Running:
             if (!InstalledCopiesClosed((folder + L"TypeThat.exe").c_str(), id == CloseApp))
@@ -567,7 +590,7 @@ namespace setup
             if (!SetEvent(ready)) EndDialog(window, -1);
             break;
         case Page::Complete:
-            launch = IsDlgButtonChecked(window, Open) == BST_CHECKED;
+            launch = mode != Mode::Uninstall && IsDlgButtonChecked(window, Open) == BST_CHECKED;
             EndDialog(window, IDOK);
             break;
         case Page::Error: EndDialog(window, IDOK); break;
@@ -605,6 +628,7 @@ namespace setup
         case WM_CLOSE: run->Command(IDCANCEL); return TRUE;
         case Refresh: run->RefreshProgress(); return TRUE;
         case EndSetup:
+            if (!wp) run->deleteData = false;
             if (run->cancel || (wp && run->mode == Mode::Repair)) EndDialog(window, 0);
             else run->Show(wp ? Page::Complete : Page::Error);
             return TRUE;

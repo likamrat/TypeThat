@@ -12,8 +12,9 @@ setup offers to open TypeThat once on Finish. Setup never enables sign-in.
 Save your edits before upgrading. Setup keeps the existing installation
 folder, which defaults to %LOCALAPPDATA%\Programs\TypeThat. Windows Installer rolls back a
 failed upgrade. To revert a completed upgrade, back up the library and uninstall
-TypeThat. Choose Keep data (the default) or close the completion window.
-Delete data permanently removes your saved texts, TypeThat settings and logs.
+TypeThat. Leave Keep data selected before choosing Uninstall. If you choose
+Delete data, setup permanently removes your saved texts, TypeThat settings
+and logs only after it confirms that TypeThat was uninstalled.
 Exported backups stay on your PC either way. Then install the previous compatible
 MSI. Windows Installer rollback must be enabled.
 .EXAMPLE
