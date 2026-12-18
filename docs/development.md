@@ -79,6 +79,8 @@ These tests cover library storage and imports, drop targets, editor focus and se
 
 The optional `-WizardSha256` takes the current `.msi` file's trusted build hash. It compares the setup module loaded by the foreground wizard's host with the one in the package. This check requires an authorized, isolated Windows test machine and 64-bit PowerShell in the same session as the already-open wizard. An ambiguous match remains unverified.
 
+To check an uninstall window, pass `-WizardSha256` with `-RemovalPhase` (`Confirm`, `Running`, `Progress` or `Data`) and `-ClientProcessId`. Use the original Windows Installer client's process ID, not the separate UI host's. This read-only check identifies the foreground window at that moment. It doesn't authorize input or starting another wizard.
+
 Add `-TestSetup` to the installer build command to check the native wizard's layout, navigation and handling of installer messages without showing the wizard.
 
 These checks don't verify installation, the optional launch after **Finish** or removal through Windows **Settings > Apps > Installed apps**.
