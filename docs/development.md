@@ -57,6 +57,16 @@ The offline test checks which files get signed, verifies checksum output and tes
 pwsh -NoProfile -File .\standalone\Tests\Packaging\Test-ReleaseSigning.ps1
 ```
 
+### Publish a stable GitHub release
+
+1. Compare the intended commit with the last published release. Write release notes covering user-visible changes, upgrade steps and known limitations.
+2. Find the approved, successful **Sign TypeThat installer** run on `main` for that exact commit SHA. Check that the version in `TypeThat.App.csproj` at that commit matches the MSI version. Download the run's artifact.
+3. Confirm the run verified timestamped signatures from **Lior Kamrat** on the seven binaries above and the final MSI. Check that `SHA256SUMS` lists all eight files. Verify the downloaded MSI's signature and timestamp, then compare its SHA-256 hash with both `SHA256SUMS` and the `.msi.sha256` file.
+4. Before making changes, check existing tags, releases, drafts and assets. Keep prior releases intact. Reuse a matching draft and stop on conflicts. If an operation's outcome is unclear, check GitHub before retrying.
+5. Prepare one draft with `v<version>` as both title and tag. Target the signing run's exact commit SHA, leave the pre-release option unchecked and add the notes. Attach the original signed MSI, its `.msi.sha256` file and `SHA256SUMS` from the same run.
+6. Review the draft's title, tag, target SHA and notes. Download all three draft assets and compare them byte for byte with the originals. Get explicit approval to publish, separate from signing approval. Publish the release and mark it **Latest**.
+7. Open the public release and check the notes and **Latest** label. Confirm the tag resolves to the signing run's commit. Download all three public assets, compare them with the originals and verify the MSI hash against both checksum files.
+
 ## Install and run
 
 Setup installs TypeThat only for you, without administrator permissions. Windows Installer rollback must be enabled so Windows can undo an interrupted installation.
