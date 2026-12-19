@@ -13,7 +13,7 @@ Ask: **What would the user see fail, and would this check catch it?** Reuse obse
 - **Windows behavior:** Follow the relevant section of [Windows checks](references/windows.md) before touching a desktop, library or installation. Use the normal entry point. A click, return code or internal property alone does not prove the user saw the right result.
 - **Appearance:** Compare the rendered control with the approved reference separately from navigation. For example, a path can be correct but clipped. Check a longer value only when it exercises the affected layout.
 
-For managed tests, build the affected project under `standalone/Tests` and run its test assembly with `vstest.console.exe`. For native wizard checks, include `-TestSetup` on the planned `pwsh -NoProfile -File .\standalone\Packaging\Build-Installer.ps1` build. Neither proves what happened during an actual installation.
+For managed tests, build the affected project under `standalone/Tests` in Release and pass its `TargetPath` to `dotnet vstest`. For native wizard checks, include `-TestSetup` on the planned `pwsh -NoProfile -File .\standalone\Packaging\Build-Installer.ps1` build. Neither proves what happened during an actual installation.
 
 ## Separate test development from live retries
 
