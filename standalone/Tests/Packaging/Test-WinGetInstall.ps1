@@ -15,14 +15,16 @@ $release = "$env:RUNNER_TEMP\release"
 $msi = Read-WinGetInstaller "$release\TypeThat-$version-win-x64.msi"
 $product = $msi.ProductCode
 $installer = New-Object -ComObject WindowsInstaller.Installer
-$registration = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$product"
+# ProductsEx with an empty SID and all contexts includes this user and the machine.
+$allContexts = 7
+$userUnmanaged = 2
 $folder = "$env:LOCALAPPDATA\Programs\TypeThat"
 $winget = "$env:RUNNER_TEMP\cli\winget.exe"
 $options = '--accept-source-agreements', '--disable-interactivity'
 
 function Assert-TypeThatAbsent {
     if ($installer.ProductState($product) -ne -1 -or @($installer.RelatedProducts($msi.UpgradeCode)).Count -ne 0 -or
-        (Test-Path -LiteralPath $registration) -or (Test-Path -LiteralPath $folder) -or
+        @($installer.ProductsEx($product, '', $allContexts)).Count -ne 0 -or (Test-Path -LiteralPath $folder) -or
         (Test-Path -LiteralPath "$env:LOCALAPPDATA\TypeThat")) {
         throw 'Expected no TypeThat installation, related product or user data.'
     }
@@ -39,10 +41,14 @@ if ($LASTEXITCODE) { throw "Could not enable local WinGet manifests on the hoste
 if ($LASTEXITCODE) { throw "WinGet install failed: $LASTEXITCODE." }
 
 $related = @($installer.RelatedProducts($msi.UpgradeCode))
-$entry = Get-ItemProperty -LiteralPath $registration
-if ($related.Count -ne 1 -or $related[0] -ne $product -or $installer.ProductState($product) -ne 5 -or
-    $entry.DisplayName -cne 'TypeThat' -or $entry.Publisher -cne 'Lior Kamrat' -or
-    $entry.DisplayVersion -cne $version -or $entry.InstallLocation.TrimEnd('\') -ne $folder) {
+$instances = @($installer.ProductsEx($product, '', $allContexts))
+if ($related.Count -ne 1 -or $related[0] -ne $product -or $instances.Count -ne 1) {
+    throw "Expected exactly one TypeThat installation matching $product."
+}
+$entry = $instances[0]
+if ($entry.ProductCode() -ne $product -or $entry.Context() -ne $userUnmanaged -or $entry.State() -ne 5 -or
+    $entry.InstallProperty('InstalledProductName') -cne 'TypeThat' -or $entry.InstallProperty('Publisher') -cne 'Lior Kamrat' -or
+    $entry.InstallProperty('VersionString') -cne $version -or $entry.InstallProperty('InstallLocation').TrimEnd('\') -ne $folder) {
     throw "Expected only the per-user TypeThat $version product $product in $folder."
 }
 $exe = Get-Item -LiteralPath "$folder\TypeThat.exe"
