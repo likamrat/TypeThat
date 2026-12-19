@@ -35,7 +35,9 @@ A successful build prints the path and SHA-256 hash of `artifacts\installer\Type
 
 ### Sign a release installer
 
-**Sign TypeThat installer** (`.github/workflows/sign-release.yml`) runs only by manual dispatch (`workflow_dispatch`) on `main`. In GitHub Actions, restrict the protected `release` environment to `main`, require the repository owner's approval and disable bypass.
+**Sign TypeThat installer** (`.github/workflows/sign-release.yml`) runs only by manual dispatch (`workflow_dispatch`) on `main`. The managed tests and offline signing checks must pass for that commit before the protected signing job starts. That job builds the installer once with `-TestSetup -Sign`.
+
+In GitHub Actions, restrict the protected `release` environment to `main`, require the repository owner's approval and disable bypass.
 
 Use GitHub OpenID Connect (OIDC) to sign in to Azure without a client secret. Grant the workflow identity the signer role only on the certificate profile. Configure these values in the `release` environment:
 
@@ -87,9 +89,11 @@ To return to an older build, back up first, uninstall the current version, keep 
 
 ## Test
 
+**TypeThat CI** (`.github/workflows/ci.yml`) runs on pull requests and pushes to `main`. It builds the five managed test projects in Release, resolves each assembly's `TargetPath` and runs them with `dotnet vstest`. It also runs `Test-ReleaseSigning.ps1` offline and builds an unsigned installer with `-TestSetup`.
+
 The Data, Drag, Editor, Host and Picker tests in `standalone\Tests` need Windows x64, PowerShell 7.2 or later, the **.NET 11 SDK** with the Windows Desktop Runtime and either NuGet access or a populated package cache. You don't need to install TypeThat or WiX.
 
-Use Developer PowerShell from Visual Studio or Build Tools. Check that `Get-Command vstest.console.exe` finds the test runner on `PATH`, then run this block from the repository root:
+To run the managed tests locally, open PowerShell at the repository root:
 
 ```powershell
 $assemblies = @()
@@ -101,7 +105,7 @@ foreach ($project in Get-ChildItem .\standalone\Tests\*\*.Tests.csproj) {
     $assemblies += $assembly
 }
 if (!$assemblies.Count) { throw 'No test projects found.' }
-vstest.console.exe @assemblies
+dotnet vstest @assemblies -- RunConfiguration.TreatNoTestsAsError=true
 if ($LASTEXITCODE) { throw 'Tests failed.' }
 ```
 
