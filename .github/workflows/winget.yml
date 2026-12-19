@@ -93,6 +93,12 @@ jobs:
           path: ${{ steps.generate.outputs.folder }}
           if-no-files-found: error
 
+      - name: Install, detect and uninstall the release with the local WinGet manifest
+        shell: pwsh
+        env:
+          MANIFEST: ${{ steps.generate.outputs.folder }}
+        run: .\standalone\Tests\Packaging\Test-WinGetInstall.ps1
+
       - name: Check for a published version or open submission
         if: github.event_name == 'release' || inputs.submit
         shell: pwsh
