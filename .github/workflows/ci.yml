@@ -1,0 +1,56 @@
+name: TypeThat CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Windows x64
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+
+      - name: Build and run managed tests
+        shell: pwsh
+        run: |
+          $assemblies = @()
+          foreach ($project in Get-ChildItem .\standalone\Tests\*\*.Tests.csproj) {
+            dotnet build $project.FullName -c Release --nologo -v:q
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            $assembly = dotnet msbuild $project.FullName -nologo -p:Configuration=Release -getProperty:TargetPath
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            if (!(Test-Path -LiteralPath $assembly -PathType Leaf)) { throw "Missing test assembly: $($project.Name)" }
+            $assemblies += $assembly
+          }
+          if (!$assemblies.Count) { throw 'No test projects found.' }
+          dotnet vstest @assemblies -- RunConfiguration.TreatNoTestsAsError=true
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Check release signing rules offline
+        shell: pwsh
+        run: .\standalone\Tests\Packaging\Test-ReleaseSigning.ps1
+
+      # The manual signing workflow runs -TestSetup in its own build before signing.
+      - name: Build the unsigned installer and run native setup checks
+        if: github.event_name != 'workflow_dispatch'
+        shell: pwsh
+        run: |
+          dotnet tool install wix --version 5.0.2 --tool-path "$env:RUNNER_TEMP\wix"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .\standalone\Packaging\Build-Installer.ps1 -Wix "$env:RUNNER_TEMP\wix\wix.exe" -TestSetup

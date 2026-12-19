@@ -7,7 +7,12 @@ permissions:
   contents: read
 
 jobs:
+  checks:
+    if: github.repository == 'likamrat/TypeThat' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+
   sign:
+    needs: checks
     if: github.repository == 'likamrat/TypeThat' && github.ref == 'refs/heads/main'
     runs-on: windows-2025
     environment: release
@@ -21,6 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Check the signing configuration
@@ -28,7 +34,6 @@ jobs:
         run: |
           . .\standalone\Packaging\ReleaseSigning.ps1
           Assert-ReleaseEnvironment
-          .\standalone\Tests\Packaging\Test-ReleaseSigning.ps1
 
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
