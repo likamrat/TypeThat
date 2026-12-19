@@ -159,6 +159,56 @@ function New-WinGetManifest($Release, [string] $ReleaseDirectory, [string] $Outp
     Write-WinGetManifest $Release (Read-WinGetInstaller (Resolve-Path -LiteralPath $msi).Path) $OutputRoot
 }
 
+function Get-WinGetAuthenticationWarning([string] $Token) {
+    if ([string]::IsNullOrWhiteSpace($Token)) {
+        return 'WINGET_TOKEN is missing. Add it to the winget environment before publishing.'
+    }
+
+    $unavailable = 'Could not verify WinGet access. Check GitHub availability and rate limits before publishing.'
+    foreach ($path in 'user', 'repos/microsoft/winget-pkgs') {
+        try {
+            $response = Invoke-WebRequest -Method GET -Uri "https://api.github.com/$path" `
+                -Headers @{ Authorization = "Bearer $Token" } -SkipHttpErrorCheck -MaximumRedirection 0 `
+                -TimeoutSec 15 -ErrorAction Stop
+        }
+        catch {
+            # Request errors can include sensitive response details.
+            return $unavailable
+        }
+        if ($response.StatusCode -eq 401) {
+            return 'GitHub rejected WINGET_TOKEN. Replace the invalid or expired token in the winget environment.'
+        }
+        if ($response.Headers['X-GitHub-SSO'] -match '^required\b') {
+            return 'Authorize WINGET_TOKEN for Microsoft SSO before publishing.'
+        }
+        if ($response.StatusCode -in 403, 404) {
+            return 'Could not verify GitHub access. Check rate limits, repository access and Microsoft SSO for WINGET_TOKEN.'
+        }
+        if ($response.StatusCode -ne 200) {
+            return $unavailable
+        }
+        if ($path -eq 'user') {
+            $scopes = $response.Headers['X-OAuth-Scopes']
+            if ($null -eq $scopes) {
+                return 'Could not verify token scopes. Check that WINGET_TOKEN is a classic token with public_repo.'
+            }
+            if (($scopes -join ',') -notmatch '(^|,)\s*(public_repo|repo)\s*(,|$)') {
+                return 'WINGET_TOKEN lacks public_repo. Update the token in the winget environment.'
+            }
+            $expiry = $response.Headers['GitHub-Authentication-Token-Expiration'] -join ''
+        }
+    }
+
+    if (!$expiry) { return }
+    $expires = [DateTimeOffset]::MinValue
+    if (![DateTimeOffset]::TryParse($expiry.Replace(' UTC', 'Z'), [ref]$expires)) {
+        return 'Could not verify the expiration of WINGET_TOKEN. Check the token settings before publishing.'
+    }
+    if ($expires -le [DateTimeOffset]::UtcNow.AddDays(7)) {
+        return 'WINGET_TOKEN expires within seven days. Renew it, update the winget environment and reauthorize Microsoft SSO.'
+    }
+}
+
 function Assert-WinGetSubmissionAvailable([string] $Tag) {
     $version = Get-WinGetVersion $Tag
     $api = 'https://api.github.com'
