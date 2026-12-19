@@ -21,7 +21,7 @@ $winget = "$env:RUNNER_TEMP\cli\winget.exe"
 $options = '--accept-source-agreements', '--disable-interactivity'
 
 function Assert-TypeThatAbsent {
-    if ($installer.ProductState($product) -ne -1 -or $installer.RelatedProducts($msi.UpgradeCode).Count -ne 0 -or
+    if ($installer.ProductState($product) -ne -1 -or @($installer.RelatedProducts($msi.UpgradeCode)).Count -ne 0 -or
         (Test-Path -LiteralPath $registration) -or (Test-Path -LiteralPath $folder) -or
         (Test-Path -LiteralPath "$env:LOCALAPPDATA\TypeThat")) {
         throw 'Expected no TypeThat installation, related product or user data.'
@@ -38,9 +38,9 @@ if ($LASTEXITCODE) { throw "Could not enable local WinGet manifests on the hoste
 & $winget install --manifest $env:MANIFEST --scope user --architecture x64 --silent --no-upgrade --accept-package-agreements @options
 if ($LASTEXITCODE) { throw "WinGet install failed: $LASTEXITCODE." }
 
-$related = $installer.RelatedProducts($msi.UpgradeCode)
+$related = @($installer.RelatedProducts($msi.UpgradeCode))
 $entry = Get-ItemProperty -LiteralPath $registration
-if ($related.Count -ne 1 -or $related.Item(0) -ne $product -or $installer.ProductState($product) -ne 5 -or
+if ($related.Count -ne 1 -or $related[0] -ne $product -or $installer.ProductState($product) -ne 5 -or
     $entry.DisplayName -cne 'TypeThat' -or $entry.Publisher -cne 'Lior Kamrat' -or
     $entry.DisplayVersion -cne $version -or $entry.InstallLocation.TrimEnd('\') -ne $folder) {
     throw "Expected only the per-user TypeThat $version product $product in $folder."
