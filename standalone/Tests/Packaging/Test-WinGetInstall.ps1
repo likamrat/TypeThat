@@ -57,10 +57,11 @@ if ($exe.VersionInfo.ProductVersion.Split('+')[0] -cne $version -or
     (Get-Content -LiteralPath "$release\SHA256SUMS") -cnotcontains "$hash  TypeThat.exe") {
     throw "Installed TypeThat.exe does not match the signed $version release."
 }
-& $winget list --name TypeThat --exact --scope user @options
+# A per-user MSI can have its ARP entry in HKLM. Use the MSI context above, not WinGet's hive filter.
+& $winget list --name TypeThat --exact @options
 if ($LASTEXITCODE) { throw "WinGet did not detect the installed TypeThat: $LASTEXITCODE." }
 
-& $winget uninstall --product-code $product --scope user --silent @options
+& $winget uninstall --product-code $product --silent @options
 if ($LASTEXITCODE) { throw "WinGet uninstall failed: $LASTEXITCODE." }
 Assert-TypeThatAbsent
 # The final successful absence check returns APPINSTALLER_CLI_ERROR_NO_APPLICATIONS_FOUND.
