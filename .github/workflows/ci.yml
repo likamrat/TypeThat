@@ -46,6 +46,10 @@ jobs:
         shell: pwsh
         run: .\standalone\Tests\Packaging\Test-ReleaseSigning.ps1
 
+      - name: Check WinGet manifest generation offline
+        shell: pwsh
+        run: .\standalone\Tests\Packaging\Test-WinGetManifest.ps1
+
       # The manual signing workflow runs -TestSetup in its own build before signing.
       - name: Build the unsigned installer and run native setup checks
         if: github.event_name != 'workflow_dispatch'
