@@ -105,7 +105,7 @@ foreach ($project in Get-ChildItem .\standalone\Tests\*\*.Tests.csproj) {
     $assemblies += $assembly
 }
 if (!$assemblies.Count) { throw 'No test projects found.' }
-dotnet vstest @assemblies
+dotnet vstest @assemblies -- RunConfiguration.TreatNoTestsAsError=true
 if ($LASTEXITCODE) { throw 'Tests failed.' }
 ```
 
