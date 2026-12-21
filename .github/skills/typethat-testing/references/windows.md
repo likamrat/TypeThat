@@ -2,6 +2,10 @@
 
 Use only the section that matches the change. Work on an authorized, isolated Windows desktop with one operator. Confirm the target, preserve a recoverable backup and identify how to restore the starting state. These instructions grant no machine access or permission to discard data.
 
+## Interaction evidence
+
+Match the requested gesture to a visible change. For example, a keyboard adjustment can prove that a color changed, not that pointer selection worked. A focus ring or hover effect alone does not prove a selection. If saving matters, check the value after reopening. Report unobserved gestures separately; do not expand a general request into a test of every input method.
+
 ## Typing, editing and shortcuts
 
 Exit other TypeThat instances normally after saving any edits. From the installed app folder, start with a new sample library in PowerShell:
@@ -38,4 +42,8 @@ Check that **TypeThat was uninstalled** reports the result and offers only **Fin
 
 Only test **Delete data** when requested, using a disposable Windows profile with sample data and no originals in `%LOCALAPPDATA%\TypeThat`. A separate `--data-directory` does not protect the default data from uninstall. Check the permanent deletion warning before selecting **Uninstall**. Deletion must wait for Windows to confirm successful removal. Preserve exported backups and unrelated files.
 
-If the user wants to install the app themselves, confirm removal and no pending installer activity. Leave the verified package selected and unopened in File Explorer. Give its full path rather than launching it.
+For a user-led installation, confirm absence and no pending installer activity without reinstalling to demonstrate removal. For local installer review, leave the verified package selected and unopened in File Explorer and give its full path.
+
+## WinGet availability
+
+For a catalog check, query the official `winget` source for the exact package ID and requested version. Match publisher, architecture, scope, installer URL and SHA-256 to the signed release. A local manifest check, a submission or a merged pull request does not prove catalog availability. A lookup error is not proof of absence. Report any mismatch before recommending installation. A lookup never requires installing the app.
