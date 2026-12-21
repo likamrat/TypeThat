@@ -136,7 +136,7 @@ The picker lists:
 
 <img src="images/typethat-picker-light.png" width="440" alt="Welcome script and Follow-up email are pinned above the recent text Support reply. Under All texts, the open Release demos folder shows texts numbered 4 to 6.">
 
-Pinned and recent texts show their folder name in gray.
+Pinned and recent texts show their folder name.
 
 - To pin a text, right-click it, or select it and press <kbd>Shift</kbd>+<kbd>F10</kbd>, and choose **Pin to top**. A pin icon marks it until you choose **Unpin from top**.
 - Using an unpinned text moves it to the top of the recent texts, even if you stop or pause it partway.
@@ -146,7 +146,7 @@ Folders in the picker work like **Saved texts** in Settings:
 - Select a folder, or press <kbd>Enter</kbd> or <kbd>Right</kbd> on it, to show its texts. Select it again, or press <kbd>Enter</kbd> or <kbd>Left</kbd>, to hide them. <kbd>Left</kbd> on a text in a folder moves to the folder.
 - The number beside a folder counts its texts. An open folder lists all of them, so a pinned or recent text also appears in its folder.
 - The picker remembers which folders are open.
-- Folders and titles have the colors you chose in Settings.
+- The picker uses the folder and title colors you chose in Settings. If you use a Windows contrast theme, the picker uses system colors instead.
 
 Search by title, content or folder name. Matching folders show all their texts. Within each folder, pinned and recent texts come first. Clear the search if nothing matches. To add or edit a text, select **TypeThat settings**.
 
@@ -323,7 +323,7 @@ The search box matches folder names and text titles and contents. Selecting a fo
 
 ### Title colors
 
-Choose **Change folder color…** or **Change title color**, pick a color on the wheel or enter a hex value, and select **Apply**. The change is saved right away. A text with no color of its own uses its folder's color, and keeps its own color when you move or duplicate it. To remove a text's own color, open the dialog again and select **Use folder color**, or **Use default color** if its folder has no color. If a color would be hard to read on the current theme, **Saved texts** and the picker show a lighter or darker shade of it.
+Choose **Change folder color…** or **Change title color**, pick a color on the wheel or enter a hex value, and select **Apply**. The change is saved right away. A text with no color of its own uses its folder's color, and keeps its own color when you move or duplicate it. To remove a text's own color, open the dialog again and select **Use folder color**, or **Use default color** if its folder has no color. In light and dark themes, **Saved texts** and the picker may show a lighter or darker shade to keep titles readable.
 
 <img src="images/typethat-title-color-light.png" width="600" alt="The Text title color dialog for Follow-up email with its custom color #CA5010 on the wheel, and Apply, Use folder color and Cancel buttons.">
 
