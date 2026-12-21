@@ -27,4 +27,8 @@ For managed tests, build the affected project under `standalone/Tests` in Releas
 
 **If a write is uncertain, recovery comes first.** Freeze further writes. Check the original operation, pending work and actual state read-only. Do not replay input to discover what happened. Keep other operators out while a write could still complete. Report the risk and perform only authorized recovery. A stop request ends the check; later permission covers only the stated scope.
 
-Restore test changes, remove only test artifacts and confirm no automation can still act. Report **worked**, **failed** or **unverified** for each requested outcome, with the build, route, input method, observed result and evidence. Distinguish product behavior from tool failures. If the user will try it next, leave the requested starting screen visible and stop.
+Restore test changes, remove only test artifacts and confirm no automation can still act.
+
+**Check coverage against the original request.** Compare the surfaces, actions, input methods and themes the user requested with what you observed and any earlier results that still apply. A passing sample does not prove a broader goal. Only the user can narrow the scope.
+
+Report **worked**, **failed** or **unverified** for each requested outcome, with the build, route, input method, observed result and evidence. Distinguish product behavior from tool failures. If the user will try it next, leave the requested starting screen visible and stop.
