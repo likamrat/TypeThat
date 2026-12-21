@@ -17,8 +17,8 @@ namespace setup
     namespace
     {
         const auto module = reinterpret_cast<HINSTANCE>(&__ImageBase);
-        constexpr int Inset = 24, ButtonWidth = 128, ButtonHeight = 36, ButtonGap = 8;
-        constexpr int Width = 2 * Inset + 4 * ButtonWidth + 2 * ButtonGap + 20;
+        constexpr int Inset = 24, ButtonWidth = 128, ButtonHeight = 36, ButtonGap = 8, FooterGap = 12;
+        constexpr int Width = 2 * Inset + 4 * ButtonWidth + 3 * FooterGap;
         constexpr int Footer = ButtonHeight + 2 * 16, Body = 200, ExpandedBody = 320;
         constexpr int IconSize = 56, FolderGlyph = 16, FieldInset = 12;
         constexpr COLORREF Paper = RGB(255, 255, 255), Frame = RGB(243, 243, 243), Line = RGB(222, 222, 222);
@@ -35,6 +35,16 @@ namespace setup
             GetWindowRect(GetDlgItem(window, id), &area);
             MapWindowPoints(nullptr, window, reinterpret_cast<POINT*>(&area), 2);
             return area;
+        }
+
+        bool FooterButton(int id)
+        {
+            return id == Back || id == IDOK || id == IDCANCEL || id == CloseApp || id == ChangeFolder || id == License;
+        }
+
+        int DefaultAction(const Setup& run)
+        {
+            return run.mode == Mode::Uninstall && run.page == Page::Existing ? IDCANCEL : IDOK;
         }
 
         void Box(HDC dc, RECT area, COLORREF fill, COLORREF edge, int radius)
@@ -54,6 +64,7 @@ namespace setup
             auto& run = *reinterpret_cast<Setup*>(context);
             const auto id = GetDlgCtrlID(control);
             if (run.contrast) return DefSubclassProc(control, msg, wp, lp);
+            const bool footer = FooterButton(id);
             if (msg == WM_MOUSEMOVE)
             {
                 TRACKMOUSEEVENT track{ sizeof(track), TME_LEAVE, control, 0 };
@@ -63,8 +74,10 @@ namespace setup
             if (msg != WM_PAINT && msg != WM_PRINTCLIENT)
             {
                 const auto result = DefSubclassProc(control, msg, wp, lp);
+                if ((footer || id == Browse) && (msg == WM_SETFOCUS || msg == WM_KILLFOCUS || msg == WM_UPDATEUISTATE))
+                    InvalidateRect(run.window, nullptr, FALSE);
                 if (msg == WM_MOUSELEAVE || msg == WM_MOUSEMOVE || msg == WM_SETFOCUS || msg == WM_KILLFOCUS ||
-                    msg == WM_ENABLE || msg == BM_SETSTATE || msg == BM_SETCHECK || msg == WM_LBUTTONUP ||
+                    msg == WM_UPDATEUISTATE || msg == WM_ENABLE || msg == BM_SETSTATE || msg == BM_SETCHECK || msg == WM_LBUTTONUP ||
                     msg == WM_LBUTTONDOWN || msg == WM_KEYUP || msg == WM_KEYDOWN || msg == PBM_SETPOS)
                     InvalidateRect(control, nullptr, FALSE);
                 return result;
@@ -75,8 +88,6 @@ namespace setup
             RECT area{};
             GetClientRect(control, &area);
             const auto px = [&](int n) { return Scale(n, run.dpi); };
-            const bool footer = id == Back || id == IDOK || id == IDCANCEL || id == CloseApp ||
-                                id == ChangeFolder || id == License;
             SetDCBrushColor(dc, footer ? Frame : Paper);
             FillRect(dc, &area, static_cast<HBRUSH>(GetStockObject(DC_BRUSH)));
             if (id == Bar)
@@ -93,7 +104,7 @@ namespace setup
                 GetCursorPos(&mouse);
                 ScreenToClient(control, &mouse);
                 const bool hover = PtInRect(&area, mouse) != FALSE;
-                const bool primary = id == IDOK;
+                const bool primary = id == DefaultAction(run);
                 const COLORREF accent = pressed ? RGB(0, 91, 169) : hover ? RGB(25, 117, 197) : Blue;
                 const COLORREF surface = pressed ? RGB(237, 237, 237) : hover ? Frame : Paper;
                 SelectObject(dc, run.body);
@@ -133,7 +144,7 @@ namespace setup
                 GetWindowTextW(control, caption, ARRAYSIZE(caption));
                 DrawTextW(dc, caption, -1, &label, DT_SINGLELINE | DT_VCENTER | (radio || id == Open ? DT_LEFT : DT_CENTER) |
                           ((SendMessageW(control, WM_QUERYUISTATE, 0, 0) & UISF_HIDEACCEL) ? DT_HIDEPREFIX : 0));
-                if (GetFocus() == control && !(SendMessageW(control, WM_QUERYUISTATE, 0, 0) & UISF_HIDEFOCUS))
+                if ((radio || id == Open) && GetFocus() == control && !(SendMessageW(control, WM_QUERYUISTATE, 0, 0) & UISF_HIDEFOCUS))
                 {
                     InflateRect(&area, -px(3), -px(3));
                     DrawFocusRect(dc, &area);
@@ -199,10 +210,11 @@ namespace setup
             CoTaskMemFree(path);
         }
 
-        void DrawBody(Setup& run)
+        void DrawBody(Setup& run, HDC output = nullptr)
         {
             PAINTSTRUCT paint{};
-            const auto dc = BeginPaint(run.window, &paint);
+            const auto dc = output ? output : BeginPaint(run.window, &paint);
+            const int saved = SaveDC(dc);
             RECT area{};
             GetClientRect(run.window, &area);
             const auto px = [&](int n) { return Scale(n, run.dpi); };
@@ -214,6 +226,21 @@ namespace setup
             area.bottom = area.top + 1;
             SetDCBrushColor(dc, run.contrast ? GetSysColor(COLOR_WINDOWTEXT) : Line);
             FillRect(dc, &area, static_cast<HBRUSH>(GetStockObject(DC_BRUSH)));
+            // Paint the keyboard cue in the gutter so focus never changes the button face.
+            const auto focused = GetFocus();
+            if (!run.contrast && focused && GetParent(focused) == run.window)
+            {
+                const int id = GetDlgCtrlID(focused);
+                if ((FooterButton(id) || id == Browse) && !(SendMessageW(focused, WM_QUERYUISTATE, 0, 0) & UISF_HIDEFOCUS))
+                {
+                    auto ring = Bounds(run.window, id);
+                    InflateRect(&ring, px(3), px(3));
+                    Box(dc, ring, Ink, Ink, px(8));
+                    InflateRect(&ring, -px(2), -px(2));
+                    const auto surface = id == Browse ? Paper : Frame;
+                    Box(dc, ring, surface, surface, px(6));
+                }
+            }
             if (run.page == Page::Complete)
             {
                 const int top = (Bounds(run.window, Title).top + Bounds(run.window, Intro).bottom - px(IconSize)) / 2;
@@ -257,7 +284,8 @@ namespace setup
                 SelectObject(dc, previous);
                 DeleteObject(glyph);
             }
-            EndPaint(run.window, &paint);
+            RestoreDC(dc, saved);
+            if (!output) EndPaint(run.window, &paint);
         }
     }
 
@@ -302,7 +330,7 @@ namespace setup
         }
         const int left = px(Inset), right = px(Width) - left, inner = right - left;
         const int gap = px(12), buttonWidth = px(ButtonWidth), buttonHeight = px(ButtonHeight);
-        const int step = buttonWidth + px(ButtonGap), last = right - buttonWidth;
+        const int last = right - buttonWidth;
         const bool complete = page == Page::Complete;
         const int headingLeft = complete ? left + px(IconSize + 16) : left;
         const auto visible = [&](int id) { return (GetWindowLongW(GetDlgItem(window, id), GWL_STYLE) & WS_VISIBLE) != 0; };
@@ -377,12 +405,14 @@ namespace setup
         if (showChoices)
         {
             place(KeepData, left, detailTop, buttonWidth, detailHeight);
-            place(DeleteData, left + step, detailTop, buttonWidth, detailHeight);
+            place(DeleteData, left + buttonWidth + px(ButtonGap), detailTop, buttonWidth, detailHeight);
         }
         if (page == Page::Progress) place(Bar, left, detailTop, inner, detailHeight);
         if (hintHeight) place(Hint, hintLeft, top + content - hintHeight, right - hintLeft, hintHeight);
 
         const int footerTop = bodyHeight + (px(Footer) - buttonHeight) / 2;
+        // Divide the fitted span so fractional scaling leaves at most one extra pixel in the middle.
+        const int step = MulDiv(last - left, 1, 3);
         button(ChangeFolder, left, footerTop);
         button(License, left + step, footerTop);
         button(Back, last - 2 * step, footerTop);
@@ -401,7 +431,7 @@ namespace setup
             ShowWindow(GetDlgItem(window, id), SW_SHOWNA);
         };
         for (auto child = GetWindow(window, GW_CHILD); child; child = GetWindow(child, GW_HWNDNEXT)) ShowWindow(child, SW_HIDE);
-        int focus = IDOK;
+        int focus = DefaultAction(*this);
         if (page != Page::Complete && page != Page::Error) show(IDCANCEL);
         switch (page)
         {
@@ -442,7 +472,6 @@ namespace setup
                 CheckRadioButton(window, KeepData, DeleteData, KeepData);
                 show(Hint, L"Delete data permanently removes your saved texts, folders, pins, recent list, settings and logs. Your exported backups stay on this PC.");
                 show(IDOK, L"&Uninstall");
-                focus = IDCANCEL;
             }
             else if (mode == Mode::Repair)
             {
@@ -503,7 +532,7 @@ namespace setup
         }
         Layout();
         if (mode == Mode::Uninstall)
-            SendMessageW(window, DM_SETDEFID, page == Page::Existing ? IDCANCEL : IDOK, 0);
+            SendMessageW(window, DM_SETDEFID, DefaultAction(*this), 0);
         SendMessageW(window, WM_NEXTDLGCTL, reinterpret_cast<WPARAM>(GetDlgItem(window, focus)), TRUE);
         NotifyWinEvent(EVENT_SYSTEM_DIALOGSTART, window, OBJID_WINDOW, CHILDID_SELF);
     }
@@ -634,6 +663,7 @@ namespace setup
             return TRUE;
         case WM_ERASEBKGND: return TRUE;
         case WM_PAINT: DrawBody(*run); return TRUE;
+        case WM_PRINTCLIENT: DrawBody(*run, reinterpret_cast<HDC>(wp)); return TRUE;
         case WM_CTLCOLORSTATIC:
         case WM_CTLCOLOREDIT:
         {
