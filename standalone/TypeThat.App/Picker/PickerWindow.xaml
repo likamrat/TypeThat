@@ -36,6 +36,7 @@
             Margin="16,8,16,0"
             AutomationProperties.AutomationId="TypeThatPaused"
             CloseButtonClick="PausedBar_CloseButtonClick"
+            HighContrastAdjustment="None"
             IsClosable="True"
             IsOpen="False"
             Severity="Informational">
@@ -83,6 +84,29 @@
                 ContainerContentChanging="PickerList_ContainerContentChanging"
                 SelectionChanged="PickerList_SelectionChanged"
                 Tapped="PickerList_Tapped">
+                <ListView.Resources>
+                    <ResourceDictionary>
+                        <ResourceDictionary.ThemeDictionaries>
+                            <ResourceDictionary x:Key="Default">
+                                <Style x:Key="PickerIconStyle" TargetType="FontIcon">
+                                    <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </Style>
+                                <Style x:Key="PickerCaptionStyle" BasedOn="{StaticResource CaptionTextBlockStyle}" TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </Style>
+                            </ResourceDictionary>
+                            <!-- Inherit the row's current foreground, not window text on a selection highlight. -->
+                            <ResourceDictionary x:Key="HighContrast">
+                                <Style x:Key="PickerIconStyle" TargetType="FontIcon">
+                                    <Setter Property="HighContrastAdjustment" Value="None" />
+                                </Style>
+                                <Style x:Key="PickerCaptionStyle" BasedOn="{StaticResource CaptionTextBlockStyle}" TargetType="TextBlock">
+                                    <Setter Property="HighContrastAdjustment" Value="None" />
+                                </Style>
+                            </ResourceDictionary>
+                        </ResourceDictionary.ThemeDictionaries>
+                    </ResourceDictionary>
+                </ListView.Resources>
                 <ListView.GroupStyle>
                     <GroupStyle>
                         <GroupStyle.HeaderContainerStyle>
@@ -180,17 +204,17 @@
                                     VerticalAlignment="Center"
                                     AutomationProperties.AccessibilityView="Raw"
                                     FontSize="10"
-                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                     Glyph="{x:Bind ChevronGlyph}"
                                     MirroredWhenRightToLeft="True"
+                                    Style="{ThemeResource PickerIconStyle}"
                                     ToolTipService.ToolTip="{x:Bind local:PickerWindow.ChevronTip(IsExpanded)}"
                                     Visibility="{x:Bind ChevronVisibility}" />
                                 <FontIcon
                                     VerticalAlignment="Center"
                                     AutomationProperties.AccessibilityView="Raw"
                                     FontSize="16"
-                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                     Glyph="{x:Bind Glyph}"
+                                    Style="{ThemeResource PickerIconStyle}"
                                     ToolTipService.ToolTip="{x:Bind local:PickerWindow.RowIconTip(Text)}" />
                             </StackPanel>
                             <TextBlock
@@ -199,6 +223,7 @@
                                 VerticalAlignment="Center"
                                 app:TitleForeground.Color="{x:Bind TitleColor}"
                                 app:TitleForeground.ContrastBackground="{ThemeResource TypeThatTitleContrastBackground}"
+                                HighContrastAdjustment="None"
                                 Text="{x:Bind Name}"
                                 TextTrimming="CharacterEllipsis">
                                 <ToolTipService.ToolTip>
@@ -213,8 +238,7 @@
                                 MaxWidth="140"
                                 VerticalAlignment="Center"
                                 AutomationProperties.AccessibilityView="Raw"
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Style="{ThemeResource CaptionTextBlockStyle}"
+                                Style="{ThemeResource PickerCaptionStyle}"
                                 Text="{x:Bind FolderCaption}"
                                 TextTrimming="CharacterEllipsis"
                                 Visibility="{x:Bind CaptionVisibility}">
@@ -230,16 +254,15 @@
                                 VerticalAlignment="Center"
                                 AutomationProperties.AccessibilityView="Raw"
                                 FontSize="14"
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                 Glyph="&#xE718;"
+                                Style="{ThemeResource PickerIconStyle}"
                                 Visibility="{x:Bind PinVisibility}" />
                             <TextBlock
                                 Grid.Column="4"
                                 MinWidth="8"
                                 VerticalAlignment="Center"
                                 AutomationProperties.AccessibilityView="Raw"
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Style="{ThemeResource CaptionTextBlockStyle}"
+                                Style="{ThemeResource PickerCaptionStyle}"
                                 Text="{x:Bind CountOrNumber}"
                                 TextAlignment="Right"
                                 ToolTipService.ToolTip="{x:Bind local:PickerWindow.NumberTip(Number)}" />
@@ -269,6 +292,7 @@
                     AutomationProperties.AutomationId="TypeThatType"
                     Click="Type_Click"
                     ContentTemplate="{StaticResource FooterLabel}"
+                    HighContrastAdjustment="None"
                     SizeChanged="Footer_SizeChanged"
                     Style="{ThemeResource AccentButtonStyle}" />
                 <Button
