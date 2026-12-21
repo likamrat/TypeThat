@@ -138,6 +138,14 @@ namespace TypeThat.App.Editor
             // The popup has its own visual root. Keep the dialog surface and its buttons on the editor's theme.
             dialog.XamlRoot = XamlRoot;
             dialog.RequestedTheme = ActualTheme;
+            dialog.Opened += static (sender, _) =>
+            {
+                // WinUI already pairs the command colors in each state. Keep automatic backplates off the buttons only.
+                if (sender.FindDescendant("CommandSpace") is Grid buttons)
+                {
+                    buttons.HighContrastAdjustment = ElementHighContrastAdjustment.None;
+                }
+            };
             ActualThemeChanged += OnThemeChanged;
             try
             {

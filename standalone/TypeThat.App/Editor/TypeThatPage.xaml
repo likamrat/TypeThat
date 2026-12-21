@@ -1028,6 +1028,7 @@
                                                     <ResourceDictionary>
                                                         <ResourceDictionary.ThemeDictionaries>
                                                             <ResourceDictionary x:Key="Default">
+                                                                <Style x:Key="FolderChevronStyle" TargetType="FontIcon" />
                                                                 <SolidColorBrush x:Key="ToggleButtonBackgroundPointerOver" Color="{ThemeResource SubtleFillColorSecondary}" />
                                                                 <SolidColorBrush x:Key="ToggleButtonBackgroundPressed" Color="{ThemeResource SubtleFillColorTertiary}" />
                                                                 <SolidColorBrush x:Key="ToggleButtonBackgroundDisabled" Color="Transparent" />
@@ -1041,6 +1042,11 @@
                                                                 <SolidColorBrush x:Key="ToggleButtonForegroundCheckedDisabled" Color="{ThemeResource TextFillColorDisabled}" />
                                                             </ResourceDictionary>
                                                             <ResourceDictionary x:Key="HighContrast">
+                                                                <!-- The transparent toggle sits on the row, not a button face. -->
+                                                                <Style x:Key="FolderChevronStyle" TargetType="FontIcon">
+                                                                    <Setter Property="Foreground" Value="{Binding Foreground, ElementName=SubtitleText, Mode=OneWay}" />
+                                                                    <Setter Property="HighContrastAdjustment" Value="None" />
+                                                                </Style>
                                                                 <SolidColorBrush x:Key="ToggleButtonBackgroundPointerOver" Color="Transparent" />
                                                                 <SolidColorBrush x:Key="ToggleButtonBackgroundPressed" Color="Transparent" />
                                                                 <SolidColorBrush x:Key="ToggleButtonBackgroundDisabled" Color="Transparent" />
@@ -1048,10 +1054,6 @@
                                                                 <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPointerOver" Color="Transparent" />
                                                                 <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedPressed" Color="Transparent" />
                                                                 <SolidColorBrush x:Key="ToggleButtonBackgroundCheckedDisabled" Color="Transparent" />
-                                                                <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="{ThemeResource SystemColorButtonTextColor}" />
-                                                                <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="{ThemeResource SystemColorHighlightColor}" />
-                                                                <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPressed" Color="{ThemeResource SystemColorHighlightColor}" />
-                                                                <SolidColorBrush x:Key="ToggleButtonForegroundCheckedDisabled" Color="{ThemeResource SystemColorGrayTextColor}" />
                                                             </ResourceDictionary>
                                                         </ResourceDictionary.ThemeDictionaries>
                                                     </ResourceDictionary>
@@ -1060,7 +1062,8 @@
                                                     AutomationProperties.AccessibilityView="Raw"
                                                     FontSize="10"
                                                     Glyph="{x:Bind views:TypeThatPage.FolderChevron(IsExpanded)}"
-                                                    MirroredWhenRightToLeft="True" />
+                                                    MirroredWhenRightToLeft="True"
+                                                    Style="{ThemeResource FolderChevronStyle}" />
                                             </ToggleButton>
                                             <FontIcon
                                                 Grid.Column="1"
@@ -1450,7 +1453,7 @@
                                         IsExpanded="True"
                                         PreviewKeyDown="PreviewCard_PreviewKeyDown"
                                         PreviewKeyUp="PreviewCard_PreviewKeyUp">
-                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <StackPanel HighContrastAdjustment="None" Orientation="Horizontal" Spacing="8">
                                             <Button
                                                 x:Name="PausePreviewButton"
                                                 AutomationProperties.AutomationId="TypeThatPausePreview"
