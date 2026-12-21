@@ -14,6 +14,9 @@ TypeThat requires Windows 11 (x64) with Windows Installer rollback enabled. It i
 2. Open the `.msi` file and select **Install**.
 3. To launch the app right away, check **Open TypeThat** before selecting **Finish**. You can also open **TypeThat** from the Start menu.
 
+> [!NOTE]
+> The [request for WinGet support](https://github.com/microsoft/winget-pkgs/pull/511263) is awaiting approval.
+
 <img src="docs/images/typethat-overview-light.png" width="720" alt="TypeThat Settings with Welcome script selected in the Customer calls folder. The editor shows its four parts separated by [end] lines, and Saved texts lists folders and texts in their title colors.">
 
 ## Guides
