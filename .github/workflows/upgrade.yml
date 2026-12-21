@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        startup: [enabled, disabled]
+        startup: [present, absent]
     steps:
       # Verify the public baseline with the base branch's pins, before running candidate code.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -66,13 +66,22 @@ jobs:
             10.0.x
             11.0.x
 
-      - name: Rehearse the per-user upgrade (startup ${{ matrix.startup }})
+      - name: Prepare the unsigned candidate and verify both installers
+        id: prepare
         working-directory: candidate
         shell: pwsh
         run: |
           dotnet tool install wix --version 5.0.2 --tool-path "$env:RUNNER_TEMP\wix"
           if ($LASTEXITCODE) { throw 'WiX installation failed.' }
           .\standalone\Tests\Packaging\Test-UpgradeChecks.ps1
-          $pair = .\standalone\Tests\Packaging\New-UpgradeCandidate.ps1 -BaselineDirectory "$env:RUNNER_TEMP\baseline" `
+          $digest = .\standalone\Tests\Packaging\New-UpgradeCandidate.ps1 -BaselineDirectory "$env:RUNNER_TEMP\baseline" `
             -Wix "$env:RUNNER_TEMP\wix\wix.exe" -OutputDirectory "$env:RUNNER_TEMP\unsigned"
-          .\standalone\Tests\Packaging\Test-Upgrade.ps1 -Pair $pair -Startup '${{ matrix.startup }}'
+          "digest=$digest" >> $env:GITHUB_OUTPUT
+
+      - name: Rehearse the per-user upgrade (startup entry ${{ matrix.startup }})
+        working-directory: candidate
+        shell: pwsh
+        env:
+          MANIFEST_SHA256: ${{ steps.prepare.outputs.digest }}
+        run: |
+          .\standalone\Tests\Packaging\Test-Upgrade.ps1 -ManifestSha256 $env:MANIFEST_SHA256 -Startup '${{ matrix.startup }}'

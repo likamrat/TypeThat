@@ -42,6 +42,30 @@ $pair = @{
     ProductCode = '{1294D1DC-2A7A-47D2-AEFC-2C64334A31A7}'
 }
 Assert-UpgradePair $pair 1.0.1
+$stage = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetRandomFileName()))
+try {
+    $manifest = "$stage\upgrade.json"
+    $revision = 'a' * 40
+    $record = $pair + @{
+        Revision = $revision
+        SourceVersion = '1.0.0'
+        PreviousMsi = 'TypeThat-1.0.0-win-x64.msi'
+        Msi = '..\TypeThat-1.0.1-win-x64.msi'
+    }
+    $record | ConvertTo-Json | Set-Content -LiteralPath $manifest
+    $digest = (Get-FileHash -LiteralPath $manifest).Hash
+    Expect-Rejection { Read-UpgradePair $stage $stage $digest $revision } 'Unexpected upgrade revision or installer names'
+    $record.Msi = 'TypeThat-1.0.1-win-x64.msi'
+    $record | ConvertTo-Json | Set-Content -LiteralPath $manifest
+    Expect-Rejection { Read-UpgradePair $stage $stage $digest $revision } 'Upgrade manifest digest mismatch'
+    $digest = (Get-FileHash -LiteralPath $manifest).Hash
+    $null = New-Item -ItemType File -Path "$stage\$($record.PreviousMsi)"
+    Expect-Rejection { Read-UpgradePair $stage $stage $digest $revision } 'Unexpected v1.0.0 baseline'
+}
+finally {
+    Remove-Item -LiteralPath $stage.FullName -Recurse -Force
+}
+
 $pair.Version = '1.0.0'
 Expect-Rejection { Assert-UpgradePair $pair 1.0.0 } 'Expected a strictly newer'
 $pair.Version = '1.0.1'

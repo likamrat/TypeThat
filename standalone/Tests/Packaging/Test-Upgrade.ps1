@@ -2,18 +2,26 @@
 # Copyright (c) 2026 Lior Kamrat
 # Licensed under the MIT license. See LICENSE in the project root.
 
+<#
+.SYNOPSIS
+Runs only in the TypeThat Upgrade workflow, once per disposable Windows runner.
+.DESCRIPTION
+For local checks run Test-UpgradeChecks.ps1 and New-UpgradeCandidate.ps1 instead.
+This silent transaction checks startup registration and shortcut targets, not
+sign-in, launch, keyboard input, the visible wizard or a signed final release.
+There is no local override. A local guest would need a trusted host to create a
+fresh instance per case, bind read-only inputs and execution to that instance,
+collect its result and dispose of it. Guest account names cannot prove isolation.
+#>
 param(
-    [Parameter(Mandatory)] $Pair,
-    [Parameter(Mandatory)] [ValidateSet('enabled', 'disabled')] [string] $Startup
+    [Parameter(Mandatory)] [string] $ManifestSha256,
+    [Parameter(Mandatory)] [ValidateSet('present', 'absent')] [string] $Startup
 )
 
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\UpgradeChecks.ps1"
 Assert-UpgradeRunner
-Assert-UpgradePair $Pair (Get-UpgradeVersion $Pair.SourceVersion '1.0.0')
-if ($Pair.Revision -cne $env:GITHUB_SHA -or (Assert-UpgradeBaseline $Pair.PreviousMsi) -cne $Pair.PreviousExeSha256) {
-    throw 'The prepared upgrade does not match this revision and release.'
-}
+$Pair = Read-UpgradePair "$env:RUNNER_TEMP\baseline" "$env:RUNNER_TEMP\unsigned" $ManifestSha256 $env:GITHUB_SHA
 
 $installer = New-Object -ComObject WindowsInstaller.Installer
 $folder = "$env:LOCALAPPDATA\Upgrade sample\TypeThat"
@@ -72,13 +80,24 @@ foreach ($path in $folder, $default, $data, $link, 'HKCU:\Software\TypeThat\Inst
 }
 Assert-Startup
 
+foreach ($policy in 'HKCU:\Software\Policies\Microsoft\Windows\Installer', 'HKLM:\Software\Policies\Microsoft\Windows\Installer') {
+    if ((Test-Path -LiteralPath $policy) -and (Get-ItemProperty -LiteralPath $policy).DisableRollback) {
+        throw 'Windows Installer rollback must be enabled.'
+    }
+}
+$sample = "$env:RUNNER_TEMP\sample"
+dotnet run --file "$PSScriptRoot\UpgradeData.cs" -c Release -- seed $sample
+if ($LASTEXITCODE) { throw 'Could not prepare the released user data.' }
+dotnet run --file "$PSScriptRoot\UpgradeData.cs" -c Release --no-build -- check $sample
+if ($LASTEXITCODE) { throw 'The sample data check is unavailable.' }
+
 Install-PackageFile $Pair.PreviousMsi $Pair.PreviousSha256 "$env:RUNNER_TEMP\baseline.log" "INSTALLFOLDER=`"$folder`""
 Assert-Installed $Pair.PreviousProductCode $Pair.PreviousVersion $Pair.PreviousExeSha256
 Assert-Startup
-dotnet run --file "$PSScriptRoot\UpgradeData.cs" -c Release -- seed $data
-if ($LASTEXITCODE) { throw 'Could not seed the released user data.' }
-$files = Get-ChildItem -LiteralPath $data -Recurse -File | Get-FileHash
-$command = if ($Startup -eq 'enabled') {
+if (Test-Path -LiteralPath $data) { throw 'Setup unexpectedly created user data.' }
+Copy-Item -LiteralPath $sample -Destination $data -Recurse
+$files = Get-ChildItem -LiteralPath $sample -Recurse -File | Get-FileHash
+$command = if ($Startup -eq 'present') {
     if (!(Test-Path -LiteralPath $run)) { $null = New-Item -Path $run }
     $value = "`"$folder\TypeThat.exe`" --background"
     $null = New-ItemProperty -LiteralPath $run -Name TypeThat -PropertyType String -Value $value
@@ -97,8 +116,9 @@ if ($installer.ProductState($Pair.PreviousProductCode) -ne -1 -or
 Assert-Installed $Pair.ProductCode $Pair.Version $Pair.ExeSha256
 Assert-Startup $command
 foreach ($file in $files) {
-    if ((Get-FileHash -LiteralPath $file.Path).Hash -cne $file.Hash) { throw "Changed sample data: $($file.Path)" }
+    $path = Join-Path $data ([IO.Path]::GetRelativePath($sample, $file.Path))
+    if ((Get-FileHash -LiteralPath $path).Hash -cne $file.Hash) { throw "Changed sample data: $path" }
 }
 dotnet run --file "$PSScriptRoot\UpgradeData.cs" -c Release --no-build -- check $data
 if ($LASTEXITCODE) { throw 'The upgraded data is not readable.' }
-Write-Host "Verified folder, library, backup, settings, picker, shortcuts and startup ($Startup)."
+Write-Host "Verified folder, library, backup, settings, picker, Start shortcut target and startup entry ($Startup)."

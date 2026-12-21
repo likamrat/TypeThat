@@ -44,7 +44,12 @@ function Assert-UpgradeBaseline([string] $Msi) {
     if ((Split-Path -Leaf $Msi) -cne $name -or (Get-FileHash -LiteralPath $Msi).Hash -cne $hash) {
         throw 'Unexpected v1.0.0 baseline.'
     }
-    $sums = Get-Content -LiteralPath (Join-Path (Split-Path $Msi) 'SHA256SUMS')
+    $sumsPath = Join-Path (Split-Path $Msi) 'SHA256SUMS'
+    if ((Get-FileHash -LiteralPath $sumsPath).Hash -cne '8FDD23AAE6C0A2596128B22AD15676350C4561B576B20A674FABDAEF3A708201' -or
+        (Get-FileHash -LiteralPath "$Msi.sha256").Hash -cne 'C3AFA6A840C3C0C2CBA54E612D7151FE513B02E989E619164750C297F013943E') {
+        throw 'Unexpected v1.0.0 checksum files.'
+    }
+    $sums = Get-Content -LiteralPath $sumsPath
     Assert-WinGetChecksums @{ Msi = $name; Hashes = @{ $name = $hash } } (Get-Content -LiteralPath "$Msi.sha256") $sums
     Assert-ReleaseSignature (Get-AuthenticodeSignature -LiteralPath $Msi)
     $exe = @($sums | Where-Object { $_ -cmatch '^[0-9A-F]{64}  TypeThat\.exe$' })
@@ -59,6 +64,24 @@ function Assert-UpgradePair($Pair, [string] $ExpectedVersion) {
         $Pair.UpgradeCode -ne '{AD2B5370-1FE7-4645-B7A3-7C381E2AE751}') {
         throw 'Expected a strictly newer related TypeThat product, not repair or replacement.'
     }
+}
+
+function Read-UpgradePair([string] $BaselineDirectory, [string] $CandidateDirectory, [string] $ManifestSha256, [string] $Revision) {
+    $manifest = Join-Path $CandidateDirectory 'upgrade.json'
+    if ((Get-FileHash -LiteralPath $manifest).Hash -cne $ManifestSha256) { throw 'Upgrade manifest digest mismatch.' }
+    $pair = Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json
+    $version = Get-UpgradeVersion $pair.SourceVersion '1.0.0'
+    Assert-UpgradePair $pair $version
+    if ($Revision -cnotmatch '^[0-9a-f]{40}\z' -or $pair.Revision -cne $Revision -or
+        $pair.PreviousMsi -cne 'TypeThat-1.0.0-win-x64.msi' -or $pair.Msi -cne "TypeThat-$version-win-x64.msi") {
+        throw 'Unexpected upgrade revision or installer names.'
+    }
+    $pair.PreviousMsi = Join-Path $BaselineDirectory $pair.PreviousMsi
+    $pair.Msi = Join-Path $CandidateDirectory $pair.Msi
+    if ((Assert-UpgradeBaseline $pair.PreviousMsi) -cne $pair.PreviousExeSha256 -or
+        (Get-FileHash -LiteralPath $pair.PreviousMsi).Hash -cne $pair.PreviousSha256 -or
+        (Get-FileHash -LiteralPath $pair.Msi).Hash -cne $pair.Sha256) { throw 'The prepared upgrade inputs changed.' }
+    $pair
 }
 
 function Assert-UpgradeLog([string] $Log, [string] $PreviousProductCode) {

@@ -2,7 +2,17 @@
 # Copyright (c) 2026 Lior Kamrat
 # Licensed under the MIT license. See LICENSE in the project root.
 
-# Build from a clean archive of HEAD. This step never installs either package.
+<#
+.SYNOPSIS
+Builds an unsigned upgrade rehearsal from HEAD without installing either package.
+.DESCRIPTION
+Use the signed v1.0.0 MSI and both checksum files in one directory. Only the
+temporary source archive gets a higher patch number when versions are equal.
+Keep the returned SHA-256 separately from upgrade.json and the unsigned MSI.
+The manifest names files relative to the baseline and candidate directories.
+.EXAMPLE
+.\New-UpgradeCandidate.ps1 -BaselineDirectory .\baseline -OutputDirectory .\unsigned
+#>
 param(
     [Parameter(Mandatory)] [string] $BaselineDirectory,
     [Parameter(Mandatory)] [string] $OutputDirectory,
@@ -38,32 +48,36 @@ try {
     Write-Host "Upgrade rehearsal only: $revision, source $source, testing 1.0.0 -> $version"
     & "$stage\source\standalone\Packaging\Build-Installer.ps1" -TestSetup -Wix $Wix | Out-Host
     $msi = "$stage\source\artifacts\installer\TypeThat-$version-win-x64.msi"
-    $pair = & "$PSScriptRoot\Test-Installer.ps1" -PreviousMsi $previous -Msi $msi
-    Assert-UpgradePair $pair $version
-    foreach ($path in $previous, $msi) {
-        $package = Read-WinGetInstaller $path
-        if ($package.Template -cnotlike 'x64;*' -or $package.ALLUSERS -or $package.Manufacturer -cne 'Lior Kamrat') {
-            throw 'Expected only per-user x64 TypeThat installers.'
-        }
-    }
     & $Wix msi decompile $msi -o "$stage\package.wxs" -x "$stage\payload" | Out-Host
     if ($LASTEXITCODE) { throw 'Could not extract the candidate payload.' }
     $exeHash = (Get-FileHash -LiteralPath "$stage\payload\File\TypeThatExe").Hash
+    $hash = (Get-FileHash -LiteralPath $msi).Hash
     $output = New-Item -ItemType Directory -Path $OutputDirectory
     $copy = Copy-Item -LiteralPath $msi -Destination $output.FullName -PassThru
-    if ((Get-FileHash -LiteralPath $copy.FullName).Hash -cne $pair.Sha256) { throw 'Candidate copy mismatch.' }
+    # Installer COM readers can keep their database open until PowerShell exits.
+    # Inspect the staged copy, never the scratch file we need to remove.
+    $pair = & "$PSScriptRoot\Test-Installer.ps1" -PreviousMsi $previous -Msi $copy.FullName
+    if ($pair.Sha256 -cne $hash) { throw 'Candidate copy mismatch.' }
+    Assert-UpgradePair $pair $version
+    foreach ($path in $previous, $copy.FullName) {
+        $package = Read-WinGetInstaller $path
+        if ($package.Template -cnotlike 'x64;*' -or $package.ALLUSERS -or $package.Manufacturer -cne 'Lior Kamrat' -or
+            $package.ProductName -cne 'TypeThat' -or $package.Producer -cnotlike 'WiX Toolset *') {
+            throw 'Expected only per-user x64 TypeThat installers.'
+        }
+    }
     $pair | Add-Member -NotePropertyMembers @{
         Revision = $revision
         SourceVersion = $source
-        PreviousMsi = $previous
+        PreviousMsi = Split-Path -Leaf $previous
         PreviousExeSha256 = $previousExeHash
-        Msi = $copy.FullName
+        Msi = $copy.Name
         ExeSha256 = $exeHash
     }
     $pair | ConvertTo-Json | Set-Content -LiteralPath "$output\upgrade.json"
     Write-Host "Baseline MSI $($pair.PreviousSha256); unsigned candidate MSI $($pair.Sha256)"
-    $pair
 }
 finally {
     Remove-Item -LiteralPath $stage.FullName -Recurse -Force
 }
+(Get-FileHash -LiteralPath "$output\upgrade.json").Hash
