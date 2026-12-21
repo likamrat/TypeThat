@@ -28,7 +28,7 @@ For visual changes, check that the shipping control can deliver the approved des
 
 ## Verify and integrate
 
-- Use `typethat-testing` to decide which observations still apply, close evidence gaps and recover from uncertain actions.
+- Use `typethat-testing` to decide which observations still apply, close evidence gaps and recover from uncertain actions. Before accepting a change, follow its guidance to check coverage against the original request.
 - Review the diff for missing behavior and unnecessary additions. Protect unsaved edits, libraries and backup compatibility. Keep help, documentation, license notices and attribution intact and current.
 - Combine related shipping changes before packaging. Reuse a verified installer for unchanged inputs. Repository-only documentation or skill changes do not require deployment. For a new package or an approved release, follow the [development guide](../../../docs/development.md).
 
