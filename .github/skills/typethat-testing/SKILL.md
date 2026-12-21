@@ -1,19 +1,21 @@
 ---
 name: typethat-testing
-description: Use when developing, running or interpreting TypeThat regression checks, Windows interactions, setup, uninstall or recovery. Verify user-visible results and improve checks without replaying uncertain actions.
+description: Use when designing, running or interpreting TypeThat regression checks, Windows interactions, setup, removal, release verification or recovery.
 ---
 
 # Test TypeThat
 
 ## Choose the smallest proof
 
-Ask: **What would the user see fail, and would this check catch it?** Reuse observations tied to the same behavior and build, including the user's own results. A new package, handoff or checklist alone is not a reason to repeat a check.
+Ask: **What would the user see fail, and would this check catch it?** Match existing evidence, including user observations, to the build, entry point, input method and visible result. Keep evidence for unaffected behavior when the relevant inputs and conditions still match. A new package, owner or checklist alone is not a reason to repeat a check.
+
+Verify only the missing or affected outcome. If a specific route or independent verification was requested, a different route or the implementer's evidence cannot satisfy it. Combine compatible observations in one authorized pass.
 
 - **Logic:** Extend the nearest existing test through the interface callers use. Confirm it fails for the right reason, then rerun the affected check after the fix. Use an independent expected result, not a copied formula, private call or mock's own answer. Broaden only for an affected dependency or required release check.
 - **Windows behavior:** Follow the relevant section of [Windows checks](references/windows.md) before touching a desktop, library or installation. Use the normal entry point. A click, return code or internal property alone does not prove the user saw the right result.
 - **Appearance:** Compare the rendered control with the approved reference separately from navigation. For example, a path can be correct but clipped. Check a longer value only when it exercises the affected layout.
 
-For managed tests, build the affected project under `standalone/Tests` in Release and pass its `TargetPath` to `dotnet vstest`. Append `-- RunConfiguration.TreatNoTestsAsError=true` so the run fails if it finds no tests. For native wizard checks, include `-TestSetup` on the planned `pwsh -NoProfile -File .\standalone\Packaging\Build-Installer.ps1` build. Neither proves what happened during an actual installation.
+For managed tests, build the affected project under `standalone/Tests` in Release and pass its `TargetPath` to `dotnet vstest`. Append `-- RunConfiguration.TreatNoTestsAsError=true` so the run fails if it finds no tests. For native wizard checks, include `-TestSetup` on the planned [installer build](../../../docs/development.md#build-the-installer). Neither proves what happened during an actual installation.
 
 ## Separate test development from live retries
 
@@ -25,4 +27,4 @@ For managed tests, build the affected project under `standalone/Tests` in Releas
 
 **If a write is uncertain, recovery comes first.** Freeze further writes. Check the original operation, pending work and actual state read-only. Do not replay input to discover what happened. Keep other operators out while a write could still complete. Report the risk and perform only authorized recovery. A stop request ends the check; later permission covers only the stated scope.
 
-Restore test changes, remove only test artifacts and confirm no automation can still act. Report the build, entry point and result as **worked**, **failed** or **unverified**. Distinguish product behavior from tool failures. If the user will try it next, leave the requested starting screen visible and stop.
+Restore test changes, remove only test artifacts and confirm no automation can still act. Report **worked**, **failed** or **unverified** for each requested outcome, with the build, route, input method, observed result and evidence. Distinguish product behavior from tool failures. If the user will try it next, leave the requested starting screen visible and stop.

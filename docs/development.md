@@ -37,6 +37,8 @@ A successful build prints the path and SHA-256 hash of `artifacts\installer\Type
 
 **Sign TypeThat installer** (`.github/workflows/sign-release.yml`) runs only by manual dispatch (`workflow_dispatch`) on `main`. The managed tests and offline signing checks must pass for that commit before the protected signing job starts. That job builds the installer once with `-TestSetup -Sign`.
 
+The workflow also checks WinGet authentication. A warning doesn't block signing, and a successful read doesn't prove submission permissions. Review any warning before publishing.
+
 In GitHub Actions, restrict the protected `release` environment to `main`, require the repository owner's approval and disable bypass.
 
 Use GitHub OpenID Connect (OIDC) to sign in to Azure without a client secret. Grant the workflow identity the signer role only on the certificate profile. Configure these values in the `release` environment:
@@ -65,9 +67,15 @@ pwsh -NoProfile -File .\standalone\Tests\Packaging\Test-ReleaseSigning.ps1
 2. Find the approved, successful **Sign TypeThat installer** run on `main` for that exact commit SHA. Check that the version in `TypeThat.App.csproj` at that commit matches the MSI version. Download the run's artifact.
 3. Confirm the run verified timestamped signatures from **Lior Kamrat** on the seven binaries above and the final MSI. Check that `SHA256SUMS` lists all eight files. Verify the downloaded MSI's signature and timestamp, then compare its SHA-256 hash with both `SHA256SUMS` and the `.msi.sha256` file.
 4. Before making changes, check existing tags, releases, drafts and assets. Keep prior releases intact. Reuse a matching draft and stop on conflicts. If an operation's outcome is unclear, check GitHub before retrying.
-5. Prepare one draft with `v<version>` as both title and tag. Target the signing run's exact commit SHA, leave the pre-release option unchecked and add the notes. Attach the original signed MSI, its `.msi.sha256` file and `SHA256SUMS` from the same run.
-6. Review the draft's title, tag, target SHA and notes. Download all three draft assets and compare them byte for byte with the originals. Get explicit approval to publish, separate from signing approval. Publish the release and mark it **Latest**.
+5. Prepare one draft with `v<version>` as both title and tag. Set the release target to the signing run's full commit SHA, leave the pre-release option unchecked and add the notes. Attach the original signed MSI, its `.msi.sha256` file and `SHA256SUMS` from the same run.
+6. Review the draft's title, tag, target SHA and notes. Download all three draft assets and compare them byte for byte with the originals. Confirm that the [automatic WinGet submission](#automatic-winget-submission) is intended. Get explicit approval to publish, separate from signing approval. Only the designated publisher should publish the release and mark it **Latest**.
 7. Open the public release and check the notes and **Latest** label. Confirm the tag resolves to the signing run's commit. Download all three public assets, compare them with the originals and verify the MSI hash against both checksum files.
+
+### Automatic WinGet submission
+
+Publishing a stable versioned release triggers the [WinGet workflow](../.github/workflows/winget.yml). It validates the release and manifests, then checks installation, detection and removal from a local manifest on a hosted Windows runner. After validation it checks for duplicates and attempts to open a community pull request. Check the run and the upstream pull request before considering any manual action. Don't resubmit a pending or published version.
+
+The hosted check doesn't use the public catalog. To verify availability, run `winget show --id LiorKamrat.TypeThat --exact --version X.Y.Z --source winget` with the release version without the `v` prefix. Compare the listed installer with the signed release.
 
 ## Install and run
 
