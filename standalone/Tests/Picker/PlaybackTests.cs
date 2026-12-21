@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information.
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using TypeThat.App.Picker;
 using TypeThat.Core;
 
 namespace TypeThat.Picker.Tests
@@ -45,6 +46,45 @@ namespace TypeThat.Picker.Tests
             await Assert.ThrowsAsync<OperationCanceledException>(() => engine.PlayAsync(text, output, new PlaybackProgress(), cancellationToken: cancellation.Token));
             Assert.AreEqual(expected.Length, output.Elements.Count);
             Assert.AreEqual(expected, string.Concat(output.Elements));
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task CancellationWhenWaitCompletesSuccessfullyLeavesTheNextElementForResume(bool keyDriven)
+        {
+            using var cancellation = new CancellationTokenSource();
+            var text = CreateText("e\u0301bc") with { KeyDriven = keyDriven };
+            var output = new RecordingOutput();
+            var progress = new PlaybackProgress();
+
+            Task Wait(CancellationToken _)
+            {
+                if (output.Elements.Count == 1)
+                {
+                    cancellation.Cancel();
+                }
+
+                return Task.CompletedTask;
+            }
+
+            var engine = new PlaybackEngine((_, token) => Wait(token), () => 0.5);
+            await Assert.ThrowsAsync<OperationCanceledException>(() =>
+                engine.PlayAsync(text, output, progress, keyDriven ? Wait : null, cancellation.Token));
+
+            CollectionAssert.AreEqual(new[] { "e\u0301" }, output.Elements);
+            Assert.AreEqual(1, progress.TypedElements);
+            var paused = PlaybackActivation.PauseAfterInterruption(text, progress.TypedElements, 0, closed: false, stopRequested: false);
+            Assert.IsNotNull(paused);
+            Assert.IsTrue(paused.CanResume(text));
+
+            var resumed = new RecordingOutput();
+            var resumedProgress = new PlaybackProgress { TypedElements = paused.TypedElements };
+            await FastEngine().PlayAsync(text, resumed, resumedProgress, keyDriven ? _ => Task.CompletedTask : null);
+
+            Assert.AreEqual("bc", resumed.ValidatedText);
+            CollectionAssert.AreEqual(new[] { "b", "c" }, resumed.Elements);
+            Assert.AreEqual(3, resumedProgress.TypedElements);
         }
 
         [TestMethod]
