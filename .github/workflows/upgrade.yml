@@ -1,0 +1,78 @@
+name: TypeThat Upgrade
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  upgrade:
+    if: >-
+      github.repository == 'likamrat/TypeThat' &&
+      ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
+       (github.event_name != 'pull_request' && github.ref == 'refs/heads/main'))
+    runs-on: windows-2025
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        startup: [enabled, disabled]
+    steps:
+      # Verify the public baseline with the base branch's pins, before running candidate code.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          path: trusted
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify the original signed release
+        working-directory: trusted
+        shell: pwsh
+        run: |
+          . .\standalone\Packaging\WinGet.ps1
+          $release = Get-WinGetRelease v1.0.0
+          git merge-base --is-ancestor $release.Commit HEAD
+          if ($LASTEXITCODE) { throw 'The release is not in the trusted branch history.' }
+          $project = git show "$($release.Commit):standalone/TypeThat.App/TypeThat.App.csproj"
+          if ($LASTEXITCODE -or ([xml]($project -join "`n")).Project.PropertyGroup.Version -cne $release.Version) {
+            throw 'The tagged project version does not match the baseline.'
+          }
+          $directory = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP\baseline"
+          foreach ($name in $release.Hashes.Keys) {
+            Invoke-WebRequest "$($release.Url)/$name" -OutFile "$directory\$name"
+            if ((Get-FileHash -LiteralPath "$directory\$name").Hash -cne $release.Hashes[$name]) {
+              throw "Release digest mismatch: $name"
+            }
+          }
+          $msi = Join-Path $directory $release.Msi
+          Assert-WinGetChecksums $release (Get-Content -LiteralPath "$msi.sha256") (Get-Content -LiteralPath "$directory\SHA256SUMS")
+          Assert-ReleaseSignature (Get-AuthenticodeSignature -LiteralPath $msi)
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: candidate
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+
+      - name: Rehearse the per-user upgrade (startup ${{ matrix.startup }})
+        working-directory: candidate
+        shell: pwsh
+        run: |
+          dotnet tool install wix --version 5.0.2 --tool-path "$env:RUNNER_TEMP\wix"
+          if ($LASTEXITCODE) { throw 'WiX installation failed.' }
+          .\standalone\Tests\Packaging\Test-UpgradeChecks.ps1
+          $pair = .\standalone\Tests\Packaging\New-UpgradeCandidate.ps1 -BaselineDirectory "$env:RUNNER_TEMP\baseline" `
+            -Wix "$env:RUNNER_TEMP\wix\wix.exe" -OutputDirectory "$env:RUNNER_TEMP\unsigned"
+          .\standalone\Tests\Packaging\Test-Upgrade.ps1 -Pair $pair -Startup '${{ matrix.startup }}'
