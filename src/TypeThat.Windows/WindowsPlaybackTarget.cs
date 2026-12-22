@@ -4,7 +4,6 @@
 
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using System.Windows.Automation;
 using TypeThat.Core;
@@ -130,9 +129,20 @@ namespace TypeThat.Windows
             ArgumentException.ThrowIfNullOrEmpty(textElement);
             DestinationInputPolicy.Validate(textElement, _kind);
             var isLineBreak = textElement is "\r" or "\n" or "\r\n";
-            if (!isLineBreak && _sentLineBreak?.TryTrackTyping(textElement.Length, CheckStillInFront, () => Thread.Sleep(5), TimeProvider.System) == false)
+            if (_sentLineBreak is not null)
             {
-                PauseUnconfirmed();
+                if (!(isLineBreak
+                    ? _sentLineBreak.TryInsert(InputInterruptionMonitor.IsDown, CheckStillInFront, CheckFieldAndEscape, () => Thread.Sleep(5), TimeProvider.System)
+                    : _sentLineBreak.TryTrackTyping(textElement.Length, CheckStillInFront, () => Thread.Sleep(5), TimeProvider.System)))
+                {
+                    _monitor?.Interrupt();
+                    throw new OperationCanceledException("The field didn't confirm the typed text.");
+                }
+
+                if (isLineBreak)
+                {
+                    return;
+                }
             }
 
             if (!CommandModifiers.WaitForRelease(
@@ -142,30 +152,23 @@ namespace TypeThat.Windows
                 throw new OperationCanceledException("Ctrl, Alt or the Windows key stayed down.");
             }
 
+            CheckEscape();
+            SendSequence(isLineBreak ? KeyboardInputEncoder.LineBreak(_kind) : KeyboardInputEncoder.Unicode(textElement));
+        }
+
+        private void CheckFieldAndEscape()
+        {
+            CheckCurrentTarget();
+            CheckEscape();
+        }
+
+        private void CheckEscape()
+        {
             if ((NativeMethods.GetAsyncKeyState(0x1B) & 0x8000) != 0)
             {
                 _monitor?.RequestStop();
                 throw new OperationCanceledException("Typing stopped with Escape.");
             }
-
-            if (isLineBreak && _sentLineBreak is not null)
-            {
-                if (!_sentLineBreak.TryInsert(CheckStillInFront, CheckCurrentTarget, () => Thread.Sleep(5), TimeProvider.System))
-                {
-                    PauseUnconfirmed();
-                }
-
-                return;
-            }
-
-            SendSequence(isLineBreak ? KeyboardInputEncoder.LineBreak(_kind) : KeyboardInputEncoder.Unicode(textElement));
-        }
-
-        [DoesNotReturn]
-        private void PauseUnconfirmed()
-        {
-            _monitor?.Interrupt();
-            throw new OperationCanceledException("The field didn't confirm the typed text.");
         }
 
         public static bool ActivationModifiersReleased(uint activationKey = 0)

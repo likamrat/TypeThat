@@ -74,6 +74,29 @@ namespace TypeThat.Picker.Tests
         }
 
         [TestMethod]
+        public void TheSlowFieldCheckRunsOncePerLine()
+        {
+            var field = new SlowField { WaitsPerCharacter = 3 };
+
+            field.Type("ab\n\nc\n");
+
+            Assert.AreEqual(3, field.FieldChecks);
+        }
+
+        [TestMethod]
+        public void AHeldModifierDelaysTheLine()
+        {
+            var field = new SlowField { Down = 0x11, WaitsPerCharacter = 1 };
+            field.Type("ab");
+
+            Assert.IsFalse(field.TryBreak());
+            Assert.AreEqual(0, field.Inserts);
+
+            field.Down = 0;
+            Assert.IsTrue(field.TryBreak());
+        }
+
+        [TestMethod]
         public void AFullFieldPausesAndAnUncertainResultStops()
         {
             var full = new SlowField { Full = true };
@@ -112,6 +135,10 @@ namespace TypeThat.Picker.Tests
 
             internal int Inserts { get; private set; }
 
+            internal int FieldChecks { get; private set; }
+
+            internal int Down { get; set; }
+
             internal ManualTime Time { get; } = new();
 
             internal void Type(string text)
@@ -133,7 +160,7 @@ namespace TypeThat.Picker.Tests
                 }
             }
 
-            internal bool TryBreak() => _lineBreak.TryInsert(Check, CheckField, Wait, Time);
+            internal bool TryBreak() => _lineBreak.TryInsert(key => Down == key, Check, CheckField, Wait, Time);
 
             internal void Arrive()
             {
@@ -170,6 +197,8 @@ namespace TypeThat.Picker.Tests
 
             private void CheckField()
             {
+                FieldChecks++;
+                Assert.AreEqual(0, _queue.Count);
                 if (FieldChanged)
                 {
                     throw new InvalidOperationException();
