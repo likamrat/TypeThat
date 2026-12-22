@@ -32,28 +32,37 @@ namespace
         const auto& work = monitor.rcWork;
         assert(bounds.left >= work.left && bounds.top >= work.top && bounds.right <= work.right && bounds.bottom <= work.bottom);
         std::vector<RECT> controls;
+        RECT previousAction{};
         for (auto child = GetWindow(window, GW_CHILD); child; child = GetWindow(child, GW_HWNDNEXT))
         {
             if (!(GetWindowLongW(child, GWL_STYLE) & WS_VISIBLE)) continue;
             const int id = GetDlgCtrlID(child);
             RECT area = Bounds(window, id);
-            assert(area.left >= 0 && area.top >= 0 && area.right <= client.right && area.bottom <= client.bottom);
-            for (auto other : controls)
-            {
-                RECT overlap{};
-                assert(!IntersectRect(&overlap, &area, &other));
-            }
-            controls.push_back(area);
             wchar_t name[32]{}, text[512]{};
             GetClassNameW(child, name, ARRAYSIZE(name));
             const bool button = !_wcsicmp(name, L"Button");
-            if (!button && _wcsicmp(name, L"Static")) continue;
             const bool choice = id == setup::Open || id == setup::KeepData || id == setup::DeleteData;
+            auto outer = area;
+            if (button && !choice) InflateRect(&outer, px(3), px(3));
+            assert(outer.left >= 0 && outer.top >= 0 && outer.right <= client.right && outer.bottom <= client.bottom);
+            for (auto other : controls)
+            {
+                RECT overlap{};
+                assert(!IntersectRect(&overlap, &outer, &other));
+            }
+            controls.push_back(outer);
+            if (!button && _wcsicmp(name, L"Static")) continue;
             if (button && !choice)
             {
                 assert(area.right - area.left == cancel.right - cancel.left && area.bottom - area.top == cancel.bottom - cancel.top);
-                if (id != setup::Browse) assert(area.top == cancel.top);
-                else assert(area.right == cancel.right);
+                if (id == setup::Browse) assert(area.right == cancel.right);
+                else
+                {
+                    assert(area.top == cancel.top);
+                    if (previousAction.right)
+                        assert(std::abs(area.left - previousAction.right - px(12)) <= 1);
+                    previousAction = area;
+                }
                 InflateRect(&area, -px(8), -px(4));
             }
             if (choice) area.left += px(32);
@@ -67,6 +76,37 @@ namespace
             assert(size.right <= area.right && size.bottom <= area.bottom);
         }
         assert(!controls.empty());
+    }
+
+    void CheckActionPaint(const setup::Setup& run, int id, int defaultId)
+    {
+        if (run.contrast) return; // Windows paints the native buttons in contrast themes.
+        const auto button = GetDlgItem(run.window, id);
+        const auto area = Bounds(run.window, id);
+        const int margin = MulDiv(6, run.dpi, 96);
+        const int middle = (area.right - area.left) / 2;
+        const auto source = GetDC(button);
+        const auto dc = CreateCompatibleDC(source);
+        const auto bitmap = CreateCompatibleBitmap(source, area.right - area.left, area.bottom - area.top + margin);
+        assert(dc && bitmap);
+        const auto previous = SelectObject(dc, bitmap);
+        SetViewportOrgEx(dc, -area.left, margin - area.top, nullptr);
+        SendMessageW(run.window, WM_PRINTCLIENT, reinterpret_cast<WPARAM>(dc), PRF_CLIENT);
+        SetViewportOrgEx(dc, 0, margin, nullptr);
+        SendMessageW(button, WM_PRINTCLIENT, reinterpret_cast<WPARAM>(dc), PRF_CLIENT);
+        // Check the gutter, the gap behind the ring and the uninterrupted top padding.
+        const auto surface = GetPixel(dc, middle, -margin);
+        const auto cue = GetPixel(dc, middle, -MulDiv(2, run.dpi, 96));
+        assert(surface != CLR_INVALID && GetRValue(surface) > 200 && GetPixel(dc, middle, -1) == surface);
+        assert(GetFocus() == button ? GetRValue(cue) < 64 : cue == surface);
+        const auto fill = GetPixel(dc, middle, margin);
+        assert(fill != CLR_INVALID && (GetBValue(fill) > GetRValue(fill)) == (id == defaultId));
+        for (int y = 1; y < margin; ++y)
+            assert(GetPixel(dc, middle, y) == fill && GetPixel(dc, middle + 1, y) == fill);
+        SelectObject(dc, previous);
+        DeleteObject(bitmap);
+        DeleteDC(dc);
+        ReleaseDC(button, source);
     }
 
     void CheckDestination(const setup::Setup& run, bool wrapped)
@@ -165,11 +205,21 @@ namespace
             run.Show(Page::Ready);
             check(window);
             assert(run.dpi == fitted && GetFocus() == GetDlgItem(window, IDOK));
+            SendMessageW(window, WM_CHANGEUISTATE, MAKEWPARAM(UIS_CLEAR, UISF_HIDEFOCUS), 0);
+            CheckActionPaint(run, IDOK, IDOK);
             CheckDestination(run, false);
+            assert(cancel.right - cancel.left == px(128) && cancel.bottom - cancel.top == px(36));
             const auto change = Bounds(window, ChangeFolder), license = Bounds(window, License), install = Bounds(window, IDOK);
-            assert(license.left - change.right == cancel.left - install.right && install.left > license.right);
+            const auto gap = license.left - change.right;
+            assert(gap == cancel.left - install.right && std::abs(install.left - license.right - gap) <= 1);
             assert(change.left == Bounds(window, Intro).left && cancel.right == Bounds(window, Intro).right);
-            assert(GetNextDlgTabItem(window, GetDlgItem(window, Destination), FALSE) == GetDlgItem(window, ChangeFolder));
+            auto tab = GetDlgItem(window, Destination);
+            const int actions[]{ ChangeFolder, License, IDOK, IDCANCEL };
+            for (int id : actions)
+            {
+                tab = GetNextDlgTabItem(window, tab, FALSE);
+                assert(tab == GetDlgItem(window, id));
+            }
             const auto ready = Bounds(window, IDCANCEL);
             for (auto page : { Page::Folder, Page::About })
             {
@@ -182,6 +232,9 @@ namespace
                     assert(GetNextDlgTabItem(window, path, FALSE) == GetDlgItem(window, Browse));
                     const auto field = Bounds(window, Path), browse = Bounds(window, Browse);
                     assert(std::abs(field.top + field.bottom - browse.top - browse.bottom) <= 1);
+                    SendMessageW(window, WM_NEXTDLGCTL, reinterpret_cast<WPARAM>(GetDlgItem(window, Browse)), TRUE);
+                    assert(GetFocus() == GetDlgItem(window, Browse));
+                    CheckActionPaint(run, Browse, IDOK);
                     SetWindowTextW(path, L"relative");
                     SendMessageW(window, WM_COMMAND, IDOK, 0);
                     assert(run.page == Page::Folder && GetFocus() == path);
@@ -208,6 +261,12 @@ namespace
             run.Show(Page::Existing);
             check(window);
             assert(GetFocus() == GetDlgItem(window, IDCANCEL));
+            CheckActionPaint(run, IDCANCEL, IDCANCEL);
+            CheckActionPaint(run, IDOK, IDCANCEL);
+            SendMessageW(window, WM_NEXTDLGCTL, reinterpret_cast<WPARAM>(GetDlgItem(window, IDOK)), TRUE);
+            assert(GetFocus() == GetDlgItem(window, IDOK));
+            CheckActionPaint(run, IDCANCEL, IDCANCEL);
+            CheckActionPaint(run, IDOK, IDCANCEL);
             const auto keep = Bounds(window, KeepData), erase = Bounds(window, DeleteData);
             assert(keep.left == Bounds(window, Intro).left && keep.top == erase.top && erase.left > keep.right);
             assert(keep.top > Bounds(window, Intro).bottom && keep.top - Bounds(window, Intro).bottom <= px(16));
@@ -227,7 +286,11 @@ namespace
         {
             run.Show(page);
             CheckLayout(window);
-            if (page == Page::Ready) CheckDestination(run, true);
+            if (page == Page::Ready)
+            {
+                CheckActionPaint(run, IDOK, IDOK);
+                CheckDestination(run, true);
+            }
             RECT client{};
             GetClientRect(window, &client);
             assert(client.right <= 980 && client.bottom <= 600);

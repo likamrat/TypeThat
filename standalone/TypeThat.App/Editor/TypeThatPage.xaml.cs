@@ -133,7 +133,24 @@ namespace TypeThat.App.Editor
             }
         }
 
-        private async Task<ContentDialogResult> ShowEditorDialogAsync(ContentDialog dialog)
+        private sealed partial class EditorDialog : ContentDialog
+        {
+            protected override void OnApplyTemplate()
+            {
+                base.OnApplyTemplate();
+
+                // Set the actual buttons before their first paint, including an initially focused Close action.
+                foreach (var name in new[] { "PrimaryButton", "SecondaryButton", "CloseButton" })
+                {
+                    if (GetTemplateChild(name) is Button button)
+                    {
+                        button.HighContrastAdjustment = ElementHighContrastAdjustment.None;
+                    }
+                }
+            }
+        }
+
+        private async Task<ContentDialogResult> ShowEditorDialogAsync(EditorDialog dialog)
         {
             // The popup has its own visual root. Keep the dialog surface and its buttons on the editor's theme.
             dialog.XamlRoot = XamlRoot;
@@ -175,7 +192,7 @@ namespace TypeThat.App.Editor
 
             try
             {
-                await ShowEditorDialogAsync(new ContentDialog
+                await ShowEditorDialogAsync(new EditorDialog
                 {
                     Title = GetString("GuideTitle"),
                     Content = problem,
@@ -935,7 +952,7 @@ namespace TypeThat.App.Editor
             _confirmingDiscard = true;
             try
             {
-                var dialog = new ContentDialog
+                var dialog = new EditorDialog
                 {
                     Title = GetString("UnsavedTitle"),
                     Content = GetString("UnsavedMessage"),
@@ -1023,7 +1040,7 @@ namespace TypeThat.App.Editor
                 var content = new StackPanel { Spacing = 8 };
                 content.Children.Add(nameBox);
                 content.Children.Add(message);
-                var dialog = new ContentDialog
+                var dialog = new EditorDialog
                 {
                     Title = GetString(duplicate ? "DuplicateFolderTitle" : folder is null ? "NewFolderTitle" : "RenameFolderTitle"),
                     Content = content,
@@ -1148,7 +1165,7 @@ namespace TypeThat.App.Editor
             var focus = BeginEditingOperation(TextList);
             try
             {
-                var dialog = new ContentDialog
+                var dialog = new EditorDialog
                 {
                     Title = GetString("DeleteFolderTitle"),
                     Content = string.Format(CultureInfo.CurrentCulture, GetString("DeleteFolderMessage"), folder.Name),
@@ -1343,7 +1360,7 @@ namespace TypeThat.App.Editor
             var message = original is null
                 ? string.Format(CultureInfo.CurrentCulture, GetString("ReplaceTextDraftMessage"), replacement.Name, destination)
                 : string.Format(CultureInfo.CurrentCulture, GetString("ReplaceTextEditMessage"), replacement.Name, destination, original.Name, GetDestinationName(original.FolderId));
-            var dialog = new ContentDialog
+            var dialog = new EditorDialog
             {
                 Title = GetString("ReplaceTextTitle"),
                 Content = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap },
@@ -1423,7 +1440,7 @@ namespace TypeThat.App.Editor
             var focus = BeginEditingOperation(TextList);
             try
             {
-                var dialog = new ContentDialog
+                var dialog = new EditorDialog
                 {
                     Title = GetString("DeleteTitle"),
                     Content = entry.Name,

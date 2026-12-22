@@ -46,7 +46,7 @@
                     AutomationProperties.LiveSetting="Assertive"
                     IsClosable="False"
                     IsOpen="False" />
-                <Grid ColumnSpacing="8">
+                <Grid ColumnSpacing="8" HighContrastAdjustment="None">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="2*" />
                         <ColumnDefinition Width="1.5*" />
@@ -55,6 +55,7 @@
                     <Button
                         x:Name="CopyFolder"
                         HorizontalAlignment="Stretch"
+                        VerticalAlignment="Stretch"
                         AutomationProperties.AutomationId="TypeThatCopyFolder"
                         Click="CopyFolder_Click"
                         Style="{ThemeResource AccentButtonStyle}">
@@ -64,6 +65,7 @@
                         x:Name="StartFresh"
                         Grid.Column="1"
                         HorizontalAlignment="Stretch"
+                        VerticalAlignment="Stretch"
                         AutomationProperties.AutomationId="TypeThatStartFresh"
                         Click="StartFresh_Click">
                         <TextBlock x:Uid="StartFresh" TextAlignment="Center" TextWrapping="Wrap" />
@@ -71,6 +73,7 @@
                     <Button
                         Grid.Column="2"
                         HorizontalAlignment="Stretch"
+                        VerticalAlignment="Stretch"
                         AutomationProperties.AutomationId="TypeThatCancelSetup"
                         Click="CancelSetup_Click">
                         <TextBlock x:Uid="CancelSetup" TextAlignment="Center" TextWrapping="Wrap" />

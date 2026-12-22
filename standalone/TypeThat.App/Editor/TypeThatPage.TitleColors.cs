@@ -102,7 +102,7 @@ namespace TypeThat.App.Editor
                         picker,
                     },
                 };
-                var dialog = new ContentDialog
+                var dialog = new EditorDialog
                 {
                     Title = GetString(isFolder ? "EditFolderTitleColor" : "EditTextTitleColor"),
                     Content = content,
