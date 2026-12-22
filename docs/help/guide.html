@@ -30,7 +30,7 @@
   <header>
     <h1>TypeThat guide</h1>
     <p>Save text in TypeThat, click a field in another app and press a shortcut. TypeThat types one character at a time, at a speed you choose or as you press keys.</p>
-    <p>Press <kbd>Esc</kbd> to stop typing. Switching fields pauses typing. See <a href="#what-gets-typed">typing limits, line breaks and tabs</a>.</p>
+    <p>Press <kbd>Esc</kbd> to stop typing. Switching fields pauses typing. See <a href="#what-gets-typed">what gets typed, line breaks and tabs</a>.</p>
   </header>
   <nav aria-labelledby="contents">
     <h2 id="contents">Contents</h2>
@@ -171,8 +171,9 @@
     <ul>
       <li>Tabs become four spaces so they don't move focus to another field.</li>
       <li>TypeThat sends line breaks as <kbd>Enter</kbd> in recognized multiline Windows fields and <kbd>Shift</kbd>+<kbd>Enter</kbd> in web fields that identify themselves as multiline.</li>
-      <li>In terminals and other fields TypeThat doesn't recognize as multiline, it refuses text with line breaks before typing anything. Wrapping long lines on screen doesn't make a field multiline.</li>
-      <li>TypeThat won't type into password fields, read-only or disabled fields, or apps running as administrator.</li>
+      <li>In terminals and VS Code, a line break could run a command, so TypeThat types only single-line texts there. Save each command as its own text. This includes the VS Code editor, because its terminal is part of the same app.</li>
+      <li>For other fields TypeThat doesn't recognize as multiline, save each line as its own text.</li>
+      <li>TypeThat types only into fields it can identify as editable. It stays out of password fields, read-only or disabled fields, and apps running as administrator.</li>
     </ul>
 
     <h2 id="organize-saved-texts">Organize saved texts</h2>
