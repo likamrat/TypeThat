@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\TypeThat.Core\TypeThat.Core.csproj" />
+    <Compile Include="..\..\src\TypeThat.App\Editor\TypeThatLibraryEntry.cs;..\..\src\TypeThat.App\Editor\TypeThatPage.LibraryDrop.cs" />
+  </ItemGroup>
+</Project>

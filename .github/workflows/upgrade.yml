@@ -18,12 +18,14 @@ jobs:
        (github.event_name != 'pull_request' && github.ref == 'refs/heads/main'))
     runs-on: windows-2025
     timeout-minutes: 30
+    env:
+      CHECKS: tests\Packaging
     strategy:
       fail-fast: false
       matrix:
         startup: [present, absent]
     steps:
-      # Verify the public baseline with the base branch's pins, before running candidate code.
+      # Verify the original release with the base branch's pins, before running candidate code.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.base.sha || github.sha }}
@@ -31,28 +33,42 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # Files from the original v1.0.0 release, kept at refs/upgrade-baselines/v1.0.0.
+      # Don't use the public download, which can be replaced.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: fd4576eab3cf37c8f937739998522268f85d72aa
+          path: original
+          persist-credentials: false
+
       - name: Verify the original signed release
         working-directory: trusted
         shell: pwsh
         run: |
-          . .\standalone\Packaging\WinGet.ps1
-          $release = Get-WinGetRelease v1.0.0
-          git merge-base --is-ancestor $release.Commit HEAD
+          $commit = '60272152625c1af2a04a28f19d6b579b005aa57f'
+          git merge-base --is-ancestor $commit HEAD
           if ($LASTEXITCODE) { throw 'The release is not in the trusted branch history.' }
-          $project = git show "$($release.Commit):standalone/TypeThat.App/TypeThat.App.csproj"
-          if ($LASTEXITCODE -or ([xml]($project -join "`n")).Project.PropertyGroup.Version -cne $release.Version) {
-            throw 'The tagged project version does not match the baseline.'
+          # This path is fixed by the release commit, not the current layout.
+          $project = git show "${commit}:standalone/TypeThat.App/TypeThat.App.csproj"
+          if ($LASTEXITCODE -or ([xml]($project -join "`n")).Project.PropertyGroup.Version -cne '1.0.0') {
+            throw 'The release project version does not match the baseline.'
           }
+          $checks = @(git ls-files ':(glob)**/UpgradeChecks.ps1')
+          if ($LASTEXITCODE -or $checks.Count -ne 1) { throw 'Expected one trusted UpgradeChecks.ps1.' }
+          . (Resolve-Path -LiteralPath $checks[0])
+
           $directory = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP\baseline"
-          foreach ($name in $release.Hashes.Keys) {
-            Invoke-WebRequest "$($release.Url)/$name" -OutFile "$directory\$name"
-            if ((Get-FileHash -LiteralPath "$directory\$name").Hash -cne $release.Hashes[$name]) {
-              throw "Release digest mismatch: $name"
+          $msi = "$directory\TypeThat-1.0.0-win-x64.msi"
+          Copy-Item ..\original\SHA256SUMS, ..\original\TypeThat-1.0.0-win-x64.msi.sha256 $directory
+          $output = [IO.File]::Create($msi)
+          try {
+            foreach ($part in 1..3) {
+              $bytes = [IO.File]::ReadAllBytes((Resolve-Path "..\original\TypeThat-1.0.0-win-x64.msi.$part"))
+              $output.Write($bytes, 0, $bytes.Length)
             }
           }
-          $msi = Join-Path $directory $release.Msi
-          Assert-WinGetChecksums $release (Get-Content -LiteralPath "$msi.sha256") (Get-Content -LiteralPath "$directory\SHA256SUMS")
-          Assert-ReleaseSignature (Get-AuthenticodeSignature -LiteralPath $msi)
+          finally { $output.Dispose() }
+          $null = Assert-UpgradeBaseline $msi
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -73,8 +89,8 @@ jobs:
         run: |
           dotnet tool install wix --version 5.0.2 --tool-path "$env:RUNNER_TEMP\wix"
           if ($LASTEXITCODE) { throw 'WiX installation failed.' }
-          .\standalone\Tests\Packaging\Test-UpgradeChecks.ps1
-          $digest = .\standalone\Tests\Packaging\New-UpgradeCandidate.ps1 -BaselineDirectory "$env:RUNNER_TEMP\baseline" `
+          & "$env:CHECKS\Test-UpgradeChecks.ps1" -BaselineDirectory "$env:RUNNER_TEMP\baseline"
+          $digest = & "$env:CHECKS\New-UpgradeCandidate.ps1" -BaselineDirectory "$env:RUNNER_TEMP\baseline" `
             -Wix "$env:RUNNER_TEMP\wix\wix.exe" -OutputDirectory "$env:RUNNER_TEMP\unsigned"
           "digest=$digest" >> $env:GITHUB_OUTPUT
 
@@ -84,4 +100,4 @@ jobs:
         env:
           MANIFEST_SHA256: ${{ steps.prepare.outputs.digest }}
         run: |
-          .\standalone\Tests\Packaging\Test-Upgrade.ps1 -ManifestSha256 $env:MANIFEST_SHA256 -Startup '${{ matrix.startup }}'
+          & "$env:CHECKS\Test-Upgrade.ps1" -ManifestSha256 $env:MANIFEST_SHA256 -Startup '${{ matrix.startup }}'

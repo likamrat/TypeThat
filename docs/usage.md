@@ -122,7 +122,7 @@ Right-click the icon or press <kbd>Shift</kbd>+<kbd>F10</kbd> with it focused to
 
 The picker and saved-text shortcuts are inactive while Settings has focus. If you turned them off in the [tray menu](#use-the-system-tray), choose **Turn on shortcuts**.
 
-Settings reports results in a bar below **Saved texts** and the editor. When an action finishes, such as saving a text, its confirmation closes after about 5 seconds unless you point at it or move focus to it. A confirmation with a button, such as **Show in folder** after you export logs, stays for about 7 seconds. Warnings and errors stay until you close them.
+Settings reports results in a bar at the bottom of the window. The bar stays in view when you scroll the page. When an action finishes, such as saving a text, its confirmation closes after about 5 seconds unless you point at it or move focus to it. A confirmation with a button, such as **Show in folder** after you export logs, stays for about 7 seconds. Warnings and errors stay until you close them.
 
 To see more of a long text, drag the grip under **Text to type** or **Typing preview**, or press <kbd>Tab</kbd> to reach it and use the <kbd>Up</kbd> and <kbd>Down</kbd> arrow keys. Each box stops at a maximum height, and longer text scrolls.
 
@@ -364,7 +364,7 @@ Import adds to your library and never replaces or deletes a text. When it finish
 2. To find the file, select **Show in folder** on the message that confirms the export.
 3. Review the logs before sharing them. [Open an issue](https://github.com/likamrat/TypeThat/issues) and include the TypeThat version, what you did and what happened.
 
-<img src="images/typethat-logs-light.png" width="600" alt="The Logs exported message with a Show in folder button, above the Troubleshooting section and its Export logs button.">
+<img src="images/typethat-logs-light.png" width="600" alt="The Logs exported message with a Show in folder button at the bottom of Settings, below the Troubleshooting section and its Export logs button.">
 
 If Settings won't open, look in `%LOCALAPPDATA%\TypeThat\Logs` for the time and event code. Older logs can contain private paths. Don't attach the raw logs, your library or a `.typethat` backup.
 

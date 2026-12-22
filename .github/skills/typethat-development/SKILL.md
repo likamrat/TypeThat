@@ -13,14 +13,14 @@ description: Use when investigating a TypeThat bug, changing the Windows app or 
 
 ## Find the smallest fix
 
-Start at the relevant entry point under `standalone/` and follow the action:
+Start at the relevant entry point and follow the action:
 
 | User action | Start here |
 | --- | --- |
-| Edit, pick a text, change settings or use the tray | `TypeThat.App` |
-| Save, import or restore a library | `TypeThat.Core` for behavior, `TypeThat.Data` for storage |
-| Type into another app or interrupt playback | `TypeThat.Windows` for focus and input, `TypeThat.Core` for pacing |
-| Install, update or remove TypeThat | `Packaging` for the wizard and Windows Installer actions |
+| Edit, pick a text, change settings or use the tray | `src/TypeThat.App` |
+| Save, import or restore a library | `src/TypeThat.Core` for behavior, `src/TypeThat.Data` for storage |
+| Type into another app or interrupt playback | `src/TypeThat.Windows` for focus and input, `src/TypeThat.Core` for pacing |
+| Install, update or remove TypeThat | `packaging` for the wizard and Windows Installer actions |
 
 Reuse the existing controls and logic. Add a layer only if it removes complexity for callers. Keep unrelated cleanup, speculative options and test-only hooks out of the change.
 
