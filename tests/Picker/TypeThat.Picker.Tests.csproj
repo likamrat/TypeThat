@@ -5,6 +5,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\TypeThat.Core\TypeThat.Core.csproj" />
     <ProjectReference Include="..\..\src\TypeThat.Windows\TypeThat.Windows.csproj" />
-    <Compile Include="..\..\src\TypeThat.App\Picker\PickerShortcuts.cs;..\..\src\TypeThat.App\Picker\PlaybackActivation.cs" />
+    <Compile Include="..\..\src\TypeThat.App\AppMessage.cs;..\..\src\TypeThat.App\Picker\PickerShortcuts.cs;..\..\src\TypeThat.App\Picker\PlaybackActivation.cs" />
+    <None Include="..\..\src\TypeThat.App\Picker\Strings\en-us\Picker.resw;..\..\src\TypeThat.App\Strings\en-us\Resources.resw" CopyToOutputDirectory="PreserveNewest" LinkBase="Strings" />
   </ItemGroup>
 </Project>
