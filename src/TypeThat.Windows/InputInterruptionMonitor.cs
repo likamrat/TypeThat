@@ -17,6 +17,7 @@ namespace TypeThat.Windows
         private readonly HookProcedure _mouseCallback;
         private readonly SemaphoreSlim? _keyPresses;
         private readonly bool[] _swallowed = new bool[256];
+        private readonly CommandModifiers _modifiers = new(IsDown);
         private nint _keyboardHook;
         private nint _mouseHook;
         private int _interrupted;
@@ -71,7 +72,8 @@ namespace TypeThat.Windows
         }
 
         // Typing keys are those that type a character or Space, Enter, Tab or Backspace, pressed without Ctrl, Alt or the
-        // Windows key. Shift, Ctrl, Alt, Windows and lock keys are ignored, so a shortcut doesn't type by its modifier alone.
+        // Windows key. AltGr doesn't count as Ctrl or Alt. Shift, Ctrl, Alt, Windows and lock keys are ignored, so a shortcut
+        // doesn't type by its modifier alone.
         public static bool IsTypingKey(uint virtualKey, bool commandModifierHeld) =>
             Classify(virtualKey, commandModifierHeld) == KeyRole.Advance;
 
@@ -88,8 +90,10 @@ namespace TypeThat.Windows
         internal void RequestStop()
         {
             Interlocked.Exchange(ref _stopRequested, 1);
-            Interlocked.Exchange(ref _interrupted, 1);
+            Interrupt();
         }
+
+        internal void Interrupt() => Interlocked.Exchange(ref _interrupted, 1);
 
         private delegate nint HookProcedure(int code, nint message, nint data);
 
@@ -121,7 +125,7 @@ namespace TypeThat.Windows
             {
                 if (_keyPresses is not null)
                 {
-                    if (DriveTyping(message, key.VirtualKey & 0xFF))
+                    if (DriveTyping(message, key.VirtualKey & 0xFF, key.ScanCode))
                     {
                         return 1;
                     }
@@ -141,9 +145,10 @@ namespace TypeThat.Windows
 
         // Runs in the hook, so it only records the key and returns; the playback thread checks the field and types. Returns
         // whether to swallow the key. A swallowed key's release is swallowed too, so the app never sees half a key press.
-        private bool DriveTyping(nint message, uint virtualKey)
+        private bool DriveTyping(nint message, uint virtualKey, uint scanCode)
         {
             var down = message is 0x0100 or 0x0104;
+            _modifiers.Track(virtualKey, scanCode, down);
             if (!down)
             {
                 if (_swallowed[virtualKey])
@@ -155,8 +160,7 @@ namespace TypeThat.Windows
                 return false;
             }
 
-            var commandModifierHeld = IsDown(0x11) || IsDown(0x12) || IsDown(0x5B) || IsDown(0x5C);
-            switch (Classify(virtualKey, commandModifierHeld))
+            switch (Classify(virtualKey, _modifiers.Held))
             {
                 case KeyRole.Advance when !Interrupted:
                     _swallowed[virtualKey] = true;
@@ -177,7 +181,7 @@ namespace TypeThat.Windows
             }
         }
 
-        private static bool IsDown(int virtualKey) => (NativeMethods.GetAsyncKeyState(virtualKey) & 0x8000) != 0;
+        internal static bool IsDown(int virtualKey) => (NativeMethods.GetAsyncKeyState(virtualKey) & 0x8000) != 0;
 
         private nint MouseCallback(int code, nint message, nint data)
         {

@@ -1553,9 +1553,13 @@ namespace TypeThat.App.Editor
             // In key-driven mode, Tab advances the preview instead of moving focus.
             if (_previewKeyPresses is SemaphoreSlim keyPresses && e.Key != global::Windows.System.VirtualKey.Escape)
             {
-                var ctrl = global::Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(global::Windows.System.VirtualKey.Control);
-                var menu = global::Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(global::Windows.System.VirtualKey.Menu);
-                var held = ((ctrl | menu) & global::Windows.UI.Core.CoreVirtualKeyStates.Down) != 0;
+                static bool IsDown(global::Windows.System.VirtualKey key) =>
+                    (global::Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(key) & global::Windows.UI.Core.CoreVirtualKeyStates.Down) != 0;
+
+                // Windows reports AltGr as left Ctrl and right Alt. Keys here only reach the preview, so that pair can always type.
+                var altGr = IsDown(global::Windows.System.VirtualKey.LeftControl) && IsDown(global::Windows.System.VirtualKey.RightMenu) &&
+                    !IsDown(global::Windows.System.VirtualKey.RightControl) && !IsDown(global::Windows.System.VirtualKey.LeftMenu);
+                var held = !altGr && (IsDown(global::Windows.System.VirtualKey.Control) || IsDown(global::Windows.System.VirtualKey.Menu));
                 if (InputInterruptionMonitor.IsTypingKey((uint)e.Key, held))
                 {
                     e.Handled = true;

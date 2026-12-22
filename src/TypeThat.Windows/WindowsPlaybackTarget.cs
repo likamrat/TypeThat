@@ -129,7 +129,13 @@ namespace TypeThat.Windows
             var inputs = textElement is "\r" or "\n" or "\r\n"
                 ? KeyboardInputEncoder.LineBreak(_kind == TextDestinationKind.MultilinePrompt)
                 : KeyboardInputEncoder.Unicode(textElement);
-            CheckCurrentTarget();
+            if (!CommandModifiers.WaitForRelease(
+                InputInterruptionMonitor.IsDown, CheckStillInFront, CheckCurrentTarget, () => Thread.Sleep(5), TimeProvider.System))
+            {
+                _monitor?.Interrupt();
+                throw new OperationCanceledException("Ctrl, Alt or the Windows key stayed down.");
+            }
+
             if ((NativeMethods.GetAsyncKeyState(0x1B) & 0x8000) != 0)
             {
                 _monitor?.RequestStop();
@@ -303,6 +309,15 @@ namespace TypeThat.Windows
 
             // The UI Automation calls above can block, so check again for input that arrived meanwhile.
             CheckInterrupted();
+        }
+
+        private void CheckStillInFront()
+        {
+            CheckInterrupted();
+            if (!IsCurrent())
+            {
+                throw new TypeThatProblemException(TypeThatProblemException.Kind.DestinationChanged);
+            }
         }
 
         private void CheckInterrupted()

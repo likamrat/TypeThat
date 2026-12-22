@@ -219,6 +219,7 @@ To type a text at your own pace, turn on **Type as I press keys** under **Typing
 Start the text from the picker or with its shortcut. Nothing is typed until you press a key:
 
 - Letters, numbers, punctuation, <kbd>Space</kbd>, <kbd>Enter</kbd>, <kbd>Tab</kbd> and <kbd>Backspace</kbd> each type the next character. A tab in the text, typed as four spaces, takes one key press.
+- Characters you type with <kbd>AltGr</kbd> count too. The next character appears when you release <kbd>AltGr</kbd>.
 - <kbd>Shift</kbd>, <kbd>Caps Lock</kbd> and the other modifier and lock keys do nothing on their own.
 - <kbd>Esc</kbd> stops typing.
 - Other keys, such as the arrow keys or a key pressed with <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd>, pause typing, and so do mouse clicks and switching to another window or field. That key or click still reaches the app.
