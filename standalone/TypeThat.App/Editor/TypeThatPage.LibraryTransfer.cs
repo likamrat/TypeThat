@@ -44,7 +44,7 @@ namespace TypeThat.App.Editor
             var focus = BeginEditingOperation(LibraryMenuButton);
             try
             {
-                var disclosure = new ContentDialog
+                var disclosure = new EditorDialog
                 {
                     Title = GetString("ExportLibraryTitle"),
                     Content = GetString("ExportLibraryDisclosure"),
@@ -148,7 +148,7 @@ namespace TypeThat.App.Editor
 
         private async Task ShowImportDetailsAsync(string title, string body)
         {
-            await ShowEditorDialogAsync(new ContentDialog
+            await ShowEditorDialogAsync(new EditorDialog
             {
                 Title = title,
                 Content = new ScrollViewer

@@ -66,7 +66,7 @@ namespace TypeThat.App.Editor
                 var warning = new TextBlock { TextWrapping = TextWrapping.Wrap };
                 AutomationProperties.SetLiveSetting(value, AutomationLiveSetting.Polite);
                 AutomationProperties.SetLiveSetting(warning, AutomationLiveSetting.Assertive);
-                var dialog = new ContentDialog
+                var dialog = new EditorDialog
                 {
                     Title = EditorStrings.GetString(prefix + "Header"),
                     Content = new StackPanel

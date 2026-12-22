@@ -153,7 +153,7 @@ namespace TypeThat.App.Editor
                 var nameBox = new TextBox { Header = GetString("TextTitleLabel"), Text = entry.Name };
                 Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(nameBox, GetString("RenameTextTitle"));
                 var message = new TextBlock { TextWrapping = TextWrapping.Wrap };
-                var dialog = new ContentDialog
+                var dialog = new EditorDialog
                 {
                     Title = GetString("RenameTextTitle"),
                     Content = new StackPanel { Spacing = 8, Children = { nameBox, message } },

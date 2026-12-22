@@ -952,6 +952,8 @@
                                     <ResourceDictionary>
                                         <ResourceDictionary.ThemeDictionaries>
                                             <ResourceDictionary x:Key="Default">
+                                                <Visibility x:Key="ButtonChevronVisibility">Visible</Visibility>
+                                                <Visibility x:Key="RowChevronVisibility">Collapsed</Visibility>
                                                 <Style x:Key="LibraryIconStyle" TargetType="FontIcon">
                                                     <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
                                                 </Style>
@@ -961,6 +963,8 @@
                                             </ResourceDictionary>
                                             <!-- Use the row's own text/highlight pair without automatic text backplates. -->
                                             <ResourceDictionary x:Key="HighContrast">
+                                                <Visibility x:Key="ButtonChevronVisibility">Collapsed</Visibility>
+                                                <Visibility x:Key="RowChevronVisibility">Visible</Visibility>
                                                 <Style x:Key="LibraryIconStyle" TargetType="FontIcon">
                                                     <Setter Property="HighContrastAdjustment" Value="None" />
                                                 </Style>
@@ -1028,7 +1032,6 @@
                                                     <ResourceDictionary>
                                                         <ResourceDictionary.ThemeDictionaries>
                                                             <ResourceDictionary x:Key="Default">
-                                                                <Style x:Key="FolderChevronStyle" TargetType="FontIcon" />
                                                                 <SolidColorBrush x:Key="ToggleButtonBackgroundPointerOver" Color="{ThemeResource SubtleFillColorSecondary}" />
                                                                 <SolidColorBrush x:Key="ToggleButtonBackgroundPressed" Color="{ThemeResource SubtleFillColorTertiary}" />
                                                                 <SolidColorBrush x:Key="ToggleButtonBackgroundDisabled" Color="Transparent" />
@@ -1042,11 +1045,6 @@
                                                                 <SolidColorBrush x:Key="ToggleButtonForegroundCheckedDisabled" Color="{ThemeResource TextFillColorDisabled}" />
                                                             </ResourceDictionary>
                                                             <ResourceDictionary x:Key="HighContrast">
-                                                                <!-- The transparent toggle sits on the row, not a button face. -->
-                                                                <Style x:Key="FolderChevronStyle" TargetType="FontIcon">
-                                                                    <Setter Property="Foreground" Value="{Binding Foreground, ElementName=SubtitleText, Mode=OneWay}" />
-                                                                    <Setter Property="HighContrastAdjustment" Value="None" />
-                                                                </Style>
                                                                 <SolidColorBrush x:Key="ToggleButtonBackgroundPointerOver" Color="Transparent" />
                                                                 <SolidColorBrush x:Key="ToggleButtonBackgroundPressed" Color="Transparent" />
                                                                 <SolidColorBrush x:Key="ToggleButtonBackgroundDisabled" Color="Transparent" />
@@ -1063,8 +1061,24 @@
                                                     FontSize="10"
                                                     Glyph="{x:Bind views:TypeThatPage.FolderChevron(IsExpanded)}"
                                                     MirroredWhenRightToLeft="True"
-                                                    Style="{ThemeResource FolderChevronStyle}" />
+                                                    Visibility="{ThemeResource ButtonChevronVisibility}" />
                                             </ToggleButton>
+                                            <!-- In contrast themes the transparent toggle needs the row's foreground, not the button's. -->
+                                            <Grid
+                                                Height="28"
+                                                VerticalAlignment="Top"
+                                                IsHitTestVisible="False"
+                                                Visibility="{x:Bind views:TypeThatPage.FolderToggleVisibility(IsFolderTarget)}">
+                                                <FontIcon
+                                                    HorizontalAlignment="Center"
+                                                    VerticalAlignment="Center"
+                                                    AutomationProperties.AccessibilityView="Raw"
+                                                    FontSize="10"
+                                                    Glyph="{x:Bind views:TypeThatPage.FolderChevron(IsExpanded)}"
+                                                    MirroredWhenRightToLeft="True"
+                                                    Style="{ThemeResource LibraryIconStyle}"
+                                                    Visibility="{ThemeResource RowChevronVisibility}" />
+                                            </Grid>
                                             <FontIcon
                                                 Grid.Column="1"
                                                 Margin="{x:Bind views:TypeThatPage.LibraryEntryIndent(IsIndented)}"
