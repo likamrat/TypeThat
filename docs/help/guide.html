@@ -170,7 +170,7 @@
     <p>TypeThat types plain text without using the clipboard. It adds no final <kbd>Enter</kbd>. The receiving app decides what each keystroke does.</p>
     <ul>
       <li>Tabs become four spaces so they don't move focus to another field.</li>
-      <li>In standard multiline Windows text boxes, TypeThat types a line-break character, which adds a line without pressing the window's default button. It sends <kbd>Enter</kbd> in rich text fields, such as Notepad, and <kbd>Shift</kbd>+<kbd>Enter</kbd> in web fields that identify themselves as multiline.</li>
+      <li>In multiline Windows text boxes, a line break adds a line without pressing the window's default button, such as <b>OK</b> or <b>Send</b>. In web fields that identify themselves as multiline, TypeThat sends <kbd>Shift</kbd>+<kbd>Enter</kbd>.</li>
       <li>In terminals and VS Code, a line break could run a command, so TypeThat types only single-line texts there. Save each command as its own text. This includes the VS Code editor, because its terminal is part of the same app.</li>
       <li>For other fields TypeThat doesn't recognize as multiline, save each line as its own text.</li>
       <li>TypeThat types only into fields it can identify as editable. It stays out of password fields, read-only or disabled fields, and apps running as administrator.</li>
