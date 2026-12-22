@@ -56,12 +56,12 @@ public sealed partial class MainWindow : WindowEx
 
     internal bool HasWarning => Status.IsOpen && Status.Severity == InfoBarSeverity.Warning;
 
-    internal void AnnounceWarning()
+    internal void AnnounceWarning(AppMessage message)
     {
         FrameworkElementAutomationPeer.CreatePeerForElement(Status)?.RaiseNotificationEvent(
             AutomationNotificationKind.ActionAborted,
             AutomationNotificationProcessing.ImportantMostRecent,
-            _resources.GetString("TrayShortcutWarning"),
+            message.Text,
             "TypeThatWarning");
     }
 

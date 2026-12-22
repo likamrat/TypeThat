@@ -11,6 +11,24 @@ namespace TypeThat.Editor.Tests;
 public sealed class EditorFocusTests
 {
     [DataTestMethod]
+    [DataRow(783, 815, 679)] // A button the message would cover moves up just enough.
+    [DataRow(809, 841, 705)] // Its edge was already cut off.
+    [DataRow(820, 852, null)] // Mostly out of view before the message.
+    [DataRow(600, 632, null)] // Still in view: the page stays where the reader left it.
+    [DataRow(1423, 1455, null)] // Scrolled away on purpose.
+    [DataRow(-40, 800, null)]
+    [DataRow(10, 820, 649)] // Taller than what is left: keep its top.
+    public void AMessageKeepsTheFocusedAreaInViewWithoutOtherwiseMovingThePage(int top, int bottom, int? expected) =>
+        Assert.AreEqual((double?)expected, PageScroll.AfterShrinking(639, 828, 775, top, bottom));
+
+    [DataTestMethod]
+    [DataRow(783, 944, 755)] // The text below the preview buttons comes into view with them.
+    [DataRow(100, 261, 639)]
+    [DataRow(-30, 131, 609)]
+    public void ShowingThePreviewScrollsNoFurtherThanNeeded(int top, int bottom, int expected) =>
+        Assert.AreEqual(expected, PageScroll.ToShow(639, 828, top, bottom));
+
+    [DataTestMethod]
     [DataRow(2, 3, 0, 3)]
     [DataRow(0, 4, 0, 2)]
     [DataRow(4, 5, 2, 3)]

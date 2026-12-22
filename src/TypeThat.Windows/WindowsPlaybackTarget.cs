@@ -18,9 +18,10 @@ namespace TypeThat.Windows
         private readonly int[] _runtimeId;
         private readonly string _providerProcessName;
         private readonly TextDestinationKind _kind;
+        private readonly SentLineBreak? _sentLineBreak;
         private InputInterruptionMonitor? _monitor;
 
-        private WindowsPlaybackTarget(nint window, int processId, int providerProcessId, string providerProcessName, int[] runtimeId, TextDestinationKind kind)
+        private WindowsPlaybackTarget(nint window, int processId, int providerProcessId, string providerProcessName, int[] runtimeId, TextDestinationKind kind, nint control)
         {
             _window = window;
             _processId = processId;
@@ -28,6 +29,7 @@ namespace TypeThat.Windows
             _providerProcessName = providerProcessName;
             _runtimeId = runtimeId;
             _kind = kind;
+            _sentLineBreak = kind == TextDestinationKind.MultilineRichEditByMessage ? SentLineBreak.For(control) : null;
         }
 
         public static WindowsPlaybackTarget Capture()
@@ -76,7 +78,7 @@ namespace TypeThat.Windows
             }
 
             var processName = process.ProcessName;
-            return new WindowsPlaybackTarget(window, (int)processId, providerProcessId, providerProcessName, element.GetRuntimeId(), ClassifyDestination(processName, element, windowClass));
+            return new WindowsPlaybackTarget(window, (int)processId, providerProcessId, providerProcessName, element.GetRuntimeId(), ClassifyDestination(processName, element, windowClass), element.Current.NativeWindowHandle);
         }
 
         public bool Restore()
@@ -126,17 +128,47 @@ namespace TypeThat.Windows
         {
             ArgumentException.ThrowIfNullOrEmpty(textElement);
             DestinationInputPolicy.Validate(textElement, _kind);
-            var inputs = textElement is "\r" or "\n" or "\r\n"
-                ? KeyboardInputEncoder.LineBreak(_kind == TextDestinationKind.MultilinePrompt)
-                : KeyboardInputEncoder.Unicode(textElement);
+            var isLineBreak = textElement is "\r" or "\n" or "\r\n";
+            if (_sentLineBreak is not null)
+            {
+                if (!(isLineBreak
+                    ? _sentLineBreak.TryInsert(InputInterruptionMonitor.IsDown, CheckStillInFront, CheckFieldAndEscape, () => Thread.Sleep(5), TimeProvider.System)
+                    : _sentLineBreak.TryTrackTyping(textElement.Length, CheckStillInFront, () => Thread.Sleep(5), TimeProvider.System)))
+                {
+                    _monitor?.Interrupt();
+                    throw new OperationCanceledException("The field didn't confirm the typed text.");
+                }
+
+                if (isLineBreak)
+                {
+                    return;
+                }
+            }
+
+            if (!CommandModifiers.WaitForRelease(
+                InputInterruptionMonitor.IsDown, CheckStillInFront, CheckCurrentTarget, () => Thread.Sleep(5), TimeProvider.System))
+            {
+                _monitor?.Interrupt();
+                throw new OperationCanceledException("Ctrl, Alt or the Windows key stayed down.");
+            }
+
+            CheckEscape();
+            SendSequence(isLineBreak ? KeyboardInputEncoder.LineBreak(_kind) : KeyboardInputEncoder.Unicode(textElement));
+        }
+
+        private void CheckFieldAndEscape()
+        {
             CheckCurrentTarget();
+            CheckEscape();
+        }
+
+        private void CheckEscape()
+        {
             if ((NativeMethods.GetAsyncKeyState(0x1B) & 0x8000) != 0)
             {
                 _monitor?.RequestStop();
                 throw new OperationCanceledException("Typing stopped with Escape.");
             }
-
-            SendSequence(inputs);
         }
 
         public static bool ActivationModifiersReleased(uint activationKey = 0)
@@ -232,13 +264,10 @@ namespace TypeThat.Windows
             }
 
             var properties = element.Current;
-            var nativeEdit = properties.ClassName.Equals("Edit", StringComparison.OrdinalIgnoreCase) ||
-                properties.ClassName.StartsWith("RichEdit", StringComparison.OrdinalIgnoreCase) ||
-                properties.ClassName.StartsWith("WindowsForms10.EDIT.", StringComparison.OrdinalIgnoreCase);
-            if (nativeEdit && properties.NativeWindowHandle != 0 &&
-                (NativeMethods.GetWindowLongPtr(properties.NativeWindowHandle, -16) & 0x0004) != 0)
+            if (properties.NativeWindowHandle != 0 &&
+                ClassifyNativeEditor(properties.NativeWindowHandle, properties.ClassName) is { } nativeEditor)
             {
-                return TextDestinationKind.MultilineEditor;
+                return nativeEditor;
             }
 
             // VS Code hosts its integrated terminal in the same process, so none of its fields get line breaks.
@@ -255,6 +284,21 @@ namespace TypeThat.Windows
             }
 
             return TextDestinationKind.SingleLine;
+        }
+
+        internal static TextDestinationKind? ClassifyNativeEditor(nint control, string className)
+        {
+            var unicode = true;
+            var parent = NativeMethods.GetAncestor(control, 1);
+
+            // The last ancestor is the desktop.
+            for (var (window, next) = (control, parent); next != 0; (window, next) = (next, NativeMethods.GetAncestor(next, 1)))
+            {
+                unicode &= NativeMethods.IsWindowUnicode(window);
+            }
+
+            return DestinationInputPolicy.ClassifyNativeEditor(
+                className, NativeMethods.GetWindowLongPtr(control, -16), NativeMethods.GetClassName(parent), unicode);
         }
 
         private static void EnsureNotElevated(Process process)
@@ -303,6 +347,15 @@ namespace TypeThat.Windows
 
             // The UI Automation calls above can block, so check again for input that arrived meanwhile.
             CheckInterrupted();
+        }
+
+        private void CheckStillInFront()
+        {
+            CheckInterrupted();
+            if (!IsCurrent())
+            {
+                throw new TypeThatProblemException(TypeThatProblemException.Kind.DestinationChanged);
+            }
         }
 
         private void CheckInterrupted()

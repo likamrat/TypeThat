@@ -4,6 +4,7 @@
 
 using System.Runtime.InteropServices;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using TypeThat.Core;
 using TypeThat.Windows;
 
 namespace TypeThat.Picker.Tests
@@ -37,7 +38,7 @@ namespace TypeThat.Picker.Tests
         [TestMethod]
         public void BrowserLineBreakUsesShiftEnterAndReleasesBothKeys()
         {
-            var inputs = KeyboardInputEncoder.LineBreak(shiftEnter: true);
+            var inputs = KeyboardInputEncoder.LineBreak(TextDestinationKind.MultilinePrompt);
 
             CollectionAssert.AreEqual(new ushort[] { 0x10, 0x0D, 0x0D, 0x10 }, inputs.Select(input => input.Keyboard.VirtualKey).ToArray());
             CollectionAssert.AreEqual(new uint[] { 0, 0, 0x0002, 0x0002 }, inputs.Select(input => input.Keyboard.Flags).ToArray());
@@ -45,12 +46,34 @@ namespace TypeThat.Picker.Tests
         }
 
         [TestMethod]
-        public void NativeEditorLineBreakDoesNotIntroduceAnExtraEnter()
+        public void LineBreakInARichEditThatAcceptsEnterIsOneEnter()
         {
-            var inputs = KeyboardInputEncoder.LineBreak(shiftEnter: false);
+            var inputs = KeyboardInputEncoder.LineBreak(TextDestinationKind.MultilineEditor);
 
             CollectionAssert.AreEqual(new ushort[] { 0x0D, 0x0D }, inputs.Select(input => input.Keyboard.VirtualKey).ToArray());
             CollectionAssert.AreEqual(new uint[] { 0, 0x0002 }, inputs.Select(input => input.Keyboard.Flags).ToArray());
+        }
+
+        [TestMethod]
+        [DataRow(TextDestinationKind.MultilineEditBox, '\n')]
+        [DataRow(TextDestinationKind.MultilineRichEdit, '\u2029')]
+        public void EditAndRichEditLineBreaksAreTypedCharactersThatCannotPressADefaultButton(TextDestinationKind destination, char expected)
+        {
+            var inputs = KeyboardInputEncoder.LineBreak(destination);
+
+            CollectionAssert.AreEqual(new ushort[] { 0, 0 }, inputs.Select(input => input.Keyboard.VirtualKey).ToArray());
+            CollectionAssert.AreEqual(new ushort[] { expected, expected }, inputs.Select(input => input.Keyboard.ScanCode).ToArray());
+            CollectionAssert.AreEqual(new uint[] { 0x0004, 0x0006 }, inputs.Select(input => input.Keyboard.Flags).ToArray());
+            Assert.IsTrue(inputs.All(input => input.Keyboard.ExtraInfo == NativeMethods.InputTag));
+        }
+
+        [TestMethod]
+        [DataRow(TextDestinationKind.Terminal)]
+        [DataRow(TextDestinationKind.SingleLine)]
+        [DataRow(TextDestinationKind.MultilineRichEditByMessage)]
+        public void NoKeyExistsForFieldsWithoutASafeOne(TextDestinationKind destination)
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => KeyboardInputEncoder.LineBreak(destination));
         }
 
         [TestMethod]
@@ -60,7 +83,7 @@ namespace TypeThat.Picker.Tests
         [DataRow(3, true, false)]
         public void PartialShiftEnterOnlyReleasesKeysStillDown(int acceptedCount, bool shiftHeld, bool enterHeld)
         {
-            var inputs = KeyboardInputEncoder.LineBreak(shiftEnter: true);
+            var inputs = KeyboardInputEncoder.LineBreak(TextDestinationKind.MultilinePrompt);
             var releases = KeyboardInputEncoder.PendingKeyReleases(inputs.AsSpan(0, acceptedCount));
             ushort[] expected = enterHeld ? [0x0D, 0x10] : shiftHeld ? [0x10] : [];
 

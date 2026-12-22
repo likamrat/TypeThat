@@ -102,7 +102,7 @@ Right-click the icon or press <kbd>Shift</kbd>+<kbd>F10</kbd> with it focused to
 
 <img src="images/typethat-tray-light.png" width="190" alt="The TypeThat tray menu: Open TypeThat, New text, Turn off shortcuts and Exit.">
 
-- **Open TypeThat** returns to Settings. If you see a shortcut warning, open Settings to read the details.
+- **Open TypeThat** returns to Settings. If the icon's tooltip says **shortcut warning**, open Settings to read the details.
 - **New text** starts a draft. If you have unsaved changes, TypeThat asks before discarding them.
 - **Turn off shortcuts** disables the picker and saved-text shortcuts until you choose **Turn on shortcuts** or restart TypeThat. You can still edit and preview texts in Settings.
 - **Exit** quits TypeThat regardless of the **Close** setting. TypeThat still asks before discarding unsaved changes.
@@ -158,7 +158,7 @@ TypeThat saves your pins, recent texts and open folders in `picker.json`, next t
 
 ### Pause and resume
 
-To stop typing, press <kbd>Esc</kbd>. Anything already typed stays in the field. Once automatic typing starts, pressing another key, clicking, scrolling or switching windows or fields pauses it. The key or click still reaches the app. If you interrupt the initial delay before the first character, start the text again.
+To stop typing, press <kbd>Esc</kbd>. Anything already typed stays in the field. Once automatic typing starts, pressing another key, clicking, scrolling or switching windows or fields pauses it. The key or click still reaches the app. If you interrupt the initial delay, you can resume from the first character.
 
 The character being typed as you stop, pause or switch windows can still appear, sometimes in the other window.
 
@@ -172,7 +172,7 @@ TypeThat remembers one paused text. Starting a text from the beginning, closing 
 
 To try pausing before you type into another app, use **Preview typing** in Settings. While the preview plays or is paused, the **Typing preview** card lists these keys under its name.
 
-- To pause, press <kbd>Space</kbd>, select **Pause preview**, click the preview box or press another key in it. Pausing before any text appears stops the preview.
+- To pause, press <kbd>Space</kbd>, select **Pause preview**, click the preview box or press another key in it.
 - To resume, press <kbd>Space</kbd> or select **Resume preview**. It waits the delay, then types the rest after the last character shown.
 - To stop, select **Stop preview** or press <kbd>Esc</kbd> anywhere in the card.
 
@@ -223,9 +223,10 @@ To type a text at your own pace, turn on **Type as I press keys** under **Typing
 Start the text from the picker or with its shortcut. Nothing is typed until you press a key:
 
 - Letters, numbers, punctuation, <kbd>Space</kbd>, <kbd>Enter</kbd>, <kbd>Tab</kbd> and <kbd>Backspace</kbd> each type the next character. A tab in the text, typed as four spaces, takes one key press.
+- Characters you type with <kbd>AltGr</kbd> count too. The next character appears when you release <kbd>AltGr</kbd>.
 - <kbd>Shift</kbd>, <kbd>Caps Lock</kbd> and the other modifier and lock keys do nothing on their own.
 - <kbd>Esc</kbd> stops typing.
-- Other keys, such as the arrow keys or a key pressed with <kbd>Ctrl</kbd>, <kbd>Alt</kbd>, <kbd>AltGr</kbd> or <kbd>Win</kbd>, pause typing, and so do mouse clicks and switching to another window or field. That key or click still reaches the app.
+- Other keys, such as the arrow keys or a key pressed with <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd>, pause typing, and so do mouse clicks and switching to another window or field. That key or click still reaches the app.
 - After 30 seconds without a typing key, TypeThat pauses, even if you're still waiting to type the first character.
 
 The keys that type the text never reach the app. Once the last character is typed, or typing stops or pauses, your keys work as usual again. To continue a paused text, resume it from the picker or with its shortcut, as described in [Pause and resume](#pause-and-resume). Typing continues with your next key press.
@@ -238,11 +239,11 @@ Saving a text with **Type as I press keys** on writes the library in format vers
 
 ## What gets typed
 
-TypeThat types only into the field that has keyboard focus, and only if it can identify that field as editable. It stays out of password fields, read-only or disabled fields, and apps running as administrator. If it can't use a field, it types nothing and shows the reason in the picker or Settings.
+TypeThat types only into the field that has keyboard focus, and only if it can identify that field as editable. It stays out of password fields, read-only or disabled fields, and apps running as administrator. If it can't use a field, it types nothing and gives the reason in a Windows notification and in Settings.
 
 - TypeThat types plain Unicode text. Fonts, colors and syntax highlighting come from the app you type into.
 - It doesn't add a final <kbd>Enter</kbd>. What any typed key does in the destination app is up to that app.
-- Text with line breaks works in fields TypeThat recognizes as multiline. It sends <kbd>Enter</kbd> in supported Windows controls and <kbd>Shift</kbd>+<kbd>Enter</kbd> in web text boxes that identify themselves as multiline. For other fields, save each line as its own text.
+- Text with line breaks works in fields TypeThat recognizes as multiline. In Windows text boxes, a line break adds a line without pressing the window's default button, such as **OK** or **Send**. In web text boxes that identify themselves as multiline, TypeThat sends <kbd>Shift</kbd>+<kbd>Enter</kbd>. For other fields, save each line as its own text.
 - In terminals and VS Code, a line break could run a command, so TypeThat types only single-line texts there. Save each command as its own text. This includes the VS Code editor, because its terminal is part of the same app.
 - Tabs are typed as four spaces. A <kbd>Tab</kbd> key press moves focus between controls in most apps, so TypeThat never types one.
 

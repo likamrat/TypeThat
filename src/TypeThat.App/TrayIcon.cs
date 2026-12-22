@@ -86,7 +86,7 @@ internal sealed class TrayIcon : IDisposable
         }
     }
 
-    internal bool TryShowShortcutWarning()
+    internal bool TryShowWarning(AppMessage message)
     {
         if (!IsAvailable)
         {
@@ -98,7 +98,7 @@ internal sealed class TrayIcon : IDisposable
         warning.uFlags = NIF_INFO | NIF_REALTIME | NIF_SHOWTIP;
         warning.dwInfoFlags = NIIF_WARNING | NIIF_RESPECT_QUIET_TIME;
         warning.szInfoTitle = "TypeThat";
-        warning.szInfo = _resources.GetString("TrayShortcutWarning");
+        warning.szInfo = message.NotificationText;
         return PInvoke.Shell_NotifyIcon(NIM_MODIFY, warning);
     }
 

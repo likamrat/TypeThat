@@ -739,7 +739,10 @@
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <ScrollViewer
+            x:Name="PageScroller"
+            SizeChanged="PageScroller_SizeChanged"
+            VerticalScrollBarVisibility="Auto">
             <Grid
                 Padding="24,16,24,32"
                 BringIntoViewRequested="PageContent_BringIntoViewRequested"

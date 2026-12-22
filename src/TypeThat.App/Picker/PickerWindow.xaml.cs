@@ -53,7 +53,7 @@ namespace TypeThat.App.Picker
         private bool _closed;
         private bool _shutdownRequested;
 
-        public event Action<string>? Warning;
+        internal event Action<AppMessage>? Warning;
 
         public PickerWindow(AppData data, Action showEditor)
         {
@@ -144,18 +144,24 @@ namespace TypeThat.App.Picker
             }
         }
 
-        private void Report(string key, InfoBarSeverity severity = InfoBarSeverity.Informational) => ReportMessage(GetString(key), severity);
+        private void Report(string key, InfoBarSeverity severity = InfoBarSeverity.Informational) =>
+            Report(AppMessage.Fixed(GetString, key), severity);
 
-        private void ReportMessage(string message, InfoBarSeverity severity = InfoBarSeverity.Informational)
+        private void Report(AppMessage message, InfoBarSeverity severity)
         {
-            if (_closed)
+            if (!_closed && !AppWindow.IsVisible && severity is InfoBarSeverity.Warning or InfoBarSeverity.Error)
             {
+                Warning?.Invoke(message);
                 return;
             }
 
-            if (!AppWindow.IsVisible && severity is InfoBarSeverity.Warning or InfoBarSeverity.Error)
+            ShowStatus(message.Text, severity);
+        }
+
+        private void ShowStatus(string message, InfoBarSeverity severity = InfoBarSeverity.Informational)
+        {
+            if (_closed)
             {
-                Warning?.Invoke(message);
                 return;
             }
 
@@ -171,10 +177,8 @@ namespace TypeThat.App.Picker
             exception is IOException or InvalidDataException or UnauthorizedAccessException or JsonException or ArgumentException or
                 InvalidOperationException or Win32Exception or ElementNotAvailableException or COMException;
 
-        private void ShowError(Exception exception, string fallback)
-        {
-            Report(exception is TypeThatProblemException problem ? problem.ResourceKey : fallback, InfoBarSeverity.Error);
-        }
+        private void ShowError(Exception exception, string fallback) =>
+            Report(AppMessage.ForError(GetString, exception, fallback), InfoBarSeverity.Error);
 
         public bool IsShortcutAvailable(TextShortcut shortcut) => _shortcuts.IsAvailable(shortcut);
 
@@ -219,9 +223,9 @@ namespace TypeThat.App.Picker
                 if (ShortcutRegistrationFailed)
                 {
                     _data.Log("shortcut.conflict");
-                    ReportMessage(conflicts.Any(action => action.Text is null)
-                        ? Format("PickerShortcutInUse", _data.PickerShortcut)
-                        : GetString("ProblemShortcutInUse"), InfoBarSeverity.Warning);
+                    Report(conflicts.Any(action => action.Text is null)
+                        ? AppMessage.ForShortcut(GetString, "PickerShortcutInUse", _data.PickerShortcut)
+                        : AppMessage.Fixed(GetString, "ProblemShortcutInUse"), InfoBarSeverity.Warning);
                 }
             }
             catch (Win32Exception)
@@ -859,7 +863,7 @@ namespace TypeThat.App.Picker
                 _interruptTimer.Start();
                 _focusTimer.Start();
                 started = true;
-                if (resumeFrom == 0)
+                if (!PlaybackActivation.IsResuming(_paused, text, resumeFrom))
                 {
                     _paused = null;
                 }
@@ -874,15 +878,14 @@ namespace TypeThat.App.Picker
                 _data.Log("typing.finish");
                 if (_next is not null)
                 {
-                    ReportMessage(Format("PartFinished", part + 1, parts.Length));
+                    ShowStatus(Format("PartFinished", part + 1, parts.Length));
                 }
                 else
                 {
                     Report("Finished");
                 }
             }
-            catch (Exception exception) when (exception is OperationCanceledException ||
-                (exception is TypeThatProblemException && progress.TypedElements > resumeFrom))
+            catch (Exception exception) when (PlaybackActivation.IsInterruption(exception, progress))
             {
                 // Bringing the editor forward suspends global shortcuts, not the user's progress.
                 _paused = started ? PlaybackActivation.PauseAfterInterruption(

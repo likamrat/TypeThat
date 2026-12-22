@@ -2,6 +2,8 @@
 // The Microsoft Corporation licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for more information.
 
+using TypeThat.Core;
+
 namespace TypeThat.Windows
 {
     internal static class KeyboardInputEncoder
@@ -21,12 +23,17 @@ namespace TypeThat.Windows
             return inputs;
         }
 
-        internal static NativeMethods.Input[] LineBreak(bool shiftEnter)
+        internal static NativeMethods.Input[] LineBreak(TextDestinationKind destination) => destination switch
         {
-            return shiftEnter
-                ? [VirtualKey(0x10, false), VirtualKey(0x0D, false), VirtualKey(0x0D, true), VirtualKey(0x10, true)]
-                : [VirtualKey(0x0D, false), VirtualKey(0x0D, true)];
-        }
+            // Enter can press the window's default button instead of starting a line, and nothing the control reports
+            // says which. A typed line feed always starts a line. Rich edit controls ignore it, but turn a typed
+            // paragraph separator into the same paragraph mark as Enter.
+            TextDestinationKind.MultilineEditBox => Unicode("\n"),
+            TextDestinationKind.MultilineRichEdit => Unicode("\u2029"),
+            TextDestinationKind.MultilineEditor => [VirtualKey(0x0D, false), VirtualKey(0x0D, true)],
+            TextDestinationKind.MultilinePrompt => [VirtualKey(0x10, false), VirtualKey(0x0D, false), VirtualKey(0x0D, true), VirtualKey(0x10, true)],
+            _ => throw new ArgumentOutOfRangeException(nameof(destination)),
+        };
 
         internal static NativeMethods.Input[] PendingKeyReleases(ReadOnlySpan<NativeMethods.Input> acceptedInputs)
         {

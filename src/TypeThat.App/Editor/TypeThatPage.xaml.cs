@@ -72,6 +72,7 @@ namespace TypeThat.App.Editor
         private double _resizeStartHeight;
         private bool _refreshing;
         private string _shownSearch = string.Empty;
+        private bool _revealPreview;
         private bool _saving;
         private bool _confirmingDiscard;
         private bool _loading;
@@ -419,13 +420,15 @@ namespace TypeThat.App.Editor
             _statusTimer.Interval = StatusFadeTime;
         }
 
-        private bool IsFocusInStatus()
+        private bool IsFocusInStatus() => IsFocusIn(StatusBar);
+
+        private bool IsFocusIn(DependencyObject container)
         {
             for (var element = XamlRoot is null ? null : FocusManager.GetFocusedElement(XamlRoot) as DependencyObject;
                 element is not null;
                 element = VisualTreeHelper.GetParent(element))
             {
-                if (element == StatusBar)
+                if (element == container)
                 {
                     return true;
                 }
@@ -433,6 +436,41 @@ namespace TypeThat.App.Editor
 
             return false;
         }
+
+        // The message row takes its space from the page. Keep what has focus from ending up behind it.
+        private void PageScroller_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            if (!StatusBar.IsOpen || _saving || e.NewSize.Height >= e.PreviousSize.Height || !IsFocusIn(PageScroller) ||
+                FocusManager.GetFocusedElement(XamlRoot) is not FrameworkElement focused)
+            {
+                return;
+            }
+
+            var preview = (_preview is not null || _pausedPreview is not null) && IsFocusIn(PreviewExpander);
+            if (((preview ? Shrunk(PreviewArea()) : null) ?? Shrunk(PageArea(focused, focused))) is double offset)
+            {
+                PageScroller.ChangeView(null, offset, null, disableAnimation: true);
+            }
+
+            double? Shrunk((double Top, double Bottom) area) =>
+                PageScroll.AfterShrinking(PageScroller.VerticalOffset, e.PreviousSize.Height, e.NewSize.Height, area.Top, area.Bottom);
+        }
+
+        // Focus alone scrolls only to the button, which can leave the text it types below the page.
+        private void RevealPreview()
+        {
+            _revealPreview = false;
+            PageScroller.UpdateLayout();
+            var (top, bottom) = PreviewArea();
+            PageScroller.ChangeView(null, PageScroll.ToShow(PageScroller.VerticalOffset, PageScroller.ViewportHeight, top, bottom), null, disableAnimation: true);
+        }
+
+        // The preview's buttons and, unless the card is collapsed, the text they type.
+        private (double Top, double Bottom) PreviewArea() => PageArea(PreviewButton, PreviewExpander.IsExpanded ? PreviewBox : PreviewButton);
+
+        private (double Top, double Bottom) PageArea(FrameworkElement first, FrameworkElement last) =>
+            (first.TransformToVisual(PageScroller).TransformPoint(default).Y,
+             last.TransformToVisual(PageScroller).TransformPoint(default).Y + last.ActualHeight);
 
         private static bool IsExpectedError(Exception exception) =>
             exception is IOException or InvalidDataException or UnauthorizedAccessException or JsonException or
@@ -1553,9 +1591,13 @@ namespace TypeThat.App.Editor
             // In key-driven mode, Tab advances the preview instead of moving focus.
             if (_previewKeyPresses is SemaphoreSlim keyPresses && e.Key != global::Windows.System.VirtualKey.Escape)
             {
-                var ctrl = global::Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(global::Windows.System.VirtualKey.Control);
-                var menu = global::Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(global::Windows.System.VirtualKey.Menu);
-                var held = ((ctrl | menu) & global::Windows.UI.Core.CoreVirtualKeyStates.Down) != 0;
+                static bool IsDown(global::Windows.System.VirtualKey key) =>
+                    (global::Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(key) & global::Windows.UI.Core.CoreVirtualKeyStates.Down) != 0;
+
+                // Windows reports AltGr as left Ctrl and right Alt. Keys here only reach the preview, so that pair can always type.
+                var altGr = IsDown(global::Windows.System.VirtualKey.LeftControl) && IsDown(global::Windows.System.VirtualKey.RightMenu) &&
+                    !IsDown(global::Windows.System.VirtualKey.RightControl) && !IsDown(global::Windows.System.VirtualKey.LeftMenu);
+                var held = !altGr && (IsDown(global::Windows.System.VirtualKey.Control) || IsDown(global::Windows.System.VirtualKey.Menu));
                 if (InputInterruptionMonitor.IsTypingKey((uint)e.Key, held))
                 {
                     e.Handled = true;
@@ -1647,6 +1689,7 @@ namespace TypeThat.App.Editor
             // The button that started the preview now stops it, so move focus to Pause preview, where Enter matches Space.
             if (!text.KeyDriven && PreviewButton.FocusState is not FocusState.Unfocused and var focus)
             {
+                _revealPreview = focus != FocusState.Pointer;
                 PausePreviewButton.Focus(focus);
             }
 
