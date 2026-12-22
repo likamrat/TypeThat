@@ -243,7 +243,7 @@ TypeThat types only into the field that has keyboard focus, and only if it can i
 
 - TypeThat types plain Unicode text. Fonts, colors and syntax highlighting come from the app you type into.
 - It doesn't add a final <kbd>Enter</kbd>. What any typed key does in the destination app is up to that app.
-- Text with line breaks works in fields TypeThat recognizes as multiline. In standard Windows text boxes, it types a line-break character, which adds a line without pressing the window's default button. It sends <kbd>Enter</kbd> in rich text fields, such as Notepad, and <kbd>Shift</kbd>+<kbd>Enter</kbd> in web text boxes that identify themselves as multiline. For other fields, save each line as its own text.
+- Text with line breaks works in fields TypeThat recognizes as multiline. In Windows text boxes, a line break adds a line without pressing the window's default button, such as **OK** or **Send**. In web text boxes that identify themselves as multiline, TypeThat sends <kbd>Shift</kbd>+<kbd>Enter</kbd>. For other fields, save each line as its own text.
 - In terminals and VS Code, a line break could run a command, so TypeThat types only single-line texts there. Save each command as its own text. This includes the VS Code editor, because its terminal is part of the same app.
 - Tabs are typed as four spaces. A <kbd>Tab</kbd> key press moves focus between controls in most apps, so TypeThat never types one.
 
