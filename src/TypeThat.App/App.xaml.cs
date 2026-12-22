@@ -27,6 +27,7 @@ public partial class App : Application
     private AppData? _data;
     private TrayIcon? _tray;
     private IDisposable? _foregroundShortcuts;
+    private AppMessage? _pickerWarning;
     private bool _showRequested;
     private bool _closing;
     private bool _creatingText;
@@ -137,10 +138,10 @@ public partial class App : Application
         {
             ShowEditor();
         }
-        else if (_tray?.IsAvailable == true && window.HasWarning)
+        else if (_tray?.IsAvailable == true && window.HasWarning && _pickerWarning is not null)
         {
             // A sign-in shortcut conflict can arrive before the notification icon exists.
-            NotifyInBackground(window);
+            NotifyInBackground(window, _pickerWarning);
         }
     }
 
@@ -217,23 +218,24 @@ public partial class App : Application
         }
     }
 
-    private void ShowPickerWarning(MainWindow window, string message)
+    private void ShowPickerWarning(MainWindow window, AppMessage message)
     {
-        window.ShowWarning(message);
+        _pickerWarning = message;
+        window.ShowWarning(message.Text);
         _tray?.RefreshTooltip();
         if (_tray is not null && _foregroundShortcuts is null)
         {
-            NotifyInBackground(window);
+            NotifyInBackground(window, message);
         }
     }
 
-    private void NotifyInBackground(MainWindow window)
+    private void NotifyInBackground(MainWindow window, AppMessage message)
     {
-        // Never send the detailed message to the shell or activate a window over the typing target.
-        if (_tray?.TryShowShortcutWarning() != true)
+        // Never activate a window over the typing target.
+        if (_tray?.TryShowWarning(message) != true)
         {
             _data?.Log("operation.failed");
-            window.AnnounceWarning();
+            window.AnnounceWarning(message);
         }
     }
 
@@ -272,7 +274,7 @@ public partial class App : Application
                 _data?.Log("picker.library.failed");
                 if (_window is not null)
                 {
-                    ShowPickerWarning(_window, _resources.GetString("ReloadFailed"));
+                    ShowPickerWarning(_window, AppMessage.Fixed(_resources.GetString, "ReloadFailed"));
                 }
             }
         }
