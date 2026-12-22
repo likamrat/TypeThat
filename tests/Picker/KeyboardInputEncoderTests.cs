@@ -46,7 +46,7 @@ namespace TypeThat.Picker.Tests
         }
 
         [TestMethod]
-        public void RichEditLineBreakIsOneEnter()
+        public void LineBreakInARichEditThatAcceptsEnterIsOneEnter()
         {
             var inputs = KeyboardInputEncoder.LineBreak(TextDestinationKind.MultilineEditor);
 
@@ -55,12 +55,14 @@ namespace TypeThat.Picker.Tests
         }
 
         [TestMethod]
-        public void EditBoxLineBreakIsATypedLineFeedThatCannotPressADefaultButton()
+        [DataRow(TextDestinationKind.MultilineEditBox, '\n')]
+        [DataRow(TextDestinationKind.MultilineRichEdit, '\u2029')]
+        public void EditAndRichEditLineBreaksAreTypedCharactersThatCannotPressADefaultButton(TextDestinationKind destination, char expected)
         {
-            var inputs = KeyboardInputEncoder.LineBreak(TextDestinationKind.MultilineEditBox);
+            var inputs = KeyboardInputEncoder.LineBreak(destination);
 
             CollectionAssert.AreEqual(new ushort[] { 0, 0 }, inputs.Select(input => input.Keyboard.VirtualKey).ToArray());
-            CollectionAssert.AreEqual(new ushort[] { 0x0A, 0x0A }, inputs.Select(input => input.Keyboard.ScanCode).ToArray());
+            CollectionAssert.AreEqual(new ushort[] { expected, expected }, inputs.Select(input => input.Keyboard.ScanCode).ToArray());
             CollectionAssert.AreEqual(new uint[] { 0x0004, 0x0006 }, inputs.Select(input => input.Keyboard.Flags).ToArray());
             Assert.IsTrue(inputs.All(input => input.Keyboard.ExtraInfo == NativeMethods.InputTag));
         }
@@ -68,7 +70,8 @@ namespace TypeThat.Picker.Tests
         [TestMethod]
         [DataRow(TextDestinationKind.Terminal)]
         [DataRow(TextDestinationKind.SingleLine)]
-        public void NoLineBreakExistsForFieldsThatRefuseOne(TextDestinationKind destination)
+        [DataRow(TextDestinationKind.MultilineRichEditByMessage)]
+        public void NoKeyExistsForFieldsWithoutASafeOne(TextDestinationKind destination)
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => KeyboardInputEncoder.LineBreak(destination));
         }

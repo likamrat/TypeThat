@@ -13,6 +13,9 @@ namespace TypeThat.Core
         // ES_MULTILINE, an edit control window style.
         private const long EditMultilineStyle = 0x0004;
 
+        // ES_WANTRETURN, an edit control window style.
+        private const long EditWantReturnStyle = 0x1000;
+
         // ES_READONLY, an edit control window style.
         private const long EditReadOnlyStyle = 0x0800;
 
@@ -69,8 +72,9 @@ namespace TypeThat.Core
             className.StartsWith("WindowsForms10.RichEdit", StringComparison.OrdinalIgnoreCase));
 
         // Edit controls, including WinForms text boxes, and rich edit controls need different line breaks.
-        // Returns null for a control that isn't a recognized multiline one.
-        public static TextDestinationKind? ClassifyNativeEditor(string? className, long windowStyle)
+        // Returns null for a control that isn't a recognized multiline one. unicode is false when the control or
+        // a window it's in is an ANSI window, whose app can only receive characters in its own code page.
+        public static TextDestinationKind? ClassifyNativeEditor(string? className, long windowStyle, string? parentClassName, bool unicode)
         {
             if (className is null || (windowStyle & EditMultilineStyle) == 0)
             {
@@ -83,7 +87,20 @@ namespace TypeThat.Core
                 return TextDestinationKind.MultilineEditBox;
             }
 
-            return className.StartsWith("RichEdit", StringComparison.OrdinalIgnoreCase) ? TextDestinationKind.MultilineEditor : null;
+            if (!className.StartsWith("RichEdit", StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
+
+            // Without ES_WANTRETURN, Enter can press a dialog's default button. Notepad doesn't set it, but isn't a dialog.
+            if ((windowStyle & EditWantReturnStyle) != 0 || string.Equals(parentClassName, "NotepadTextBox", StringComparison.Ordinal))
+            {
+                return TextDestinationKind.MultilineEditor;
+            }
+
+            return unicode && !className.StartsWith("RichEditD2D", StringComparison.OrdinalIgnoreCase)
+                ? TextDestinationKind.MultilineRichEdit
+                : TextDestinationKind.MultilineRichEditByMessage;
         }
 
         // The Value pattern decides when the element has one. Some providers have none, such as a multiline

@@ -40,24 +40,30 @@ namespace TypeThat.Picker.Tests
         [TestMethod]
         public void RecognizedMultilineFieldsAcceptLineBreaks()
         {
-            foreach (var destination in new[] { TextDestinationKind.MultilineEditBox, TextDestinationKind.MultilineEditor, TextDestinationKind.MultilinePrompt })
+            foreach (var destination in Enum.GetValues<TextDestinationKind>().Except([TextDestinationKind.SingleLine, TextDestinationKind.Terminal]))
             {
                 DestinationInputPolicy.Validate("First line\r\nSecond line\n", destination);
             }
         }
 
         [TestMethod]
-        [DataRow("Edit", TextDestinationKind.MultilineEditBox)]
-        [DataRow("WindowsForms10.EDIT.app.0.141b42a_r8_ad1", TextDestinationKind.MultilineEditBox)]
-        [DataRow("RichEditD2DPT", TextDestinationKind.MultilineEditor)]
-        [DataRow("RICHEDIT50W", TextDestinationKind.MultilineEditor)]
-        [DataRow("WindowsForms10.RICHEDIT50W.app.0.141b42a_r8_ad1", null)]
-        [DataRow("Chrome_RenderWidgetHostHWND", null)]
-        [DataRow(null, null)]
-        public void OnlyEditBoxesGetATypedLineBreakAndRichEditKeepsEnter(string? className, TextDestinationKind? expected)
+        [DataRow("Edit", 0x50010044, "#32770", false, TextDestinationKind.MultilineEditBox)]
+        [DataRow("WindowsForms10.EDIT.app.0.141b42a_r8_ad1", 0x50010044, "WindowsForms10.Window.8.app.0", true, TextDestinationKind.MultilineEditBox)]
+        [DataRow("RichEditD2DPT", 0x50000104, "NotepadTextBox", true, TextDestinationKind.MultilineEditor, DisplayName = "Windows Notepad")]
+        [DataRow("RICHEDIT50W", 0x50011044, "#32770", true, TextDestinationKind.MultilineEditor, DisplayName = "Rich edit that accepts Enter")]
+        [DataRow("RichEdit20A", 0x50011044, "#32770", false, TextDestinationKind.MultilineEditor, DisplayName = "ANSI rich edit that accepts Enter")]
+        [DataRow("RICHEDIT50W", 0x50010044, "#32770", true, TextDestinationKind.MultilineRichEdit)]
+        [DataRow("RichEdit20W", 0x50010044, "AnyWindow", true, TextDestinationKind.MultilineRichEdit)]
+        [DataRow("RICHEDIT50W", 0x50010044, "#32770", false, TextDestinationKind.MultilineRichEditByMessage, DisplayName = "Rich edit in an ANSI window")]
+        [DataRow("RICHEDIT", 0x50010044, "#32770", false, TextDestinationKind.MultilineRichEditByMessage, DisplayName = "Rich edit 1.0")]
+        [DataRow("RichEditD2DPT", 0x50000104, "#32770", true, TextDestinationKind.MultilineRichEditByMessage, DisplayName = "Notepad's control in a dialog")]
+        [DataRow("WindowsForms10.RICHEDIT50W.app.0.141b42a_r8_ad1", 0x50010044, "WindowsForms10.Window.8.app.0", true, null)]
+        [DataRow("Chrome_RenderWidgetHostHWND", 0x50010044, "Chrome_WidgetWin_1", true, null)]
+        [DataRow(null, 0x50010044, null, true, null)]
+        public void RichEditGetsEnterOnlyWhereItCannotPressADefaultButton(string? className, int style, string? parent, bool unicode, TextDestinationKind? expected)
         {
-            Assert.AreEqual(expected, DestinationInputPolicy.ClassifyNativeEditor(className, 0x50010044));
-            Assert.IsNull(DestinationInputPolicy.ClassifyNativeEditor(className, 0x50010040));
+            Assert.AreEqual(expected, DestinationInputPolicy.ClassifyNativeEditor(className, style, parent, unicode));
+            Assert.IsNull(DestinationInputPolicy.ClassifyNativeEditor(className, style & ~0x0004, parent, unicode));
         }
 
         [TestMethod]

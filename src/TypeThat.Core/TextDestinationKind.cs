@@ -9,6 +9,8 @@ namespace TypeThat.Core
         SingleLine,
         MultilineEditBox,
         MultilineEditor,
+        MultilineRichEdit,
+        MultilineRichEditByMessage,
         MultilinePrompt,
         Terminal,
     }
