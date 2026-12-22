@@ -72,6 +72,7 @@ namespace TypeThat.App.Editor
         private double _resizeStartHeight;
         private bool _refreshing;
         private string _shownSearch = string.Empty;
+        private bool _revealPreview;
         private bool _saving;
         private bool _confirmingDiscard;
         private bool _loading;
@@ -419,13 +420,15 @@ namespace TypeThat.App.Editor
             _statusTimer.Interval = StatusFadeTime;
         }
 
-        private bool IsFocusInStatus()
+        private bool IsFocusInStatus() => IsFocusIn(StatusBar);
+
+        private bool IsFocusIn(DependencyObject container)
         {
             for (var element = XamlRoot is null ? null : FocusManager.GetFocusedElement(XamlRoot) as DependencyObject;
                 element is not null;
                 element = VisualTreeHelper.GetParent(element))
             {
-                if (element == StatusBar)
+                if (element == container)
                 {
                     return true;
                 }
@@ -433,6 +436,41 @@ namespace TypeThat.App.Editor
 
             return false;
         }
+
+        // The message row takes its space from the page. Keep what has focus from ending up behind it.
+        private void PageScroller_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            if (!StatusBar.IsOpen || _saving || e.NewSize.Height >= e.PreviousSize.Height || !IsFocusIn(PageScroller) ||
+                FocusManager.GetFocusedElement(XamlRoot) is not FrameworkElement focused)
+            {
+                return;
+            }
+
+            var preview = (_preview is not null || _pausedPreview is not null) && IsFocusIn(PreviewExpander);
+            if (((preview ? Shrunk(PreviewArea()) : null) ?? Shrunk(PageArea(focused, focused))) is double offset)
+            {
+                PageScroller.ChangeView(null, offset, null, disableAnimation: true);
+            }
+
+            double? Shrunk((double Top, double Bottom) area) =>
+                PageScroll.AfterShrinking(PageScroller.VerticalOffset, e.PreviousSize.Height, e.NewSize.Height, area.Top, area.Bottom);
+        }
+
+        // Focus alone scrolls only to the button, which can leave the text it types below the page.
+        private void RevealPreview()
+        {
+            _revealPreview = false;
+            PageScroller.UpdateLayout();
+            var (top, bottom) = PreviewArea();
+            PageScroller.ChangeView(null, PageScroll.ToShow(PageScroller.VerticalOffset, PageScroller.ViewportHeight, top, bottom), null, disableAnimation: true);
+        }
+
+        // The preview's buttons and, unless the card is collapsed, the text they type.
+        private (double Top, double Bottom) PreviewArea() => PageArea(PreviewButton, PreviewExpander.IsExpanded ? PreviewBox : PreviewButton);
+
+        private (double Top, double Bottom) PageArea(FrameworkElement first, FrameworkElement last) =>
+            (first.TransformToVisual(PageScroller).TransformPoint(default).Y,
+             last.TransformToVisual(PageScroller).TransformPoint(default).Y + last.ActualHeight);
 
         private static bool IsExpectedError(Exception exception) =>
             exception is IOException or InvalidDataException or UnauthorizedAccessException or JsonException or
@@ -1651,6 +1689,7 @@ namespace TypeThat.App.Editor
             // The button that started the preview now stops it, so move focus to Pause preview, where Enter matches Space.
             if (!text.KeyDriven && PreviewButton.FocusState is not FocusState.Unfocused and var focus)
             {
+                _revealPreview = focus != FocusState.Pointer;
                 PausePreviewButton.Focus(focus);
             }
 

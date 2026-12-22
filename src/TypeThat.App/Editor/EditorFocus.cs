@@ -60,6 +60,24 @@ internal sealed class FallbackScroll
     internal bool Ignores(object? target) => target is not null && ReferenceEquals(target, _fallback);
 }
 
+// Scroll positions for the editor page. Top and bottom are relative to the visible part of the page.
+internal static class PageScroll
+{
+    // The shortest scroll that shows the whole area, or its top when it is taller than the page.
+    internal static double ToShow(double offset, double height, double top, double bottom) =>
+        top < 0 || bottom - top > height ? offset + top
+        : bottom > height ? offset + bottom - height
+        : offset;
+
+    // Less than half a button. Starting the preview moves its buttons down a little, and positions are rarely whole.
+    private const double Cut = 14;
+
+    // An opening message makes the page shorter. Move only an area that was in view and no longer is, never one
+    // the user scrolled away from.
+    internal static double? AfterShrinking(double offset, double before, double after, double top, double bottom) =>
+        top >= -Cut && bottom <= before + Cut && bottom > after ? ToShow(offset, after, top, bottom) : null;
+}
+
 internal readonly record struct EditorSelection(string Text, int Start, int Length)
 {
     internal (int Start, int Length) ForText(string current)

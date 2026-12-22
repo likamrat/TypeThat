@@ -24,8 +24,16 @@ namespace TypeThat.App.Editor
         private void PageContent_GettingFocus(UIElement sender, GettingFocusEventArgs args) =>
             _fallbackScroll.Focusing(args.NewFocusedElement, busy: _saving);
 
-        private void PageContent_BringIntoViewRequested(UIElement sender, BringIntoViewRequestedEventArgs args) =>
+        private void PageContent_BringIntoViewRequested(UIElement sender, BringIntoViewRequestedEventArgs args)
+        {
             args.Handled |= _fallbackScroll.Ignores(args.TargetElement);
+            if (_revealPreview && ReferenceEquals(args.TargetElement, PausePreviewButton))
+            {
+                // One scroll for the button and its text. A second one here would work from the old position.
+                args.Handled = true;
+                RevealPreview();
+            }
+        }
 
         private bool TryGetLibraryDrop(object sender, DragEventArgs e, out LibraryDrop drop)
         {
