@@ -265,11 +265,11 @@ namespace TypeThat.Picker.Tests
         }
 
         [TestMethod]
-        public void PausedTypingResumesOnlyUnchangedPartlyTypedContent()
+        public void PausedTypingResumesOnlyUnchangedUnfinishedContent()
         {
             var text = CreateText("abc");
 
-            Assert.IsNull(PausedTyping.After(text, 0));
+            Assert.AreEqual(0, PausedTyping.After(text, 0)!.TypedElements);
             Assert.IsNull(PausedTyping.After(text, 3));
             var paused = PausedTyping.After(text, 2)!;
             Assert.AreEqual(3, paused.TotalElements);

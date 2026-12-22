@@ -156,7 +156,7 @@ TypeThat saves your pins, recent texts and open folders in `picker.json`, next t
 
 ### Pause and resume
 
-To stop typing, press <kbd>Esc</kbd>. Anything already typed stays in the field. Once automatic typing starts, pressing another key, clicking, scrolling or switching windows or fields pauses it. The key or click still reaches the app. If you interrupt the initial delay before the first character, start the text again.
+To stop typing, press <kbd>Esc</kbd>. Anything already typed stays in the field. Once automatic typing starts, pressing another key, clicking, scrolling or switching windows or fields pauses it. The key or click still reaches the app. If you interrupt the initial delay, you can resume from the first character.
 
 Click the field where you want the rest of the text. Open the picker and select **Resume** under **Typing paused**, or press the paused text's own shortcut. TypeThat checks the field again. Automatic typing resumes after the start delay. With **Type as I press keys** on, typing continues with your next key press. Selecting the text in the list instead restarts the text or the current part.
 
@@ -168,7 +168,7 @@ TypeThat remembers one paused text. Starting a text from the beginning, closing 
 
 To try pausing before you type into another app, use **Preview typing** in Settings. While the preview plays or is paused, the **Typing preview** card lists these keys under its name.
 
-- To pause, press <kbd>Space</kbd>, select **Pause preview**, click the preview box or press another key in it. Pausing before any text appears stops the preview.
+- To pause, press <kbd>Space</kbd>, select **Pause preview**, click the preview box or press another key in it.
 - To resume, press <kbd>Space</kbd> or select **Resume preview**. It waits the delay, then types the rest after the last character shown.
 - To stop, select **Stop preview** or press <kbd>Esc</kbd> anywhere in the card.
 

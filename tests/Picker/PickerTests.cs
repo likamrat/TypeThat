@@ -241,6 +241,64 @@ namespace TypeThat.Picker.Tests
         }
 
         [TestMethod]
+        public async Task InterruptedFirstDelayResumesFromTheStartInTheChosenField()
+        {
+            var original = new RecordingField();
+            var part = Sample with { Text = TextParts.Split(Sample.Text)[1], StartDelayMilliseconds = 2000 };
+            var progress = new PlaybackProgress();
+            var interrupted = new OperationCanceledException();
+            var error = await Assert.ThrowsExceptionAsync<OperationCanceledException>(() =>
+                new PlaybackEngine((_, _) => throw interrupted, () => 0.5).PlayAsync(part, original, progress));
+            Assert.IsTrue(PlaybackActivation.IsInterruption(error, progress));
+            var paused = PlaybackActivation.PauseAfterInterruption(Sample, progress.TypedElements, 1, closed: false, stopRequested: false);
+            Assert.IsNotNull(paused);
+            Assert.AreEqual(0, paused.TypedElements);
+            Assert.AreEqual(1, paused.Part);
+            Assert.IsFalse(paused.CanResume(Sample with { Text = "edited" }));
+
+            var chosen = new RecordingField();
+            var delays = new List<TimeSpan>();
+            await new PlaybackEngine((delay, _) => { delays.Add(delay); return Task.CompletedTask; }, () => 0.5)
+                .PlayAsync(part, chosen, new PlaybackProgress { TypedElements = paused.TypedElements });
+            Assert.AreEqual(0, original.Elements.Count);
+            Assert.AreEqual("two", string.Concat(chosen.Elements));
+            Assert.AreEqual(TimeSpan.FromSeconds(2), delays[0]);
+        }
+
+        [TestMethod]
+        [DataRow(TypeThatProblemException.Kind.DestinationChanged)]
+        [DataRow(TypeThatProblemException.Kind.ReadOnly)]
+        public async Task LosingTheFieldAfterTheFirstDelayPausesButARefusedFieldDoesNot(TypeThatProblemException.Kind problem)
+        {
+            var part = Sample with { Text = "one", StartDelayMilliseconds = 2000 };
+            var field = new RecordingField { Problem = problem };
+            var refused = new PlaybackProgress();
+            var error = await Assert.ThrowsExceptionAsync<TypeThatProblemException>(() =>
+                new PlaybackEngine((_, _) => throw new AssertFailedException("Unexpected delay"), () => 0.5).PlayAsync(part, field, refused));
+            Assert.IsFalse(PlaybackActivation.IsInterruption(error, refused));
+
+            field.Problem = null;
+            var lost = new PlaybackProgress();
+            error = await Assert.ThrowsExceptionAsync<TypeThatProblemException>(() =>
+                new PlaybackEngine((_, _) => { field.Problem = problem; return Task.CompletedTask; }, () => 0.5).PlayAsync(part, field, lost));
+            Assert.IsTrue(PlaybackActivation.IsInterruption(error, lost));
+            Assert.AreEqual(0, field.Elements.Count);
+        }
+
+        [TestMethod]
+        public void OnlyResumingTheSameTextKeepsAnEarlierPauseWhileItStarts()
+        {
+            var atStart = new PausedTyping(Sample.Id, Sample.Text, 0);
+            Assert.IsTrue(PlaybackActivation.IsResuming(atStart, Sample, 0));
+            Assert.IsTrue(PlaybackActivation.IsResuming(atStart with { TypedElements = 2 }, Sample, 2));
+
+            Assert.IsFalse(PlaybackActivation.IsResuming(null, Sample, 0));
+            Assert.IsFalse(PlaybackActivation.IsResuming(atStart with { TypedElements = 2 }, Sample, 0));
+            Assert.IsFalse(PlaybackActivation.IsResuming(atStart, Sample with { Id = Guid.NewGuid() }, 0));
+            Assert.IsFalse(PlaybackActivation.IsResuming(atStart, Sample with { Text = "edited" }, 0));
+        }
+
+        [TestMethod]
         public async Task IdleBeforeFirstKeyKeepsPartAndWaitsForAKeyOnResume()
         {
             var text = Sample with { KeyDriven = true };
@@ -271,6 +329,7 @@ namespace TypeThat.Picker.Tests
             var text = Sample with { KeyDriven = true };
             Assert.IsNull(PlaybackActivation.PauseAfterInterruption(text, 0, 0, closed, stopRequested));
             Assert.IsNull(PlaybackActivation.PauseAfterInterruption(text, 1, 1, closed, stopRequested));
+            Assert.IsNull(PlaybackActivation.PauseAfterInterruption(Sample, 0, 0, closed, stopRequested));
             Assert.IsNull(PlaybackActivation.PauseAfterInterruption(Sample, 1, 0, closed, stopRequested));
         }
 
@@ -305,9 +364,27 @@ namespace TypeThat.Picker.Tests
         {
             internal List<string> Elements { get; } = [];
 
-            public void ValidateTarget(string text) => DestinationInputPolicy.Validate(text, TextDestinationKind.MultilineEditor);
+            internal TypeThatProblemException.Kind? Problem { get; set; }
 
-            public void WriteTextElement(string textElement) => Elements.Add(textElement);
+            public void ValidateTarget(string text)
+            {
+                Check();
+                DestinationInputPolicy.Validate(text, TextDestinationKind.MultilineEditor);
+            }
+
+            public void WriteTextElement(string textElement)
+            {
+                Check();
+                Elements.Add(textElement);
+            }
+
+            private void Check()
+            {
+                if (Problem is { } problem)
+                {
+                    throw new TypeThatProblemException(problem);
+                }
+            }
         }
 
         private sealed class FakeKeys

@@ -859,7 +859,7 @@ namespace TypeThat.App.Picker
                 _interruptTimer.Start();
                 _focusTimer.Start();
                 started = true;
-                if (resumeFrom == 0)
+                if (!PlaybackActivation.IsResuming(_paused, text, resumeFrom))
                 {
                     _paused = null;
                 }
@@ -881,8 +881,7 @@ namespace TypeThat.App.Picker
                     Report("Finished");
                 }
             }
-            catch (Exception exception) when (exception is OperationCanceledException ||
-                (exception is TypeThatProblemException && progress.TypedElements > resumeFrom))
+            catch (Exception exception) when (PlaybackActivation.IsInterruption(exception, progress))
             {
                 // Bringing the editor forward suspends global shortcuts, not the user's progress.
                 _paused = started ? PlaybackActivation.PauseAfterInterruption(

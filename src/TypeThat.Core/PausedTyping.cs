@@ -17,7 +17,7 @@ namespace TypeThat.Core
         {
             ArgumentNullException.ThrowIfNull(text);
             var paused = new PausedTyping(text.Id, text.Text, typedElements, part);
-            return typedElements > 0 && typedElements < paused.TotalElements ? paused : null;
+            return typedElements >= 0 && typedElements < paused.TotalElements ? paused : null;
         }
 
         // Resuming is safe only while the saved text's content is unchanged; other edits, such as speed, apply.

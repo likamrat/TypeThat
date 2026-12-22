@@ -57,6 +57,7 @@ namespace TypeThat.Core
             {
                 var remaining = typed[starts[progress.TypedElements]..];
                 output.ValidateTarget(remaining);
+                progress.FieldAccepted = true;
                 if (text.KeyDriven)
                 {
                     await PlayByKeyPressesAsync(text, remaining, output, progress, nextKeyPress!, cancellationToken).ConfigureAwait(false);

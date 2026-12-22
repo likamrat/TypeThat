@@ -1,7 +1,6 @@
 # Known limitations
 
 - If you stop or pause typing partway, or switch to another window, the character being typed at that moment can still appear, sometimes in the other window.
-- If you interrupt automatic typing during the initial delay, there's nothing to resume. Start the text again.
 - Windows Installer must be able to roll back an interrupted setup. If Windows reports that rollback is disabled, setup can't continue.
 - TypeThat refuses text with line breaks in terminals and other fields it doesn't recognize as multiline. Wrapping long lines on screen doesn't make a field multiline. If TypeThat can't identify an editable field, it may not type there at all.
 - TypeThat refuses administrator windows, password fields, and read-only or disabled fields.

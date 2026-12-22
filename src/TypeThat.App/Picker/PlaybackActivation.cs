@@ -8,18 +8,16 @@ namespace TypeThat.App.Picker
 {
     internal static class PlaybackActivation
     {
-        internal static PausedTyping? PauseAfterInterruption(SavedText text, int typed, int part, bool closed, bool stopRequested)
-        {
-            if (closed || stopRequested)
-            {
-                return null;
-            }
+        // Typing can be interrupted before its first character, during the start delay or while waiting for a key.
+        internal static PausedTyping? PauseAfterInterruption(SavedText text, int typed, int part, bool closed, bool stopRequested) =>
+            closed || stopRequested ? null : PausedTyping.After(text, typed, part);
 
-            // Key-driven mode can time out while still waiting for the very first key.
-            return text.KeyDriven && typed == 0
-                ? new PausedTyping(text.Id, text.Text, 0, part)
-                : PausedTyping.After(text, typed, part);
-        }
+        internal static bool IsInterruption(Exception exception, PlaybackProgress progress) =>
+            exception is OperationCanceledException || (exception is TypeThatProblemException && progress.FieldAccepted);
+
+        // A refused resume keeps its pause, including one before the first character. Starting over doesn't.
+        internal static bool IsResuming(PausedTyping? paused, SavedText text, int resumeFrom) =>
+            paused is not null && paused.TypedElements == resumeFrom && paused.CanResume(text);
 
         internal static async Task WaitForReleaseAsync(uint key, Func<uint, bool> released, CancellationToken token)
         {

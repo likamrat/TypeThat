@@ -8,5 +8,8 @@ namespace TypeThat.Core
     public sealed class PlaybackProgress
     {
         public int TypedElements { get; set; }
+
+        // Whether typing got past the first check of the field. A later problem interrupts typing rather than refusing it.
+        public bool FieldAccepted { get; internal set; }
     }
 }
