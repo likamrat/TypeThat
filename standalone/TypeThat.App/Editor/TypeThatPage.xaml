@@ -734,6 +734,11 @@
             </Setter>
         </Style>
     </Page.Resources>
+    <Grid>
+    <Grid.RowDefinitions>
+        <RowDefinition Height="*" />
+        <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <Grid
             Padding="24,16,24,32"
@@ -755,6 +760,7 @@
                     x:Name="StartupError"
                     Margin="0,4,0,0"
                     AutomationProperties.AutomationId="TypeThatStartupError"
+                    HighContrastAdjustment="None"
                     Severity="Error">
                     <InfoBar.ActionButton>
                         <Button x:Uid="/Editor/TypeThat_StartupRetry" Click="StartupRetry_Click" />
@@ -794,6 +800,7 @@
                     Margin="0,4,0,0"
                     AutomationProperties.AutomationId="TypeThatWindowBehaviorError"
                     AutomationProperties.LiveSetting="Assertive"
+                    HighContrastAdjustment="None"
                     Severity="Error" />
 
                 <StackPanel Margin="0,24,0,0" Spacing="8">
@@ -1566,13 +1573,6 @@
                     </Grid>
                 </ContentControl>
 
-                <InfoBar
-                    x:Name="StatusBar"
-                    Margin="0,8,0,0"
-                    AutomationProperties.AutomationId="TypeThatStatus"
-                    IsClosable="True"
-                    IsOpen="False" />
-
                 <StackPanel Margin="0,24,0,0" Spacing="8">
                     <TextBlock x:Uid="/Editor/TypeThat_TroubleshootingGroup" Style="{ThemeResource BodyStrongTextBlockStyle}" />
                     <toolkit:SettingsCard x:Uid="/Editor/TypeThat_Logs" HeaderIcon="{ui:FontIcon Glyph=&#xEBE8;}">
@@ -1589,4 +1589,15 @@
             </StackPanel>
         </Grid>
     </ScrollViewer>
+    <!-- Outside the scrolling content, so a message is visible wherever the page is scrolled. -->
+    <InfoBar
+        x:Name="StatusBar"
+        Grid.Row="1"
+        MaxWidth="1000"
+        Margin="24,8,24,16"
+        AutomationProperties.AutomationId="TypeThatStatus"
+        HighContrastAdjustment="None"
+        IsClosable="True"
+        IsOpen="False" />
+    </Grid>
 </Page>

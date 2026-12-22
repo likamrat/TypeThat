@@ -310,6 +310,7 @@
             Grid.Row="3"
             AutomationProperties.AutomationId="TypeThatStatus"
             AutomationProperties.LiveSetting="Polite"
+            HighContrastAdjustment="None"
             IsClosable="True"
             IsOpen="False" />
     </Grid>

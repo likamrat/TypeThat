@@ -25,6 +25,7 @@
             Margin="24,8,24,0"
             AutomationProperties.AutomationId="TypeThatHostStatus"
             AutomationProperties.LiveSetting="Assertive"
+            HighContrastAdjustment="None"
             Severity="Warning" />
         <ContentControl
             x:Name="EditorHost"
@@ -44,6 +45,7 @@
                     x:Name="CopyStatus"
                     AutomationProperties.AutomationId="TypeThatCopyStatus"
                     AutomationProperties.LiveSetting="Assertive"
+                    HighContrastAdjustment="None"
                     IsClosable="False"
                     IsOpen="False" />
                 <Grid ColumnSpacing="8" HighContrastAdjustment="None">

@@ -34,6 +34,9 @@ public sealed partial class MainWindow : WindowEx
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "TypeThat.ico"));
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(WindowTitleBar);
+
+        // By default the system-drawn window buttons keep the colors of the theme the app started in.
+        AppWindow.TitleBar.PreferredTheme = TitleBarTheme.UseDefaultAppMode;
         WindowStateChanged += (_, state) =>
         {
             if (state != WindowState.Minimized)

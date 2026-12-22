@@ -7,6 +7,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Windows.Automation;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
@@ -72,6 +73,9 @@ namespace TypeThat.App.Picker
             AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "TypeThat.ico"));
             ExtendsContentIntoTitleBar = true;
             SetTitleBar(WindowTitleBar);
+
+            // By default the system-drawn window buttons keep the colors of the theme the app started in.
+            AppWindow.TitleBar.PreferredTheme = TitleBarTheme.UseDefaultAppMode;
             _shortcuts = PickerShortcuts.ForWindow(this.GetWindowHandle());
             _messageHook = new WindowMessageMonitor(this);
             _messageHook.WindowMessageReceived += (_, args) =>
@@ -492,6 +496,13 @@ namespace TypeThat.App.Picker
             if (PickerSearch.Text.Length == 0 && TryTypeNumber(e.Key))
             {
                 e.Handled = true;
+            }
+            else if (e.Key == global::Windows.System.VirtualKey.Down && PickerList.Items.Count > 0 && !IsModifierDown())
+            {
+                // The box handles Down itself unless its caret is at the end, so KeyDown is too late.
+                e.Handled = true;
+                PickerList.Focus(FocusState.Keyboard);
+                PickerList.SelectedIndex = 0;
             }
         }
 
@@ -946,13 +957,7 @@ namespace TypeThat.App.Picker
 
         private void PickerList_KeyDown(object sender, KeyRoutedEventArgs e)
         {
-            if (e.Key == global::Windows.System.VirtualKey.Down && ReferenceEquals(sender, PickerSearch) && PickerList.Items.Count > 0)
-            {
-                e.Handled = true;
-                PickerList.Focus(FocusState.Keyboard);
-                PickerList.SelectedIndex = 0;
-            }
-            else if (ReferenceEquals(sender, PickerList) && TryTypeNumber(e.Key))
+            if (ReferenceEquals(sender, PickerList) && TryTypeNumber(e.Key))
             {
                 e.Handled = true;
             }
