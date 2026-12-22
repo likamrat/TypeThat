@@ -102,7 +102,7 @@ Right-click the icon or press <kbd>Shift</kbd>+<kbd>F10</kbd> with it focused to
 
 <img src="images/typethat-tray-light.png" width="190" alt="The TypeThat tray menu: Open TypeThat, New text, Turn off shortcuts and Exit.">
 
-- **Open TypeThat** returns to Settings. If you see a shortcut warning, open Settings to read the details.
+- **Open TypeThat** returns to Settings. If the icon's tooltip says **shortcut warning**, open Settings to read the details.
 - **New text** starts a draft. If you have unsaved changes, TypeThat asks before discarding them.
 - **Turn off shortcuts** disables the picker and saved-text shortcuts until you choose **Turn on shortcuts** or restart TypeThat. You can still edit and preview texts in Settings.
 - **Exit** quits TypeThat regardless of the **Close** setting. TypeThat still asks before discarding unsaved changes.
@@ -239,7 +239,7 @@ Saving a text with **Type as I press keys** on writes the library in format vers
 
 ## What gets typed
 
-TypeThat types only into the field that has keyboard focus, and only if it can identify that field as editable. It stays out of password fields, read-only or disabled fields, and apps running as administrator. If it can't use a field, it types nothing and shows the reason in the picker or Settings.
+TypeThat types only into the field that has keyboard focus, and only if it can identify that field as editable. It stays out of password fields, read-only or disabled fields, and apps running as administrator. If it can't use a field, it types nothing and gives the reason in a Windows notification and in Settings.
 
 - TypeThat types plain Unicode text. Fonts, colors and syntax highlighting come from the app you type into.
 - It doesn't add a final <kbd>Enter</kbd>. What any typed key does in the destination app is up to that app.
