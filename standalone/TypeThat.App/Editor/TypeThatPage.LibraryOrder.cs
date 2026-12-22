@@ -19,12 +19,13 @@ namespace TypeThat.App.Editor
 {
     public sealed partial class TypeThatPage
     {
-        private readonly FallbackScroll _moveFallback = new();
+        private readonly FallbackScroll _fallbackScroll = new();
 
-        private void PageContent_GettingFocus(UIElement sender, GettingFocusEventArgs args) => _moveFallback.Focusing(args.NewFocusedElement);
+        private void PageContent_GettingFocus(UIElement sender, GettingFocusEventArgs args) =>
+            _fallbackScroll.Focusing(args.NewFocusedElement, busy: _saving);
 
         private void PageContent_BringIntoViewRequested(UIElement sender, BringIntoViewRequestedEventArgs args) =>
-            args.Handled |= _moveFallback.Ignores(args.TargetElement);
+            args.Handled |= _fallbackScroll.Ignores(args.TargetElement);
 
         private bool TryGetLibraryDrop(object sender, DragEventArgs e, out LibraryDrop drop)
         {
@@ -95,7 +96,6 @@ namespace TypeThat.App.Editor
         {
             var saved = false;
             var focus = BeginEditingOperation(TextList);
-            _moveFallback.Displaced(focus.Displaced);
             try
             {
                 if (menu is not null && !TryFinishMoveDismissal(await DismissMoveMenuAsync(menu), ref focus))
@@ -118,13 +118,7 @@ namespace TypeThat.App.Editor
                 var canRestore = EndEditingOperation(focus) is not null;
                 if (focusRow ? canRestore : !saved)
                 {
-                    var entry = FindVisibleText(movedId) ?? FindVisibleFolder(movedId);
-                    RevealLibraryEntry(entry, focusRow);
-                    if (saved && entry is not null && TextList.ContainerFromItem(entry) is ListViewItem row)
-                    {
-                        // The list only scrolls itself. The row can still have moved past the edge of the page.
-                        row.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false });
-                    }
+                    RevealLibraryEntry(FindVisibleText(movedId) ?? FindVisibleFolder(movedId), focusRow);
                 }
             }
 
