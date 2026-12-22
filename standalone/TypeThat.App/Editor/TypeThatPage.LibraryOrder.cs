@@ -112,8 +112,6 @@ namespace TypeThat.App.Editor
             catch (Exception exception) when (IsExpectedError(exception))
             {
                 ShowError(exception);
-                StatusBar.UpdateLayout();
-                StatusBar.StartBringIntoView();
             }
             finally
             {
