@@ -92,6 +92,8 @@ In Settings, expand **Window behavior** below **Start TypeThat when I sign in**.
 
 Minimizing or hiding Settings keeps your draft open without saving it and leaves your shortcuts as they were. Exiting stops the shortcuts. If you have unsaved changes, choose **Keep editing** to cancel the exit and press <kbd>Ctrl</kbd>+<kbd>S</kbd> to save, or choose **Discard changes** to quit without saving.
 
+If Windows can't show the tray icon, TypeThat displays a warning. **Minimize** then uses the taskbar and **Close** exits, whichever options you chose.
+
 ## Use the system tray
 
 Click the TypeThat icon in the system tray to reopen Settings. With the icon focused, press <kbd>Enter</kbd> or <kbd>Space</kbd> to do the same.
@@ -157,6 +159,8 @@ TypeThat saves your pins, recent texts and open folders in `picker.json`, next t
 ### Pause and resume
 
 To stop typing, press <kbd>Esc</kbd>. Anything already typed stays in the field. Once automatic typing starts, pressing another key, clicking, scrolling or switching windows or fields pauses it. The key or click still reaches the app. If you interrupt the initial delay, you can resume from the first character.
+
+The character being typed as you stop, pause or switch windows can still appear, sometimes in the other window.
 
 Click the field where you want the rest of the text. Open the picker and select **Resume** under **Typing paused**, or press the paused text's own shortcut. TypeThat checks the field again. Automatic typing resumes after the start delay. With **Type as I press keys** on, typing continues with your next key press. Selecting the text in the list instead restarts the text or the current part.
 
@@ -235,12 +239,15 @@ Saving a text with **Type as I press keys** on writes the library in format vers
 
 ## What gets typed
 
-- Plain Unicode text. Fonts, colors and syntax highlighting come from the app you type into.
-- No final <kbd>Enter</kbd> is added. What any typed key does in the destination app is up to that app.
-- Line breaks only in fields TypeThat recognizes as multiline. TypeThat sends <kbd>Enter</kbd> in supported Windows controls and <kbd>Shift</kbd>+<kbd>Enter</kbd> in web text boxes that identify themselves as multiline. If TypeThat treats the field as single-line, it refuses text with line breaks before typing anything.
+TypeThat types only into the field that has keyboard focus, and only if it can identify that field as editable. It stays out of password fields, read-only or disabled fields, and apps running as administrator. If it can't use a field, it types nothing and shows the reason in the picker or Settings.
+
+- TypeThat types plain Unicode text. Fonts, colors and syntax highlighting come from the app you type into.
+- It doesn't add a final <kbd>Enter</kbd>. What any typed key does in the destination app is up to that app.
+- Text with line breaks works in fields TypeThat recognizes as multiline. It sends <kbd>Enter</kbd> in supported Windows controls and <kbd>Shift</kbd>+<kbd>Enter</kbd> in web text boxes that identify themselves as multiline. For other fields, save each line as its own text.
+- In terminals and VS Code, a line break could run a command, so TypeThat types only single-line texts there. Save each command as its own text. This includes the VS Code editor, because its terminal is part of the same app.
 - Tabs are typed as four spaces. A <kbd>Tab</kbd> key press moves focus between controls in most apps, so TypeThat never types one.
 
-TypeThat checks the field that has keyboard focus. It refuses administrator windows, password fields, and read-only or disabled fields. Some apps don't expose enough information for TypeThat to recognize an editable field. TypeThat doesn't use the clipboard or fall back to pasting.
+TypeThat never uses the clipboard, so whatever you've copied stays there.
 
 ## Settings
 
@@ -368,8 +375,6 @@ Import adds to your library and never replaces or deletes a text. When it finish
 <img src="images/typethat-logs-light.png" width="600" alt="The Logs exported message with a Show in folder button at the bottom of Settings, below the Troubleshooting section and its Export logs button.">
 
 If Settings won't open, look in `%LOCALAPPDATA%\TypeThat\Logs` for the time and event code. Older logs can contain private paths. Don't attach the raw logs, your library or a `.typethat` backup.
-
-Before you rely on TypeThat, read [Known limitations](limitations.md).
 
 ## Uninstall TypeThat
 

@@ -22,7 +22,6 @@ TypeThat requires Windows 11 (x64) with Windows Installer rollback enabled. It i
 ## Guides
 
 - [Use TypeThat](docs/usage.md), including [installation options and updates](docs/usage.md#install-or-update-typethat)
-- [Known limitations](docs/limitations.md)
 - [Build and test the Windows app](docs/development.md)
 
 ## License

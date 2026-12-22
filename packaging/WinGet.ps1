@@ -32,10 +32,14 @@ function Resolve-WinGetRelease([string] $Tag, $Release, [string] $Commit) {
         $hashes[$name] = $Matches[1].ToUpperInvariant()
     }
 
-    # The first release predates this workflow and isn't locked by GitHub.
-    if ($Tag -ceq 'v1.0.0' -and ($Commit -cne '60272152625c1af2a04a28f19d6b579b005aa57f' -or
-        $hashes[$msi] -cne 'C3055CD4CB52AA148584F0C0BE607F4294ABCBB8397B7DDFC71D30C6D5A47C0B')) {
-        throw 'The original v1.0.0 release has changed.'
+    # GitHub doesn't lock v1.0.0. Accept only the original installer or its signed replacement,
+    # each with its own source commit.
+    $known = @{
+        '60272152625c1af2a04a28f19d6b579b005aa57f' = 'C3055CD4CB52AA148584F0C0BE607F4294ABCBB8397B7DDFC71D30C6D5A47C0B'
+        'a6c27cfe0aba2371e45747cf019514dfb7e2dc80' = '03E993D64F8151B18568CCDF3D88848CD24540DABAF140C6698E0F9997B95ACC'
+    }
+    if ($Tag -ceq 'v1.0.0' -and $hashes[$msi] -cne $known[$Commit]) {
+        throw 'Unexpected v1.0.0 commit or installer.'
     }
     [pscustomobject]@{
         Version = $version
@@ -143,7 +147,7 @@ function Assert-WinGetChecksums($Release, [string[]] $Sidecar, [string[]] $Sums)
 }
 
 function Get-ReleaseProjectVersion([string] $Commit) {
-    # v1.0.0 keeps the app under standalone. Later releases keep it under src.
+    # The original v1.0.0 commit keeps the app under standalone. Later commits keep it under src.
     $path = git ls-tree --full-tree --name-only $Commit src/TypeThat.App/TypeThat.App.csproj standalone/TypeThat.App/TypeThat.App.csproj
     if ($LASTEXITCODE -or @($path).Count -ne 1) { throw 'Expected one TypeThat app project in the release.' }
     $project = git show "${Commit}:$path"
