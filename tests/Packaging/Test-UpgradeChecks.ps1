@@ -2,6 +2,9 @@
 # Copyright (c) 2026 Lior Kamrat
 # Licensed under the MIT license. See LICENSE in the project root.
 
+# Pass the original release files to check that changed copies are rejected.
+param([string] $BaselineDirectory)
+
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\UpgradeChecks.ps1"
 
@@ -23,6 +26,27 @@ $pr.head.repo.full_name = 'fork/TypeThat'
 Expect-Rejection { Assert-UpgradeSource pull_request refs/pull/1/merge $pr } 'Expected main'
 Expect-Rejection { Assert-UpgradeSource workflow_dispatch refs/heads/other } 'Expected main'
 Expect-Rejection { Assert-UpgradeBaseline "$PSScriptRoot\Test-Upgrade.ps1" } 'Unexpected v1.0.0 baseline'
+
+if ($BaselineDirectory) {
+    $copy = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetRandomFileName()))
+    try {
+        $msi = "$copy\TypeThat-1.0.0-win-x64.msi"
+        Copy-Item -LiteralPath "$BaselineDirectory\SHA256SUMS" -Destination $copy
+        Copy-Item -Path "$BaselineDirectory\TypeThat-1.0.0-win-x64.msi*" -Destination $copy
+        $null = Assert-UpgradeBaseline $msi
+        foreach ($case in @("$copy\SHA256SUMS", 'checksum files'), @("$msi.sha256", 'checksum files'), @($msi, 'baseline')) {
+            $length = (Get-Item -LiteralPath $case[0]).Length
+            [IO.File]::AppendAllText($case[0], ' ')
+            Expect-Rejection { Assert-UpgradeBaseline $msi } "Unexpected v1.0.0 $($case[1])"
+            $file = [IO.File]::OpenWrite($case[0])
+            try { $file.SetLength($length) } finally { $file.Dispose() }
+        }
+        $null = Assert-UpgradeBaseline $msi
+    }
+    finally {
+        Remove-Item -LiteralPath $copy.FullName -Recurse -Force
+    }
+}
 
 if ((Get-UpgradeVersion 1.0.0 1.0.0) -cne '1.0.1' -or (Get-UpgradeVersion 1.0.10 1.0.9) -cne '1.0.10') {
     throw 'Only an unchanged version should get a synthetic patch.'
