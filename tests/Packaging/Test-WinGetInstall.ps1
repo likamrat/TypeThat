@@ -9,7 +9,7 @@ if ($env:GITHUB_ACTIONS -ne 'true' -or $env:GITHUB_REPOSITORY -ne 'likamrat/Type
     throw 'Run only in the WinGet validation job on a disposable GitHub-hosted Windows x64 runner.'
 }
 
-. "$PSScriptRoot\..\..\Packaging\WinGet.ps1"
+. "$PSScriptRoot\..\..\packaging\WinGet.ps1"
 $version = Get-WinGetVersion $env:RELEASE_TAG
 $release = "$env:RUNNER_TEMP\release"
 $msi = Read-WinGetInstaller "$release\TypeThat-$version-win-x64.msi"

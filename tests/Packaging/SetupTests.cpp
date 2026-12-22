@@ -1,8 +1,8 @@
 // Copyright (c) 2026 Lior Kamrat
 // Licensed under the MIT license. See LICENSE in the project root.
 
-// From the repository root: pwsh -NoProfile -File .\standalone\Packaging\Build-Installer.ps1 -TestSetup
-#include "../../Packaging/Setup.h"
+// From the repository root: pwsh -NoProfile -File .\packaging\Build-Installer.ps1 -TestSetup
+#include "../../packaging/Setup.h"
 #include <cassert>
 #include <commctrl.h>
 #include <cstdio>

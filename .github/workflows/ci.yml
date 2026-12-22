@@ -30,7 +30,7 @@ jobs:
         shell: pwsh
         run: |
           $assemblies = @()
-          foreach ($project in Get-ChildItem .\standalone\Tests\*\*.Tests.csproj) {
+          foreach ($project in Get-ChildItem .\tests\*\*.Tests.csproj) {
             dotnet build $project.FullName -c Release --nologo -v:q
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
             $assembly = dotnet msbuild $project.FullName -nologo -p:Configuration=Release -getProperty:TargetPath
@@ -44,11 +44,11 @@ jobs:
 
       - name: Check release signing rules offline
         shell: pwsh
-        run: .\standalone\Tests\Packaging\Test-ReleaseSigning.ps1
+        run: .\tests\Packaging\Test-ReleaseSigning.ps1
 
       - name: Check WinGet manifest generation offline
         shell: pwsh
-        run: .\standalone\Tests\Packaging\Test-WinGetManifest.ps1
+        run: .\tests\Packaging\Test-WinGetManifest.ps1
 
       # The manual signing workflow runs -TestSetup in its own build before signing.
       - name: Build the unsigned installer and run native setup checks
@@ -57,4 +57,4 @@ jobs:
         run: |
           dotnet tool install wix --version 5.0.2 --tool-path "$env:RUNNER_TEMP\wix"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          .\standalone\Packaging\Build-Installer.ps1 -Wix "$env:RUNNER_TEMP\wix\wix.exe" -TestSetup
+          .\packaging\Build-Installer.ps1 -Wix "$env:RUNNER_TEMP\wix\wix.exe" -TestSetup

@@ -59,7 +59,7 @@ namespace
 #define RegCloseKey(key) ((void)(key))
 #define RegGetValueW ReadValue
 #define RegDeleteValueW DeleteValue
-#include "..\..\Packaging\StartupCleanup.cpp"
+#include "..\..\packaging\StartupCleanup.cpp"
 #undef MsiGetPropertyW
 
 namespace
@@ -95,7 +95,7 @@ namespace
 #define MsiGetProductInfoW ProductInfo
 #define MsiSetPropertyW SetProperty
 #define MsiEvaluateConditionW(install, condition) MSICONDITION_FALSE
-#include "..\..\Packaging\InstallFolder.cpp"
+#include "..\..\packaging\InstallFolder.cpp"
 
 int main()
 {

@@ -4,7 +4,7 @@
 
 # Exercise the release boundaries with local files only. Never import the signing module.
 $ErrorActionPreference = 'Stop'
-. "$PSScriptRoot\..\..\Packaging\ReleaseSigning.ps1"
+. "$PSScriptRoot\..\..\packaging\ReleaseSigning.ps1"
 
 function Expect-Rejection([scriptblock] $Action, [string] $Reason) {
     try { & $Action }

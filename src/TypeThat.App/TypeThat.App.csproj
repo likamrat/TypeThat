@@ -24,7 +24,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Content Include="Assets\TypeThat.ico;Assets\TypeThat.png;Assets\TypeThatTray.ico" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="..\Docs\guide.html" Link="Docs\guide.html" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\docs\help\guide.html" Link="Docs\guide.html" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\LICENSE;..\..\licenses\Microsoft-MIT.txt"
              Link="licenses\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.6.5" />

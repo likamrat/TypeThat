@@ -10,14 +10,14 @@ Use Windows 11 on x64. To build the installer, you'll need:
 - Visual Studio or Visual Studio Build Tools with the C++ x64 build tools and Windows SDK. Setup uses C++ to check the installation folder, close TypeThat and handle startup and data removal on uninstall.
 - The WiX Toolset command-line tool, version **5.0.2**. The build checks this version.
 
-Check out the [TypeThat source](https://github.com/likamrat/TypeThat) at the revision you want to build or extract its source archive. Check that `standalone\Packaging\Build-Installer.ps1` is present.
+Check out the [TypeThat source](https://github.com/likamrat/TypeThat) at the revision you want to build or extract its source archive. Check that `packaging\Build-Installer.ps1` is present.
 
 ## Build the installer
 
 From the repository root, run:
 
 ```powershell
-pwsh -NoProfile -File .\standalone\Packaging\Build-Installer.ps1
+pwsh -NoProfile -File .\packaging\Build-Installer.ps1
 ```
 
 If `wix.exe` isn't on your path, pass its full path with `-Wix`. For example, to install the required version in a separate tools folder and use it for this build:
@@ -26,12 +26,12 @@ If `wix.exe` isn't on your path, pass its full path with `-Wix`. For example, to
 $tools = Join-Path $env:LOCALAPPDATA 'TypeThatBuildTools'
 dotnet tool install wix --version 5.0.2 --tool-path $tools
 if ($LASTEXITCODE) { throw 'WiX installation failed.' }
-pwsh -NoProfile -File .\standalone\Packaging\Build-Installer.ps1 -Wix (Join-Path $tools 'wix.exe')
+pwsh -NoProfile -File .\packaging\Build-Installer.ps1 -Wix (Join-Path $tools 'wix.exe')
 ```
 
-The script restores packages and publishes a self-contained x64 Release build. Release builds record source paths relative to the repository, and the build stops if a TypeThat binary contains the build folder or your user folder. It checks the app version, runtime files, icons and [bundled guide](../standalone/Docs/guide.html), adds license notices, then builds and validates the Windows Installer package. It doesn't launch the app.
+The script restores packages and publishes a self-contained x64 Release build. Release builds record source paths relative to the repository, and the build stops if a TypeThat binary contains the build folder or your user folder. It checks the app version, runtime files, icons and [bundled guide](help/guide.html), adds license notices, then builds and validates the Windows Installer package. It doesn't launch the app.
 
-A successful build prints the path and SHA-256 hash of `artifacts\installer\TypeThat-<version>-win-x64.msi`. The version comes from `standalone\TypeThat.App\TypeThat.App.csproj`. Local development builds are unsigned. If the build fails, don't use a file left there by an earlier run.
+A successful build prints the path and SHA-256 hash of `artifacts\installer\TypeThat-<version>-win-x64.msi`. The version comes from `src\TypeThat.App\TypeThat.App.csproj`. Local development builds are unsigned. If the build fails, don't use a file left there by an earlier run.
 
 ### Sign a release installer
 
@@ -58,7 +58,7 @@ The workflow artifact contains the signed MSI, its `.msi.sha256` file and `SHA25
 The offline test checks which files get signed, verifies checksum output and tests rejection rules with sample data. It doesn't sign files or check your Azure account, GitHub environment settings or credentials. Run it from the repository root:
 
 ```powershell
-pwsh -NoProfile -File .\standalone\Tests\Packaging\Test-ReleaseSigning.ps1
+pwsh -NoProfile -File .\tests\Packaging\Test-ReleaseSigning.ps1
 ```
 
 ### Publish a stable GitHub release
@@ -99,13 +99,13 @@ To return to an older build, back up first, uninstall the current version, keep 
 
 **TypeThat CI** (`.github/workflows/ci.yml`) runs on pull requests and pushes to `main`. It builds the five managed test projects in Release, resolves each assembly's `TargetPath` and runs them with `dotnet vstest`. It also runs `Test-ReleaseSigning.ps1` offline and builds an unsigned installer with `-TestSetup`.
 
-The Data, Drag, Editor, Host and Picker tests in `standalone\Tests` need Windows x64, PowerShell 7.2 or later, the **.NET 11 SDK** with the Windows Desktop Runtime and either NuGet access or a populated package cache. You don't need to install TypeThat or WiX.
+The Data, Drag, Editor, Host and Picker tests in `tests` need Windows x64, PowerShell 7.2 or later, the **.NET 11 SDK** with the Windows Desktop Runtime and either NuGet access or a populated package cache. You don't need to install TypeThat or WiX.
 
 To run the managed tests locally, open PowerShell at the repository root:
 
 ```powershell
 $assemblies = @()
-foreach ($project in Get-ChildItem .\standalone\Tests\*\*.Tests.csproj) {
+foreach ($project in Get-ChildItem .\tests\*\*.Tests.csproj) {
     dotnet build $project.FullName -c Release --nologo -v:q
     if ($LASTEXITCODE) { throw "Build failed: $($project.Name)" }
     $assembly = dotnet msbuild $project.FullName -nologo -p:Configuration=Release -getProperty:TargetPath
@@ -121,7 +121,7 @@ These tests cover library storage and imports, drop targets, editor focus and se
 
 ### Check the installer
 
-[Test-Installer.ps1](../standalone/Tests/Packaging/Test-Installer.ps1) opens the current package (`-Msi`) and an earlier one (`-PreviousMsi`) in read-only mode to check upgrade rules and installer actions.
+[Test-Installer.ps1](../tests/Packaging/Test-Installer.ps1) opens the current package (`-Msi`) and an earlier one (`-PreviousMsi`) in read-only mode to check upgrade rules and installer actions.
 
 The optional `-WizardSha256` takes the current `.msi` file's trusted build hash. It compares the setup module loaded by the foreground wizard's host with the one in the package. This check requires an authorized, isolated Windows test machine and 64-bit PowerShell in the same session as the already-open wizard. An ambiguous match remains unverified.
 
@@ -155,13 +155,13 @@ This redirects the library, settings file and logs. It doesn't isolate system-wi
 
 | Location | What it contains |
 |---|---|
-| `standalone\TypeThat.App` | WinUI 3 app, first-run window, tray, sign-in and Settings editor |
-| `standalone\TypeThat.App\Picker` | Text picker and shortcut registration (`PickerWindow` and `PickerShortcuts`) |
-| `standalone\TypeThat.Data` | Settings, library location and one-time copy |
-| `standalone\TypeThat.Core` | Saved texts, folders, backups, imports and typing pace |
-| `standalone\TypeThat.Windows` | Windows text field checks, keyboard input and interruption monitoring |
-| `standalone\Tests` | Test projects for the app and its internal components |
-| `standalone\Docs\guide.html` | Local help copied to `Docs\guide.html` beside `TypeThat.exe` |
-| `standalone\Packaging` | Build script, setup wizard, WiX installer definition and uninstall actions |
+| `src\TypeThat.App` | WinUI 3 app, first-run window, tray, sign-in and Settings editor |
+| `src\TypeThat.App\Picker` | Text picker and shortcut registration (`PickerWindow` and `PickerShortcuts`) |
+| `src\TypeThat.Data` | Settings, library location and one-time copy |
+| `src\TypeThat.Core` | Saved texts, folders, backups, imports and typing pace |
+| `src\TypeThat.Windows` | Windows text field checks, keyboard input and interruption monitoring |
+| `tests` | Test projects for the app and its internal components |
+| `docs\help\guide.html` | Local help copied to `Docs\guide.html` beside `TypeThat.exe` |
+| `packaging` | Build script, setup wizard, WiX installer definition and uninstall actions |
 
 For debugging, attach to `TypeThat.exe`. Look in `Logs` under the data folder you launched with, or [export logs from Settings](usage.md#find-logs-and-report-a-problem).

@@ -3,6 +3,6 @@
     <TargetFramework>net11.0-windows10.0.26100.0</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="..\..\TypeThat.App\FirstRunLibrary.cs;..\..\TypeThat.App\LaunchOptions.cs;..\..\TypeThat.App\StartupRegistration.cs;..\..\TypeThat.App\GuideLauncher.cs" />
+    <Compile Include="..\..\src\TypeThat.App\FirstRunLibrary.cs;..\..\src\TypeThat.App\LaunchOptions.cs;..\..\src\TypeThat.App\StartupRegistration.cs;..\..\src\TypeThat.App\GuideLauncher.cs" />
   </ItemGroup>
 </Project>

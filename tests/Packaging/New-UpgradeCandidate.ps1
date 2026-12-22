@@ -24,7 +24,7 @@ $ErrorActionPreference = 'Stop'
 $baseline = (Get-Item -LiteralPath $BaselineDirectory).FullName
 $previous = Join-Path $baseline 'TypeThat-1.0.0-win-x64.msi'
 $previousExeHash = Assert-UpgradeBaseline $previous
-$root = (Get-Item -LiteralPath "$PSScriptRoot\..\..\..").FullName
+$root = (Get-Item -LiteralPath "$PSScriptRoot\..\..").FullName
 $revision = git -C $root rev-parse HEAD
 if ($LASTEXITCODE -or ($env:GITHUB_ACTIONS -eq 'true' -and $revision -cne $env:GITHUB_SHA)) {
     throw 'Cannot verify the candidate revision.'
@@ -35,7 +35,7 @@ try {
     git -C $root archive --format=zip "--output=$stage\source.zip" $revision
     if ($LASTEXITCODE) { throw 'Could not archive the candidate.' }
     [IO.Compression.ZipFile]::ExtractToDirectory("$stage\source.zip", "$stage\source")
-    $project = "$stage\source\standalone\TypeThat.App\TypeThat.App.csproj"
+    $project = "$stage\source\src\TypeThat.App\TypeThat.App.csproj"
     $xml = [xml](Get-Content -LiteralPath $project -Raw)
     $node = $xml.SelectNodes('/Project/PropertyGroup/Version')
     if ($node.Count -ne 1) { throw 'Expected one TypeThat project version.' }
@@ -46,7 +46,7 @@ try {
         $xml.Save($project)
     }
     Write-Host "Upgrade rehearsal only: $revision, source $source, testing 1.0.0 -> $version"
-    & "$stage\source\standalone\Packaging\Build-Installer.ps1" -TestSetup -Wix $Wix | Out-Host
+    & "$stage\source\packaging\Build-Installer.ps1" -TestSetup -Wix $Wix | Out-Host
     $msi = "$stage\source\artifacts\installer\TypeThat-$version-win-x64.msi"
     & $Wix msi decompile $msi -o "$stage\package.wxs" -x "$stage\payload" | Out-Host
     if ($LASTEXITCODE) { throw 'Could not extract the candidate payload.' }

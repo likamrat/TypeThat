@@ -3,7 +3,7 @@
     <TargetFramework>net11.0</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\TypeThat.Core\TypeThat.Core.csproj" />
-    <Compile Include="..\..\TypeThat.App\Editor\TypeThatLibraryEntry.cs;..\..\TypeThat.App\Editor\TypeThatPage.LibraryDrop.cs" />
+    <ProjectReference Include="..\..\src\TypeThat.Core\TypeThat.Core.csproj" />
+    <Compile Include="..\..\src\TypeThat.App\Editor\TypeThatLibraryEntry.cs;..\..\src\TypeThat.App\Editor\TypeThatPage.LibraryDrop.cs" />
   </ItemGroup>
 </Project>

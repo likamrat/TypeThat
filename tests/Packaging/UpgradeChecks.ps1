@@ -2,7 +2,7 @@
 # Copyright (c) 2026 Lior Kamrat
 # Licensed under the MIT license. See LICENSE in the project root.
 
-. "$PSScriptRoot\..\..\Packaging\WinGet.ps1"
+. "$PSScriptRoot\..\..\packaging\WinGet.ps1"
 
 function Get-UpgradeVersion([string] $Source, [string] $Baseline) {
     foreach ($value in $Source, $Baseline) {

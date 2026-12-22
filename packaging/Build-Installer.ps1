@@ -18,7 +18,7 @@ and logs only after it confirms that TypeThat was uninstalled.
 Exported backups stay on your PC either way. Then install the previous compatible
 MSI. Windows Installer rollback must be enabled.
 .EXAMPLE
-pwsh -NoProfile -File .\standalone\Packaging\Build-Installer.ps1
+pwsh -NoProfile -File .\packaging\Build-Installer.ps1
 .PARAMETER TestSetup
 Check the real wizard controls, navigation and installer messages using the staged
 objects and resources before linking the package. Does not show setup or install anything.
@@ -34,11 +34,11 @@ if ($Sign) {
     Assert-ReleaseEnvironment
 }
 $env:DOTNET_GENERATE_ASPNET_CERTIFICATE = 'false'
-$root = Split-Path (Split-Path $PSScriptRoot)
-$project = Join-Path $root 'standalone\TypeThat.App\TypeThat.App.csproj'
+$root = Split-Path $PSScriptRoot
+$project = Join-Path $root 'src\TypeThat.App\TypeThat.App.csproj'
 $output = Join-Path $root 'artifacts\installer'
 
-if (!(Test-Path -LiteralPath $project -PathType Leaf)) { throw 'The standalone TypeThat app project is missing.' }
+if (!(Test-Path -LiteralPath $project -PathType Leaf)) { throw 'The TypeThat app project is missing.' }
 if ((& $Wix --version) -notmatch '^5\.0\.2(\+|$)') { throw 'Use the WiX 5.0.2 command-line tool.' }
 
 function Build-InstallerActions {
@@ -59,7 +59,7 @@ function Build-InstallerActions {
         & $env:ComSpec /d /c "$envSetup && rc /nologo Setup.rc && $cl Setup.cpp SetupWindow.cpp $setup /link /Brepro /out:TypeThatSetup.dll"
         if ($LASTEXITCODE) { throw 'Building the embedded setup window failed.' }
         if ($TestSetup) {
-            & $env:ComSpec /d /c "$envSetup && cl /nologo /std:c++17 /W4 /WX /MT /EHsc `"$root\standalone\Tests\Packaging\SetupTests.cpp`" Setup.obj SetupWindow.obj $setup && SetupTests.exe"
+            & $env:ComSpec /d /c "$envSetup && cl /nologo /std:c++17 /W4 /WX /MT /EHsc `"$root\tests\Packaging\SetupTests.cpp`" Setup.obj SetupWindow.obj $setup && SetupTests.exe"
             if ($LASTEXITCODE) { throw 'The embedded setup checks failed.' }
         }
     }
@@ -198,10 +198,10 @@ try {
         if (!(Test-Path -LiteralPath "$publish\$file" -PathType Leaf)) { throw "Missing published file: $file" }
     }
     $content = @{
-        'Docs\guide.html' = 'standalone\Docs\guide.html'
-        'Assets\TypeThat.ico' = 'standalone\TypeThat.App\Assets\TypeThat.ico'
-        'Assets\TypeThat.png' = 'standalone\TypeThat.App\Assets\TypeThat.png'
-        'Assets\TypeThatTray.ico' = 'standalone\TypeThat.App\Assets\TypeThatTray.ico'
+        'Docs\guide.html' = 'docs\help\guide.html'
+        'Assets\TypeThat.ico' = 'src\TypeThat.App\Assets\TypeThat.ico'
+        'Assets\TypeThat.png' = 'src\TypeThat.App\Assets\TypeThat.png'
+        'Assets\TypeThatTray.ico' = 'src\TypeThat.App\Assets\TypeThatTray.ico'
         'licenses\LICENSE' = 'LICENSE'
         'licenses\Microsoft-MIT.txt' = 'licenses\Microsoft-MIT.txt'
     }

@@ -4,7 +4,7 @@
 #:property TargetFramework=net11.0-windows10.0.26100.0
 #:property PublishAot=false
 #:property GenerateProgramFile=false
-#:project ../../TypeThat.Data/TypeThat.Data.csproj
+#:project ../../src/TypeThat.Data/TypeThat.Data.csproj
 
 using TypeThat.Core;
 using TypeThat.Data;

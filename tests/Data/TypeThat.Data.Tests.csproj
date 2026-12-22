@@ -3,6 +3,6 @@
     <TargetFramework>net11.0-windows10.0.26100.0</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\TypeThat.Data\TypeThat.Data.csproj" />
+    <ProjectReference Include="..\..\src\TypeThat.Data\TypeThat.Data.csproj" />
   </ItemGroup>
 </Project>

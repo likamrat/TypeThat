@@ -3,7 +3,7 @@
     <TargetFramework>net11.0</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="..\..\TypeThat.App\Editor\EditorFocus.cs" />
-    <Compile Include="..\..\TypeThat.App\Editor\MoveMenuDismissal.cs" />
+    <Compile Include="..\..\src\TypeThat.App\Editor\EditorFocus.cs" />
+    <Compile Include="..\..\src\TypeThat.App\Editor\MoveMenuDismissal.cs" />
   </ItemGroup>
 </Project>

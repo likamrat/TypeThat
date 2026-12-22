@@ -3,7 +3,7 @@
 # Licensed under the MIT license. See LICENSE in the project root.
 
 $ErrorActionPreference = 'Stop'
-. "$PSScriptRoot\..\..\Packaging\WinGet.ps1"
+. "$PSScriptRoot\..\..\packaging\WinGet.ps1"
 
 function Expect-Rejection([scriptblock] $Action, [string] $Reason) {
     try { & $Action }

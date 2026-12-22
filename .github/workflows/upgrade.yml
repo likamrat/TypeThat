@@ -73,8 +73,8 @@ jobs:
         run: |
           dotnet tool install wix --version 5.0.2 --tool-path "$env:RUNNER_TEMP\wix"
           if ($LASTEXITCODE) { throw 'WiX installation failed.' }
-          .\standalone\Tests\Packaging\Test-UpgradeChecks.ps1
-          $digest = .\standalone\Tests\Packaging\New-UpgradeCandidate.ps1 -BaselineDirectory "$env:RUNNER_TEMP\baseline" `
+          .\tests\Packaging\Test-UpgradeChecks.ps1
+          $digest = .\tests\Packaging\New-UpgradeCandidate.ps1 -BaselineDirectory "$env:RUNNER_TEMP\baseline" `
             -Wix "$env:RUNNER_TEMP\wix\wix.exe" -OutputDirectory "$env:RUNNER_TEMP\unsigned"
           "digest=$digest" >> $env:GITHUB_OUTPUT
 
@@ -84,4 +84,4 @@ jobs:
         env:
           MANIFEST_SHA256: ${{ steps.prepare.outputs.digest }}
         run: |
-          .\standalone\Tests\Packaging\Test-Upgrade.ps1 -ManifestSha256 $env:MANIFEST_SHA256 -Startup '${{ matrix.startup }}'
+          .\tests\Packaging\Test-Upgrade.ps1 -ManifestSha256 $env:MANIFEST_SHA256 -Startup '${{ matrix.startup }}'

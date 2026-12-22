@@ -29,7 +29,7 @@ jobs:
         env:
           WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
         run: |
-          . .\standalone\Packaging\WinGet.ps1
+          . .\packaging\WinGet.ps1
           $warning = Get-WinGetAuthenticationWarning $env:WINGET_TOKEN
           if ($warning) {
             "::warning title=WinGet authentication::$warning"
@@ -59,7 +59,7 @@ jobs:
       - name: Check the signing configuration
         shell: pwsh
         run: |
-          . .\standalone\Packaging\ReleaseSigning.ps1
+          . .\packaging\ReleaseSigning.ps1
           Assert-ReleaseEnvironment
 
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -92,7 +92,7 @@ jobs:
         shell: pwsh
         run: |
           Import-Module "$env:RUNNER_TEMP\ArtifactSigning\ArtifactSigning.psd1" -RequiredVersion 0.1.24
-          .\standalone\Packaging\Build-Installer.ps1 -Wix "$env:RUNNER_TEMP\wix\wix.exe" -TestSetup -Sign
+          .\packaging\Build-Installer.ps1 -Wix "$env:RUNNER_TEMP\wix\wix.exe" -TestSetup -Sign
 
       - name: Save the installer and checksums
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
