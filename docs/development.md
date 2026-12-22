@@ -71,7 +71,7 @@ pwsh -NoProfile -File .\tests\Packaging\Test-ReleaseSigning.ps1
 
 ### Automatic WinGet submission
 
-Publishing a stable versioned release triggers the [WinGet workflow](../.github/workflows/winget.yml). It validates the release and manifests, then checks installation, detection and removal from a local manifest on a hosted Windows runner. After validation it checks for duplicates and attempts to open a community pull request. If that fails, the run stops without saying why, because its log is public. Check the run and the upstream pull request before considering any manual action. Don't resubmit a pending or published version.
+Publishing a stable versioned release triggers the [WinGet workflow](../.github/workflows/winget.yml). It validates the release and manifests, then checks installation, detection and removal from a local manifest on a hosted Windows runner. After validation it checks for duplicates and attempts to open a community pull request. If that fails, the run stops. Check the run and the upstream pull request before considering any manual action. Don't resubmit a pending or published version.
 
 The hosted check doesn't use the public catalog. To verify availability, run `winget show --id LiorKamrat.TypeThat --exact --version X.Y.Z --source winget` with the release version without the `v` prefix. Compare the listed installer with the signed release.
 
