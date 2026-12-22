@@ -450,7 +450,10 @@ namespace TypeThat.App.Editor
 
                 var anchor = DropAnchor(TextList.Items.OfType<TypeThatLibraryEntry>(), drop, visibleSelection);
                 var restoreFocus = hadListFocus && ReferenceEquals(FocusManager.GetFocusedElement(XamlRoot), busyFocus);
-                RevealLibraryEntry(anchor, restoreFocus);
+                RevealLibraryEntry(anchor, restoreFocus, scrollPage: false);
+
+                // The anchor can be a selected row elsewhere on the page. Follow the dropped row instead.
+                ShowRowOnPage(DropAnchor(TextList.Items.OfType<TypeThatLibraryEntry>(), drop, visibleSelection: null));
                 RestoreDropEditor();
 
                 // The editor can still hold the same text even if the drop hid its row in a closed folder.

@@ -662,7 +662,7 @@ namespace TypeThat.App.Editor
             }
         }
 
-        private void RevealLibraryEntry(TypeThatLibraryEntry entry, bool focusRow = false)
+        private void RevealLibraryEntry(TypeThatLibraryEntry entry, bool focusRow = false, bool scrollPage = true)
         {
             if (entry is not null)
             {
@@ -671,7 +671,20 @@ namespace TypeThat.App.Editor
                 if (focusRow && TextList.ContainerFromItem(entry) is ListViewItem row)
                 {
                     row.Focus(FocusState.Programmatic);
+                    if (scrollPage)
+                    {
+                        ShowRowOnPage(entry);
+                    }
                 }
+            }
+        }
+
+        // ScrollIntoView only scrolls the list. The row can still be past the edge of the page.
+        private void ShowRowOnPage(TypeThatLibraryEntry entry)
+        {
+            if (entry is not null && TextList.ContainerFromItem(entry) is ListViewItem row)
+            {
+                row.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false });
             }
         }
 
@@ -1395,8 +1408,10 @@ namespace TypeThat.App.Editor
 
         private EditorFocus<Control> BeginEditingOperation(Control origin)
         {
-            return EditorFocus<Control>.Begin(origin, DisableEditor,
+            var focus = EditorFocus<Control>.Begin(origin, DisableEditor,
                 StatusBar.IsOpen && StatusBar.IsEnabled ? enabled => StatusBar.IsEnabled = enabled : null);
+            _fallbackScroll.Displaced(focus.Displaced);
+            return focus;
 
             object DisableEditor()
             {

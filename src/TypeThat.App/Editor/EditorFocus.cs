@@ -40,17 +40,18 @@ internal readonly record struct EditorFocus<T>(T? Origin, object? Displaced) whe
             ? Target(current) : null;
 }
 
-// WinUI scrolls to the control that takes focus when a move disables the list, sometimes only after
-// the moved row has focus again. Ignore that scroll until something focuses the control afresh.
+// WinUI scrolls to the control that takes focus when an operation disables the editor, sometimes only
+// after focus has been restored. Ignore that scroll until something focuses the control afresh.
 internal sealed class FallbackScroll
 {
     private object? _fallback;
 
     internal void Displaced(object? fallback) => _fallback = fallback;
 
-    internal void Focusing(object? next)
+    internal void Focusing(object? next, bool busy)
     {
-        if (ReferenceEquals(next, _fallback))
+        // While busy, a closing dialog can hand focus back to the same control.
+        if (!busy && ReferenceEquals(next, _fallback))
         {
             _fallback = null;
         }

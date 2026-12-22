@@ -41,7 +41,7 @@ public sealed class EditorFocusTests
     }
 
     [TestMethod]
-    public void MovingARowIgnoresTheLateScrollToTheFallbackButNotLaterNavigation()
+    public void EditingIgnoresTheLateScrollToTheFallbackButNotLaterNavigation()
     {
         var row = new object();
         var exportLogs = new object();
@@ -51,13 +51,16 @@ public sealed class EditorFocusTests
         var focus = EditorFocus<object>.Begin(row, () => exportLogs, null);
         scroll.Displaced(focus.Displaced);
         Assert.IsTrue(scroll.Ignores(exportLogs));
-        scroll.Focusing(focus.Target(exportLogs));
+
+        // A dialog can close back to the fallback before the row has focus again.
+        scroll.Focusing(exportLogs, busy: true);
+        scroll.Focusing(focus.Target(exportLogs), busy: false);
 
         // WinUI can ask to show the fallback only after the row has focus again.
         Assert.IsTrue(scroll.Ignores(exportLogs));
         Assert.IsFalse(scroll.Ignores(row));
 
-        scroll.Focusing(exportLogs);
+        scroll.Focusing(exportLogs, busy: false);
         Assert.IsFalse(scroll.Ignores(exportLogs), "Going to the control on purpose must scroll to it.");
     }
 
