@@ -39,6 +39,29 @@ namespace TypeThat.Windows
         [LibraryImport("user32.dll", EntryPoint = "GetWindowLongPtrW", SetLastError = true)]
         internal static partial nint GetWindowLongPtr(nint window, int index);
 
+        internal static unsafe string GetClassName(nint window)
+        {
+            const int Capacity = 257;
+            var name = stackalloc char[Capacity];
+            return new string(name, 0, GetClassName(window, name, Capacity));
+        }
+
+        [LibraryImport("user32.dll", EntryPoint = "GetClassNameW", SetLastError = true)]
+        private static unsafe partial int GetClassName(nint window, char* name, int capacity);
+
+        [LibraryImport("user32.dll")]
+        internal static partial nint GetAncestor(nint window, uint relation);
+
+        [LibraryImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static partial bool IsWindowUnicode(nint window);
+
+        [LibraryImport("user32.dll", EntryPoint = "SendMessageTimeoutW", SetLastError = true)]
+        internal static partial nint SendMessageTimeout(nint window, uint message, out int start, out int end, uint flags, uint timeout, out nuint result);
+
+        [LibraryImport("user32.dll", EntryPoint = "SendMessageTimeoutW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
+        internal static partial nint SendMessageTimeout(nint window, uint message, nint parameter, string text, uint flags, uint timeout, out nuint result);
+
         [LibraryImport("user32.dll", SetLastError = true)]
         internal static unsafe partial uint SendInput(uint count, Input* inputs, int size);
 

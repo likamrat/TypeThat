@@ -203,15 +203,5 @@ namespace TypeThat.Picker.Tests
                 Waiting?.Invoke(Waits);
             }
         }
-
-        private sealed class ManualTime : TimeProvider
-        {
-            internal TimeSpan Elapsed { get; set; }
-
-            public override long TimestampFrequency => TimeSpan.TicksPerSecond;
-
-            public override long GetTimestamp() => Elapsed.Ticks;
-        }
-
     }
 }

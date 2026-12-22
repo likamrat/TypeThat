@@ -1,0 +1,189 @@
+// Copyright (c) 2026 Lior Kamrat
+// Licensed under the MIT license. See LICENSE in the project root.
+
+using System.ComponentModel;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using TypeThat.Windows;
+
+namespace TypeThat.Picker.Tests
+{
+    [TestClass]
+    public sealed class SentLineBreakTests
+    {
+        [TestMethod]
+        [DataRow(0, DisplayName = "Field that keeps up")]
+        [DataRow(40, DisplayName = "Field that lags behind")]
+        public void ALineIsAddedOnlyAfterEveryTypedCharacterArrives(int waitsPerCharacter)
+        {
+            var field = new SlowField { WaitsPerCharacter = waitsPerCharacter };
+
+            field.Type("ab\n\n\U0001F600c\n");
+            field.Arrive();
+
+            Assert.AreEqual("ab\n\n\U0001F600c\n", field.Text);
+        }
+
+        [TestMethod]
+        public void TypingReplacesTheSelectionAndContinuesInTheMiddle()
+        {
+            var field = new SlowField { Text = "wxyz", Selection = (1, 3), WaitsPerCharacter = 3 };
+
+            field.Type("ab\nc");
+            field.Arrive();
+
+            Assert.AreEqual("wab\ncz", field.Text);
+        }
+
+        [TestMethod]
+        [DataRow(false, DisplayName = "Typed characters don't arrive")]
+        [DataRow(true, DisplayName = "Control doesn't answer")]
+        public void WithoutConfirmationNoLineIsAdded(bool silent)
+        {
+            var field = new SlowField { WaitsPerCharacter = int.MaxValue };
+            field.Type("ab");
+            field.Silent = silent;
+
+            Assert.IsFalse(field.TryBreak());
+
+            Assert.AreEqual(SentLineBreak.ArrivalLimit, field.Time.Elapsed);
+            Assert.AreEqual(0, field.Inserts);
+        }
+
+        [TestMethod]
+        public void AnInterruptionEndsTheWaitWithoutAddingALine()
+        {
+            var field = new SlowField { WaitsPerCharacter = int.MaxValue };
+            field.Type("ab");
+            field.Interrupted = true;
+
+            Assert.Throws<OperationCanceledException>(() => field.TryBreak());
+
+            Assert.AreEqual(0, field.Inserts);
+        }
+
+        [TestMethod]
+        public void TheFieldIsCheckedAfterTheWaitAndBeforeTheLine()
+        {
+            var field = new SlowField { WaitsPerCharacter = 3, FieldChanged = true };
+            field.Type("ab");
+
+            Assert.Throws<InvalidOperationException>(() => field.TryBreak());
+
+            Assert.AreEqual("ab", field.Text);
+            Assert.AreEqual(0, field.Inserts);
+        }
+
+        [TestMethod]
+        public void AFullFieldPausesAndAnUncertainResultStops()
+        {
+            var full = new SlowField { Full = true };
+            full.Type("ab");
+            Assert.IsFalse(full.TryBreak());
+
+            var unanswered = new SlowField { InsertTimesOut = true };
+            unanswered.Type("ab");
+            Assert.Throws<Win32Exception>(() => unanswered.TryBreak());
+        }
+
+        // Typed characters queue until the field gets to them, but a message is handled at once, as in Windows.
+        private sealed class SlowField
+        {
+            private readonly Queue<char> _queue = new();
+            private readonly SentLineBreak _lineBreak;
+            private int _waits;
+
+            internal SlowField() => _lineBreak = new(() => Silent ? null : Selection, Insert);
+
+            internal string Text { get; set; } = "";
+
+            internal (int Start, int End) Selection { get; set; }
+
+            internal int WaitsPerCharacter { get; init; }
+
+            internal bool Silent { get; set; }
+
+            internal bool Interrupted { get; set; }
+
+            internal bool FieldChanged { get; init; }
+
+            internal bool Full { get; init; }
+
+            internal bool InsertTimesOut { get; init; }
+
+            internal int Inserts { get; private set; }
+
+            internal ManualTime Time { get; } = new();
+
+            internal void Type(string text)
+            {
+                foreach (var character in text)
+                {
+                    if (character == '\n')
+                    {
+                        Assert.IsTrue(TryBreak());
+                        continue;
+                    }
+
+                    Assert.IsTrue(_lineBreak.TryTrackTyping(1, Check, Wait, Time));
+                    _queue.Enqueue(character);
+                    if (WaitsPerCharacter == 0)
+                    {
+                        Arrive();
+                    }
+                }
+            }
+
+            internal bool TryBreak() => _lineBreak.TryInsert(Check, CheckField, Wait, Time);
+
+            internal void Arrive()
+            {
+                while (_queue.TryDequeue(out var character))
+                {
+                    Replace(character);
+                }
+            }
+
+            private bool Insert()
+            {
+                Inserts++;
+                if (!Full && !InsertTimesOut)
+                {
+                    Replace('\n');
+                }
+
+                return !InsertTimesOut;
+            }
+
+            private void Replace(char character)
+            {
+                Text = Text[..Selection.Start] + character + Text[Selection.End..];
+                Selection = (Selection.Start + 1, Selection.Start + 1);
+            }
+
+            private void Check()
+            {
+                if (Interrupted)
+                {
+                    throw new OperationCanceledException();
+                }
+            }
+
+            private void CheckField()
+            {
+                if (FieldChanged)
+                {
+                    throw new InvalidOperationException();
+                }
+            }
+
+            private void Wait()
+            {
+                Time.Elapsed += TimeSpan.FromMilliseconds(5);
+                if (++_waits % WaitsPerCharacter == 0 && _queue.TryDequeue(out var character))
+                {
+                    Replace(character);
+                }
+            }
+        }
+    }
+}

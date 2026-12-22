@@ -26,8 +26,10 @@ namespace TypeThat.Windows
         internal static NativeMethods.Input[] LineBreak(TextDestinationKind destination) => destination switch
         {
             // Enter can press the window's default button instead of starting a line, and nothing the control reports
-            // says which. A typed line feed always starts a line. Rich edit controls ignore it, so they get Enter.
+            // says which. A typed line feed always starts a line. Rich edit controls ignore it, but turn a typed
+            // paragraph separator into the same paragraph mark as Enter.
             TextDestinationKind.MultilineEditBox => Unicode("\n"),
+            TextDestinationKind.MultilineRichEdit => Unicode("\u2029"),
             TextDestinationKind.MultilineEditor => [VirtualKey(0x0D, false), VirtualKey(0x0D, true)],
             TextDestinationKind.MultilinePrompt => [VirtualKey(0x10, false), VirtualKey(0x0D, false), VirtualKey(0x0D, true), VirtualKey(0x10, true)],
             _ => throw new ArgumentOutOfRangeException(nameof(destination)),

@@ -4,6 +4,7 @@
 
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using System.Windows.Automation;
 using TypeThat.Core;
@@ -18,9 +19,10 @@ namespace TypeThat.Windows
         private readonly int[] _runtimeId;
         private readonly string _providerProcessName;
         private readonly TextDestinationKind _kind;
+        private readonly SentLineBreak? _sentLineBreak;
         private InputInterruptionMonitor? _monitor;
 
-        private WindowsPlaybackTarget(nint window, int processId, int providerProcessId, string providerProcessName, int[] runtimeId, TextDestinationKind kind)
+        private WindowsPlaybackTarget(nint window, int processId, int providerProcessId, string providerProcessName, int[] runtimeId, TextDestinationKind kind, nint control)
         {
             _window = window;
             _processId = processId;
@@ -28,6 +30,7 @@ namespace TypeThat.Windows
             _providerProcessName = providerProcessName;
             _runtimeId = runtimeId;
             _kind = kind;
+            _sentLineBreak = kind == TextDestinationKind.MultilineRichEditByMessage ? SentLineBreak.For(control) : null;
         }
 
         public static WindowsPlaybackTarget Capture()
@@ -76,7 +79,7 @@ namespace TypeThat.Windows
             }
 
             var processName = process.ProcessName;
-            return new WindowsPlaybackTarget(window, (int)processId, providerProcessId, providerProcessName, element.GetRuntimeId(), ClassifyDestination(processName, element, windowClass));
+            return new WindowsPlaybackTarget(window, (int)processId, providerProcessId, providerProcessName, element.GetRuntimeId(), ClassifyDestination(processName, element, windowClass), element.Current.NativeWindowHandle);
         }
 
         public bool Restore()
@@ -126,9 +129,12 @@ namespace TypeThat.Windows
         {
             ArgumentException.ThrowIfNullOrEmpty(textElement);
             DestinationInputPolicy.Validate(textElement, _kind);
-            var inputs = textElement is "\r" or "\n" or "\r\n"
-                ? KeyboardInputEncoder.LineBreak(_kind)
-                : KeyboardInputEncoder.Unicode(textElement);
+            var isLineBreak = textElement is "\r" or "\n" or "\r\n";
+            if (!isLineBreak && _sentLineBreak?.TryTrackTyping(textElement.Length, CheckStillInFront, () => Thread.Sleep(5), TimeProvider.System) == false)
+            {
+                PauseUnconfirmed();
+            }
+
             if (!CommandModifiers.WaitForRelease(
                 InputInterruptionMonitor.IsDown, CheckStillInFront, CheckCurrentTarget, () => Thread.Sleep(5), TimeProvider.System))
             {
@@ -142,7 +148,24 @@ namespace TypeThat.Windows
                 throw new OperationCanceledException("Typing stopped with Escape.");
             }
 
-            SendSequence(inputs);
+            if (isLineBreak && _sentLineBreak is not null)
+            {
+                if (!_sentLineBreak.TryInsert(CheckStillInFront, CheckCurrentTarget, () => Thread.Sleep(5), TimeProvider.System))
+                {
+                    PauseUnconfirmed();
+                }
+
+                return;
+            }
+
+            SendSequence(isLineBreak ? KeyboardInputEncoder.LineBreak(_kind) : KeyboardInputEncoder.Unicode(textElement));
+        }
+
+        [DoesNotReturn]
+        private void PauseUnconfirmed()
+        {
+            _monitor?.Interrupt();
+            throw new OperationCanceledException("The field didn't confirm the typed text.");
         }
 
         public static bool ActivationModifiersReleased(uint activationKey = 0)
@@ -239,7 +262,7 @@ namespace TypeThat.Windows
 
             var properties = element.Current;
             if (properties.NativeWindowHandle != 0 &&
-                DestinationInputPolicy.ClassifyNativeEditor(properties.ClassName, NativeMethods.GetWindowLongPtr(properties.NativeWindowHandle, -16)) is { } nativeEditor)
+                ClassifyNativeEditor(properties.NativeWindowHandle, properties.ClassName) is { } nativeEditor)
             {
                 return nativeEditor;
             }
@@ -258,6 +281,21 @@ namespace TypeThat.Windows
             }
 
             return TextDestinationKind.SingleLine;
+        }
+
+        internal static TextDestinationKind? ClassifyNativeEditor(nint control, string className)
+        {
+            var unicode = true;
+            var parent = NativeMethods.GetAncestor(control, 1);
+
+            // The last ancestor is the desktop.
+            for (var (window, next) = (control, parent); next != 0; (window, next) = (next, NativeMethods.GetAncestor(next, 1)))
+            {
+                unicode &= NativeMethods.IsWindowUnicode(window);
+            }
+
+            return DestinationInputPolicy.ClassifyNativeEditor(
+                className, NativeMethods.GetWindowLongPtr(control, -16), NativeMethods.GetClassName(parent), unicode);
         }
 
         private static void EnsureNotElevated(Process process)
