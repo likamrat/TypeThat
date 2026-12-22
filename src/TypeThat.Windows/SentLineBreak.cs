@@ -37,9 +37,15 @@ namespace TypeThat.Windows
             return true;
         }
 
-        // Returns false without adding a line when the typed characters don't arrive in time or the control takes no more text.
-        internal bool TryInsert(Action checkWhileWaiting, Action checkField, Action wait, TimeProvider time)
+        // Returns false without adding a line when a modifier stays down, the typed characters don't arrive in time or the
+        // control takes no more text. The full field check is slow in a busy app, so it runs once, just before the line.
+        internal bool TryInsert(Func<int, bool> isDown, Action checkWhileWaiting, Action checkField, Action wait, TimeProvider time)
         {
+            if (!CommandModifiers.WaitForRelease(isDown, checkWhileWaiting, checkWhileWaiting, wait, time))
+            {
+                return false;
+            }
+
             var expected = _expectedCaret;
             if (WaitForSelection(
                 selection => expected is null || selection == (expected, expected), checkWhileWaiting, wait, time) is not { } before)
