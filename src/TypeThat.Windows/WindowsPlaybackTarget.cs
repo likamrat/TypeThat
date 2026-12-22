@@ -127,7 +127,7 @@ namespace TypeThat.Windows
             ArgumentException.ThrowIfNullOrEmpty(textElement);
             DestinationInputPolicy.Validate(textElement, _kind);
             var inputs = textElement is "\r" or "\n" or "\r\n"
-                ? KeyboardInputEncoder.LineBreak(_kind == TextDestinationKind.MultilinePrompt)
+                ? KeyboardInputEncoder.LineBreak(_kind)
                 : KeyboardInputEncoder.Unicode(textElement);
             if (!CommandModifiers.WaitForRelease(
                 InputInterruptionMonitor.IsDown, CheckStillInFront, CheckCurrentTarget, () => Thread.Sleep(5), TimeProvider.System))
@@ -238,13 +238,10 @@ namespace TypeThat.Windows
             }
 
             var properties = element.Current;
-            var nativeEdit = properties.ClassName.Equals("Edit", StringComparison.OrdinalIgnoreCase) ||
-                properties.ClassName.StartsWith("RichEdit", StringComparison.OrdinalIgnoreCase) ||
-                properties.ClassName.StartsWith("WindowsForms10.EDIT.", StringComparison.OrdinalIgnoreCase);
-            if (nativeEdit && properties.NativeWindowHandle != 0 &&
-                (NativeMethods.GetWindowLongPtr(properties.NativeWindowHandle, -16) & 0x0004) != 0)
+            if (properties.NativeWindowHandle != 0 &&
+                DestinationInputPolicy.ClassifyNativeEditor(properties.ClassName, NativeMethods.GetWindowLongPtr(properties.NativeWindowHandle, -16)) is { } nativeEditor)
             {
-                return TextDestinationKind.MultilineEditor;
+                return nativeEditor;
             }
 
             // VS Code hosts its integrated terminal in the same process, so none of its fields get line breaks.

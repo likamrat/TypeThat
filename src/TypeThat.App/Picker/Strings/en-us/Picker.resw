@@ -23,7 +23,7 @@
   <data name="ShortcutUpdateFailed" xml:space="preserve"><value>Couldn’t update all shortcuts. Restart TypeThat and try again.</value></data>
   <data name="ProblemShortcutInUse" xml:space="preserve"><value>A saved text’s shortcut is already in use. Change or clear it in TypeThat Settings.</value></data>
   <data name="ProblemTabs" xml:space="preserve"><value>Tabs can move focus. Replace them with spaces and try again. Nothing was typed.</value></data>
-  <data name="ProblemSingleLineOnly" xml:space="preserve"><value>This field only accepts one line. Choose a multiline field or remove the line breaks. Nothing was typed.</value></data>
+  <data name="ProblemSingleLineOnly" xml:space="preserve"><value>TypeThat can’t safely type line breaks in this field. Choose another field or remove the line breaks. Nothing was typed.</value></data>
   <data name="ProblemNoTextField" xml:space="preserve"><value>Click an editable field that isn’t a password field, then open TypeThat again.</value></data>
   <data name="ProblemReadOnly" xml:space="preserve"><value>This field is read-only. Choose an editable field and open TypeThat again.</value></data>
   <data name="ProblemAdministratorWindow" xml:space="preserve"><value>TypeThat can’t type into an app running as administrator. Choose another app or reopen it without administrator permissions.</value></data>

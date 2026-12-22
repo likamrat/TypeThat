@@ -40,10 +40,24 @@ namespace TypeThat.Picker.Tests
         [TestMethod]
         public void RecognizedMultilineFieldsAcceptLineBreaks()
         {
-            foreach (var destination in new[] { TextDestinationKind.MultilineEditor, TextDestinationKind.MultilinePrompt })
+            foreach (var destination in new[] { TextDestinationKind.MultilineEditBox, TextDestinationKind.MultilineEditor, TextDestinationKind.MultilinePrompt })
             {
                 DestinationInputPolicy.Validate("First line\r\nSecond line\n", destination);
             }
+        }
+
+        [TestMethod]
+        [DataRow("Edit", TextDestinationKind.MultilineEditBox)]
+        [DataRow("WindowsForms10.EDIT.app.0.141b42a_r8_ad1", TextDestinationKind.MultilineEditBox)]
+        [DataRow("RichEditD2DPT", TextDestinationKind.MultilineEditor)]
+        [DataRow("RICHEDIT50W", TextDestinationKind.MultilineEditor)]
+        [DataRow("WindowsForms10.RICHEDIT50W.app.0.141b42a_r8_ad1", null)]
+        [DataRow("Chrome_RenderWidgetHostHWND", null)]
+        [DataRow(null, null)]
+        public void OnlyEditBoxesGetATypedLineBreakAndRichEditKeepsEnter(string? className, TextDestinationKind? expected)
+        {
+            Assert.AreEqual(expected, DestinationInputPolicy.ClassifyNativeEditor(className, 0x50010044));
+            Assert.IsNull(DestinationInputPolicy.ClassifyNativeEditor(className, 0x50010040));
         }
 
         [TestMethod]
