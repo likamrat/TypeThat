@@ -37,8 +37,6 @@ A successful build prints the path and SHA-256 hash of `artifacts\installer\Type
 
 **Sign TypeThat installer** (`.github/workflows/sign-release.yml`) runs only by manual dispatch (`workflow_dispatch`) on `main`. The managed tests and offline signing checks must pass for that commit before the protected signing job starts. That job builds the installer once with `-TestSetup -Sign`.
 
-The workflow also checks WinGet authentication. A warning doesn't block signing, and a successful read doesn't prove submission permissions. Review any warning before publishing.
-
 In GitHub Actions, restrict the protected `release` environment to `main`, require the repository owner's approval and disable bypass.
 
 Use GitHub OpenID Connect (OIDC) to sign in to Azure without a client secret. Grant the workflow identity the signer role only on the certificate profile. Configure these values in the `release` environment:
@@ -73,7 +71,7 @@ pwsh -NoProfile -File .\tests\Packaging\Test-ReleaseSigning.ps1
 
 ### Automatic WinGet submission
 
-Publishing a stable versioned release triggers the [WinGet workflow](../.github/workflows/winget.yml). It validates the release and manifests, then checks installation, detection and removal from a local manifest on a hosted Windows runner. After validation it checks for duplicates and attempts to open a community pull request. Check the run and the upstream pull request before considering any manual action. Don't resubmit a pending or published version.
+Publishing a stable versioned release triggers the [WinGet workflow](../.github/workflows/winget.yml). It validates the release and manifests, then checks installation, detection and removal from a local manifest on a hosted Windows runner. After validation it checks for duplicates and attempts to open a community pull request. If that fails, the run stops without saying why, because its log is public. Check the run and the upstream pull request before considering any manual action. Don't resubmit a pending or published version.
 
 The hosted check doesn't use the public catalog. To verify availability, run `winget show --id LiorKamrat.TypeThat --exact --version X.Y.Z --source winget` with the release version without the `v` prefix. Compare the listed installer with the signed release.
 
