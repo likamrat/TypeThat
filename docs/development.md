@@ -97,7 +97,7 @@ To return to an older build, back up first, uninstall the current version, keep 
 
 ## Test
 
-**TypeThat CI** (`.github/workflows/ci.yml`) runs on pull requests and pushes to `main`. It builds the five managed test projects in Release, resolves each assembly's `TargetPath` and runs them with `dotnet vstest`. It also runs `Test-ReleaseSigning.ps1` offline and builds an unsigned installer with `-TestSetup`.
+**TypeThat CI** (`.github/workflows/ci.yml`) runs on pull requests and pushes to `main`. It builds the five managed test projects in Release, resolves each assembly's `TargetPath` and runs them with `dotnet vstest`. It also runs `Test-ReleaseSigning.ps1` and `Test-WinGetManifest.ps1` offline and builds an unsigned installer with `-TestSetup`.
 
 The Data, Drag, Editor, Host and Picker tests in `tests` need Windows x64, PowerShell 7.2 or later, the **.NET 11 SDK** with the Windows Desktop Runtime and either NuGet access or a populated package cache. You don't need to install TypeThat or WiX.
 
@@ -131,6 +131,20 @@ Add `-TestSetup` to the installer build command to check the native wizard's lay
 
 These checks don't verify installation, the optional launch after **Finish** or removal through Windows **Settings > Apps > Installed apps**.
 
+### Check upgrades from v1.0.0
+
+**TypeThat Upgrade** (`.github/workflows/upgrade.yml`) runs on pushes to `main`, pull requests to `main` from branches in this repository and manual runs on `main`. On a temporary GitHub-hosted Windows runner, it silently installs the original signed v1.0.0 release, then upgrades it to an unsigned installer built from the commit under test. If the project version is still 1.0.0, only the test copy gets a higher patch number. The workflow runs the upgrade twice, with and without a TypeThat startup entry.
+
+The upgrade must keep the installation folder and startup choice. The sample library, backup, settings and picker data must stay unchanged and readable. The upgrade must leave one installed copy, with a Start menu shortcut that points to it. The workflow doesn't test the wizard, opening the app, typing or a signed upgrade.
+
+The v1.0.0 files come from a commit pinned in the workflow and kept at `refs/upgrade-baselines/v1.0.0`. Don't move or delete that ref. The workflow doesn't use the public download, which can be replaced. It checks the file hashes and the installer's signature before building the new installer.
+
+`Test-Upgrade.ps1` runs only in this workflow. To test the workflow's validation rules locally without installing anything, run:
+
+```powershell
+pwsh -NoProfile -File .\tests\Packaging\Test-UpgradeChecks.ps1
+```
+
 ### Try the installed app with a separate library
 
 Use an isolated Windows desktop and a scratch document. Typing sends keystrokes to the foreground window. Exit other copies first so they don't compete for the same shortcuts. Open PowerShell in the installation folder containing `TypeThat.exe` and start the app with a new local data folder:
@@ -160,8 +174,8 @@ This redirects the library, settings file and logs. It doesn't isolate system-wi
 | `src\TypeThat.Data` | Settings, library location and one-time copy |
 | `src\TypeThat.Core` | Saved texts, folders, backups, imports and typing pace |
 | `src\TypeThat.Windows` | Windows text field checks, keyboard input and interruption monitoring |
-| `tests` | Test projects for the app and its internal components |
+| `tests` | Test projects for the app and its internal components, plus scripts that check setup, upgrades, signing and WinGet |
 | `docs\help\guide.html` | Local help copied to `Docs\guide.html` beside `TypeThat.exe` |
-| `packaging` | Build script, setup wizard, WiX installer definition and uninstall actions |
+| `packaging` | Build, signing and WinGet scripts, setup wizard, WiX installer definition and uninstall actions |
 
 For debugging, attach to `TypeThat.exe`. Look in `Logs` under the data folder you launched with, or [export logs from Settings](usage.md#find-logs-and-report-a-problem).
