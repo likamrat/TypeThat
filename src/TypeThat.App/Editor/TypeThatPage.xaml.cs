@@ -71,6 +71,7 @@ namespace TypeThat.App.Editor
         private bool _ready;
         private double _resizeStartHeight;
         private bool _refreshing;
+        private string _shownSearch = string.Empty;
         private bool _saving;
         private bool _confirmingDiscard;
         private bool _loading;
@@ -537,6 +538,7 @@ namespace TypeThat.App.Editor
                 : null;
             var (entries, emptyMessageKey) = TypeThatLibraryEntry.Browse(_library, _expandedFolders, LibrarySearch.Text, draft, _folderDraft);
             entries.FirstOrDefault(entry => entry.Text?.Id == _editingId)?.UpdateName(EditorRowName);
+            _shownSearch = LibrarySearch.Text;
             _refreshing = true;
             try
             {
@@ -1998,7 +2000,8 @@ namespace TypeThat.App.Editor
 
         private void LibrarySearch_TextChanged(object sender, TextChangedEventArgs e)
         {
-            if (_ready && !_refreshing)
+            // WinUI raises this after the text is set. Rebuilding rows that already match it would drop their focus.
+            if (_ready && !_refreshing && LibrarySearch.Text != _shownSearch)
             {
                 RefreshLibraryEntries();
             }
