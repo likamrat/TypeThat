@@ -40,6 +40,25 @@ internal readonly record struct EditorFocus<T>(T? Origin, object? Displaced) whe
             ? Target(current) : null;
 }
 
+// WinUI scrolls to the control that takes focus when a move disables the list, sometimes only after
+// the moved row has focus again. Ignore that scroll until something focuses the control afresh.
+internal sealed class FallbackScroll
+{
+    private object? _fallback;
+
+    internal void Displaced(object? fallback) => _fallback = fallback;
+
+    internal void Focusing(object? next)
+    {
+        if (ReferenceEquals(next, _fallback))
+        {
+            _fallback = null;
+        }
+    }
+
+    internal bool Ignores(object? target) => target is not null && ReferenceEquals(target, _fallback);
+}
+
 internal readonly record struct EditorSelection(string Text, int Start, int Length)
 {
     internal (int Start, int Length) ForText(string current)

@@ -735,7 +735,10 @@
         </Style>
     </Page.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <Grid Padding="24,16,24,32">
+        <Grid
+            Padding="24,16,24,32"
+            BringIntoViewRequested="PageContent_BringIntoViewRequested"
+            GettingFocus="PageContent_GettingFocus">
             <StackPanel MaxWidth="1000" HorizontalAlignment="Stretch">
                 <TextBlock x:Uid="/Editor/TypeThat_Title" Style="{ThemeResource TitleTextBlockStyle}" />
                 <TextBlock x:Uid="/Editor/TypeThat_Description" Margin="0,4,0,16" TextWrapping="Wrap" />
