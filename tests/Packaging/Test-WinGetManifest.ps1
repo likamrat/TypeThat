@@ -92,6 +92,32 @@ finally {
     Remove-Item -LiteralPath $stage.FullName -Recurse -Force
 }
 
+# Read the version from releases made before and after the app moved to src.
+$stage = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetRandomFileName()))
+Push-Location $stage
+try {
+    git init --quiet
+    foreach ($layout in @{ standalone = '1.0.0' }, @{ src = '2.3.4' }, @{ src = '2.3.4'; standalone = '1.0.0' }, @{}) {
+        Get-ChildItem | Remove-Item -Recurse -Force
+        foreach ($folder in $layout.Keys) {
+            $app = New-Item -ItemType Directory -Path "$folder\TypeThat.App"
+            "<Project><PropertyGroup><Version>$($layout[$folder])</Version></PropertyGroup></Project>" |
+                Set-Content -LiteralPath "$app\TypeThat.App.csproj"
+        }
+        git add --all
+        $tree = git write-tree
+        if ($LASTEXITCODE) { throw 'Could not prepare the sample release.' }
+        if ($layout.Count -ne 1) {
+            Expect-Rejection { Get-ReleaseProjectVersion $tree } 'Expected one TypeThat app project'
+        }
+        elseif ((Get-ReleaseProjectVersion $tree) -cne @($layout.Values)[0]) { throw 'Incorrect tagged project version.' }
+    }
+}
+finally {
+    Pop-Location
+    Remove-Item -LiteralPath $stage.FullName -Recurse -Force
+}
+
 # Keep GitHub reads local, including the case where the search can't rule out an open PR.
 & {
     function Invoke-WebRequest { @{ StatusCode = $status } }

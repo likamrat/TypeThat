@@ -142,11 +142,19 @@ function Assert-WinGetChecksums($Release, [string[]] $Sidecar, [string[]] $Sums)
     }
 }
 
+function Get-ReleaseProjectVersion([string] $Commit) {
+    # v1.0.0 keeps the app under standalone. Later releases keep it under src.
+    $path = git ls-tree --full-tree --name-only $Commit src/TypeThat.App/TypeThat.App.csproj standalone/TypeThat.App/TypeThat.App.csproj
+    if ($LASTEXITCODE -or @($path).Count -ne 1) { throw 'Expected one TypeThat app project in the release.' }
+    $project = git show "${Commit}:$path"
+    if ($LASTEXITCODE) { throw 'Could not read the tagged project.' }
+    ([xml]($project -join "`n")).Project.PropertyGroup.Version
+}
+
 function New-WinGetManifest($Release, [string] $ReleaseDirectory, [string] $OutputRoot) {
     git merge-base --is-ancestor $Release.Commit HEAD
     if ($LASTEXITCODE) { throw 'The release commit must be in the checked-out main history.' }
-    $project = git show "$($Release.Commit):standalone/TypeThat.App/TypeThat.App.csproj"
-    if ($LASTEXITCODE -or ([xml]($project -join "`n")).Project.PropertyGroup.Version -cne $Release.Version) {
+    if ((Get-ReleaseProjectVersion $Release.Commit) -cne $Release.Version) {
         throw 'The tagged project version does not match the release.'
     }
     foreach ($name in $Release.Hashes.Keys) {

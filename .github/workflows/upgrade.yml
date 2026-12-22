@@ -35,7 +35,9 @@ jobs:
         working-directory: trusted
         shell: pwsh
         run: |
-          . .\standalone\Packaging\WinGet.ps1
+          # The base branch can predate the move out of standalone, and v1.0.0 always does.
+          $folder = if (Test-Path -LiteralPath .\packaging) { '.\packaging' } else { '.\standalone\Packaging' }
+          . "$folder\WinGet.ps1"
           $release = Get-WinGetRelease v1.0.0
           git merge-base --is-ancestor $release.Commit HEAD
           if ($LASTEXITCODE) { throw 'The release is not in the trusted branch history.' }
