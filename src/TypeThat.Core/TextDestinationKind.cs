@@ -7,6 +7,7 @@ namespace TypeThat.Core
     public enum TextDestinationKind
     {
         SingleLine,
+        MultilineEditBox,
         MultilineEditor,
         MultilinePrompt,
         Terminal,

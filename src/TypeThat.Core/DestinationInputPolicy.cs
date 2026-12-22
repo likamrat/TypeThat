@@ -10,6 +10,9 @@ namespace TypeThat.Core
 
         public const string ChromiumFrameworkId = "Chrome";
 
+        // ES_MULTILINE, an edit control window style.
+        private const long EditMultilineStyle = 0x0004;
+
         // ES_READONLY, an edit control window style.
         private const long EditReadOnlyStyle = 0x0800;
 
@@ -64,6 +67,24 @@ namespace TypeThat.Core
             className.StartsWith("RichEdit", StringComparison.OrdinalIgnoreCase) ||
             className.StartsWith("WindowsForms10.EDIT.", StringComparison.OrdinalIgnoreCase) ||
             className.StartsWith("WindowsForms10.RichEdit", StringComparison.OrdinalIgnoreCase));
+
+        // Edit controls, including WinForms text boxes, and rich edit controls need different line breaks.
+        // Returns null for a control that isn't a recognized multiline one.
+        public static TextDestinationKind? ClassifyNativeEditor(string? className, long windowStyle)
+        {
+            if (className is null || (windowStyle & EditMultilineStyle) == 0)
+            {
+                return null;
+            }
+
+            if (className.Equals("Edit", StringComparison.OrdinalIgnoreCase) ||
+                className.StartsWith("WindowsForms10.EDIT.", StringComparison.OrdinalIgnoreCase))
+            {
+                return TextDestinationKind.MultilineEditBox;
+            }
+
+            return className.StartsWith("RichEdit", StringComparison.OrdinalIgnoreCase) ? TextDestinationKind.MultilineEditor : null;
+        }
 
         // The Value pattern decides when the element has one. Some providers have none, such as a multiline
         // Win32 edit control, so the control's ES_READONLY style, the MSAA read-only state and the Text pattern's
