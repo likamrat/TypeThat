@@ -13,7 +13,10 @@ jobs:
 
   sign:
     needs: checks
-    if: github.repository == 'likamrat/TypeThat' && github.ref == 'refs/heads/main'
+    # GitHub also reports skipped checks as success, so require that the Windows checks ran and passed.
+    if: >-
+      !cancelled() && needs.checks.result == 'success' && needs.checks.outputs.windows == 'true' &&
+      github.repository == 'likamrat/TypeThat' && github.ref == 'refs/heads/main'
     runs-on: windows-2025
     environment: release
     permissions:

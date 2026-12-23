@@ -4,16 +4,54 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Callers such as signing always get the full checks and must confirm that they ran.
   workflow_call:
+    inputs:
+      full:
+        type: boolean
+        default: true
+    outputs:
+      windows:
+        description: Set to true only when the Windows checks ran and passed
+        value: ${{ jobs.windows.outputs.passed }}
 
 permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Check what changed
+    if: ${{ !inputs.full && github.event_name != 'workflow_dispatch' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      skip: ${{ steps.select.outputs.skip }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Compare the changed files
+        id: select
+        shell: pwsh
+        run: ./.github/scripts/Select-Checks.ps1
+
+      - name: Check the rules for skipping
+        if: steps.select.outputs.skip != 'true'
+        shell: pwsh
+        run: ./tests/Workflows/Test-SelectChecks.ps1
+
   windows:
     name: Windows x64
+    needs: changes
+    # Run unless the check above clearly said to skip, even if it failed.
+    if: ${{ !cancelled() && needs.changes.outputs.skip != 'true' }}
     runs-on: windows-2025
     timeout-minutes: 30
+    outputs:
+      passed: ${{ steps.finish.outputs.passed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -58,3 +96,8 @@ jobs:
           dotnet tool install wix --version 5.0.2 --tool-path "$env:RUNNER_TEMP\wix"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           .\packaging\Build-Installer.ps1 -Wix "$env:RUNNER_TEMP\wix\wix.exe" -TestSetup
+
+      - name: Confirm that every check passed
+        id: finish
+        shell: pwsh
+        run: '"passed=true" >> $env:GITHUB_OUTPUT'

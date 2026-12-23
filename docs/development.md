@@ -35,7 +35,7 @@ A successful build prints the path and SHA-256 hash of `artifacts\installer\Type
 
 ### Sign a release installer
 
-**Sign TypeThat installer** (`.github/workflows/sign-release.yml`) runs only by manual dispatch (`workflow_dispatch`) on `main`. The managed tests and offline signing checks must pass for that commit before the protected signing job starts. That job builds the installer once with `-TestSetup -Sign`.
+**Sign TypeThat installer** (`.github/workflows/sign-release.yml`) runs only by manual dispatch (`workflow_dispatch`) on `main`. The managed tests and offline signing checks must run and pass for that commit before the protected signing job starts. That job builds the installer once with `-TestSetup -Sign`.
 
 In GitHub Actions, restrict the protected `release` environment to `main`, require the repository owner's approval and disable bypass.
 
@@ -62,7 +62,7 @@ pwsh -NoProfile -File .\tests\Packaging\Test-ReleaseSigning.ps1
 ### Publish a stable GitHub release
 
 1. Compare the intended commit with the last published release. Start the notes with `## What's new in v<version>`. Use short bullets for TypeThat users under `### Highlights`, `### Added`, `### Changed` and `### Fixed`. Omit sections that don't apply. Include any steps users need to install or upgrade TypeThat and anything they should know before they start typing.
-2. Find the approved, successful **Sign TypeThat installer** run on `main` for that exact commit SHA. Check that the version in `TypeThat.App.csproj` at that commit matches the MSI version. Download the run's artifact.
+2. Before signing, check that both [**TypeThat Upgrade**](#check-upgrades-from-v100) jobs ran and passed on the intended commit. If they were skipped, run the workflow manually on `main` while that commit is still the latest. After signing, find the approved, successful **Sign TypeThat installer** run on `main` for that exact commit SHA. Check that the version in `TypeThat.App.csproj` at that commit matches the MSI version. Download the run's artifact.
 3. Confirm the run verified timestamped signatures from **Lior Kamrat** on the seven binaries above and the final MSI. Check that `SHA256SUMS` lists all eight files. Verify the downloaded MSI's signature and timestamp, then compare its SHA-256 hash with both `SHA256SUMS` and the `.msi.sha256` file.
 4. Before making changes, check existing tags, releases, drafts and assets. Keep prior releases intact. Reuse a matching draft and stop on conflicts. If an operation's outcome is unclear, check GitHub before retrying.
 5. Prepare one draft with `v<version>` as both title and tag. Set the release target to the signing run's full commit SHA, leave the pre-release option unchecked and add the notes. Attach the original signed MSI, its `.msi.sha256` file and `SHA256SUMS` from the same run.
@@ -96,6 +96,12 @@ To return to an older build, back up first, uninstall the current version, keep 
 ## Test
 
 **TypeThat CI** (`.github/workflows/ci.yml`) runs on pull requests and pushes to `main`. It builds the five managed test projects in Release, resolves each assembly's `TargetPath` and runs them with `dotnet vstest`. It also runs `Test-ReleaseSigning.ps1` and `Test-WinGetManifest.ps1` offline and builds an unsigned installer with `-TestSetup`.
+
+**TypeThat CI** and **TypeThat Upgrade** skip their Windows jobs when a pull request or push to `main` changes only files on a short list, such as this guide or the README. The run page says when this happens. Any other change runs everything. A manual **TypeThat Upgrade** run never skips its jobs, and signing always runs the CI checks. The list is in `.github/scripts/Select-Checks.ps1`. Before you add a file to it, check that nothing builds, tests or ships that file. Then run `Test-SelectChecks.ps1`:
+
+```powershell
+pwsh -NoProfile -File .\tests\Workflows\Test-SelectChecks.ps1
+```
 
 The Data, Drag, Editor, Host and Picker tests in `tests` need Windows x64, PowerShell 7.2 or later, the **.NET 11 SDK** with the Windows Desktop Runtime and either NuGet access or a populated package cache. You don't need to install TypeThat or WiX.
 
@@ -172,7 +178,7 @@ This redirects the library, settings file and logs. It doesn't isolate system-wi
 | `src\TypeThat.Data` | Settings, library location and one-time copy |
 | `src\TypeThat.Core` | Saved texts, folders, backups, imports and typing pace |
 | `src\TypeThat.Windows` | Windows text field checks, keyboard input and interruption monitoring |
-| `tests` | Test projects for the app and its internal components, plus scripts that check setup, upgrades, signing and WinGet |
+| `tests` | Test projects for the app and its internal components, plus scripts that check setup, upgrades, signing, WinGet and when CI can skip its Windows jobs |
 | `docs\help\guide.html` | Local help copied to `Docs\guide.html` beside `TypeThat.exe` |
 | `packaging` | Build, signing and WinGet scripts, setup wizard, WiX installer definition and uninstall actions |
 
