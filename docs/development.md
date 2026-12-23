@@ -123,15 +123,7 @@ dotnet vstest @assemblies -- RunConfiguration.TreatNoTestsAsError=true
 if ($LASTEXITCODE) { throw 'Tests failed.' }
 ```
 
-These tests cover library storage and imports, drop targets, editor focus and selection rules, startup, shortcuts, playback and the check for new versions. They don't verify the installer, focus in the running app or typing into another app.
-
-### Check the tray icon after sign-in
-
-`Test-TrayRecovery.ps1` starts a built app before the taskbar is ready, then checks that the tray icon appears and that **Close** hides the window again. It uses a private desktop, a stand-in taskbar and a temporary library, so it doesn't touch your own windows or texts. Pass the folder that contains the `TypeThat.exe` you want to test:
-
-```powershell
-pwsh -NoProfile -File .\tests\Tray\Test-TrayRecovery.ps1 -AppDirectory 'C:\path\to\app'
-```
+These tests cover library storage and imports, drop targets, editor focus and selection rules, startup, shortcuts and playback. They don't verify the installer, focus in the running app or typing into another app.
 
 ### Check the installer
 
@@ -168,7 +160,7 @@ $sample = Join-Path $env:TEMP ("TypeThat-" + [guid]::NewGuid())
 .\TypeThat.exe --data-directory $sample
 ```
 
-This redirects the library, settings files and logs. It doesn't isolate system-wide shortcuts or the **Start TypeThat when I sign in** setting. Leave that setting unchanged. The sample copy also asks GitHub for new versions about a minute after it opens, unless you turn off **Check for new versions** first. The Start menu opens the default library.
+This redirects the library, settings files and logs. It doesn't isolate system-wide shortcuts or the **Start TypeThat when I sign in** setting. Leave that setting unchanged. The Start menu opens the default library.
 
 1. Choose **Start fresh**. Save two sample texts with different options. Make one multiline. Preview it and compare the time with the estimate.
 2. Edit the second text without saving. Search for the first, select it and choose **Keep editing**. Check that the draft remains. Select the first again and choose **Discard changes**. Check that its own text and options appear.
@@ -188,7 +180,7 @@ This redirects the library, settings files and logs. It doesn't isolate system-w
 | `src\TypeThat.Data` | Settings, library location, one-time copy and the check for new versions |
 | `src\TypeThat.Core` | Saved texts, folders, backups, imports and typing pace |
 | `src\TypeThat.Windows` | Windows text field checks, keyboard input and interruption monitoring |
-| `tests` | Test projects for the app and its internal components, plus scripts that check setup, upgrades, signing, WinGet, the tray icon and when CI can skip its Windows jobs |
+| `tests` | Test projects for the app and its internal components, plus scripts that check setup, upgrades, signing, WinGet and when CI can skip its Windows jobs |
 | `docs\help\guide.html` | Local help copied to `Docs\guide.html` beside `TypeThat.exe` |
 | `packaging` | Build, signing and WinGet scripts, setup wizard, WiX installer definition and uninstall actions |
 
