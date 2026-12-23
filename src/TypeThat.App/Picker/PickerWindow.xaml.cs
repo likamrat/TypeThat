@@ -55,6 +55,11 @@ namespace TypeThat.App.Picker
 
         internal event Action<AppMessage>? Warning;
 
+        internal event Action? Released;
+
+        // Someone is choosing or typing a text. A paused text or one with parts left isn't finished either.
+        internal bool InUse => AppWindow.IsVisible || _playback is not null || _paused is not null || _next is not null;
+
         public PickerWindow(AppData data, Action showEditor)
         {
             InitializeComponent();
@@ -102,6 +107,13 @@ namespace TypeThat.App.Picker
                 {
                     args.Cancel = true;
                     Dismiss();
+                }
+            };
+            AppWindow.Changed += (_, args) =>
+            {
+                if (args.DidVisibilityChange)
+                {
+                    Released?.Invoke();
                 }
             };
             Closed += Window_Closed;
@@ -651,6 +663,7 @@ namespace TypeThat.App.Picker
             finally
             {
                 _playback = null;
+                Released?.Invoke();
             }
         }
 
@@ -710,6 +723,7 @@ namespace TypeThat.App.Picker
         {
             _paused = null;
             _next = null;
+            Released?.Invoke();
         }
 
         // The part of a text that types next, counted from 0: the paused part, the next part or else the first.
@@ -801,6 +815,7 @@ namespace TypeThat.App.Picker
             finally
             {
                 _playback = null;
+                Released?.Invoke();
             }
         }
 

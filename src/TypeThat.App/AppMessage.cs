@@ -26,6 +26,10 @@ internal sealed class AppMessage
     internal static AppMessage ForShortcut(Func<string, string> strings, string key, TextShortcut shortcut) =>
         new(string.Format(CultureInfo.CurrentCulture, strings(key), shortcut));
 
+    // The version is only numbers, whatever GitHub answered.
+    internal static AppMessage ForVersion(Func<string, string> strings, string key, Version version) =>
+        new(string.Format(CultureInfo.CurrentCulture, strings(key), version));
+
     // Problems that only the editor reports have no text here.
     internal static AppMessage ForError(Func<string, string> strings, Exception exception, string fallback) =>
         exception is TypeThatProblemException problem && strings(problem.ResourceKey) is { Length: > 0 } reason

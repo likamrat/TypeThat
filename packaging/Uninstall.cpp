@@ -154,9 +154,9 @@ namespace setup
         return removed && error == ERROR_NO_MORE_FILES && RemoveIfEmpty(folder);
     }
 
-    bool RemoveSettings(const std::wstring& root)
+    bool RemoveSettings(const std::wstring& root, const wchar_t* name)
     {
-        const auto path = root + L"\\settings.json";
+        const auto path = root + L"\\" + name;
         const auto attributes = GetFileAttributesW(path.c_str());
         if (attributes == INVALID_FILE_ATTRIBUTES)
         {
@@ -184,8 +184,9 @@ namespace setup
         }
         const bool library = RemoveOwnedFiles(root + L"\\Library", false);
         const bool logs = RemoveOwnedFiles(root + L"\\Logs", true);
-        const bool settings = RemoveSettings(root);
-        return library && logs && settings && RemoveIfEmpty(root);
+        const bool settings = RemoveSettings(root, L"settings.json");
+        const bool updates = RemoveSettings(root, L"updates.json");
+        return library && logs && settings && updates && RemoveIfEmpty(root);
     }
 }
 

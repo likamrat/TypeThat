@@ -17,7 +17,8 @@ namespace TypeThat.Core
             "settings.done" or "settings.save" or "shortcut.register" or "shortcut.failed" or "shortcut.conflict" or
             "picker.open" or "picker.failed" or "picker.state.failed" or "picker.library.failed" or
             "typing.start" or "typing.finish" or "typing.stop" or "typing.pause" or "typing.part" or
-            "typing.refused" or "typing.failed" => eventCode,
+            "typing.refused" or "typing.failed" or
+            "update.check" or "update.failed" => eventCode,
             _ => "event.redacted",
         };
     }

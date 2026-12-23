@@ -47,11 +47,12 @@ internal sealed class TrayIcon : IDisposable
     private readonly Action<bool> _setShortcutsEnabled;
     private readonly ResourceLoader _resources = new();
     private NOTIFYICONDATAW _icon;
+    private Action _selectNotification;
 
     internal TrayIcon(MainWindow window, Action open, Action<bool> exit, Action available, Action unavailable,
         Func<TrayMenuState> getState, Action newText, Action<bool> setShortcutsEnabled)
     {
-        _open = open;
+        _open = _selectNotification = open;
         _exit = exit;
         _available = available;
         _unavailable = unavailable;
@@ -96,7 +97,11 @@ internal sealed class TrayIcon : IDisposable
         }
     }
 
-    internal bool TryShowWarning(AppMessage message)
+    internal bool TryShowWarning(AppMessage message) => TryNotify(message, NIIF_WARNING, _open);
+
+    internal bool TryShowNewVersion(AppMessage message, Action select) => TryNotify(message, NIIF_INFO, select);
+
+    private bool TryNotify(AppMessage message, NOTIFY_ICON_INFOTIP_FLAGS kind, Action select)
     {
         if (!IsAvailable)
         {
@@ -104,12 +109,18 @@ internal sealed class TrayIcon : IDisposable
         }
 
         // Keep the notification separate from the persistent icon so it isn't replayed on restore.
-        var warning = _icon;
-        warning.uFlags = NIF_INFO | NIF_REALTIME | NIF_SHOWTIP;
-        warning.dwInfoFlags = NIIF_WARNING | NIIF_RESPECT_QUIET_TIME;
-        warning.szInfoTitle = "TypeThat";
-        warning.szInfo = message.NotificationText;
-        return PInvoke.Shell_NotifyIcon(NIM_MODIFY, warning);
+        var notification = _icon;
+        notification.uFlags = NIF_INFO | NIF_REALTIME | NIF_SHOWTIP;
+        notification.dwInfoFlags = kind | NIIF_RESPECT_QUIET_TIME;
+        notification.szInfoTitle = "TypeThat";
+        notification.szInfo = message.NotificationText;
+        if (!PInvoke.Shell_NotifyIcon(NIM_MODIFY, notification))
+        {
+            return false;
+        }
+
+        _selectNotification = select;
+        return true;
     }
 
     internal bool EnsureAvailable()
@@ -230,8 +241,10 @@ internal sealed class TrayIcon : IDisposable
             {
                 case PInvoke.NIN_SELECT:
                 case KeySelect:
-                case PInvoke.NIN_BALLOONUSERCLICK:
                     _open();
+                    break;
+                case PInvoke.NIN_BALLOONUSERCLICK:
+                    _selectNotification();
                     break;
                 case PInvoke.WM_CONTEXTMENU:
                     ShowMenu();

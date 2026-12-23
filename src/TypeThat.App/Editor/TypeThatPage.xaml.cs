@@ -47,6 +47,7 @@ namespace TypeThat.App.Editor
         private readonly AppData _data;
         private readonly Window _window;
         private readonly PickerWindow _picker;
+        private readonly UpdateCheck _updates;
         private readonly DispatcherTimer _statusTimer = new() { Interval = StatusDisplayTime };
         private readonly PlaybackEngine _engine = new();
         private readonly TypingTimer _previewTimer = new();
@@ -88,12 +89,16 @@ namespace TypeThat.App.Editor
 
         private Guid? ActiveFolderId => IsSearching ? null : _activeFolderId;
 
-        public TypeThatPage(AppData data, Window owner, PickerWindow picker)
+        public TypeThatPage(AppData data, Window owner, PickerWindow picker, UpdateCheck updates)
         {
             _data = data;
             _window = owner;
             _picker = picker;
+            _updates = updates;
             InitializeComponent();
+            ShowUpdates();
+            _updates.Changed += (_, _) => ShowUpdates();
+            UpdatesToggle.Toggled += UpdatesToggle_Toggled;
             ShowWindowBehavior();
             MinimizeBehavior.SelectionChanged += WindowBehavior_SelectionChanged;
             CloseBehavior.SelectionChanged += WindowBehavior_SelectionChanged;
@@ -234,11 +239,16 @@ namespace TypeThat.App.Editor
                 }
             }
 
+            await ShowLinkProblemAsync("GuideTitle", problem, "GuideUnavailable");
+        }
+
+        private async Task ShowLinkProblemAsync(string titleKey, string problem, string fallbackKey)
+        {
             try
             {
                 await ShowEditorDialogAsync(new EditorDialog
                 {
-                    Title = GetString("GuideTitle"),
+                    Title = GetString(titleKey),
                     Content = problem,
                     CloseButtonText = GetString("Close"),
                     DefaultButton = ContentDialogButton.Close,
@@ -246,8 +256,55 @@ namespace TypeThat.App.Editor
             }
             catch (Exception exception) when (IsExpectedError(exception))
             {
-                ShowError(exception, "GuideUnavailable");
+                ShowError(exception, fallbackKey);
             }
+        }
+
+        private void Releases_Click(object sender, RoutedEventArgs e) => OpenReleases();
+
+        internal async void OpenReleases(Action showEditor = null)
+        {
+            try
+            {
+                using var browser = Process.Start(new ProcessStartInfo(UpdateCheck.ReleasesPage) { UseShellExecute = true });
+            }
+            catch (Exception exception) when (exception is Win32Exception or InvalidOperationException)
+            {
+                _data.Log("operation.failed");
+                showEditor?.Invoke();
+                await ShowLinkProblemAsync("ReleasesTitle", GetString("ReleasesFailed"), "ReleasesFailed");
+            }
+        }
+
+        private void ShowUpdates()
+        {
+            UpdatesToggle.IsOn = _updates.Enabled;
+            NewVersion.Text = _updates.Available is { } version
+                ? string.Format(CultureInfo.CurrentCulture, GetString("NewVersion"), version, _updates.Current)
+                : string.Empty;
+            NewVersion.Visibility = NewVersion.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private async void UpdatesToggle_Toggled(object sender, RoutedEventArgs e)
+        {
+            if (UpdatesToggle.IsOn == _updates.Enabled)
+            {
+                return;
+            }
+
+            try
+            {
+                _updates.SetEnabled(UpdatesToggle.IsOn);
+            }
+            catch (Exception exception) when (IsExpectedError(exception))
+            {
+                _data.Log("operation.failed");
+                ShowUpdates();
+                Report("SaveSettingsFailed", InfoBarSeverity.Error);
+                return;
+            }
+
+            await _updates.CheckAsync();
         }
 
         private void StartupToggle_Toggled(object sender, RoutedEventArgs e)

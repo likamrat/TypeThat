@@ -1674,6 +1674,26 @@
                                 Click="ExportLogs_Click" />
                         </toolkit:SettingsCard>
                     </StackPanel>
+                    <StackPanel Margin="0,24,0,0" Spacing="8">
+                        <TextBlock x:Uid="/Editor/TypeThat_UpdatesGroup" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                        <toolkit:SettingsCard x:Uid="/Editor/TypeThat_Updates" HeaderIcon="{ui:FontIcon Glyph=&#xE895;}">
+                            <ToggleSwitch
+                                x:Name="UpdatesToggle"
+                                x:Uid="/Editor/TypeThat_UpdatesToggle"
+                                AutomationProperties.AutomationId="TypeThatCheckForUpdates" />
+                        </toolkit:SettingsCard>
+                        <TextBlock
+                            x:Name="NewVersion"
+                            Margin="0,0,0,4"
+                            AutomationProperties.AutomationId="TypeThatNewVersion"
+                            TextWrapping="Wrap"
+                            Visibility="Collapsed" />
+                    </StackPanel>
+                    <HyperlinkButton
+                        x:Uid="/Editor/TypeThat_Releases"
+                        Padding="0,8"
+                        AutomationProperties.AutomationId="TypeThatReleases"
+                        Click="Releases_Click" />
                     <HyperlinkButton x:Uid="/Editor/TypeThat_LearnMore" Padding="0,8" Click="TypingLimitsGuide_Click" />
                     <TextBlock x:Uid="/Editor/TypeThat_Attribution" Margin="0,12,0,0" Style="{ThemeResource BodyStrongTextBlockStyle}" />
                     <HyperlinkButton x:Uid="/Editor/Attribution_TypeThat" Padding="0,8" NavigateUri="https://github.com/likamrat/TypeThat" />

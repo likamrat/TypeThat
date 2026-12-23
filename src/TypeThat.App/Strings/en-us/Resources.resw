@@ -17,6 +17,7 @@
   <data name="TrayShortcutsOffTip" xml:space="preserve"><value>TypeThat: shortcuts off</value></data>
   <data name="TrayShortcutWarningTip" xml:space="preserve"><value>TypeThat: shortcut warning</value></data>
   <data name="TrayUnavailable" xml:space="preserve"><value>Windows couldn't show the TypeThat tray icon. Minimize this window to keep shortcuts active. Closing it will exit TypeThat.</value></data>
+  <data name="NewVersion" xml:space="preserve"><value>Version {0} is available. Select this message to see new versions.</value><comment>{0} is a version number, such as 1.1.0. Shown in a Windows notification titled TypeThat.</comment></data>
   <data name="ExitFailed" xml:space="preserve"><value>TypeThat couldn't close. Finish any open dialogs and save your changes, then try Exit again.</value></data>
   <data name="WelcomeTitle.Text" xml:space="preserve"><value>Welcome to TypeThat</value></data>
   <data name="WelcomeDescription.Text" xml:space="preserve"><value>Choose the folder with library.json to copy your saved texts and any picker preferences. TypeThat copies them once and leaves the originals unchanged. Or start fresh with an empty library.</value></data>
