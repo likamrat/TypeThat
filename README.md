@@ -14,6 +14,8 @@ TypeThat requires Windows 11 (x64) with Windows Installer rollback enabled. It i
 2. Open the `.msi` file and select **Install**.
 3. To launch the app right away, check **Open TypeThat** before selecting **Finish**. You can also open **TypeThat** from the Start menu.
 
+TypeThat checks GitHub for new versions and tells you when there's one. You can [turn this off](docs/usage.md#check-for-new-versions) in Settings.
+
 > [!NOTE]
 > The [request for WinGet support](https://github.com/microsoft/winget-pkgs/pull/511263) is awaiting approval.
 

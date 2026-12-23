@@ -69,6 +69,8 @@ pwsh -NoProfile -File .\tests\Packaging\Test-ReleaseSigning.ps1
 6. Review the draft's title, tag, target SHA and notes. Download all three draft assets and compare them byte for byte with the originals. Confirm that the [automatic WinGet submission](#automatic-winget-submission) is intended. Get explicit approval to publish, separate from signing approval. Only the designated publisher should publish the release and mark it **Latest**.
 7. Open the public release and check the notes and **Latest** label. Confirm the tag resolves to the signing run's commit. Download all three public assets, compare them with the originals and verify the MSI hash against both checksum files.
 
+The [new-version check](usage.md#check-for-new-versions) in TypeThat reads the release marked **Latest** and compares only version numbers. If you replace an installer without raising the version, TypeThat won't tell anyone about it.
+
 ### Automatic WinGet submission
 
 Publishing a stable versioned release triggers the [WinGet workflow](../.github/workflows/winget.yml). It validates the release and manifests, then checks installation, detection and removal from a local manifest on a hosted Windows runner. After validation it checks for duplicates and attempts to open a community pull request. If that fails, the run stops. Check the run and the upstream pull request before considering any manual action. Don't resubmit a pending or published version.
@@ -89,7 +91,7 @@ To [uninstall TypeThat](usage.md#uninstall-typethat), use Windows **Settings > A
 
 In the **Uninstall TypeThat?** window, leave **Keep data** selected (the default) before selecting **Uninstall**. Choosing an option alone deletes nothing. **Cancel** leaves the app and data intact. After removal, **TypeThat was uninstalled** reports the result and offers only **Finish**. Upgrades and silent uninstalls keep your data without asking.
 
-Test **Delete data** only in a disposable Windows profile. A separate `--data-directory` doesn't protect the default data folder, `%LOCALAPPDATA%\TypeThat`. Check the permanent deletion warning before selecting **Uninstall**. Deletion starts only after Windows confirms successful removal. The uninstaller deletes `settings.json`, `Library\library.json`, `Library\picker.json` and dated `Logs\TypeThat_yyyy-MM-dd.log` files from the default folder. It removes `Library\library.lock` only if it's an empty regular file. It removes `Library` and `Logs` if they're empty. Check that exported backups, original files and unrelated files remain intact.
+Test **Delete data** only in a disposable Windows profile. A separate `--data-directory` doesn't protect the default data folder, `%LOCALAPPDATA%\TypeThat`. Check the permanent deletion warning before selecting **Uninstall**. Deletion starts only after Windows confirms successful removal. The uninstaller deletes `settings.json`, `updates.json`, `Library\library.json`, `Library\picker.json` and dated `Logs\TypeThat_yyyy-MM-dd.log` files from the default folder. It removes `Library\library.lock` only if it's an empty regular file. It removes `Library` and `Logs` if they're empty. Check that exported backups, original files and unrelated files remain intact.
 
 To return to an older build, back up first, uninstall the current version, keep your data and install a version that can [read your library format](usage.md#type-as-you-press-keys).
 
@@ -121,7 +123,15 @@ dotnet vstest @assemblies -- RunConfiguration.TreatNoTestsAsError=true
 if ($LASTEXITCODE) { throw 'Tests failed.' }
 ```
 
-These tests cover library storage and imports, drop targets, editor focus and selection rules, startup, shortcuts and playback. They don't verify the installer, focus in the running app or typing into another app.
+These tests cover library storage and imports, drop targets, editor focus and selection rules, startup, shortcuts, playback and the check for new versions. They don't verify the installer, focus in the running app or typing into another app.
+
+### Check the tray icon after sign-in
+
+`Test-TrayRecovery.ps1` starts a built app before the taskbar is ready, then checks that the tray icon appears and that **Close** hides the window again. It uses a private desktop, a stand-in taskbar and a temporary library, so it doesn't touch your own windows or texts. Pass the folder that contains the `TypeThat.exe` you want to test:
+
+```powershell
+pwsh -NoProfile -File .\tests\Tray\Test-TrayRecovery.ps1 -AppDirectory 'C:\path\to\app'
+```
 
 ### Check the installer
 
@@ -158,14 +168,14 @@ $sample = Join-Path $env:TEMP ("TypeThat-" + [guid]::NewGuid())
 .\TypeThat.exe --data-directory $sample
 ```
 
-This redirects the library, settings file and logs. It doesn't isolate system-wide shortcuts or the **Start TypeThat when I sign in** setting. Leave that setting unchanged. The Start menu opens the default library.
+This redirects the library, settings files and logs. It doesn't isolate system-wide shortcuts or the **Start TypeThat when I sign in** setting. Leave that setting unchanged. The sample copy also asks GitHub for new versions about a minute after it opens, unless you turn off **Check for new versions** first. The Start menu opens the default library.
 
 1. Choose **Start fresh**. Save two sample texts with different options. Make one multiline. Preview it and compare the time with the estimate.
 2. Edit the second text without saving. Search for the first, select it and choose **Keep editing**. Check that the draft remains. Select the first again and choose **Discard changes**. Check that its own text and options appear.
 3. Give a text a shortcut and save it. With the default [window behavior](usage.md#window-behavior), check that **Minimize** leaves Settings on the taskbar. Restore it and check that **Close** hides it in the tray. In a blank Notepad document, try the shortcut and the picker. Pause by switching fields, resume into the intended field and press **Esc** during typing to stop.
 4. Choose **Turn off shortcuts** in the tray menu. Try both shortcuts in Notepad. The picker should stay closed and the saved text shouldn't appear. Choose **Open TypeThat** in the tray and preview a text in Settings. Choose **Turn on shortcuts** in the tray, return to Notepad and try both shortcuts again.
 5. Choose **New text** in the tray and enter a draft. Choose **New text** again, then **Keep editing**. Check that the draft is intact. Save it, export a sample backup and import it into the same library. Check that no duplicate texts appear.
-6. Select **Learn more about TypeThat** and **Learn more about typing limits**. Both should open the installed `Docs\guide.html` without a network connection. The first opens it at the top and the second at **What gets typed**. Check the contents links.
+6. Select **Learn more about TypeThat** and **Learn more about typing limits**. Both should open the installed `Docs\guide.html` without a network connection. The first opens it at the top and the second at **What gets typed**. Check the contents links. With a network connection, select **See new versions** and check that the releases page opens in your browser.
 7. Expand **Window behavior**. Set **Minimize** to **Hide in system tray** and **Close** to **Exit TypeThat**. Edit a sample without saving. Minimize, reopen from the tray and check the draft. Press **Alt+F4** and choose **Keep editing**. Check that **Exit** from the tray also asks before discarding the draft.
 8. Exit and reopen the same sample folder with `--data-directory`. Check the window preferences, saved texts and shortcuts.
 
@@ -175,10 +185,10 @@ This redirects the library, settings file and logs. It doesn't isolate system-wi
 |---|---|
 | `src\TypeThat.App` | WinUI 3 app, first-run window, tray, sign-in and Settings editor |
 | `src\TypeThat.App\Picker` | Text picker and shortcut registration (`PickerWindow` and `PickerShortcuts`) |
-| `src\TypeThat.Data` | Settings, library location and one-time copy |
+| `src\TypeThat.Data` | Settings, library location, one-time copy and the check for new versions |
 | `src\TypeThat.Core` | Saved texts, folders, backups, imports and typing pace |
 | `src\TypeThat.Windows` | Windows text field checks, keyboard input and interruption monitoring |
-| `tests` | Test projects for the app and its internal components, plus scripts that check setup, upgrades, signing, WinGet and when CI can skip its Windows jobs |
+| `tests` | Test projects for the app and its internal components, plus scripts that check setup, upgrades, signing, WinGet, the tray icon and when CI can skip its Windows jobs |
 | `docs\help\guide.html` | Local help copied to `Docs\guide.html` beside `TypeThat.exe` |
 | `packaging` | Build, signing and WinGet scripts, setup wizard, WiX installer definition and uninstall actions |
 

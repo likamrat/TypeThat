@@ -1,10 +1,11 @@
 # Use TypeThat
 
-In Settings, **Learn more about TypeThat** opens the offline guide. **Learn more about typing limits** goes to [What gets typed](#what-gets-typed). If your browser opens the guide at the top instead, select **What gets typed** in **Contents**.
+In Settings, **Learn more about TypeThat** opens the offline guide. **Learn more about typing limits** goes to [What gets typed](#what-gets-typed). If your browser opens the guide at the top instead, select **What gets typed** in **Contents**. **See new versions** opens the TypeThat releases page and needs an internet connection.
 
 ## Contents
 
 - [Install or update TypeThat](#install-or-update-typethat)
+- [Check for new versions](#check-for-new-versions)
 - [Set up your library](#set-up-your-library)
 - [Window behavior](#window-behavior)
 - [Use the system tray](#use-the-system-tray)
@@ -59,6 +60,18 @@ Save your edits first. Setup can't close TypeThat while you have unsaved changes
 
 On the last screen of an installation or update, **Open TypeThat** is unchecked by default. Check it before selecting **Finish** to open the app once, or open **TypeThat** later from the Start menu. This choice doesn't change **Start TypeThat when I sign in**.
 
+## Check for new versions
+
+While it's running, TypeThat asks GitHub about once a day if there's a new version. It never downloads or installs one for you.
+
+When there's a new version, **New versions** near the bottom of Settings shows its number, and you get one Windows notification. If you're choosing or typing a text, the notification waits until you've finished. Select the notification, or **See new versions** in Settings, to open the [releases page](https://github.com/likamrat/TypeThat/releases). Your texts and settings stay in place when you [install the new version](#existing-installation).
+
+The request gives GitHub the app's name, TypeThat. It doesn't include your version number, saved texts, settings or logs. As with any website, GitHub can see your IP address.
+
+To stop these checks, turn off **Check for new versions** in Settings. It's on by default. **See new versions** works either way.
+
+If TypeThat can't reach GitHub, it tries again later without showing an error.
+
 ## Set up your library
 
 If you don't have a library yet, **Welcome to TypeThat** gives you three choices:
@@ -92,7 +105,7 @@ In Settings, expand **Window behavior** below **Start TypeThat when I sign in**.
 
 Minimizing or hiding Settings keeps your draft open without saving it and leaves your shortcuts as they were. Exiting stops the shortcuts. If you have unsaved changes, choose **Keep editing** to cancel the exit and press <kbd>Ctrl</kbd>+<kbd>S</kbd> to save, or choose **Discard changes** to quit without saving.
 
-If Windows can't show the tray icon, TypeThat displays a warning. **Minimize** then uses the taskbar and **Close** exits, whichever options you chose.
+If Windows can't show the tray icon, TypeThat displays a warning and keeps trying. Until the icon appears, **Minimize** uses the taskbar and **Close** exits, whichever options you chose. The warning closes when the icon is back.
 
 ## Use the system tray
 
@@ -256,6 +269,7 @@ To change the picker shortcut, select the current combination under **Activation
 | Setting | Default | Allowed values |
 |---|---|---|
 | Start TypeThat when I sign in | Off | On or off |
+| Check for new versions | On | On or off. See [Check for new versions](#check-for-new-versions) |
 | Keyboard shortcut to open the text picker | <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd> | <kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Win</kbd> plus a letter, number or F1 to F24 |
 | Typing speed (per text) | 50 words per minute | 20 to 1,000 |
 | Natural pauses (per text) | On | Varies each delay by ±25% and pauses longer after `. , ! ?` and line breaks |
@@ -372,7 +386,7 @@ Import adds to your library and never replaces or deletes a text. When it finish
 2. To find the file, select **Show in folder** on the message that confirms the export.
 3. Review the logs before sharing them. [Open an issue](https://github.com/likamrat/TypeThat/issues) and include the TypeThat version, what you did and what happened.
 
-<img src="images/typethat-logs-light.png" width="600" alt="The Logs exported message with a Show in folder button at the bottom of Settings, below the Troubleshooting section and its Export logs button.">
+<img src="images/typethat-logs-light.png" width="600" alt="The bottom of Settings: Export logs under Troubleshooting, then New versions with Check for new versions turned on and a See new versions link. Below them, the Logs exported message has a Show in folder button.">
 
 If Settings won't open, look in `%LOCALAPPDATA%\TypeThat\Logs` for the time and event code. Older logs can contain private paths. Don't attach the raw logs, your library or a `.typethat` backup.
 
@@ -389,6 +403,6 @@ Save any edits first. If you want a separate copy of your texts, [export a backu
 
 Uninstalling turns off **Start TypeThat when I sign in** even if you keep your data. If you reinstall, turn it back on in Settings to start TypeThat automatically.
 
-If you see a warning that some data couldn't be removed, open `%LOCALAPPDATA%\TypeThat` in File Explorer. Check for `settings.json` and look inside the `Library` and `Logs` folders if they're still there.
+If you see a warning that some data couldn't be removed, open `%LOCALAPPDATA%\TypeThat` in File Explorer. Check for `settings.json` and `updates.json`, and look inside the `Library` and `Logs` folders if they're still there.
 
 Upgrades and silent uninstalls keep your data without asking.
