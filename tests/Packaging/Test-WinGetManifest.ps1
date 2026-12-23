@@ -50,9 +50,9 @@ $published.assets[0].browser_download_url = "https://github.com/likamrat/TypeTha
 Expect-Rejection { Resolve-WinGetRelease v2.3.4 $published $commit } 'Missing or invalid release asset'
 
 # Accept v1.0.0 before and after its files are replaced, but never a mix or an older installer.
-$original = '60272152625c1af2a04a28f19d6b579b005aa57f', 'C3055CD4CB52AA148584F0C0BE607F4294ABCBB8397B7DDFC71D30C6D5A47C0B'
-$current = 'a6c27cfe0aba2371e45747cf019514dfb7e2dc80', '03E993D64F8151B18568CCDF3D88848CD24540DABAF140C6698E0F9997B95ACC'
-$replacement = '88f00f58df1bd609b7746d39c278b8c2f3f56637', '2732181F295A5CC90C5731798CEE8CE5A363EE5D112ECAB9E6F8FEC2DBB3661F'
+$older = 'a6c27cfe0aba2371e45747cf019514dfb7e2dc80', '03E993D64F8151B18568CCDF3D88848CD24540DABAF140C6698E0F9997B95ACC'
+$current = '88f00f58df1bd609b7746d39c278b8c2f3f56637', '2732181F295A5CC90C5731798CEE8CE5A363EE5D112ECAB9E6F8FEC2DBB3661F'
+$replacement = '5e858eb6fe83500b189a46370bbba88252d4f314', '8627CDB66B9E3B5D146F2E7E9F3738265C26BF5532BA157D19892905B6318040'
 function Resolve-FirstRelease([string] $Commit, [string] $Hash) {
     $name = 'TypeThat-1.0.0-win-x64.msi'
     $first = $published.Clone()
@@ -70,7 +70,7 @@ function Resolve-FirstRelease([string] $Commit, [string] $Hash) {
 }
 $null = Resolve-FirstRelease @current
 $null = Resolve-FirstRelease @replacement
-Expect-Rejection { Resolve-FirstRelease @original } 'Unexpected v1.0.0'
+Expect-Rejection { Resolve-FirstRelease @older } 'Unexpected v1.0.0'
 Expect-Rejection { Resolve-FirstRelease $current[0] $replacement[1] } 'Unexpected v1.0.0'
 Expect-Rejection { Resolve-FirstRelease $replacement[0] $current[1] } 'Unexpected v1.0.0'
 Expect-Rejection { Resolve-FirstRelease $commit $replacement[1] } 'Unexpected v1.0.0'
