@@ -173,7 +173,7 @@ TypeThat saves your pins, recent texts and open folders in `picker.json`, next t
 
 To stop typing, press <kbd>Esc</kbd>. Anything already typed stays in the field. Once automatic typing starts, pressing another key, clicking, scrolling or switching windows or fields pauses it. The key or click still reaches the app. If you interrupt the initial delay, you can resume from the first character.
 
-The character being typed as you stop, pause or switch windows can still appear, sometimes in the other window.
+The character being typed as you stop, pause or switch windows can still appear, sometimes in the other window or field.
 
 Click the field where you want the rest of the text. Open the picker and select **Resume** under **Typing paused**, or press the paused text's own shortcut. TypeThat checks the field again. Automatic typing resumes after the start delay. With **Type as I press keys** on, typing continues with your next key press. Selecting the text in the list instead restarts the text or the current part.
 
