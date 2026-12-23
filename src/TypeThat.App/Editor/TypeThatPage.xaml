@@ -13,16 +13,37 @@
     <Page.Resources>
         <x:Double x:Key="SettingActionControlMinWidth">240</x:Double>
         <DataTemplate x:Key="ShortcutKeyTemplate">
-            <Border
-                MinWidth="36"
-                Padding="8,5"
-                Background="{ThemeResource AccentFillColorDefaultBrush}"
-                CornerRadius="{ThemeResource ControlCornerRadius}">
-                <TextBlock
-                    HorizontalAlignment="Center"
-                    Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
-                    Text="{Binding}" />
-            </Border>
+            <Grid>
+                <Grid.Resources>
+                    <ResourceDictionary>
+                        <ResourceDictionary.ThemeDictionaries>
+                            <ResourceDictionary x:Key="Default">
+                                <Style x:Key="ShortcutKeyStyle" TargetType="Border">
+                                    <Setter Property="Background" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+                                </Style>
+                                <Style x:Key="ShortcutKeyTextStyle" TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
+                                </Style>
+                            </ResourceDictionary>
+                            <!-- Contrast themes have no accent fill, so the keys use the button's own colors. -->
+                            <ResourceDictionary x:Key="HighContrast">
+                                <Style x:Key="ShortcutKeyStyle" TargetType="Border" />
+                                <Style x:Key="ShortcutKeyTextStyle" TargetType="TextBlock" />
+                            </ResourceDictionary>
+                        </ResourceDictionary.ThemeDictionaries>
+                    </ResourceDictionary>
+                </Grid.Resources>
+                <Border
+                    MinWidth="36"
+                    Padding="8,5"
+                    CornerRadius="{ThemeResource ControlCornerRadius}"
+                    Style="{ThemeResource ShortcutKeyStyle}">
+                    <TextBlock
+                        HorizontalAlignment="Center"
+                        Style="{ThemeResource ShortcutKeyTextStyle}"
+                        Text="{Binding}" />
+                </Border>
+            </Grid>
         </DataTemplate>
         <MenuFlyout x:Key="FolderRowMenu" Opening="FolderRowMenu_Opening" Closing="RowMenu_Closing" Closed="RowMenu_Closed">
             <MenuFlyoutItem
@@ -967,6 +988,14 @@
                                                 <ResourceDictionary x:Key="Default">
                                                     <Visibility x:Key="ButtonChevronVisibility">Visible</Visibility>
                                                     <Visibility x:Key="RowChevronVisibility">Collapsed</Visibility>
+                                                    <SolidColorBrush x:Key="LibraryRowSelectedDisabledBackground" Color="Transparent" />
+                                                    <Style x:Key="LibraryInsertLineStyle" TargetType="Rectangle">
+                                                        <Setter Property="Height" Value="2" />
+                                                        <Setter Property="Fill" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+                                                    </Style>
+                                                    <Style x:Key="LibraryInsertDotStyle" TargetType="Ellipse">
+                                                        <Setter Property="Stroke" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+                                                    </Style>
                                                     <Style x:Key="LibraryIconStyle" TargetType="FontIcon">
                                                         <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
                                                     </Style>
@@ -978,6 +1007,18 @@
                                                 <ResourceDictionary x:Key="HighContrast">
                                                     <Visibility x:Key="ButtonChevronVisibility">Collapsed</Visibility>
                                                     <Visibility x:Key="RowChevronVisibility">Visible</Visibility>
+                                                    <SolidColorBrush x:Key="LibraryRowSelectedDisabledBackground" Color="{ThemeResource SystemColorHighlightColor}" />
+                                                    <x:Double x:Key="ListViewItemDisabledThemeOpacity">1</x:Double>
+                                                    <!-- The outline keeps the line visible on a highlighted row. -->
+                                                    <Style x:Key="LibraryInsertLineStyle" TargetType="Rectangle">
+                                                        <Setter Property="Height" Value="4" />
+                                                        <Setter Property="Fill" Value="{ThemeResource FocusStrokeColorOuterBrush}" />
+                                                        <Setter Property="Stroke" Value="{ThemeResource FocusStrokeColorInnerBrush}" />
+                                                        <Setter Property="StrokeThickness" Value="1" />
+                                                    </Style>
+                                                    <Style x:Key="LibraryInsertDotStyle" TargetType="Ellipse">
+                                                        <Setter Property="Stroke" Value="{ThemeResource FocusStrokeColorOuterBrush}" />
+                                                    </Style>
                                                     <Style x:Key="LibraryIconStyle" TargetType="FontIcon">
                                                         <Setter Property="HighContrastAdjustment" Value="None" />
                                                     </Style>
@@ -1014,6 +1055,44 @@
                                             <Setter Property="Padding" Value="0" />
                                             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                                             <Setter Property="VerticalContentAlignment" Value="Stretch" />
+                                            <!-- The template WinUI already used here, plus SelectedDisabledBackground. Without it, contrast themes draw highlight text on the window color. -->
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="ListViewItem">
+                                                        <ListViewItemPresenter
+                                                            x:Name="Root"
+                                                            CheckBoxBrush="{ThemeResource ListViewItemCheckBoxBrush}"
+                                                            CheckBrush="{ThemeResource ListViewItemCheckBrush}"
+                                                            CheckMode="{ThemeResource ListViewItemCheckMode}"
+                                                            ContentMargin="{TemplateBinding Padding}"
+                                                            ContentTransitions="{TemplateBinding ContentTransitions}"
+                                                            Control.IsTemplateFocusTarget="True"
+                                                            DisabledOpacity="{ThemeResource ListViewItemDisabledThemeOpacity}"
+                                                            DragBackground="{ThemeResource ListViewItemDragBackground}"
+                                                            DragForeground="{ThemeResource ListViewItemDragForeground}"
+                                                            DragOpacity="{ThemeResource ListViewItemDragThemeOpacity}"
+                                                            FocusBorderBrush="{ThemeResource ListViewItemFocusBorderBrush}"
+                                                            FocusSecondaryBorderBrush="{ThemeResource ListViewItemFocusSecondaryBorderBrush}"
+                                                            FocusVisualMargin="{TemplateBinding FocusVisualMargin}"
+                                                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                            PlaceholderBackground="{ThemeResource ListViewItemPlaceholderBackground}"
+                                                            PointerOverBackground="{ThemeResource ListViewItemBackgroundPointerOver}"
+                                                            PointerOverForeground="{ThemeResource ListViewItemForegroundPointerOver}"
+                                                            PressedBackground="{ThemeResource ListViewItemBackgroundPressed}"
+                                                            ReorderHintOffset="{ThemeResource ListViewItemReorderHintThemeOffset}"
+                                                            RevealBackground="{ThemeResource ListViewItemRevealBackground}"
+                                                            RevealBorderBrush="{ThemeResource ListViewItemRevealBorderBrush}"
+                                                            RevealBorderThickness="{ThemeResource ListViewItemRevealBorderThemeThickness}"
+                                                            SelectedBackground="{ThemeResource ListViewItemBackgroundSelected}"
+                                                            SelectedDisabledBackground="{ThemeResource LibraryRowSelectedDisabledBackground}"
+                                                            SelectedForeground="{ThemeResource ListViewItemForegroundSelected}"
+                                                            SelectedPointerOverBackground="{ThemeResource ListViewItemBackgroundSelectedPointerOver}"
+                                                            SelectedPressedBackground="{ThemeResource ListViewItemBackgroundSelectedPressed}"
+                                                            SelectionCheckMarkVisualEnabled="{ThemeResource ListViewItemSelectionCheckMarkVisualEnabled}"
+                                                            VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
                                         </Style>
                                     </ListView.ItemContainerStyle>
                                     <ListView.ItemTemplate>
@@ -1152,19 +1231,18 @@
                                                     IsHitTestVisible="False"
                                                     Visibility="Collapsed">
                                                     <Rectangle
-                                                        Height="2"
                                                         Margin="4,0,0,0"
                                                         VerticalAlignment="Center"
-                                                        Fill="{ThemeResource AccentFillColorDefaultBrush}"
                                                         RadiusX="1"
-                                                        RadiusY="1" />
+                                                        RadiusY="1"
+                                                        Style="{ThemeResource LibraryInsertLineStyle}" />
                                                     <Ellipse
                                                         Width="8"
                                                         Height="8"
                                                         HorizontalAlignment="Left"
                                                         Fill="{ThemeResource SolidBackgroundFillColorBaseBrush}"
-                                                        Stroke="{ThemeResource AccentFillColorDefaultBrush}"
-                                                        StrokeThickness="2" />
+                                                        StrokeThickness="2"
+                                                        Style="{ThemeResource LibraryInsertDotStyle}" />
                                                 </Grid>
                                                 <Grid
                                                     x:Name="RowInsertAfter"
@@ -1175,19 +1253,18 @@
                                                     IsHitTestVisible="False"
                                                     Visibility="Collapsed">
                                                     <Rectangle
-                                                        Height="2"
                                                         Margin="4,0,0,0"
                                                         VerticalAlignment="Center"
-                                                        Fill="{ThemeResource AccentFillColorDefaultBrush}"
                                                         RadiusX="1"
-                                                        RadiusY="1" />
+                                                        RadiusY="1"
+                                                        Style="{ThemeResource LibraryInsertLineStyle}" />
                                                     <Ellipse
                                                         Width="8"
                                                         Height="8"
                                                         HorizontalAlignment="Left"
                                                         Fill="{ThemeResource SolidBackgroundFillColorBaseBrush}"
-                                                        Stroke="{ThemeResource AccentFillColorDefaultBrush}"
-                                                        StrokeThickness="2" />
+                                                        StrokeThickness="2"
+                                                        Style="{ThemeResource LibraryInsertDotStyle}" />
                                                 </Grid>
                                             </Grid>
                                         </DataTemplate>

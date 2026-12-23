@@ -19,6 +19,7 @@ namespace TypeThat.Windows
         private readonly string _providerProcessName;
         private readonly TextDestinationKind _kind;
         private readonly SentLineBreak? _sentLineBreak;
+        private readonly LastFocusCheck _lastFocusCheck;
         private InputInterruptionMonitor? _monitor;
 
         private WindowsPlaybackTarget(nint window, int processId, int providerProcessId, string providerProcessName, int[] runtimeId, TextDestinationKind kind, nint control)
@@ -29,6 +30,7 @@ namespace TypeThat.Windows
             _providerProcessName = providerProcessName;
             _runtimeId = runtimeId;
             _kind = kind;
+            _lastFocusCheck = new LastFocusCheck(() => NativeMethods.GetForegroundWindow(), () => NativeMethods.GetFocusedControl(window));
             _sentLineBreak = kind == TextDestinationKind.MultilineRichEditByMessage ? SentLineBreak.For(control) : null;
         }
 
@@ -132,7 +134,8 @@ namespace TypeThat.Windows
             if (_sentLineBreak is not null)
             {
                 if (!(isLineBreak
-                    ? _sentLineBreak.TryInsert(InputInterruptionMonitor.IsDown, CheckStillInFront, CheckFieldAndEscape, () => Thread.Sleep(5), TimeProvider.System)
+                    ? _sentLineBreak.TryInsert(
+                        InputInterruptionMonitor.IsDown, _lastFocusCheck.IsUnchanged, CheckStillInFront, CheckFieldAndEscape, () => Thread.Sleep(5), TimeProvider.System)
                     : _sentLineBreak.TryTrackTyping(textElement.Length, CheckStillInFront, () => Thread.Sleep(5), TimeProvider.System)))
                 {
                     _monitor?.Interrupt();
@@ -146,24 +149,18 @@ namespace TypeThat.Windows
             }
 
             if (!CommandModifiers.WaitForRelease(
-                InputInterruptionMonitor.IsDown, CheckStillInFront, CheckCurrentTarget, () => Thread.Sleep(5), TimeProvider.System))
+                InputInterruptionMonitor.IsDown, _lastFocusCheck.IsUnchanged, CheckStillInFront, CheckFieldAndEscape, () => Thread.Sleep(5), TimeProvider.System))
             {
                 _monitor?.Interrupt();
-                throw new OperationCanceledException("Ctrl, Alt or the Windows key stayed down.");
+                throw new OperationCanceledException("Ctrl, Alt or the Windows key stayed down, or focus kept moving.");
             }
 
-            CheckEscape();
             SendSequence(isLineBreak ? KeyboardInputEncoder.LineBreak(_kind) : KeyboardInputEncoder.Unicode(textElement));
         }
 
         private void CheckFieldAndEscape()
         {
             CheckCurrentTarget();
-            CheckEscape();
-        }
-
-        private void CheckEscape()
-        {
             if ((NativeMethods.GetAsyncKeyState(0x1B) & 0x8000) != 0)
             {
                 _monitor?.RequestStop();
@@ -326,6 +323,7 @@ namespace TypeThat.Windows
         private void CheckCurrentTarget()
         {
             CheckInterrupted();
+            _lastFocusCheck.Start();
 
             if (NativeMethods.GetForegroundWindow() != _window)
             {

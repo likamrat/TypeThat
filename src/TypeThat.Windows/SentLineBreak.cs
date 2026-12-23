@@ -37,15 +37,12 @@ namespace TypeThat.Windows
             return true;
         }
 
-        // Returns false without adding a line when a modifier stays down, the typed characters don't arrive in time or the
-        // control takes no more text. The full field check is slow in a busy app, so it runs once, just before the line.
-        internal bool TryInsert(Func<int, bool> isDown, Action checkWhileWaiting, Action checkField, Action wait, TimeProvider time)
+        // Returns false without adding a line when a modifier stays down, focus keeps moving, the typed characters don't arrive
+        // in time or the control takes no more text. The full field check is slow in a busy app, so it runs just before the
+        // line, and again only if a modifier went down or focus moved meanwhile.
+        internal bool TryInsert(
+            Func<int, bool> isDown, Func<bool> isFocusUnchanged, Action checkWhileWaiting, Action checkField, Action wait, TimeProvider time)
         {
-            if (!CommandModifiers.WaitForRelease(isDown, checkWhileWaiting, checkWhileWaiting, wait, time))
-            {
-                return false;
-            }
-
             var expected = _expectedCaret;
             if (WaitForSelection(
                 selection => expected is null || selection == (expected, expected), checkWhileWaiting, wait, time) is not { } before)
@@ -53,7 +50,11 @@ namespace TypeThat.Windows
                 return false;
             }
 
-            checkField();
+            if (!CommandModifiers.WaitForRelease(isDown, isFocusUnchanged, checkWhileWaiting, checkField, wait, time))
+            {
+                return false;
+            }
+
             if (!insertLine() || readSelection() is not { } after)
             {
                 throw new Win32Exception(1460, "The field stopped responding, so the line break may or may not have been added.");
