@@ -82,6 +82,8 @@ internal sealed class TrayIcon : IDisposable
 
     internal bool IsAvailable { get; private set; }
 
+    internal bool IsRetrying => _retry.IsRunning;
+
     private string Tooltip => _getState() switch
     {
         { ShortcutsEnabled: false } => _resources.GetString("TrayShortcutsOffTip"),
