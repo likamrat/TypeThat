@@ -12,7 +12,7 @@
     <Window.SystemBackdrop>
         <MicaBackdrop />
     </Window.SystemBackdrop>
-    <Grid x:Name="RootGrid" PreviewKeyDown="RootGrid_PreviewKeyDown">
+    <Grid x:Name="RootGrid" HighContrastAdjustment="None" PreviewKeyDown="RootGrid_PreviewKeyDown">
         <Grid.Resources>
             <DataTemplate x:Key="FooterLabel">
                 <TextBlock Text="{Binding}" TextWrapping="Wrap" />
