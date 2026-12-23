@@ -3,10 +3,12 @@
 
 // From the repository root: pwsh -NoProfile -File .\packaging\Build-Installer.ps1 -TestSetup
 #include "../../packaging/Setup.h"
+#include "../../packaging/SetupChecks.h"
 #include <cassert>
 #include <commctrl.h>
 #include <cstdio>
 #include <cstdlib>
+#include <memory>
 #include <vector>
 
 namespace
@@ -254,6 +256,11 @@ namespace
                 check(window);
                 assert(Bounds(window, IDCANCEL).top == ready.top);
             }
+            run.notInstalled = true;
+            run.Show(Page::Error);
+            check(window);
+            assert(Bounds(window, IDCANCEL).top == ready.top);
+            run.notInstalled = false;
             run.mode = Mode::Repair;
             run.Show(Page::Existing);
             check(window);
@@ -546,6 +553,91 @@ namespace
             DestroyWindow(window);
         }
     }
+
+    void CheckFailedInstall(const std::wstring& parent)
+    {
+        using namespace setup;
+        const auto folder = parent + L"\\TypeThat\\", leftover = folder + L"TypeThat.exe";
+        const auto shown = [](Setup& run, INSTALLSTATE state, DWORD shortcutError)
+        {
+            // Setup confirms the outcome, then shows the last page.
+            run.notInstalled = run.NotInstalled(state, shortcutError);
+            const auto window = CreateDialogParamW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(101), nullptr, Dialog, reinterpret_cast<LPARAM>(&run));
+            assert(window && !IsWindowVisible(window));
+            SendMessageW(window, EndSetup, FALSE, 0);
+            assert(run.page == Page::Error && GetFocus() == GetDlgItem(window, IDOK));
+            CheckLayout(window);
+            wchar_t title[128]{}, intro[128]{}, close[16]{};
+            GetDlgItemTextW(window, Title, title, ARRAYSIZE(title));
+            GetDlgItemTextW(window, Intro, intro, ARRAYSIZE(intro));
+            GetDlgItemTextW(window, IDOK, close, ARRAYSIZE(close));
+            assert(!wcscmp(close, L"Close"));
+            DestroyWindow(window);
+            return std::wstring(title) + L"|" + intro;
+        };
+        const std::wstring none = L"TypeThat wasn't installed|Setup left no app files on this PC.";
+        const std::wstring unsure = L"Setup couldn't confirm installation|Check Installed apps before trying again.";
+        const auto end = [](Setup& run, const wchar_t* product, int outcome)
+        {
+            PMSIHANDLE record = MsiCreateRecord(3);
+            MsiRecordSetStringW(record, 2, product);
+            if (outcome != MSI_NULL_INTEGER) MsiRecordSetInteger(record, 3, outcome);
+            run.Message(INSTALLMESSAGE_INSTALLEND, record);
+        };
+        const auto start = [&](Mode mode)
+        {
+            auto run = std::make_unique<Setup>();
+            run->mode = mode;
+            run->product = L"{current}";
+            run->folder = folder;
+            run->longest = 20;
+            return run;
+        };
+        for (int outcome : { 2, 3 })
+        {
+            auto run = start(Mode::Fresh);
+            end(*run, L"{current}", outcome);
+            assert(shown(*run, INSTALLSTATE_UNKNOWN, ERROR_FILE_NOT_FOUND) == none);
+            assert(shown(*run, INSTALLSTATE_ABSENT, ERROR_PATH_NOT_FOUND) == none);
+            // Windows still lists the app, or the shortcut is there or can't be checked.
+            assert(shown(*run, INSTALLSTATE_DEFAULT, ERROR_FILE_NOT_FOUND) == unsure);
+            assert(shown(*run, INSTALLSTATE_BADCONFIG, ERROR_FILE_NOT_FOUND) == unsure);
+            assert(shown(*run, INSTALLSTATE_UNKNOWN, ERROR_SUCCESS) == unsure);
+            assert(shown(*run, INSTALLSTATE_UNKNOWN, ERROR_ACCESS_DENIED) == unsure);
+            // A file that rollback couldn't remove. An empty folder that was there before setup is fine.
+            assert(CreateDirectoryW(parent.c_str(), nullptr) && CreateDirectoryW(folder.c_str(), nullptr));
+            assert(shown(*run, INSTALLSTATE_UNKNOWN, ERROR_FILE_NOT_FOUND) == none);
+            const auto file = CreateFileW(leftover.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_FLAG_DELETE_ON_CLOSE, nullptr);
+            assert(file != INVALID_HANDLE_VALUE);
+            assert(shown(*run, INSTALLSTATE_UNKNOWN, ERROR_FILE_NOT_FOUND) == unsure);
+            assert(CloseHandle(file) && RemoveDirectoryW(folder.c_str()) && RemoveDirectoryW(parent.c_str()));
+            // A later success contradicts the rollback.
+            end(*run, L"{current}", 1);
+            assert(shown(*run, INSTALLSTATE_UNKNOWN, ERROR_FILE_NOT_FOUND) == unsure);
+
+            // The earlier copy is still there after an update, replacement or repair rolls back.
+            for (auto mode : { Mode::Replace, Mode::Update, Mode::Repair })
+            {
+                run = start(mode);
+                end(*run, L"{current}", outcome);
+                assert(shown(*run, INSTALLSTATE_UNKNOWN, ERROR_FILE_NOT_FOUND) == unsure);
+            }
+            run = start(Mode::Fresh);
+            end(*run, L"{other}", outcome);
+            assert(shown(*run, INSTALLSTATE_UNKNOWN, ERROR_FILE_NOT_FOUND) == unsure);
+        }
+        // No result, not started, succeeded, suspended until a restart, or ended early: none of these is a finished rollback.
+        for (int outcome : { static_cast<int>(MSI_NULL_INTEGER), 0, 1, 4 })
+        {
+            auto run = start(Mode::Fresh);
+            end(*run, L"{current}", outcome);
+            assert(shown(*run, INSTALLSTATE_UNKNOWN, ERROR_FILE_NOT_FOUND) == unsure);
+        }
+        auto run = start(Mode::Fresh);
+        assert(shown(*run, INSTALLSTATE_UNKNOWN, ERROR_FILE_NOT_FOUND) == unsure);
+        run->Message(INSTALLMESSAGE_FATALEXIT, 0);
+        assert(shown(*run, INSTALLSTATE_UNKNOWN, ERROR_FILE_NOT_FOUND) == unsure);
+    }
 }
 
 int main()
@@ -628,6 +720,7 @@ int main()
     const auto defaultFolder = std::wstring(current) + L"\\Programs\\TypeThat";
     CheckUninstall(defaultFolder + L"\\");
     CheckKeys(defaultFolder + L"\\");
+    CheckFailedInstall(std::wstring(current) + L"\\Failed");
     Setup fresh;
     fresh.folder = defaultFolder;
     fresh.ready = CreateEventW(nullptr, TRUE, FALSE, nullptr);
@@ -760,7 +853,7 @@ int main()
     aborted.folder = defaultFolder;
     window = CreateDialogParamW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(101), nullptr, Dialog, reinterpret_cast<LPARAM>(&aborted));
     SendMessageW(window, WM_COMMAND, IDCANCEL, 0);
-    assert(aborted.cancel && !aborted.launch);
+    assert(aborted.cancel && !aborted.launch && aborted.page == Page::Ready);
     DestroyWindow(window);
     FreeLibrary(richEdit);
 }

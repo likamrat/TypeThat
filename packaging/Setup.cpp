@@ -63,6 +63,13 @@ namespace setup
         return result == Result::Succeeded || mode == Mode::Fresh || mode == Mode::Replace || mode == Mode::Update;
     }
 
+    bool Setup::NotInstalled(INSTALLSTATE state, DWORD shortcutError) const
+    {
+        // Rollback skips errors, so also check that the destination is as empty as it was before Install.
+        return mode == Mode::Fresh && rolledBack && (state == INSTALLSTATE_UNKNOWN || state == INSTALLSTATE_ABSENT) &&
+               Missing(shortcutError) && WritableDestination(folder, longest);
+    }
+
     bool Setup::FinishRemoval(INSTALLSTATE state, DWORD fileError, bool (*removeData)())
     {
         const bool requested = deleteData.exchange(false);
@@ -85,10 +92,13 @@ namespace setup
             // Removing an older product during replacement also sends an end record.
             if (MsiRecordGetStringW(record, 2, text, &length) == ERROR_SUCCESS && _wcsicmp(text, product.c_str()) == 0)
             {
-                if (result != Result::Failed && MsiRecordGetFieldCount(record) >= 3 && !MsiRecordIsNull(record, 3))
+                if (MsiRecordGetFieldCount(record) >= 3 && !MsiRecordIsNull(record, 3))
                 {
                     // INSTALLEND carries the INSTALL action result (1 = success), not the process exit code (0).
-                    result = MsiRecordGetInteger(record, 3) == 1 ? Result::Succeeded : Result::Failed;
+                    // Canceled (2) and failed (3) arrive only after Windows has finished rolling back.
+                    const int outcome = MsiRecordGetInteger(record, 3);
+                    rolledBack = outcome == 2 || outcome == 3;
+                    if (result != Result::Failed) result = outcome == 1 ? Result::Succeeded : Result::Failed;
                 }
                 canCancel = false;
                 if (window) PostMessageW(window, Refresh, 0, 0);
@@ -222,6 +232,16 @@ namespace
                run.Confirmed(folder, GetFileAttributesW((run.folder + L"TypeThat.exe").c_str()));
     }
 
+    bool ConfirmNotInstalled(const Setup& run)
+    {
+        wchar_t programs[MAX_PATH]{};
+        if (SHGetFolderPathW(nullptr, CSIDL_PROGRAMS | CSIDL_FLAG_DONT_VERIFY, nullptr, SHGFP_TYPE_CURRENT, programs) != S_OK)
+            return false;
+        const auto attributes = GetFileAttributesW((std::wstring(programs) + L"\\TypeThat.lnk").c_str());
+        const auto error = attributes == INVALID_FILE_ATTRIBUTES ? GetLastError() : ERROR_SUCCESS;
+        return run.NotInstalled(MsiQueryProductStateW(run.product.c_str()), error);
+    }
+
     bool FinishUninstall(Setup& run)
     {
         if (WaitForSingleObject(run.thread, 0) != WAIT_TIMEOUT) return false;
@@ -313,6 +333,7 @@ extern "C" __declspec(dllexport) DWORD __stdcall ShutdownEmbeddedUI()
         return ERROR_SUCCESS;
     }
     const bool finished = ConfirmInstallation(*run);
+    run->notInstalled = !finished && ConfirmNotInstalled(*run);
     Stop(*run, finished);
     if (finished && run->launch && run->mode != Mode::Repair && ConfirmInstallation(*run))
     {

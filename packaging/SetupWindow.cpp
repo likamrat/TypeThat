@@ -525,8 +525,9 @@ namespace setup
             focus = Open;
             break;
         case Page::Error:
-            show(Title, mode == Mode::Uninstall ? L"Setup couldn't confirm removal" : L"Setup couldn't confirm installation");
-            show(Intro, L"Check Installed apps before trying again.");
+            show(Title, mode == Mode::Uninstall ? L"Setup couldn't confirm removal" :
+                 notInstalled ? L"TypeThat wasn't installed" : L"Setup couldn't confirm installation");
+            show(Intro, notInstalled ? L"Setup left no app files on this PC." : L"Check Installed apps before trying again.");
             show(IDOK, L"Close");
             break;
         }
