@@ -127,7 +127,7 @@ namespace TypeThat.App.Editor
                 EditorOptionChanged();
             });
 
-            foreach (var toggle in new[] { StartupToggle, KeyDrivenToggle, NaturalPausesToggle })
+            foreach (var toggle in new[] { StartupToggle, KeyDrivenToggle, NaturalPausesToggle, UpdatesToggle })
             {
                 toggle.Loaded += (_, _) => UseThemeBrushes(toggle);
             }
