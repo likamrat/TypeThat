@@ -137,19 +137,8 @@ namespace TypeThat.App.Editor
 
         private sealed partial class EditorDialog : ContentDialog
         {
-            protected override void OnApplyTemplate()
-            {
-                base.OnApplyTemplate();
-
-                // Set the actual buttons before their first paint, including an initially focused Close action.
-                foreach (var name in new[] { "PrimaryButton", "SecondaryButton", "CloseButton" })
-                {
-                    if (GetTemplateChild(name) is Button button)
-                    {
-                        button.HighContrastAdjustment = ElementHighContrastAdjustment.None;
-                    }
-                }
-            }
+            // Dialogs open outside the window, so they don't inherit its setting.
+            public EditorDialog() => HighContrastAdjustment = ElementHighContrastAdjustment.None;
         }
 
         private async Task<ContentDialogResult> ShowEditorDialogAsync(EditorDialog dialog)

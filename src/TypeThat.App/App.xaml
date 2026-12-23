@@ -19,6 +19,16 @@
                     <Color x:Key="TypeThatTitleContrastBackground">#00000000</Color>
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
+            <!-- Contrast themes: menus, tips and drop-down lists open outside the windows, so they need their own setting to use their colors without automatic text backplates. -->
+            <Style BasedOn="{StaticResource DefaultMenuFlyoutPresenterStyle}" TargetType="MenuFlyoutPresenter">
+                <Setter Property="HighContrastAdjustment" Value="None" />
+            </Style>
+            <Style BasedOn="{StaticResource DefaultToolTipStyle}" TargetType="ToolTip">
+                <Setter Property="HighContrastAdjustment" Value="None" />
+            </Style>
+            <Style BasedOn="{StaticResource DefaultComboBoxItemStyle}" TargetType="ComboBoxItem">
+                <Setter Property="HighContrastAdjustment" Value="None" />
+            </Style>
         </ResourceDictionary>
     </Application.Resources>
 </Application>
