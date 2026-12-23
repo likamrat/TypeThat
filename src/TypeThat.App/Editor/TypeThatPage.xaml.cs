@@ -417,7 +417,16 @@ namespace TypeThat.App.Editor
             MatchLibraryHeight();
         }
 
-        private void EditorPanel_SizeChanged(object sender, SizeChangedEventArgs e) => MatchLibraryHeight();
+        private void EditorPanel_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            MatchLibraryHeight();
+
+            // Shorten the slider when its label would otherwise be too narrow for the longest word and break inside it.
+            // Larger Windows text makes the panel taller, so that also gets here.
+            const double Beside = 296; // Borders, padding, gaps, the warning icon and the number box.
+            var label = 44 * new global::Windows.UI.ViewManagement.UISettings().TextScaleFactor;
+            SpeedSlider.MinWidth = Math.Clamp(e.NewSize.Width - Beside - label, 96, (double)Resources["SettingActionControlMinWidth"]);
+        }
 
         private void MatchLibraryHeight() =>
             LibraryPanel.Height = IsStacked ? double.NaN : EditorPanel.ActualHeight;
