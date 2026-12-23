@@ -1008,6 +1008,7 @@
                                                     <Visibility x:Key="ButtonChevronVisibility">Collapsed</Visibility>
                                                     <Visibility x:Key="RowChevronVisibility">Visible</Visibility>
                                                     <SolidColorBrush x:Key="LibraryRowSelectedDisabledBackground" Color="{ThemeResource SystemColorHighlightColor}" />
+                                                    <x:Double x:Key="ListViewItemDisabledThemeOpacity">1</x:Double>
                                                     <!-- The outline keeps the line visible on a highlighted row. -->
                                                     <Style x:Key="LibraryInsertLineStyle" TargetType="Rectangle">
                                                         <Setter Property="Height" Value="4" />
