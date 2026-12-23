@@ -69,7 +69,7 @@ pwsh -NoProfile -File .\tests\Packaging\Test-ReleaseSigning.ps1
 6. Review the draft's title, tag, target SHA and notes. Download all three draft assets and compare them byte for byte with the originals. Confirm that the [automatic WinGet submission](#automatic-winget-submission) is intended. Get explicit approval to publish, separate from signing approval. Only the designated publisher should publish the release and mark it **Latest**.
 7. Open the public release and check the notes and **Latest** label. Confirm the tag resolves to the signing run's commit. Download all three public assets, compare them with the originals and verify the MSI hash against both checksum files.
 
-The [new-version check](usage.md#check-for-new-versions) in TypeThat reads the release marked **Latest** and compares only version numbers. If you replace an installer without raising the version, TypeThat won't tell anyone about it.
+These steps are for a new version number, not for replacing the installer in a public release. The [new-version check](usage.md#check-for-new-versions) reads the release marked **Latest** and compares only version numbers, so TypeThat won't tell anyone about a replaced installer. A WinGet request for that version also expects the old file until you update the request.
 
 ### Automatic WinGet submission
 
@@ -149,7 +149,7 @@ These checks don't verify installation, the optional launch after **Finish** or 
 
 **TypeThat Upgrade** (`.github/workflows/upgrade.yml`) runs on pushes to `main`, pull requests to `main` from branches in this repository and manual runs on `main`. On a temporary GitHub-hosted Windows runner, it silently installs the original signed v1.0.0 release, then upgrades it to an unsigned installer built from the commit under test. If the project version is still 1.0.0, only the test copy gets a higher patch number. The workflow runs the upgrade twice, with and without a TypeThat startup entry.
 
-The upgrade must keep the installation folder and startup choice. The sample library, backup, settings and picker data must stay unchanged and readable. The upgrade must leave one installed copy, with a Start menu shortcut that points to it. The workflow doesn't test the wizard, opening the app, typing or a signed upgrade.
+The upgrade must keep the installation folder and startup choice. The sample library, backup, settings and picker data must stay unchanged and readable. The upgrade must leave one installed copy, with a Start menu shortcut that points to it. The workflow doesn't test replacing a build that has the same version number, the wizard, opening the app, typing or a signed upgrade.
 
 The v1.0.0 files come from a commit pinned in the workflow and kept at `refs/upgrade-baselines/v1.0.0`. Don't move or delete that ref. The workflow doesn't use the public download, which can be replaced. It checks the file hashes and the installer's signature before building the new installer.
 
