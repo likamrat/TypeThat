@@ -146,6 +146,5 @@ jobs:
         env:
           WINGET_CREATE_GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
         run: |
-          if ([string]::IsNullOrWhiteSpace($env:WINGET_CREATE_GITHUB_TOKEN)) { throw 'Configure WINGET_TOKEN in the winget environment.' }
-          & "$env:RUNNER_TEMP\wingetcreate.exe" submit --no-open "$env:RUNNER_TEMP\manifest"
-          if ($LASTEXITCODE) { throw 'Check microsoft/winget-pkgs for a pull request before retrying.' }
+          . .\packaging\WinGet.ps1
+          Submit-WinGetManifest "$env:RUNNER_TEMP\wingetcreate.exe" "$env:RUNNER_TEMP\manifest"

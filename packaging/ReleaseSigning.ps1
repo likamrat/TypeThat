@@ -10,7 +10,7 @@ function Assert-ReleaseEnvironment {
     if ($env:AZURE_SIGNING_ENDPOINT -notmatch '^https://[a-z0-9-]+\.codesigning\.azure\.net/?\z' -or
         [string]::IsNullOrWhiteSpace($env:AZURE_SIGNING_ACCOUNT) -or
         [string]::IsNullOrWhiteSpace($env:AZURE_CERTIFICATE_PROFILE)) {
-        throw 'Check the signing endpoint, account and certificate profile in the release environment.'
+        throw "Signing isn't set up. The maintainer needs to check the signing settings."
     }
 }
 

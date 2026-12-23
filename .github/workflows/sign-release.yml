@@ -11,33 +11,6 @@ jobs:
     if: github.repository == 'likamrat/TypeThat' && github.ref == 'refs/heads/main'
     uses: ./.github/workflows/ci.yml
 
-  winget-preflight:
-    name: Check WinGet authentication
-    if: github.repository == 'likamrat/TypeThat' && github.ref == 'refs/heads/main'
-    runs-on: windows-2025
-    environment: winget
-    continue-on-error: true
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-
-      - name: Check access before publication
-        shell: pwsh
-        env:
-          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
-        run: |
-          . .\packaging\WinGet.ps1
-          $warning = Get-WinGetAuthenticationWarning $env:WINGET_TOKEN
-          if ($warning) {
-            "::warning title=WinGet authentication::$warning"
-            "WinGet authentication warning: $warning" >> $env:GITHUB_STEP_SUMMARY
-          } else {
-            "WinGet: GitHub accepted the token and repository read. Submission permissions were not tested." >> $env:GITHUB_STEP_SUMMARY
-          }
-
   sign:
     needs: checks
     if: github.repository == 'likamrat/TypeThat' && github.ref == 'refs/heads/main'

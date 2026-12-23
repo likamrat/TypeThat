@@ -160,52 +160,32 @@ finally {
     Expect-Rejection { Assert-WinGetSubmissionAvailable v2.3.4 } 'Could not check the WinGet version'
 }
 
-& {
-    $calls = [Collections.Generic.List[string]]::new()
-    $user = @{ StatusCode = 200; Headers = @{ 'X-OAuth-Scopes' = @('read:user, public_repo') } }
-    $repo = @{ StatusCode = 200; Headers = @{}; Content = 'private-response' }
-    function Invoke-WebRequest($Uri, $Headers, $Method) {
-        $calls.Add("$Method $Uri")
-        if ($Headers.Authorization -cne 'Bearer offline-sample') { throw 'Missing authentication' }
-        if ($Uri -eq 'https://api.github.com/user') { return $user }
-        if ($repo.StatusCode -eq 0) { throw [Net.Http.HttpRequestException]::new('private-error') }
-        return $repo
+# Workflow logs are public, so a failed submission must stop without showing what the tool or GitHub said.
+$stage = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetRandomFileName()))
+$token = $env:WINGET_CREATE_GITHUB_TOKEN
+try {
+    $tool = "$stage\tool.cmd"
+    function Submit-Sample([string[]] $Commands) {
+        "@echo off", 'echo called>>"%~dp0calls.txt"', $Commands | ForEach-Object { $_ } | Set-Content -LiteralPath $tool -Encoding ascii
+        $shown = try { Submit-WinGetManifest $tool $stage.FullName *>&1 | Out-String } catch { "stopped: $($_.Exception.Message)" }
+        if ($shown -match 'private-|token|expire|SSO|offline-sample') { throw "The submission showed private details: $shown" }
+        $shown.Trim()
     }
 
-    function Check-Warning([string] $Expected, [string] $Token = 'offline-sample') {
-        $result = Get-WinGetAuthenticationWarning $Token
-        if ($result -notlike $Expected -or $result -match 'offline-sample|private-|[\r\n]') {
-            throw "Expected a sanitized WinGet warning matching $Expected."
-        }
+    $opened = 'echo Pull request can be found here: https://github.com/microsoft/winget-pkgs/pull/42'
+    $env:WINGET_CREATE_GITHUB_TOKEN = ' '
+    if ((Submit-Sample $opened) -notlike "stopped: Publishing isn't set up.*" -or (Test-Path "$stage\calls.txt")) {
+        throw 'Expected a neutral rejection before running the tool.'
     }
-
-    Check-Warning '*missing*' ' '
-    if ($calls.Count) { throw 'A missing token must not reach GitHub.' }
-    if (Get-WinGetAuthenticationWarning 'offline-sample') { throw 'Unexpected authentication warning.' }
-    if (($calls -join ';') -cne 'GET https://api.github.com/user;GET https://api.github.com/repos/microsoft/winget-pkgs') {
-        throw 'Expected only authenticated identity and repository reads.'
+    $env:WINGET_CREATE_GITHUB_TOKEN = 'offline-sample'
+    if ((Submit-Sample 'echo private-note', $opened) -cne 'Opened https://github.com/microsoft/winget-pkgs/pull/42') {
+        throw 'Expected only the pull request link.'
     }
-    $user.StatusCode = 401
-    Check-Warning '*expired*'
-    $user.StatusCode = 200
-    $user.Headers.Clear()
-    Check-Warning '*could not verify token scopes*'
-    $user.Headers['X-OAuth-Scopes'] = 'read:user'
-    Check-Warning '*public_repo*'
-    $user.Headers['X-OAuth-Scopes'] = 'public_repo'
-    $repo.StatusCode = 403
-    $repo.Headers['X-GitHub-SSO'] = @('required; url=private-authorization-url')
-    Check-Warning '*authorize*SSO*'
-    $repo.Headers.Clear()
-    foreach ($status in 403, 404, 429, 503, 0) {
-        $repo.StatusCode = $status
-        Check-Warning '*could not verify*'
+    foreach ($failure in @('echo private-output', 'echo private-error 1>&2', 'exit /b 1'), @($opened, 'exit /b 1'), @('echo private-output')) {
+        if ((Submit-Sample $failure) -notlike "stopped: Publishing didn't finish.*") { throw 'Expected a neutral failure.' }
     }
-    $repo.StatusCode = 200
-    $user.Headers['GitHub-Authentication-Token-Expiration'] = 'private-date'
-    Check-Warning '*could not verify the expiration*'
-    $user.Headers['GitHub-Authentication-Token-Expiration'] = [DateTime]::UtcNow.AddDays(2).ToString('yyyy-MM-dd HH:mm:ss UTC')
-    Check-Warning '*expires*'
-    $user.Headers['GitHub-Authentication-Token-Expiration'] = [DateTime]::UtcNow.AddDays(10).ToString('yyyy-MM-dd HH:mm:ss UTC')
-    if (Get-WinGetAuthenticationWarning 'offline-sample') { throw 'Unexpected early expiration warning.' }
+}
+finally {
+    $env:WINGET_CREATE_GITHUB_TOKEN = $token
+    Remove-Item -LiteralPath $stage.FullName -Recurse -Force
 }
