@@ -19,7 +19,7 @@ TypeThat checks GitHub for new versions and tells you when there's one. You can 
 > [!NOTE]
 > The [request for WinGet support](https://github.com/microsoft/winget-pkgs/pull/511263) is awaiting approval.
 
-<img src="docs/images/typethat-overview-light.png" width="720" alt="TypeThat Settings with Welcome script selected in the Customer calls folder. The editor shows its four parts separated by [end] lines, and Saved texts lists folders and texts in their title colors.">
+<img src="docs/images/typethat-readme-light.png" width="720" alt="TypeThat Settings with a saved text called Look, no hands. The text to type is: Look, no hands! This text is typing itself.">
 
 ## Guides
 
