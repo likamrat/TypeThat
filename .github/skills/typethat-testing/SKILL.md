@@ -7,13 +7,16 @@ description: Use when designing, running or interpreting TypeThat regression che
 
 ## Choose the smallest proof
 
-Ask: **What would the user see fail, and would this check catch it?** Match existing evidence, including user observations, to the build, entry point, input method and visible result. Keep evidence for unaffected behavior when the relevant inputs and conditions still match. A new package, owner or checklist alone is not a reason to repeat a check.
+Ask: **What would the user see fail, and would this check catch it?** Match existing evidence, including user observations, to the build, entry point, input method, theme and visible result. Reuse it only for unaffected behavior whose relevant inputs and conditions still match. A new package, owner or checklist alone is not a reason to repeat a check.
 
-Verify only the missing or affected outcome. If a specific route or independent verification was requested, a different route or the implementer's evidence cannot satisfy it. Combine compatible observations in one authorized pass.
+Verify only the missing or affected outcome. If a specific route, theme or independent verification was requested, no substitute satisfies it, and the implementer's evidence is not independent. Combine compatible observations in one authorized pass.
 
-- **Logic:** Extend the nearest existing test through the interface callers use. Confirm it fails for the right reason, then rerun the affected check after the fix. Use an independent expected result, not a copied formula, private call or mock's own answer. Broaden only for an affected dependency or required release check.
+For a fix, show the same check failing for the right reason before and passing after. When only a live check can show the behavior, the reported failure can serve as the before. Broaden only for an affected dependency or a required check.
+
+- **Logic:** Extend the nearest existing test through the interface callers use. Use an independent expected result, not a copied formula, private call or mock's own answer.
 - **Windows behavior:** Follow the relevant section of [Windows checks](references/windows.md) before touching a desktop, library or installation. Use the normal entry point. A click, return code or internal property alone does not prove the user saw the right result.
 - **Appearance:** Compare the rendered control with the approved reference separately from navigation. For example, a path can be correct but clipped. Check a longer value only when it exercises the affected layout.
+- **Final integrated product candidate:** The integrator runs the [full managed tests](../../../docs/development.md#test), applicable packaging checks and any affected or requested Windows check still lacking evidence, locally on the exact combined revision. After a correction, rerun what it affects. Interim commits and test-only changes need only focused checks. Repository documentation or guidance alone needs its content and links checked, not the managed suite. Required release checks still apply.
 
 For managed tests, build the affected project under `tests` in Release and pass its `TargetPath` to `dotnet vstest`. Append `-- RunConfiguration.TreatNoTestsAsError=true` so the run fails if it finds no tests. For native wizard checks, include `-TestSetup` on the planned [installer build](../../../docs/development.md#build-the-installer). Neither proves what happened during an actual installation.
 
@@ -29,6 +32,6 @@ For managed tests, build the affected project under `tests` in Release and pass 
 
 Restore test changes, remove only test artifacts and confirm no automation can still act.
 
-**Check coverage against the original request.** Compare the surfaces, actions, input methods and themes the user requested with what you observed and any earlier results that still apply. A passing sample does not prove a broader goal. Only the user can narrow the scope.
+**Check coverage against the original request.** Compare the surfaces, actions, input methods and themes the user requested with what you observed and any earlier results that still apply. Inference is not observation, and a passing sample does not prove a broader goal. Only the user can narrow the scope.
 
-Report **worked**, **failed** or **unverified** for each requested outcome, with the build, route, input method, observed result and evidence. Distinguish product behavior from tool failures. If the user will try it next, leave the requested starting screen visible and stop.
+Report **worked**, **failed** or **unverified** for each requested outcome, with the build, route, input method, observed result and evidence, noting what was reused. Distinguish product behavior from tool failures. If the user will try it next, leave the requested starting screen visible and stop.
