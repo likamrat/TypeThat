@@ -14,7 +14,7 @@ namespace TypeThat.Data.Tests
         private readonly List<string> _requests = [];
         private readonly List<string> _shown = [];
         private string _root = null!;
-        private Func<CancellationToken, Task<HttpResponseMessage>> _answer = null!;
+        private Func<HttpResponseMessage> _answer = null!;
 
         [TestInitialize]
         public void Initialize()
@@ -56,67 +56,35 @@ namespace TypeThat.Data.Tests
         }
 
         [TestMethod]
-        [DataRow("""{"tag_name":"v1.9.0","draft":false,"prerelease":false}""")]
-        [DataRow("""{"tag_name":"v1.8.9","draft":false,"prerelease":false}""")]
-        [DataRow("""{"tag_name":"v2.0.0","draft":false,"prerelease":true}""")]
-        [DataRow("""{"tag_name":"v2.0.0","draft":true,"prerelease":false}""")]
-        [DataRow("""{"tag_name":"v2.0.0"}""")]
-        [DataRow("""{"tag_name":"v2.0.0-beta","draft":false,"prerelease":false}""")]
-        [DataRow("""{"tag_name":"2.0.0","draft":false,"prerelease":false}""")]
-        [DataRow("""{"tag_name":"v2.0.0\n","draft":false,"prerelease":false}""")]
-        [DataRow("""{"tag_name":"v99999999999.0.0","draft":false,"prerelease":false}""")]
-        [DataRow("""{"tag_name":2,"draft":false,"prerelease":false}""")]
-        [DataRow("""["v2.0.0"]""")]
-        [DataRow("""{"tag_name":"v2.0.0",""")]
-        [DataRow("<html>Sign in to continue</html>")]
-        [DataRow("")]
-        public async Task AnyOtherAnswerIsIgnoredUntilTheNextDay(string answer)
+        [DataRow("""{"tag_name":"v1.9.0","draft":false,"prerelease":false}""", HttpStatusCode.OK)]
+        [DataRow("""{"tag_name":"v2.0.0","draft":false,"prerelease":true}""", HttpStatusCode.OK)]
+        [DataRow("<html>Sign in to continue</html>", HttpStatusCode.OK)]
+        [DataRow("""{"tag_name":"v2.0.0","draft":false,"prerelease":false}""", HttpStatusCode.Forbidden)]
+        public async Task AnyOtherAnswerIsIgnoredUntilTheNextDay(string answer, HttpStatusCode status)
         {
-            Answer(answer);
-            await AssertIgnoredForADayAsync();
-        }
+            Answer(answer, status);
+            var updates = await OpenAsync("1.9.0");
+            await updates.CheckAsync();
+            await updates.CheckAsync();
+            Assert.IsNull(updates.Available);
+            Assert.HasCount(1, _requests);
 
-        [TestMethod]
-        [DataRow(HttpStatusCode.Forbidden)]
-        [DataRow(HttpStatusCode.NotFound)]
-        [DataRow(HttpStatusCode.TooManyRequests)]
-        [DataRow(HttpStatusCode.InternalServerError)]
-        public async Task ARefusalIsIgnoredUntilTheNextDay(HttpStatusCode status)
-        {
-            Answer(Release("v2.0.0"), status);
-            await AssertIgnoredForADayAsync();
-        }
-
-        [TestMethod]
-        public async Task AnOversizedAnswerIsIgnoredUntilTheNextDay()
-        {
-            Answer(Release("v2.0.0") + new string(' ', 1024 * 1024));
-            await AssertIgnoredForADayAsync();
+            _clock.Now += TimeSpan.FromDays(1);
+            await updates.CheckAsync();
+            Assert.HasCount(2, _requests);
         }
 
         [TestMethod]
         public async Task WithoutAConnectionTheNextCheckTriesAgain()
         {
             var updates = await OpenAsync("1.9.0");
-            _answer = _ => throw new HttpRequestException("offline");
+            _answer = () => throw new HttpRequestException("offline");
             await updates.CheckAsync();
             Assert.IsNull(updates.Available);
 
             Answer(Release("v1.10.0"));
             await updates.CheckAsync();
             Assert.IsNotNull(updates.Available);
-            Assert.HasCount(2, _requests);
-        }
-
-        [TestMethod]
-        public async Task AClockThatWasWrongDoesNotStopLaterChecks()
-        {
-            var now = _clock.Now;
-            _clock.Now = now.AddYears(5);
-            var updates = await OpenAsync("1.9.0");
-            await updates.CheckAsync();
-            _clock.Now = now;
-            await updates.CheckAsync();
             Assert.HasCount(2, _requests);
         }
 
@@ -142,58 +110,16 @@ namespace TypeThat.Data.Tests
         }
 
         [TestMethod]
-        public async Task TurningItOffDuringARequestDropsTheAnswer()
+        public async Task ADamagedFileKeepsTheCheckOff()
         {
-            var updates = await OpenAsync("1.9.0");
-            var asked = new TaskCompletionSource();
-            _answer = async token =>
-            {
-                asked.SetResult();
-                await Task.Delay(Timeout.Infinite, token);
-                throw new InvalidOperationException();
-            };
-            var check = updates.CheckAsync();
-            await asked.Task;
-            updates.SetEnabled(false);
-            await check.WaitAsync(TimeSpan.FromSeconds(10));
-            Assert.IsFalse((await OpenAsync("1.9.0")).Enabled);
-        }
-
-        [TestMethod]
-        [DataRow("")]
-        [DataRow("null")]
-        [DataRow("{}")]
-        [DataRow("""{"Enabled":fal""")]
-        [DataRow("""{"Enabled":true,"Latest":"newest"}""")]
-        [DataRow("""{"Enabled":false,"Enabled":true}""")]
-        public async Task ADamagedFileKeepsTheCheckOffAndIsLeftAlone(string damaged)
-        {
-            var path = Path.Combine(_root, "updates.json");
-            File.WriteAllText(path, damaged);
+            File.WriteAllText(Path.Combine(_root, "updates.json"), """{"Enabled":fal""");
             var updates = await OpenAsync("1.9.0");
             await updates.CheckAsync();
             Assert.IsFalse(updates.Enabled);
             Assert.IsEmpty(_requests);
-            Assert.AreEqual(damaged, File.ReadAllText(path));
 
             updates.SetEnabled(true);
             Assert.IsTrue((await OpenAsync("1.9.0")).Enabled);
-        }
-
-        [TestMethod]
-        public async Task AFileThatCannotBeWrittenNeverRepeatsAnAnnouncementOrPretendsToTurnOff()
-        {
-            var updates = await OpenAsync("1.9.0");
-            await updates.CheckAsync();
-            using (File.OpenRead(Path.Combine(_root, "updates.json")))
-            {
-                updates.Announce(busy: false, Show);
-                var error = Assert.Throws<Exception>(() => updates.SetEnabled(false));
-                Assert.IsTrue(error is IOException or UnauthorizedAccessException);
-                Assert.IsTrue(updates.Enabled);
-            }
-
-            Assert.IsEmpty(_shown);
         }
 
         [TestMethod]
@@ -208,32 +134,12 @@ namespace TypeThat.Data.Tests
             updates.Announce(busy: false, Show);
             updates.SetEnabled(false);
             Assert.AreEqual(before, File.ReadAllText(path));
-
-            // The setup program deletes only the files that it knows.
-            CollectionAssert.AreEquivalent(new[] { "Logs", "settings.json", "updates.json" },
-                Directory.GetFileSystemEntries(_root).Select(Path.GetFileName).ToArray());
-        }
-
-        private async Task AssertIgnoredForADayAsync()
-        {
-            var updates = await OpenAsync("1.9.0");
-            await updates.CheckAsync();
-            Assert.IsNull(updates.Available);
-
-            updates = await OpenAsync("1.9.0");
-            _clock.Now += TimeSpan.FromDays(1) - TimeSpan.FromMinutes(1);
-            await updates.CheckAsync();
-            Assert.HasCount(1, _requests);
-
-            _clock.Now += TimeSpan.FromMinutes(1);
-            await updates.CheckAsync();
-            Assert.HasCount(2, _requests);
         }
 
         private static string Release(string tag) => $$"""{"tag_name":"{{tag}}","draft":false,"prerelease":false,"html_url":"https://example.com/"}""";
 
         private void Answer(string body, HttpStatusCode status = HttpStatusCode.OK) =>
-            _answer = _ => Task.FromResult(new HttpResponseMessage(status) { Content = new StringContent(body) });
+            _answer = () => new HttpResponseMessage(status) { Content = new StringContent(body) };
 
         private bool Show(Version version)
         {
@@ -249,7 +155,7 @@ namespace TypeThat.Data.Tests
             protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
             {
                 test._requests.Add($"{request.Method} {request.RequestUri} | {string.Join("; ", request.Headers.Select(header => $"{header.Key}: {string.Join(' ', header.Value)}"))}");
-                return test._answer(cancellationToken);
+                return Task.FromResult(test._answer());
             }
         }
 

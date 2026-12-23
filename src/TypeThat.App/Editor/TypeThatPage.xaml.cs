@@ -147,19 +147,18 @@ namespace TypeThat.App.Editor
             }
         }
 
-        // The switch template animates the outline and fill to fixed colors when hovered, pressed or disabled, so they stay in an earlier theme's colors.
-        // Replace those animations with brushes that follow the theme. Without a match, the switch keeps its own look.
+        // WinUI animates a hovered, pressed or disabled switch to fixed colors, which stay behind when the theme changes.
+        // Use brushes that follow the theme instead. Without a match, the switch keeps its own look.
         private static void UseThemeBrushes(ToggleSwitch toggle)
         {
             // The sign-in switch is still hidden here, so it has no template yet.
             toggle.ApplyTemplate();
-            if (VisualTreeHelper.GetChildrenCount(toggle) == 0
-                || VisualTreeHelper.GetChild(toggle, 0) is not FrameworkElement root
-                || root.FindDescendant("OuterBorder") is not { } track)
+            if (toggle.FindDescendant("OuterBorder") is not { } track)
             {
                 return;
             }
 
+            var root = (FrameworkElement)VisualTreeHelper.GetChild(toggle, 0);
             var animations = VisualStateManager.GetVisualStateGroups(root).SelectMany(group => group.States)
                 .Where(state => state.Name is "PointerOver" or "Pressed" or "Disabled" && state.Storyboard is not null)
                 .SelectMany(state => state.Storyboard.Children.OfType<ColorAnimationUsingKeyFrames>()

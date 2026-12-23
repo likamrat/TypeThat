@@ -39,7 +39,7 @@ public sealed partial class UpdateCheck
     {
         _data = data;
         _path = Path.Combine(Path.GetDirectoryName(data.DataDirectory)!, "updates.json");
-        Current = new Version(current.Major, current.Minor, Math.Max(current.Build, 0));
+        Current = new Version(current.Major, current.Minor, current.Build);
         _createHandler = createHandler ?? (() => new HttpClientHandler { UseCookies = false });
         _time = time ?? TimeProvider.System;
         _state = Load(_path);
