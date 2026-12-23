@@ -124,7 +124,7 @@ namespace TypeThat.App.Editor
 
             foreach (var toggle in new[] { StartupToggle, KeyDrivenToggle, NaturalPausesToggle })
             {
-                toggle.Loaded += (_, _) => FollowThemeWhenDisabled(toggle);
+                toggle.Loaded += (_, _) => UseThemeBrushes(toggle);
             }
 
             // The read-only preview handles its own pointer and key input, so listen to handled events too.
@@ -142,42 +142,44 @@ namespace TypeThat.App.Editor
             }
         }
 
-        // The switch template animates the disabled outline and fill to fixed colors, so they stay in an earlier theme's colors.
-        // Replace those two animations with brushes that follow the theme. Without a match, the switch keeps its own look.
-        private static void FollowThemeWhenDisabled(ToggleSwitch toggle)
+        // The switch template animates the outline and fill to fixed colors when hovered, pressed or disabled, so they stay in an earlier theme's colors.
+        // Replace those animations with brushes that follow the theme. Without a match, the switch keeps its own look.
+        private static void UseThemeBrushes(ToggleSwitch toggle)
         {
             // The sign-in switch is still hidden here, so it has no template yet.
             toggle.ApplyTemplate();
             if (VisualTreeHelper.GetChildrenCount(toggle) == 0
                 || VisualTreeHelper.GetChild(toggle, 0) is not FrameworkElement root
-                || VisualStateManager.GetVisualStateGroups(root).SelectMany(group => group.States)
-                    .FirstOrDefault(state => state.Name == "Disabled")?.Storyboard is not { } disabled)
+                || root.FindDescendant("OuterBorder") is not { } track)
             {
                 return;
             }
 
-            var animations = disabled.Children.OfType<ColorAnimationUsingKeyFrames>()
-                .Where(animation => Storyboard.GetTargetName(animation) == "OuterBorder").ToArray();
-            if (animations.Length == 0 || root.FindDescendant("OuterBorder") is not { } track)
+            var animations = VisualStateManager.GetVisualStateGroups(root).SelectMany(group => group.States)
+                .Where(state => state.Name is "PointerOver" or "Pressed" or "Disabled" && state.Storyboard is not null)
+                .SelectMany(state => state.Storyboard.Children.OfType<ColorAnimationUsingKeyFrames>()
+                    .Where(animation => Storyboard.GetTargetName(animation) == "OuterBorder")
+                    .Select(animation => (State: state, Animation: animation)))
+                .ToArray();
+            if (animations.Length == 0)
             {
                 return;
             }
 
             // An active state can't be edited.
             VisualStateManager.GoToState(toggle, "Normal", useTransitions: false);
-            foreach (var animation in animations)
+            foreach (var (state, animation) in animations)
             {
-                var (property, brush) = Storyboard.GetTargetProperty(animation).Contains("Stroke", StringComparison.Ordinal)
-                    ? ("Stroke", "DisabledSwitchStroke")
-                    : ("Fill", "DisabledSwitchFill");
+                var property = Storyboard.GetTargetProperty(animation).Contains("Stroke", StringComparison.Ordinal) ? "Stroke" : "Fill";
                 var themed = (ObjectAnimationUsingKeyFrames)XamlReader.Load($$"""
                     <ObjectAnimationUsingKeyFrames xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                         Storyboard.TargetProperty="{{property}}">
-                        <DiscreteObjectKeyFrame KeyTime="0" Value="{ThemeResource {{brush}}}" />
+                        <DiscreteObjectKeyFrame KeyTime="0" Value="{ThemeResource {{state.Name}}Switch{{property}}}" />
                     </ObjectAnimationUsingKeyFrames>
                     """);
                 Storyboard.SetTarget(themed, track);
-                disabled.Children[disabled.Children.IndexOf(animation)] = themed;
+                var children = state.Storyboard.Children;
+                children[children.IndexOf(animation)] = themed;
             }
 
             if (!toggle.IsEnabled)

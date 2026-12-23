@@ -11,16 +11,28 @@
                 <!-- The editor and picker use the same contrast samples for normal, hovered and selected titles. -->
                 <ResourceDictionary x:Key="Default">
                     <Color x:Key="TypeThatTitleContrastBackground">#FF505050</Color>
+                    <StaticResource x:Key="PointerOverSwitchStroke" ResourceKey="ControlStrongStrokeColorDefaultBrush" />
+                    <StaticResource x:Key="PointerOverSwitchFill" ResourceKey="ControlAltFillColorTertiaryBrush" />
+                    <StaticResource x:Key="PressedSwitchStroke" ResourceKey="ControlStrongStrokeColorDefaultBrush" />
+                    <StaticResource x:Key="PressedSwitchFill" ResourceKey="ControlAltFillColorQuarternaryBrush" />
                     <StaticResource x:Key="DisabledSwitchStroke" ResourceKey="ControlStrongStrokeColorDisabledBrush" />
                     <StaticResource x:Key="DisabledSwitchFill" ResourceKey="ControlAltFillColorDisabledBrush" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Light">
                     <Color x:Key="TypeThatTitleContrastBackground">#FFD0D0D0</Color>
+                    <StaticResource x:Key="PointerOverSwitchStroke" ResourceKey="ControlStrongStrokeColorDefaultBrush" />
+                    <StaticResource x:Key="PointerOverSwitchFill" ResourceKey="ControlAltFillColorTertiaryBrush" />
+                    <StaticResource x:Key="PressedSwitchStroke" ResourceKey="ControlStrongStrokeColorDefaultBrush" />
+                    <StaticResource x:Key="PressedSwitchFill" ResourceKey="ControlAltFillColorQuarternaryBrush" />
                     <StaticResource x:Key="DisabledSwitchStroke" ResourceKey="ControlStrongStrokeColorDisabledBrush" />
                     <StaticResource x:Key="DisabledSwitchFill" ResourceKey="ControlAltFillColorDisabledBrush" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="HighContrast">
                     <Color x:Key="TypeThatTitleContrastBackground">#00000000</Color>
+                    <StaticResource x:Key="PointerOverSwitchStroke" ResourceKey="SystemColorHighlightColorBrush" />
+                    <StaticResource x:Key="PointerOverSwitchFill" ResourceKey="SystemColorHighlightTextColorBrush" />
+                    <StaticResource x:Key="PressedSwitchStroke" ResourceKey="SystemColorHighlightColorBrush" />
+                    <StaticResource x:Key="PressedSwitchFill" ResourceKey="SystemColorHighlightTextColorBrush" />
                     <StaticResource x:Key="DisabledSwitchStroke" ResourceKey="SystemColorGrayTextColorBrush" />
                     <StaticResource x:Key="DisabledSwitchFill" ResourceKey="SystemColorWindowColorBrush" />
                 </ResourceDictionary>
