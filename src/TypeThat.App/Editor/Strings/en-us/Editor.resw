@@ -152,6 +152,16 @@
   <data name="TypeThatLibrary_PreviewExpander.Header" xml:space="preserve"><value>Typing preview</value></data>
   <data name="TypeThatLibrary_PreviewExpander.Description" xml:space="preserve"><value>Types this text here with its speed, pauses, and start delay.</value></data>
   <data name="TypeThatLibrary_StartsIn" xml:space="preserve"><value>Typing starts in {0} s…</value><comment>{0} is the number of seconds remaining before the preview starts typing.</comment></data>
+  <data name="TypeThat_UpdatesGroup.Text" xml:space="preserve"><value>New versions</value></data>
+  <data name="TypeThat_Updates.Header" xml:space="preserve"><value>Check for new versions</value></data>
+  <data name="TypeThat_Updates.Description" xml:space="preserve"><value>Ask GitHub about once a day if there’s a new version of TypeThat. Nothing is downloaded or installed.</value></data>
+  <data name="TypeThat_UpdatesToggle.OnContent" xml:space="preserve"><value>On</value></data>
+  <data name="TypeThat_UpdatesToggle.OffContent" xml:space="preserve"><value>Off</value></data>
+  <data name="TypeThat_UpdatesToggle.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Check for new versions</value></data>
+  <data name="TypeThatLibrary_NewVersion" xml:space="preserve"><value>Version {0} is available. You have version {1}.</value><comment>{0} and {1} are version numbers, such as 1.1.0.</comment></data>
+  <data name="TypeThat_Releases.Content" xml:space="preserve"><value>See new versions</value></data>
+  <data name="TypeThatLibrary_ReleasesTitle" xml:space="preserve"><value>Couldn’t open the TypeThat releases page</value></data>
+  <data name="TypeThatLibrary_ReleasesFailed" xml:space="preserve"><value>Windows couldn’t open the page. Check that a web browser is set as your default.</value></data>
   <data name="TypeThat_LearnMore.Content" xml:space="preserve"><value>Learn more about TypeThat</value></data>
   <data name="TypeThatLibrary_GuideTitle" xml:space="preserve"><value>Couldn't open the TypeThat guide</value></data>
   <data name="TypeThatLibrary_GuideMissing" xml:space="preserve"><value>The TypeThat guide isn't included in this installation.</value></data>

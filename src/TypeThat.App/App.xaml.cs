@@ -25,6 +25,8 @@ public partial class App : Application
     private PickerWindow? _picker;
     private TypeThatPage? _editor;
     private AppData? _data;
+    private UpdateCheck? _updates;
+    private DispatcherQueueTimer? _updateTimer;
     private TrayIcon? _tray;
     private IDisposable? _foregroundShortcuts;
     private AppMessage? _pickerWarning;
@@ -92,6 +94,7 @@ public partial class App : Application
             window.AppWindow.Closing += Closing;
             _picker = new PickerWindow(_data, ShowEditor);
             _picker.Warning += message => ShowPickerWarning(window, message);
+            _picker.Released += AnnounceNewVersion;
             window.Activated += Activated;
             if (window.AppWindow.IsVisible)
             {
@@ -99,7 +102,9 @@ public partial class App : Application
             }
 
             await _picker.ReloadLibraryAsync();
-            _editor = new TypeThatPage(_data, window, _picker);
+            _updates = new UpdateCheck(_data, typeof(App).Assembly.GetName().Version!);
+            _updates.Changed += (_, _) => AnnounceNewVersion();
+            _editor = new TypeThatPage(_data, window, _picker, _updates);
             window.SetEditor(_editor);
             _data.LibraryChanged += LibraryChanged;
             window.Closed += Closed;
@@ -121,7 +126,7 @@ public partial class App : Application
         _window = window;
         try
         {
-            _tray = new TrayIcon(window, ShowEditor, RequestExit, TrayUnavailable, GetTrayState, RequestNewText, SetShortcutsEnabled);
+            _tray = new TrayIcon(window, ShowEditor, RequestExit, TrayAvailable, TrayUnavailable, GetTrayState, RequestNewText, SetShortcutsEnabled);
         }
         catch (Exception exception) when (IsExpectedError(exception))
         {
@@ -142,6 +147,31 @@ public partial class App : Application
         {
             // A sign-in shortcut conflict can arrive before the notification icon exists.
             NotifyInBackground(window, _pickerWarning);
+        }
+
+        // Look every hour, so that a PC that was asleep or offline doesn't wait another day.
+        _updateTimer = _dispatcher.CreateTimer();
+        _updateTimer.IsRepeating = false;
+        _updateTimer.Interval = TimeSpan.FromMinutes(1);
+        _updateTimer.Tick += async (timer, _) =>
+        {
+            AnnounceNewVersion();
+            await _updates.CheckAsync();
+            if (_window is not null)
+            {
+                timer.Interval = TimeSpan.FromHours(1);
+                timer.Start();
+            }
+        };
+        _updateTimer.Start();
+    }
+
+    private void AnnounceNewVersion()
+    {
+        if (_tray is { IsAvailable: true } tray && _picker is not null)
+        {
+            _updates?.Announce(_picker.InUse, version =>
+                tray.TryShowNewVersion(AppMessage.ForVersion(_resources.GetString, "NewVersion", version), () => _editor?.OpenReleases(ShowEditor)));
         }
     }
 
@@ -205,6 +235,13 @@ public partial class App : Application
             // The picker owns both the session preference and any registration failure warning.
             _picker?.TrySetShortcutsPaused(!enabled);
         }
+    }
+
+    // The warning says that Close exits, which is no longer true.
+    private void TrayAvailable()
+    {
+        _window?.ClearWarning(_resources.GetString("TrayUnavailable"));
+        AnnounceNewVersion();
     }
 
     private void TrayUnavailable()
@@ -366,6 +403,7 @@ public partial class App : Application
 
     private void Closed(object sender, WindowEventArgs args)
     {
+        _updateTimer?.Stop();
         _tray?.Dispose();
         _tray = null;
         if (_window is not null)

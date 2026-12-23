@@ -101,20 +101,25 @@ namespace TypeThat.Data
 
         private void WriteSettings(Settings desired)
         {
-            var root = Path.GetDirectoryName(_settingsPath)!;
+            WriteJson(_settingsPath, desired, Options);
+            _settings = desired;
+        }
+
+        internal static void WriteJson<T>(string path, T value, JsonSerializerOptions options)
+        {
+            var root = Path.GetDirectoryName(path)!;
             Directory.CreateDirectory(root);
-            var temporary = Path.Combine(root, $".settings-{Guid.NewGuid():N}.tmp");
+            var temporary = Path.Combine(root, $".{Path.GetFileNameWithoutExtension(path)}-{Guid.NewGuid():N}.tmp");
             var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None);
             try
             {
                 using (file)
                 {
-                    JsonSerializer.Serialize(file, desired, Options);
+                    JsonSerializer.Serialize(file, value, options);
                     file.Flush(flushToDisk: true);
                 }
 
-                File.Move(temporary, _settingsPath, overwrite: true);
-                _settings = desired;
+                File.Move(temporary, path, overwrite: true);
             }
             finally
             {

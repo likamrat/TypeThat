@@ -24,7 +24,9 @@ using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.Windows.ApplicationModel.Resources;
 using TypeThat.App.Picker;
 using TypeThat.Core;
@@ -45,6 +47,7 @@ namespace TypeThat.App.Editor
         private readonly AppData _data;
         private readonly Window _window;
         private readonly PickerWindow _picker;
+        private readonly UpdateCheck _updates;
         private readonly DispatcherTimer _statusTimer = new() { Interval = StatusDisplayTime };
         private readonly PlaybackEngine _engine = new();
         private readonly TypingTimer _previewTimer = new();
@@ -86,12 +89,16 @@ namespace TypeThat.App.Editor
 
         private Guid? ActiveFolderId => IsSearching ? null : _activeFolderId;
 
-        public TypeThatPage(AppData data, Window owner, PickerWindow picker)
+        public TypeThatPage(AppData data, Window owner, PickerWindow picker, UpdateCheck updates)
         {
             _data = data;
             _window = owner;
             _picker = picker;
+            _updates = updates;
             InitializeComponent();
+            ShowUpdates();
+            _updates.Changed += (_, _) => ShowUpdates();
+            UpdatesToggle.Toggled += UpdatesToggle_Toggled;
             ShowWindowBehavior();
             MinimizeBehavior.SelectionChanged += WindowBehavior_SelectionChanged;
             CloseBehavior.SelectionChanged += WindowBehavior_SelectionChanged;
@@ -120,6 +127,11 @@ namespace TypeThat.App.Editor
                 EditorOptionChanged();
             });
 
+            foreach (var toggle in new[] { StartupToggle, KeyDrivenToggle, NaturalPausesToggle, UpdatesToggle })
+            {
+                toggle.Loaded += (_, _) => UseThemeBrushes(toggle);
+            }
+
             // The read-only preview handles its own pointer and key input, so listen to handled events too.
             PreviewBox.AddHandler(PointerPressedEvent, new PointerEventHandler(PreviewBox_PointerPressed), handledEventsToo: true);
             PreviewBox.AddHandler(KeyDownEvent, new KeyEventHandler(PreviewBox_KeyDown), handledEventsToo: true);
@@ -132,6 +144,51 @@ namespace TypeThat.App.Editor
             if (new global::Windows.UI.ViewManagement.UISettings().AnimationsEnabled)
             {
                 StatusBar.OpacityTransition = new ScalarTransition { Duration = StatusFadeTime };
+            }
+        }
+
+        // WinUI animates a hovered, pressed or disabled switch to fixed colors, which stay behind when the theme changes.
+        // Use brushes that follow the theme instead. Without a match, the switch keeps its own look.
+        private static void UseThemeBrushes(ToggleSwitch toggle)
+        {
+            // The sign-in switch is still hidden here, so it has no template yet.
+            toggle.ApplyTemplate();
+            if (toggle.FindDescendant("OuterBorder") is not { } track)
+            {
+                return;
+            }
+
+            var root = (FrameworkElement)VisualTreeHelper.GetChild(toggle, 0);
+            var animations = VisualStateManager.GetVisualStateGroups(root).SelectMany(group => group.States)
+                .Where(state => state.Name is "PointerOver" or "Pressed" or "Disabled" && state.Storyboard is not null)
+                .SelectMany(state => state.Storyboard.Children.OfType<ColorAnimationUsingKeyFrames>()
+                    .Where(animation => Storyboard.GetTargetName(animation) == "OuterBorder")
+                    .Select(animation => (State: state, Animation: animation)))
+                .ToArray();
+            if (animations.Length == 0)
+            {
+                return;
+            }
+
+            // An active state can't be edited.
+            VisualStateManager.GoToState(toggle, "Normal", useTransitions: false);
+            foreach (var (state, animation) in animations)
+            {
+                var property = Storyboard.GetTargetProperty(animation).Contains("Stroke", StringComparison.Ordinal) ? "Stroke" : "Fill";
+                var themed = (ObjectAnimationUsingKeyFrames)XamlReader.Load($$"""
+                    <ObjectAnimationUsingKeyFrames xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                        Storyboard.TargetProperty="{{property}}">
+                        <DiscreteObjectKeyFrame KeyTime="0" Value="{ThemeResource {{state.Name}}Switch{{property}}}" />
+                    </ObjectAnimationUsingKeyFrames>
+                    """);
+                Storyboard.SetTarget(themed, track);
+                var children = state.Storyboard.Children;
+                children[children.IndexOf(animation)] = themed;
+            }
+
+            if (!toggle.IsEnabled)
+            {
+                VisualStateManager.GoToState(toggle, "Disabled", useTransitions: false);
             }
         }
 
@@ -181,11 +238,16 @@ namespace TypeThat.App.Editor
                 }
             }
 
+            await ShowLinkProblemAsync("GuideTitle", problem, "GuideUnavailable");
+        }
+
+        private async Task ShowLinkProblemAsync(string titleKey, string problem, string fallbackKey)
+        {
             try
             {
                 await ShowEditorDialogAsync(new EditorDialog
                 {
-                    Title = GetString("GuideTitle"),
+                    Title = GetString(titleKey),
                     Content = problem,
                     CloseButtonText = GetString("Close"),
                     DefaultButton = ContentDialogButton.Close,
@@ -193,8 +255,55 @@ namespace TypeThat.App.Editor
             }
             catch (Exception exception) when (IsExpectedError(exception))
             {
-                ShowError(exception, "GuideUnavailable");
+                ShowError(exception, fallbackKey);
             }
+        }
+
+        private void Releases_Click(object sender, RoutedEventArgs e) => OpenReleases();
+
+        internal async void OpenReleases(Action showEditor = null)
+        {
+            try
+            {
+                using var browser = Process.Start(new ProcessStartInfo(UpdateCheck.ReleasesPage) { UseShellExecute = true });
+            }
+            catch (Exception exception) when (exception is Win32Exception or InvalidOperationException)
+            {
+                _data.Log("operation.failed");
+                showEditor?.Invoke();
+                await ShowLinkProblemAsync("ReleasesTitle", GetString("ReleasesFailed"), "ReleasesFailed");
+            }
+        }
+
+        private void ShowUpdates()
+        {
+            UpdatesToggle.IsOn = _updates.Enabled;
+            NewVersion.Text = _updates.Available is { } version
+                ? string.Format(CultureInfo.CurrentCulture, GetString("NewVersion"), version, _updates.Current)
+                : string.Empty;
+            NewVersion.Visibility = NewVersion.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private async void UpdatesToggle_Toggled(object sender, RoutedEventArgs e)
+        {
+            if (UpdatesToggle.IsOn == _updates.Enabled)
+            {
+                return;
+            }
+
+            try
+            {
+                _updates.SetEnabled(UpdatesToggle.IsOn);
+            }
+            catch (Exception exception) when (IsExpectedError(exception))
+            {
+                _data.Log("operation.failed");
+                ShowUpdates();
+                Report("SaveSettingsFailed", InfoBarSeverity.Error);
+                return;
+            }
+
+            await _updates.CheckAsync();
         }
 
         private void StartupToggle_Toggled(object sender, RoutedEventArgs e)
@@ -307,7 +416,16 @@ namespace TypeThat.App.Editor
             MatchLibraryHeight();
         }
 
-        private void EditorPanel_SizeChanged(object sender, SizeChangedEventArgs e) => MatchLibraryHeight();
+        private void EditorPanel_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            MatchLibraryHeight();
+
+            // Shorten the slider when its label would otherwise be too narrow for the longest word and break inside it.
+            // Larger Windows text makes the panel taller, so that also gets here.
+            const double Beside = 296; // Borders, padding, gaps, the warning icon and the number box.
+            var label = 44 * new global::Windows.UI.ViewManagement.UISettings().TextScaleFactor;
+            SpeedSlider.MinWidth = Math.Clamp(e.NewSize.Width - Beside - label, 96, (double)Resources["SettingActionControlMinWidth"]);
+        }
 
         private void MatchLibraryHeight() =>
             LibraryPanel.Height = IsStacked ? double.NaN : EditorPanel.ActualHeight;

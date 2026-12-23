@@ -508,7 +508,7 @@ namespace setup
                 if (dataOutcome == DataOutcome::Incomplete)
                 {
                     show(Intro, L"Some data could not be deleted.");
-                    show(Hint, L"Check settings.json and the Library and Logs folders in %LOCALAPPDATA%\\TypeThat.");
+                    show(Hint, L"Check settings.json, updates.json and the Library and Logs folders in %LOCALAPPDATA%\\TypeThat.");
                     NotifyWinEvent(EVENT_SYSTEM_ALERT, GetDlgItem(window, Intro), OBJID_CLIENT, CHILDID_SELF);
                 }
                 else show(Intro, dataOutcome == DataOutcome::Deleted ?
@@ -525,8 +525,9 @@ namespace setup
             focus = Open;
             break;
         case Page::Error:
-            show(Title, mode == Mode::Uninstall ? L"Setup couldn't confirm removal" : L"Setup couldn't confirm installation");
-            show(Intro, L"Check Installed apps before trying again.");
+            show(Title, mode == Mode::Uninstall ? L"Setup couldn't confirm removal" :
+                 notInstalled ? L"TypeThat wasn't installed" : L"Setup couldn't confirm installation");
+            show(Intro, notInstalled ? L"Setup left no app files on this PC." : L"Check Installed apps before trying again.");
             show(IDOK, L"Close");
             break;
         }

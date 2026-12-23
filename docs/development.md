@@ -69,6 +69,8 @@ pwsh -NoProfile -File .\tests\Packaging\Test-ReleaseSigning.ps1
 6. Review the draft's title, tag, target SHA and notes. Download all three draft assets and compare them byte for byte with the originals. Confirm that the [automatic WinGet submission](#automatic-winget-submission) is intended. Get explicit approval to publish, separate from signing approval. Only the designated publisher should publish the release and mark it **Latest**.
 7. Open the public release and check the notes and **Latest** label. Confirm the tag resolves to the signing run's commit. Download all three public assets, compare them with the originals and verify the MSI hash against both checksum files.
 
+These steps are for a new version number, not for replacing the installer in a public release. The [new-version check](usage.md#check-for-new-versions) reads the release marked **Latest** and compares only version numbers, so TypeThat won't tell anyone about a replaced installer. A WinGet request for that version also expects the old file until you update the request.
+
 ### Automatic WinGet submission
 
 Publishing a stable versioned release triggers the [WinGet workflow](../.github/workflows/winget.yml). It validates the release and manifests, then checks installation, detection and removal from a local manifest on a hosted Windows runner. After validation it checks for duplicates and attempts to open a community pull request. If that fails, the run stops. Check the run and the upstream pull request before considering any manual action. Don't resubmit a pending or published version.
@@ -89,7 +91,7 @@ To [uninstall TypeThat](usage.md#uninstall-typethat), use Windows **Settings > A
 
 In the **Uninstall TypeThat?** window, leave **Keep data** selected (the default) before selecting **Uninstall**. Choosing an option alone deletes nothing. **Cancel** leaves the app and data intact. After removal, **TypeThat was uninstalled** reports the result and offers only **Finish**. Upgrades and silent uninstalls keep your data without asking.
 
-Test **Delete data** only in a disposable Windows profile. A separate `--data-directory` doesn't protect the default data folder, `%LOCALAPPDATA%\TypeThat`. Check the permanent deletion warning before selecting **Uninstall**. Deletion starts only after Windows confirms successful removal. The uninstaller deletes `settings.json`, `Library\library.json`, `Library\picker.json` and dated `Logs\TypeThat_yyyy-MM-dd.log` files from the default folder. It removes `Library\library.lock` only if it's an empty regular file. It removes `Library` and `Logs` if they're empty. Check that exported backups, original files and unrelated files remain intact.
+Test **Delete data** only in a disposable Windows profile. A separate `--data-directory` doesn't protect the default data folder, `%LOCALAPPDATA%\TypeThat`. Check the permanent deletion warning before selecting **Uninstall**. Deletion starts only after Windows confirms successful removal. The uninstaller deletes `settings.json`, `updates.json`, `Library\library.json`, `Library\picker.json` and dated `Logs\TypeThat_yyyy-MM-dd.log` files from the default folder. It removes `Library\library.lock` only if it's an empty regular file. It removes `Library` and `Logs` if they're empty. Check that exported backups, original files and unrelated files remain intact.
 
 To return to an older build, back up first, uninstall the current version, keep your data and install a version that can [read your library format](usage.md#type-as-you-press-keys).
 
@@ -139,7 +141,7 @@ These checks don't verify installation, the optional launch after **Finish** or 
 
 **TypeThat Upgrade** (`.github/workflows/upgrade.yml`) runs on pushes to `main`, pull requests to `main` from branches in this repository and manual runs on `main`. On a temporary GitHub-hosted Windows runner, it silently installs the original signed v1.0.0 release, then upgrades it to an unsigned installer built from the commit under test. If the project version is still 1.0.0, only the test copy gets a higher patch number. The workflow runs the upgrade twice, with and without a TypeThat startup entry.
 
-The upgrade must keep the installation folder and startup choice. The sample library, backup, settings and picker data must stay unchanged and readable. The upgrade must leave one installed copy, with a Start menu shortcut that points to it. The workflow doesn't test the wizard, opening the app, typing or a signed upgrade.
+The upgrade must keep the installation folder and startup choice. The sample library, backup, settings and picker data must stay unchanged and readable. The upgrade must leave one installed copy, with a Start menu shortcut that points to it. The workflow doesn't test replacing a build that has the same version number, the wizard, opening the app, typing or a signed upgrade.
 
 The v1.0.0 files come from a commit pinned in the workflow and kept at `refs/upgrade-baselines/v1.0.0`. Don't move or delete that ref. The workflow doesn't use the public download, which can be replaced. It checks the file hashes and the installer's signature before building the new installer.
 
@@ -158,14 +160,14 @@ $sample = Join-Path $env:TEMP ("TypeThat-" + [guid]::NewGuid())
 .\TypeThat.exe --data-directory $sample
 ```
 
-This redirects the library, settings file and logs. It doesn't isolate system-wide shortcuts or the **Start TypeThat when I sign in** setting. Leave that setting unchanged. The Start menu opens the default library.
+This redirects the library, settings files and logs. It doesn't isolate system-wide shortcuts or the **Start TypeThat when I sign in** setting. Leave that setting unchanged. The Start menu opens the default library.
 
 1. Choose **Start fresh**. Save two sample texts with different options. Make one multiline. Preview it and compare the time with the estimate.
 2. Edit the second text without saving. Search for the first, select it and choose **Keep editing**. Check that the draft remains. Select the first again and choose **Discard changes**. Check that its own text and options appear.
 3. Give a text a shortcut and save it. With the default [window behavior](usage.md#window-behavior), check that **Minimize** leaves Settings on the taskbar. Restore it and check that **Close** hides it in the tray. In a blank Notepad document, try the shortcut and the picker. Pause by switching fields, resume into the intended field and press **Esc** during typing to stop.
 4. Choose **Turn off shortcuts** in the tray menu. Try both shortcuts in Notepad. The picker should stay closed and the saved text shouldn't appear. Choose **Open TypeThat** in the tray and preview a text in Settings. Choose **Turn on shortcuts** in the tray, return to Notepad and try both shortcuts again.
 5. Choose **New text** in the tray and enter a draft. Choose **New text** again, then **Keep editing**. Check that the draft is intact. Save it, export a sample backup and import it into the same library. Check that no duplicate texts appear.
-6. Select **Learn more about TypeThat** and **Learn more about typing limits**. Both should open the installed `Docs\guide.html` without a network connection. The first opens it at the top and the second at **What gets typed**. Check the contents links.
+6. Select **Learn more about TypeThat** and **Learn more about typing limits**. Both should open the installed `Docs\guide.html` without a network connection. The first opens it at the top and the second at **What gets typed**. Check the contents links. With a network connection, select **See new versions** and check that the releases page opens in your browser.
 7. Expand **Window behavior**. Set **Minimize** to **Hide in system tray** and **Close** to **Exit TypeThat**. Edit a sample without saving. Minimize, reopen from the tray and check the draft. Press **Alt+F4** and choose **Keep editing**. Check that **Exit** from the tray also asks before discarding the draft.
 8. Exit and reopen the same sample folder with `--data-directory`. Check the window preferences, saved texts and shortcuts.
 
@@ -175,7 +177,7 @@ This redirects the library, settings file and logs. It doesn't isolate system-wi
 |---|---|
 | `src\TypeThat.App` | WinUI 3 app, first-run window, tray, sign-in and Settings editor |
 | `src\TypeThat.App\Picker` | Text picker and shortcut registration (`PickerWindow` and `PickerShortcuts`) |
-| `src\TypeThat.Data` | Settings, library location and one-time copy |
+| `src\TypeThat.Data` | Settings, library location, one-time copy and the check for new versions |
 | `src\TypeThat.Core` | Saved texts, folders, backups, imports and typing pace |
 | `src\TypeThat.Windows` | Windows text field checks, keyboard input and interruption monitoring |
 | `tests` | Test projects for the app and its internal components, plus scripts that check setup, upgrades, signing, WinGet and when CI can skip its Windows jobs |

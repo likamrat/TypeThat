@@ -43,7 +43,7 @@ namespace setup
         std::atomic<const wchar_t*> status{ L"Preparing setup..." };
         Progress progress;
         Result result{ Result::Unknown };
-        bool launch{};
+        bool rolledBack{}, notInstalled{}, launch{};
         std::atomic<bool> deleteData{ false };
         DataOutcome dataOutcome{ DataOutcome::Kept };
         Page page{ Page::Ready };
@@ -54,6 +54,7 @@ namespace setup
 
         int Message(UINT type, MSIHANDLE record);
         bool Confirmed(const std::wstring& registeredFolder, DWORD executableAttributes) const;
+        bool NotInstalled(INSTALLSTATE state, DWORD shortcutError) const;
         bool FinishRemoval(INSTALLSTATE state, DWORD fileError, bool (*removeData)());
         void Show(Page next);
         void Layout();

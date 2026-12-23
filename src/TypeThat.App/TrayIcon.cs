@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information.
 
 using System.Runtime.CompilerServices;
+using Microsoft.UI.Dispatching;
 using Microsoft.Windows.ApplicationModel.Resources;
 using Windows.Win32;
 using Windows.Win32.Foundation;
@@ -32,22 +33,28 @@ internal sealed class TrayIcon : IDisposable
     private const int Exit = 2;
     private const int NewText = 3;
     private const int ToggleShortcuts = 4;
+    private static readonly TimeSpan FirstRetry = TimeSpan.FromSeconds(1);
+    private static readonly TimeSpan LongestRetry = TimeSpan.FromMinutes(1);
     private readonly uint _taskbarCreated = PInvoke.RegisterWindowMessage("TaskbarCreated");
     private readonly WindowMessageMonitor _monitor;
+    private readonly DispatcherQueueTimer _retry;
     private readonly Action _open;
     private readonly Action<bool> _exit;
+    private readonly Action _available;
     private readonly Action _unavailable;
     private readonly Func<TrayMenuState> _getState;
     private readonly Action _newText;
     private readonly Action<bool> _setShortcutsEnabled;
     private readonly ResourceLoader _resources = new();
     private NOTIFYICONDATAW _icon;
+    private Action _selectNotification;
 
-    internal TrayIcon(MainWindow window, Action open, Action<bool> exit, Action unavailable,
+    internal TrayIcon(MainWindow window, Action open, Action<bool> exit, Action available, Action unavailable,
         Func<TrayMenuState> getState, Action newText, Action<bool> setShortcutsEnabled)
     {
-        _open = open;
+        _open = _selectNotification = open;
         _exit = exit;
+        _available = available;
         _unavailable = unavailable;
         _getState = getState;
         _newText = newText;
@@ -66,7 +73,11 @@ internal sealed class TrayIcon : IDisposable
             szTip = tooltip,
             Anonymous = { uVersion = PInvoke.NOTIFYICON_VERSION_4 },
         };
-        IsAvailable = Add();
+        _retry = window.DispatcherQueue.CreateTimer();
+        _retry.IsRepeating = false;
+        _retry.Interval = FirstRetry;
+        _retry.Tick += Retry;
+        EnsureAvailable();
     }
 
     internal bool IsAvailable { get; private set; }
@@ -86,7 +97,11 @@ internal sealed class TrayIcon : IDisposable
         }
     }
 
-    internal bool TryShowWarning(AppMessage message)
+    internal bool TryShowWarning(AppMessage message) => TryNotify(message, NIIF_WARNING, _open);
+
+    internal bool TryShowNewVersion(AppMessage message, Action select) => TryNotify(message, NIIF_INFO, select);
+
+    private bool TryNotify(AppMessage message, NOTIFY_ICON_INFOTIP_FLAGS kind, Action select)
     {
         if (!IsAvailable)
         {
@@ -94,18 +109,34 @@ internal sealed class TrayIcon : IDisposable
         }
 
         // Keep the notification separate from the persistent icon so it isn't replayed on restore.
-        var warning = _icon;
-        warning.uFlags = NIF_INFO | NIF_REALTIME | NIF_SHOWTIP;
-        warning.dwInfoFlags = NIIF_WARNING | NIIF_RESPECT_QUIET_TIME;
-        warning.szInfoTitle = "TypeThat";
-        warning.szInfo = message.NotificationText;
-        return PInvoke.Shell_NotifyIcon(NIM_MODIFY, warning);
+        var notification = _icon;
+        notification.uFlags = NIF_INFO | NIF_REALTIME | NIF_SHOWTIP;
+        notification.dwInfoFlags = kind | NIIF_RESPECT_QUIET_TIME;
+        notification.szInfoTitle = "TypeThat";
+        notification.szInfo = message.NotificationText;
+        if (!PInvoke.Shell_NotifyIcon(NIM_MODIFY, notification))
+        {
+            return false;
+        }
+
+        _selectNotification = select;
+        return true;
     }
 
     internal bool EnsureAvailable()
     {
         _icon.szTip = Tooltip;
-        IsAvailable = PInvoke.Shell_NotifyIcon(NIM_MODIFY, _icon) || Add();
+        IsAvailable = (IsAvailable && PInvoke.Shell_NotifyIcon(NIM_MODIFY, _icon)) || Add();
+        if (IsAvailable)
+        {
+            _retry.Stop();
+            _retry.Interval = FirstRetry;
+        }
+        else
+        {
+            _retry.Start();
+        }
+
         return IsAvailable;
     }
 
@@ -113,11 +144,12 @@ internal sealed class TrayIcon : IDisposable
     {
         _monitor.WindowMessageReceived -= MessageReceived;
         _monitor.Dispose();
-        if (IsAvailable)
-        {
-            PInvoke.Shell_NotifyIcon(NIM_DELETE, _icon);
-            IsAvailable = false;
-        }
+        _retry.Tick -= Retry;
+        _retry.Stop();
+
+        // A busy taskbar can show the icon after turning it down, so remove it either way.
+        PInvoke.Shell_NotifyIcon(NIM_DELETE, _icon);
+        IsAvailable = false;
 
         if (!_icon.hIcon.IsNull)
         {
@@ -140,7 +172,9 @@ internal sealed class TrayIcon : IDisposable
 
     private bool Add()
     {
-        if (_taskbarCreated == 0 || _icon.hIcon.IsNull || !PInvoke.Shell_NotifyIcon(NIM_ADD, _icon))
+        // A busy taskbar can show the icon after turning it down, so look for that one first.
+        if (_taskbarCreated == 0 || _icon.hIcon.IsNull ||
+            (!PInvoke.Shell_NotifyIcon(NIM_MODIFY, _icon) && !PInvoke.Shell_NotifyIcon(NIM_ADD, _icon)))
         {
             return false;
         }
@@ -154,6 +188,39 @@ internal sealed class TrayIcon : IDisposable
         return false;
     }
 
+    // At sign-in the taskbar might not exist yet, or can be too busy to add the icon and send nothing later.
+    private void Retry(DispatcherQueueTimer sender, object args)
+    {
+        var next = sender.Interval * 2;
+        sender.Interval = next < LongestRetry ? next : LongestRetry;
+        Restore();
+    }
+
+    private void Restore()
+    {
+        var wasAvailable = IsAvailable;
+        var replacement = LoadIcon();
+        if (!replacement.IsNull)
+        {
+            PInvoke.DestroyIcon(_icon.hIcon);
+            _icon.hIcon = replacement;
+        }
+
+        if (EnsureAvailable() == wasAvailable)
+        {
+            return;
+        }
+
+        if (wasAvailable)
+        {
+            _unavailable();
+        }
+        else
+        {
+            _available();
+        }
+    }
+
     private void MessageReceived(object? sender, WindowMessageEventArgs args)
     {
         var message = args.Message;
@@ -165,22 +232,7 @@ internal sealed class TrayIcon : IDisposable
         else if (_taskbarCreated != 0 && message.MessageId == _taskbarCreated)
         {
             // TaskbarCreated also fires when the primary display scale changes.
-            if (!IsAvailable)
-            {
-                return;
-            }
-
-            var replacement = LoadIcon();
-            if (!replacement.IsNull)
-            {
-                PInvoke.DestroyIcon(_icon.hIcon);
-                _icon.hIcon = replacement;
-            }
-
-            if (!EnsureAvailable())
-            {
-                _unavailable();
-            }
+            Restore();
         }
         else if (message.MessageId == Callback && IsAvailable && (ushort)(message.LParam >> 16) == _icon.uID)
         {
@@ -189,8 +241,10 @@ internal sealed class TrayIcon : IDisposable
             {
                 case PInvoke.NIN_SELECT:
                 case KeySelect:
-                case PInvoke.NIN_BALLOONUSERCLICK:
                     _open();
+                    break;
+                case PInvoke.NIN_BALLOONUSERCLICK:
+                    _selectNotification();
                     break;
                 case PInvoke.WM_CONTEXTMENU:
                     ShowMenu();

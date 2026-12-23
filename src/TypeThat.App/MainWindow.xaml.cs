@@ -240,6 +240,14 @@ public sealed partial class MainWindow : WindowEx
         Status.IsOpen = true;
     }
 
+    internal void ClearWarning(string message)
+    {
+        if (Status.Message == message)
+        {
+            Status.IsOpen = false;
+        }
+    }
+
     internal void ShowStartupError(string message)
     {
         Status.IsClosable = false;
