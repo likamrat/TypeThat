@@ -9,6 +9,10 @@ namespace TypeThat.Windows
     {
         internal static readonly TimeSpan ReleaseLimit = TimeSpan.FromSeconds(5);
 
+        internal const int FieldCheckLimit = 5;
+
+        internal static readonly TimeSpan FocusReturnLimit = TimeSpan.FromMilliseconds(100);
+
         private const uint SimulatedScanCode = 0x200;
         private bool _altGrControl;
         private bool _leftControl;
@@ -46,12 +50,16 @@ namespace TypeThat.Windows
         }
 
         // Waits until Ctrl, Alt and Windows are up, then checks the field, so that a typed line break can't arrive as
-        // Ctrl+Enter. The field check can take a while, so a key pressed during it starts another wait. Returns false when a
-        // key stays down for too long.
-        internal static bool WaitForRelease(Func<int, bool> isDown, Action checkWhileWaiting, Action checkField, Action wait, TimeProvider time)
+        // Ctrl+Enter. The field check can take a while, so a key pressed during it starts another wait, and focus that moved
+        // during it starts another check. An app may move focus between its own controls and back, so focus gets a moment to
+        // return first. Then the check decides, and throws if the field lost focus. Returns false when a key stays down or
+        // focus keeps moving for too long.
+        internal static bool WaitForRelease(
+            Func<int, bool> isDown, Func<bool> isFocusUnchanged, Action checkWhileWaiting, Action checkField, Action wait, TimeProvider time)
         {
             var startedAt = time.GetTimestamp();
-            do
+            var focusChanges = 0;
+            while (true)
             {
                 while (AnyDown(isDown))
                 {
@@ -65,9 +73,28 @@ namespace TypeThat.Windows
                 }
 
                 checkField();
+                if (AnyDown(isDown))
+                {
+                    continue;
+                }
+
+                if (isFocusUnchanged())
+                {
+                    return true;
+                }
+
+                if (++focusChanges == FieldCheckLimit)
+                {
+                    return false;
+                }
+
+                var movedAt = time.GetTimestamp();
+                while (!isFocusUnchanged() && time.GetElapsedTime(movedAt) < FocusReturnLimit)
+                {
+                    checkWhileWaiting();
+                    wait();
+                }
             }
-            while (AnyDown(isDown));
-            return true;
         }
 
         private static bool AnyDown(Func<int, bool> isDown) => isDown(0x11) || isDown(0x12) || isDown(0x5B) || isDown(0x5C);

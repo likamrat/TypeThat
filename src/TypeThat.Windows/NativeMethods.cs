@@ -49,6 +49,16 @@ namespace TypeThat.Windows
         [LibraryImport("user32.dll", EntryPoint = "GetClassNameW", SetLastError = true)]
         private static unsafe partial int GetClassName(nint window, char* name, int capacity);
 
+        internal static nint GetFocusedControl(nint window)
+        {
+            var info = new GuiThreadInfo { Size = Marshal.SizeOf<GuiThreadInfo>() };
+            return GetGUIThreadInfo(GetWindowThreadProcessId(window, out _), ref info) ? info.Focus : 0;
+        }
+
+        [LibraryImport("user32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static partial bool GetGUIThreadInfo(uint thread, ref GuiThreadInfo info);
+
         [LibraryImport("user32.dll")]
         internal static partial nint GetAncestor(nint window, uint relation);
 
@@ -78,6 +88,23 @@ namespace TypeThat.Windows
         [LibraryImport("advapi32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
         internal static partial bool GetTokenInformation(SafeAccessTokenHandle token, int informationClass, out int information, uint length, out uint returnedLength);
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct GuiThreadInfo
+        {
+            internal int Size;
+            internal uint Flags;
+            internal nint Active;
+            internal nint Focus;
+            internal nint Capture;
+            internal nint MenuOwner;
+            internal nint MoveSize;
+            internal nint Caret;
+            internal int CaretLeft;
+            internal int CaretTop;
+            internal int CaretRight;
+            internal int CaretBottom;
+        }
 
         [StructLayout(LayoutKind.Sequential)]
         internal struct KeyboardInput

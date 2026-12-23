@@ -97,6 +97,48 @@ namespace TypeThat.Picker.Tests
         }
 
         [TestMethod]
+        [DataRow(false, DisplayName = "While earlier characters arrive")]
+        [DataRow(true, DisplayName = "During the field check")]
+        public void AModifierPressedBeforeTheLineIsWaitedFor(bool duringFieldCheck)
+        {
+            var field = new SlowField { WaitsPerCharacter = 3 };
+            field.Type("ab");
+            var heldWaits = 0;
+            field.Waiting = () =>
+            {
+                if (field.Down != 0 && ++heldWaits == 10)
+                {
+                    field.Down = 0;
+                }
+                else if (!duringFieldCheck && heldWaits == 0)
+                {
+                    field.Down = 0x11;
+                }
+            };
+            field.Checking = checks => field.Down = duringFieldCheck && checks == 1 ? 0x11 : field.Down;
+
+            Assert.IsTrue(field.TryBreak());
+
+            Assert.AreEqual(10, heldWaits);
+            Assert.AreEqual("ab\n", field.Text);
+        }
+
+        [TestMethod]
+        public void FocusThatMovesDuringTheFieldCheckIsCheckedAgainBeforeTheLine()
+        {
+            var returned = new SlowField { FocusMoves = 1, WaitsPerCharacter = 1 };
+            returned.Type("ab");
+            Assert.IsTrue(returned.TryBreak());
+            Assert.AreEqual((2, "ab\n"), (returned.FieldChecks, returned.Text));
+
+            var moved = new SlowField { FocusMoves = 1, WaitsPerCharacter = 1 };
+            moved.Type("ab");
+            moved.Checking = checks => _ = checks == 2 ? throw new InvalidOperationException() : 0;
+            Assert.Throws<InvalidOperationException>(() => moved.TryBreak());
+            Assert.AreEqual("ab", moved.Text);
+        }
+
+        [TestMethod]
         public void AFullFieldPausesAndAnUncertainResultStops()
         {
             var full = new SlowField { Full = true };
@@ -139,6 +181,12 @@ namespace TypeThat.Picker.Tests
 
             internal int Down { get; set; }
 
+            internal int FocusMoves { get; set; }
+
+            internal Action? Waiting { get; set; }
+
+            internal Action<int>? Checking { get; set; }
+
             internal ManualTime Time { get; } = new();
 
             internal void Type(string text)
@@ -160,7 +208,7 @@ namespace TypeThat.Picker.Tests
                 }
             }
 
-            internal bool TryBreak() => _lineBreak.TryInsert(key => Down == key, Check, CheckField, Wait, Time);
+            internal bool TryBreak() => _lineBreak.TryInsert(key => Down == key, () => FocusMoves-- <= 0, Check, CheckField, Wait, Time);
 
             internal void Arrive()
             {
@@ -172,6 +220,7 @@ namespace TypeThat.Picker.Tests
 
             private bool Insert()
             {
+                Assert.AreEqual(0, Down);
                 Inserts++;
                 if (!Full && !InsertTimesOut)
                 {
@@ -199,6 +248,7 @@ namespace TypeThat.Picker.Tests
             {
                 FieldChecks++;
                 Assert.AreEqual(0, _queue.Count);
+                Checking?.Invoke(FieldChecks);
                 if (FieldChanged)
                 {
                     throw new InvalidOperationException();
@@ -208,6 +258,7 @@ namespace TypeThat.Picker.Tests
             private void Wait()
             {
                 Time.Elapsed += TimeSpan.FromMilliseconds(5);
+                Waiting?.Invoke();
                 if (++_waits % WaitsPerCharacter == 0 && _queue.TryDequeue(out var character))
                 {
                     Replace(character);

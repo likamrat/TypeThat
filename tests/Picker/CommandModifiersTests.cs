@@ -140,6 +140,55 @@ namespace TypeThat.Picker.Tests
         }
 
         [TestMethod]
+        public void FocusThatMovesAwayDuringTheFieldCheckGetsNoCharacter()
+        {
+            var output = new HeldKeyOutput([]) { FocusAway = [TimeSpan.MaxValue] };
+            output.Checking = checks => _ = checks == 2 ? throw new InvalidOperationException() : 0;
+
+            Assert.ThrowsException<InvalidOperationException>(() => output.WriteTextElement("a"));
+
+            Assert.AreEqual(CommandModifiers.FocusReturnLimit, output.Time.Elapsed);
+            Assert.AreEqual(0, output.Elements.Count);
+        }
+
+        [TestMethod]
+        [DataRow("a")]
+        [DataRow("\n")]
+        public void FocusThatMovesAndReturnsDoesNotPause(string textElement)
+        {
+            var output = new HeldKeyOutput([]) { FocusAway = [TimeSpan.FromMilliseconds(30), TimeSpan.FromMilliseconds(10)] };
+
+            output.WriteTextElement(textElement);
+
+            Assert.AreEqual(3, output.Checks);
+            Assert.AreEqual(8, output.Waits);
+            Assert.AreEqual(textElement, output.Elements.Single());
+        }
+
+        [TestMethod]
+        public void AWindowThatComesToTheFrontWhileFocusIsAwayPausesAtOnce()
+        {
+            var output = new HeldKeyOutput([]) { FocusAway = [TimeSpan.MaxValue] };
+            output.Waiting = _ => output.Interrupted = true;
+
+            Assert.ThrowsException<OperationCanceledException>(() => output.WriteTextElement("a"));
+
+            Assert.AreEqual((1, 1), (output.Checks, output.Waits));
+            Assert.AreEqual(0, output.Elements.Count);
+        }
+
+        [TestMethod]
+        public void FocusThatKeepsMovingPausesWithoutTyping()
+        {
+            var output = new HeldKeyOutput([]) { FocusAway = [.. Enumerable.Repeat(TimeSpan.FromMilliseconds(5), CommandModifiers.FieldCheckLimit)] };
+
+            Assert.ThrowsException<OperationCanceledException>(() => output.WriteTextElement("a"));
+
+            Assert.AreEqual(CommandModifiers.FieldCheckLimit, output.Checks);
+            Assert.AreEqual(0, output.Elements.Count);
+        }
+
+        [TestMethod]
         public void TypingWithoutAModifierNeverWaits()
         {
             var output = new HeldKeyOutput([0x10]);
@@ -153,6 +202,8 @@ namespace TypeThat.Picker.Tests
 
         private sealed class HeldKeyOutput(HashSet<int> down) : IPlaybackOutput
         {
+            private TimeSpan _checkedAt;
+
             internal List<string> Elements { get; } = [];
 
             internal ManualTime Time { get; } = new();
@@ -162,6 +213,9 @@ namespace TypeThat.Picker.Tests
             internal Action<int>? Checking { get; set; }
 
             internal bool Interrupted { get; set; }
+
+            // How long focus stays elsewhere after each of the first field checks.
+            internal TimeSpan[] FocusAway { get; init; } = [];
 
             internal int Waits { get; private set; }
 
@@ -173,7 +227,7 @@ namespace TypeThat.Picker.Tests
 
             public void WriteTextElement(string textElement)
             {
-                if (!CommandModifiers.WaitForRelease(down.Contains, CheckInterrupted, CheckField, Wait, Time))
+                if (!CommandModifiers.WaitForRelease(down.Contains, IsFocusUnchanged, CheckInterrupted, CheckField, Wait, Time))
                 {
                     throw new OperationCanceledException();
                 }
@@ -190,9 +244,12 @@ namespace TypeThat.Picker.Tests
                 }
             }
 
+            private bool IsFocusUnchanged() => Checks > FocusAway.Length || Time.Elapsed - _checkedAt >= FocusAway[Checks - 1];
+
             private void CheckField()
             {
                 Checks++;
+                _checkedAt = Time.Elapsed;
                 Checking?.Invoke(Checks);
             }
 
