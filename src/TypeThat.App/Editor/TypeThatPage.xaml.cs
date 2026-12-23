@@ -24,7 +24,9 @@ using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.Windows.ApplicationModel.Resources;
 using TypeThat.App.Picker;
 using TypeThat.Core;
@@ -120,6 +122,11 @@ namespace TypeThat.App.Editor
                 EditorOptionChanged();
             });
 
+            foreach (var toggle in new[] { StartupToggle, KeyDrivenToggle, NaturalPausesToggle })
+            {
+                toggle.Loaded += (_, _) => FollowThemeWhenDisabled(toggle);
+            }
+
             // The read-only preview handles its own pointer and key input, so listen to handled events too.
             PreviewBox.AddHandler(PointerPressedEvent, new PointerEventHandler(PreviewBox_PointerPressed), handledEventsToo: true);
             PreviewBox.AddHandler(KeyDownEvent, new KeyEventHandler(PreviewBox_KeyDown), handledEventsToo: true);
@@ -132,6 +139,50 @@ namespace TypeThat.App.Editor
             if (new global::Windows.UI.ViewManagement.UISettings().AnimationsEnabled)
             {
                 StatusBar.OpacityTransition = new ScalarTransition { Duration = StatusFadeTime };
+            }
+        }
+
+        // The switch template animates the disabled outline and fill to fixed colors, so they stay in an earlier theme's colors.
+        // Replace those two animations with brushes that follow the theme. Without a match, the switch keeps its own look.
+        private static void FollowThemeWhenDisabled(ToggleSwitch toggle)
+        {
+            // The sign-in switch is still hidden here, so it has no template yet.
+            toggle.ApplyTemplate();
+            if (VisualTreeHelper.GetChildrenCount(toggle) == 0
+                || VisualTreeHelper.GetChild(toggle, 0) is not FrameworkElement root
+                || VisualStateManager.GetVisualStateGroups(root).SelectMany(group => group.States)
+                    .FirstOrDefault(state => state.Name == "Disabled")?.Storyboard is not { } disabled)
+            {
+                return;
+            }
+
+            var animations = disabled.Children.OfType<ColorAnimationUsingKeyFrames>()
+                .Where(animation => Storyboard.GetTargetName(animation) == "OuterBorder").ToArray();
+            if (animations.Length == 0 || root.FindDescendant("OuterBorder") is not { } track)
+            {
+                return;
+            }
+
+            // An active state can't be edited.
+            VisualStateManager.GoToState(toggle, "Normal", useTransitions: false);
+            foreach (var animation in animations)
+            {
+                var (property, brush) = Storyboard.GetTargetProperty(animation).Contains("Stroke", StringComparison.Ordinal)
+                    ? ("Stroke", "DisabledSwitchStroke")
+                    : ("Fill", "DisabledSwitchFill");
+                var themed = (ObjectAnimationUsingKeyFrames)XamlReader.Load($$"""
+                    <ObjectAnimationUsingKeyFrames xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                        Storyboard.TargetProperty="{{property}}">
+                        <DiscreteObjectKeyFrame KeyTime="0" Value="{ThemeResource {{brush}}}" />
+                    </ObjectAnimationUsingKeyFrames>
+                    """);
+                Storyboard.SetTarget(themed, track);
+                disabled.Children[disabled.Children.IndexOf(animation)] = themed;
+            }
+
+            if (!toggle.IsEnabled)
+            {
+                VisualStateManager.GoToState(toggle, "Disabled", useTransitions: false);
             }
         }
 
