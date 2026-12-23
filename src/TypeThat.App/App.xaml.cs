@@ -121,7 +121,7 @@ public partial class App : Application
         _window = window;
         try
         {
-            _tray = new TrayIcon(window, ShowEditor, RequestExit, TrayUnavailable, GetTrayState, RequestNewText, SetShortcutsEnabled);
+            _tray = new TrayIcon(window, ShowEditor, RequestExit, TrayAvailable, TrayUnavailable, GetTrayState, RequestNewText, SetShortcutsEnabled);
         }
         catch (Exception exception) when (IsExpectedError(exception))
         {
@@ -206,6 +206,9 @@ public partial class App : Application
             _picker?.TrySetShortcutsPaused(!enabled);
         }
     }
+
+    // The warning says that Close exits, which is no longer true.
+    private void TrayAvailable() => _window?.ClearWarning(_resources.GetString("TrayUnavailable"));
 
     private void TrayUnavailable()
     {
