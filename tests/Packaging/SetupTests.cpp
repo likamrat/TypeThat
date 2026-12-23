@@ -557,11 +557,12 @@ namespace
             run.product = L"{current}";
             run.folder = folder;
             run.longest = 20;
+            run.before = AppFiles(folder);
             PMSIHANDLE record = MsiCreateRecord(3);
             MsiRecordSetStringW(record, 2, L"{current}");
             MsiRecordSetInteger(record, 3, 3); // Failed and rolled back.
             run.Message(INSTALLMESSAGE_INSTALLEND, record);
-            run.notInstalled = run.NotInstalled(state, ERROR_FILE_NOT_FOUND);
+            run.undone = run.Undone(state, ERROR_FILE_NOT_FOUND);
             const auto window = CreateDialogParamW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(101), nullptr, Dialog, reinterpret_cast<LPARAM>(&run));
             SendMessageW(window, EndSetup, FALSE, 0);
             CheckLayout(window);
@@ -574,7 +575,14 @@ namespace
         const std::wstring unsure = L"Setup couldn't confirm installation|Check Installed apps before trying again.";
         assert(shown(Mode::Fresh, INSTALLSTATE_UNKNOWN) == L"TypeThat wasn't installed|Setup left no app files on this PC.");
         assert(shown(Mode::Fresh, INSTALLSTATE_DEFAULT) == unsure); // Windows still lists the app.
-        assert(shown(Mode::Update, INSTALLSTATE_UNKNOWN) == unsure); // The earlier copy is still there.
+        assert(CreateDirectoryW(folder.c_str(), nullptr));
+        const auto app = CreateFileW((folder + L"TypeThat.exe").c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_FLAG_DELETE_ON_CLOSE, nullptr);
+        assert(app != INVALID_HANDLE_VALUE);
+        assert(shown(Mode::Update, INSTALLSTATE_DEFAULT) == L"TypeThat wasn't updated|The version you had is still installed.");
+        assert(shown(Mode::Replace, INSTALLSTATE_DEFAULT) == L"TypeThat wasn't replaced|The copy you had is still installed.");
+        assert(shown(Mode::Repair, INSTALLSTATE_DEFAULT) == L"TypeThat wasn't repaired|The copy you had is still installed.");
+        assert(shown(Mode::Update, INSTALLSTATE_UNKNOWN) == unsure); // Windows no longer lists the earlier copy.
+        assert(CloseHandle(app) && RemoveDirectoryW(folder.c_str()));
     }
 }
 
