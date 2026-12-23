@@ -297,6 +297,94 @@ namespace
         }
     }
 
+    int pressed;
+
+    // Records what a key would do without letting the wizard act on it.
+    LRESULT CALLBACK RecordCommand(HWND window, UINT message, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR)
+    {
+        if (message != WM_COMMAND || HIWORD(wParam) != BN_CLICKED) return DefSubclassProc(window, message, wParam, lParam);
+        pressed = LOWORD(wParam);
+        return TRUE;
+    }
+
+    void PressAlt(HWND window, wchar_t key)
+    {
+        MSG press{ GetFocus(), WM_SYSCHAR, static_cast<WPARAM>(key), 1 << 29 };
+        IsDialogMessageW(window, &press);
+    }
+
+    void CheckKeys(const std::wstring& folder)
+    {
+        using namespace setup;
+        struct Key { wchar_t letter; int control; };
+        struct View { Mode mode; Page page; std::vector<Key> keys; };
+        // The underlined letters on each page. Every other letter must do nothing.
+        const View views[]{
+            { Mode::Fresh, Page::Ready, { { L'f', ChangeFolder }, { L'l', License }, { L'i', IDOK } } },
+            { Mode::Fresh, Page::About, { { L'b', IDOK } } },
+            { Mode::Fresh, Page::Folder, { { L'f', Path }, { L'r', Browse }, { L'b', Back }, { L'u', IDOK } } },
+            { Mode::Replace, Page::Existing, { { L'i', IDOK } } },
+            { Mode::Update, Page::Existing, { { L'u', IDOK } } },
+            { Mode::Repair, Page::Existing, { { L'r', IDOK } } },
+            { Mode::Uninstall, Page::Existing, { { L'k', KeepData }, { L'd', DeleteData }, { L'u', IDOK } } },
+            { Mode::Fresh, Page::Running, { { L'a', IDOK } } },
+            { Mode::Fresh, Page::Progress, {} },
+            { Mode::Fresh, Page::Complete, { { L'o', Open }, { L'f', IDOK } } },
+            { Mode::Uninstall, Page::Complete, { { L'f', IDOK } } },
+            { Mode::Fresh, Page::Error, {} },
+        };
+        Setup run;
+        run.folder = folder;
+        auto window = CreateDialogParamW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(101), nullptr, Dialog, reinterpret_cast<LPARAM>(&run));
+        assert(window && SetWindowSubclass(window, RecordCommand, 1, 0));
+        // The second round proves that a page's buttons work again after another page hid them.
+        for (int round = 0; round < 2; ++round)
+        {
+            for (const auto& view : views)
+            {
+                run.mode = view.mode;
+                for (wchar_t letter = L'a'; letter <= L'z'; ++letter)
+                {
+                    run.Show(view.page);
+                    const auto focus = GetFocus();
+                    int expected = 0;
+                    for (const auto& key : view.keys) if (key.letter == letter) expected = key.control;
+                    pressed = 0;
+                    PressAlt(window, letter);
+                    const int reached = pressed ? pressed : GetFocus() == focus ? 0 : GetDlgCtrlID(GetFocus());
+                    const bool alreadyThere = expected && !pressed && focus == GetDlgItem(window, expected);
+                    if (reached != expected && !alreadyThere)
+                    {
+                        std::fprintf(stderr, "Alt+%lc on page %d in mode %d reached control %d instead of %d\n", letter,
+                                     static_cast<int>(view.page), static_cast<int>(view.mode), reached, expected);
+                        assert(false);
+                    }
+                }
+                // The hint can appear after its page opens, so it must never look disabled.
+                run.Show(view.page);
+                assert(IsWindowEnabled(GetDlgItem(window, Hint)));
+                // Cancel is hidden on the last pages, but Esc must still close them. The notices box handles Esc itself.
+                if (view.page == Page::About) continue;
+                pressed = 0;
+                MSG escape{ GetFocus(), WM_KEYDOWN, VK_ESCAPE };
+                assert(IsDialogMessageW(window, &escape) && pressed == IDCANCEL);
+            }
+        }
+        DestroyWindow(window);
+
+        Setup repair;
+        repair.mode = Mode::Repair;
+        repair.folder = folder;
+        repair.ready = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+        assert(repair.ready);
+        window = CreateDialogParamW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(101), nullptr, Dialog, reinterpret_cast<LPARAM>(&repair));
+        assert(window && repair.page == Page::Existing);
+        PressAlt(window, L'r');
+        assert(repair.page == Page::Progress && WaitForSingleObject(repair.ready, 0) == WAIT_OBJECT_0);
+        DestroyWindow(window);
+        CloseHandle(repair.ready);
+    }
+
     void CheckUninstall(const std::wstring& folder)
     {
         using namespace setup;
@@ -539,6 +627,7 @@ int main()
     assert(length && length < MAX_PATH);
     const auto defaultFolder = std::wstring(current) + L"\\Programs\\TypeThat";
     CheckUninstall(defaultFolder + L"\\");
+    CheckKeys(defaultFolder + L"\\");
     Setup fresh;
     fresh.folder = defaultFolder;
     fresh.ready = CreateEventW(nullptr, TRUE, FALSE, nullptr);

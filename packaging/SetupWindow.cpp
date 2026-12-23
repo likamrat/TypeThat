@@ -531,6 +531,13 @@ namespace setup
             break;
         }
         Layout();
+        // Hidden controls still respond to their Alt keys unless they're disabled. Leave Cancel alone, because Esc needs it
+        // on pages that hide it, and Hint, which can appear later.
+        for (auto child = GetWindow(window, GW_CHILD); child; child = GetWindow(child, GW_HWNDNEXT))
+        {
+            const int id = GetDlgCtrlID(child);
+            if (id != IDCANCEL && id != Hint) EnableWindow(child, (GetWindowLongW(child, GWL_STYLE) & WS_VISIBLE) != 0);
+        }
         if (mode == Mode::Uninstall)
             SendMessageW(window, DM_SETDEFID, DefaultAction(*this), 0);
         SendMessageW(window, WM_NEXTDLGCTL, reinterpret_cast<WPARAM>(GetDlgItem(window, focus)), TRUE);
