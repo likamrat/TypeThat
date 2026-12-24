@@ -127,3 +127,14 @@ jobs:
         run: |
           & "$env:CHECKS\Test-Upgrade.ps1" -ManifestSha256 $env:MANIFEST_SHA256 -Startup '${{ matrix.startup }}' `
             -Architecture '${{ matrix.architecture }}'
+
+      - name: Keep the Windows Installer logs of a failed upgrade
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installer-logs-${{ matrix.architecture }}-${{ matrix.startup }}
+          if-no-files-found: ignore
+          retention-days: 3
+          path: |
+            ${{ runner.temp }}/baseline.log
+            ${{ runner.temp }}/upgrade.log
