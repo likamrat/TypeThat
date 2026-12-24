@@ -10,21 +10,12 @@ TypeThat is an open-source Windows app that types saved text into the field you 
 
 ## Install TypeThat
 
-TypeThat runs on Windows 11 and has an installer for each kind of PC:
+Supported versions:
 
-- **x64:** the file ending in `-win-x64.msi`
-- **ARM64:** the file ending in `-win-arm64.msi`
+- Windows 11 x64
+- Windows 11 on ARM64
 
-It installs only for your Windows account and doesn't require administrator permissions. Windows Installer rollback must be enabled.
-
-1. Download the installer for your PC from **Assets** on the [TypeThat releases page](https://github.com/likamrat/TypeThat/releases), not the source code ZIP.
-2. Open the `.msi` file and select **Install**.
-3. To launch the app right away, check **Open TypeThat** before selecting **Finish**. You can also open **TypeThat** from the Start menu.
-
-TypeThat checks GitHub for new versions and tells you when there's one. You can [turn this off](docs/usage.md#check-for-new-versions) in Settings.
-
-> [!NOTE]
-> The [request for WinGet support](https://github.com/microsoft/winget-pkgs/pull/511263) is awaiting approval.
+Download the installer from the [releases page](https://github.com/likamrat/TypeThat/releases) and run it.
 
 <img src="docs/images/typethat-readme-light.png" width="720" alt="TypeThat Settings with a saved text called Look, no hands. The text to type is: Look, no hands! This text is typing itself.">
 
