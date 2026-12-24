@@ -53,17 +53,19 @@ Expect-Rejection { Resolve-WinGetRelease v2.3.4 $published $commit } 'Missing or
 $older = '5e858eb6fe83500b189a46370bbba88252d4f314', '8627CDB66B9E3B5D146F2E7E9F3738265C26BF5532BA157D19892905B6318040'
 $current = 'ff2515e901dfd0fc2a06767800f14bda2e1c7e70', '2CFBD7F035C0166D321CAA11943BAA593C9514D47FA4EE7DAF4020AEC0725AD3'
 $replacement = 'd899154cc471bf55e0f45e03bad595c512535a91', '5A3DAD56ABAEF2EFE88F5E3A51297BC1C91D5696B6EB89E2B757297902A35E53'
-function Resolve-FirstRelease([string] $Commit, [string] $Hash) {
+function Resolve-FirstRelease([string] $Commit, [string] $Hash, [string] $Arm64Hash) {
     $name = 'TypeThat-1.0.0-win-x64.msi'
+    $arm64 = 'TypeThat-1.0.0-win-arm64.msi'
+    $names = @($name, "$name.sha256", 'SHA256SUMS') + $(if ($Arm64Hash) { $arm64, "$arm64.sha256" })
     $first = $published.Clone()
     $first.tag_name = 'v1.0.0'
     $first.target_commitish = $Commit
-    $first.assets = foreach ($file in $name, "$name.sha256", 'SHA256SUMS') {
+    $first.assets = foreach ($file in $names) {
         [pscustomobject]@{
             name = $file
             state = 'uploaded'
             browser_download_url = "https://github.com/likamrat/TypeThat/releases/download/v1.0.0/$file"
-            digest = 'sha256:' + $(if ($file -eq $name) { $Hash.ToLowerInvariant() } else { 'cd' * 32 })
+            digest = 'sha256:' + $(if ($file -eq $name) { $Hash.ToLowerInvariant() } elseif ($file -eq $arm64) { $Arm64Hash.ToLowerInvariant() } else { 'cd' * 32 })
         }
     }
     Resolve-WinGetRelease v1.0.0 $first $Commit
@@ -74,13 +76,28 @@ Expect-Rejection { Resolve-FirstRelease @older } 'Unexpected v1.0.0'
 Expect-Rejection { Resolve-FirstRelease $current[0] $replacement[1] } 'Unexpected v1.0.0'
 Expect-Rejection { Resolve-FirstRelease $replacement[0] $current[1] } 'Unexpected v1.0.0'
 Expect-Rejection { Resolve-FirstRelease $commit $replacement[1] } 'Unexpected v1.0.0'
+# Only the approved ARM64 installer can join the current x64 one.
+$approved = $firstArm64Installer
+$firstArm64Installer = 'EF' * 32
+$both = Resolve-FirstRelease @replacement ('EF' * 32)
+if (($both.Msi -join ',') -cne 'TypeThat-1.0.0-win-x64.msi,TypeThat-1.0.0-win-arm64.msi') { throw 'Expected both v1.0.0 installers.' }
+Expect-Rejection { Resolve-FirstRelease @replacement ('AA' * 32) } 'Unexpected v1.0.0'
+Expect-Rejection { Resolve-FirstRelease @current ('EF' * 32) } 'Unexpected v1.0.0'
+$firstArm64Installer = $approved
 
 $hash = 'AB' * 32
 $line = "$hash  $msi"
 Assert-WinGetChecksums $release $line @("$hash  TypeThat.exe", $line)
-Expect-Rejection { Assert-WinGetChecksums $release "$hash  other.msi" $line } 'The MSI must match'
-Expect-Rejection { Assert-WinGetChecksums $release $line @($line, $line) } 'The MSI must match'
-Expect-Rejection { Assert-WinGetChecksums $release $line "$('C' * 64)  $msi" } 'The MSI must match'
+Expect-Rejection { Assert-WinGetChecksums $release "$hash  other.msi" $line } 'Every MSI must match'
+Expect-Rejection { Assert-WinGetChecksums $release $line @($line, $line) } 'Every MSI must match'
+Expect-Rejection { Assert-WinGetChecksums $release $line "$('C' * 64)  $msi" } 'Every MSI must match'
+
+# With both architectures, both installers must be in the one list and have their own checksum file.
+$pair = @{ Msi = $msi, 'TypeThat-2.3.4-win-arm64.msi'; Hashes = @{ $msi = $hash; 'TypeThat-2.3.4-win-arm64.msi' = 'EF' * 32 }; Url = $url; Version = '2.3.4' }
+$armLine = "$('EF' * 32)  $($pair.Msi[1])"
+Assert-WinGetChecksums $pair @($line, $armLine) @("$hash  TypeThat.exe", $line, "$hash  arm64/TypeThat.exe", $armLine)
+Expect-Rejection { Assert-WinGetChecksums $pair @($line, $armLine) $line } 'Every MSI must match'
+Expect-Rejection { Assert-WinGetChecksums $release $line @($line, $armLine) } 'Every MSI must match'
 
 $installer = @{
     ProductName = 'TypeThat'
@@ -113,6 +130,14 @@ try {
         "  InstallerSha256: $hash", "  ProductCode: '$($installer.ProductCode)'", "  - UpgradeCode: '$($installer.UpgradeCode)'") {
         if ($lines -cnotcontains $field) { throw "Incorrect installer field: $field" }
     }
+    $arm = $installer.Clone()
+    $arm.Template = 'Arm64;0'
+    $arm.ProductCode = '{5B0C1F0E-3C0B-4E0B-9C55-0B7C1C0E6A11}'
+    Expect-Rejection { Write-WinGetManifest $pair @($arm, $installer) "$stage\swapped" } 'Expected the matching'
+    $folder = Write-WinGetManifest $pair @($installer, $arm) "$stage\both"
+    $blocks = (Get-Content -LiteralPath "$folder\LiorKamrat.TypeThat.installer.yaml" -Raw) -split '(?m)^- Architecture: '
+    if ($blocks.Count -ne 3 -or $blocks[1] -cnotlike "x64*$url/$msi*$hash*$($installer.ProductCode)*" -or
+        $blocks[2] -cnotlike "arm64*$url/$($pair.Msi[1])*$('EF' * 32)*$($arm.ProductCode)*") { throw 'Expected one manifest with both installers.' }
 }
 finally {
     Remove-Item -LiteralPath $stage.FullName -Recurse -Force
