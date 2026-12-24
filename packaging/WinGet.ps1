@@ -35,8 +35,8 @@ function Resolve-WinGetRelease([string] $Tag, $Release, [string] $Commit) {
     # GitHub doesn't lock v1.0.0. Accept only the last two signed installers, each with its own
     # source commit, so the release can be replaced or rolled back.
     $known = @{
-        '5e858eb6fe83500b189a46370bbba88252d4f314' = '8627CDB66B9E3B5D146F2E7E9F3738265C26BF5532BA157D19892905B6318040'
         'ff2515e901dfd0fc2a06767800f14bda2e1c7e70' = '2CFBD7F035C0166D321CAA11943BAA593C9514D47FA4EE7DAF4020AEC0725AD3'
+        'd899154cc471bf55e0f45e03bad595c512535a91' = '5A3DAD56ABAEF2EFE88F5E3A51297BC1C91D5696B6EB89E2B757297902A35E53'
     }
     if ($Tag -ceq 'v1.0.0' -and $hashes[$msi] -cne $known[$Commit]) {
         throw 'Unexpected v1.0.0 commit or installer.'
