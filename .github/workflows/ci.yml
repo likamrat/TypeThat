@@ -108,3 +108,19 @@ jobs:
         id: finish
         shell: pwsh
         run: '"passed=true" >> $env:GITHUB_OUTPUT'
+
+  # main's rules require this job, because the names above change with the architecture and when they are skipped.
+  result:
+    name: CI result
+    needs: [changes, windows]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require every check to pass, unless only documentation changed
+        if: >-
+          !((needs.windows.result == 'success' && needs.changes.result != 'failure' && needs.changes.result != 'cancelled') ||
+            (needs.windows.result == 'skipped' && needs.changes.result == 'success' && needs.changes.outputs.skip == 'true'))
+        run: |
+          echo '::error::A check above failed, was cancelled or did not run.'
+          exit 1
