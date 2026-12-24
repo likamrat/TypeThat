@@ -407,6 +407,9 @@ namespace TypeThat.App.Editor
             }
 
             LibraryColumn.Width = stack ? new GridLength(1, GridUnitType.Star) : new GridLength(280);
+
+            // Two shared columns are each rounded down, which leaves the rows narrower than the search box.
+            WorkspaceGrid.ColumnDefinitions[1].Width = new GridLength(stack ? 0 : 1, GridUnitType.Star);
             WorkspaceGrid.ColumnSpacing = stack ? 0 : 16;
             Grid.SetColumnSpan(LibraryPanel, stack ? 2 : 1);
             Grid.SetRow(EditorPanel, stack ? 1 : 0);
@@ -891,7 +894,7 @@ namespace TypeThat.App.Editor
 
         public static string LibraryEntryGlyph(TextFolder folder, SavedText text) => folder is not null ? "\uE8B7" : SourceGlyph(text.SourceFileName);
 
-        public static Thickness LibraryEntryIndent(bool indented) => new(indented ? 16 : 0, 2, 0, 0);
+        public static Thickness LibraryEntryIndent(bool indented) => new(indented ? 28 : 0, 2, 0, 0);
 
         public static string FolderChevron(bool expanded) => expanded ? "\uE70D" : "\uE76C";
 

@@ -1113,11 +1113,12 @@
                                     </ListView.ItemContainerStyle>
                                     <ListView.ItemTemplate>
                                         <DataTemplate x:DataType="views:TypeThatLibraryEntry">
+                                            <!-- Icons start where the search box's words do. A folder's arrow is centered in the 16 that a text's icon takes. -->
                                             <Grid
-                                                Padding="8,10,12,10"
+                                                Padding="7,10,12,10"
                                                 AllowDrop="True"
                                                 Background="Transparent"
-                                                ColumnDefinitions="28,Auto,*,Auto"
+                                                ColumnDefinitions="Auto,Auto,*,Auto"
                                                 ColumnSpacing="8"
                                                 DragLeave="LibraryTarget_DragLeave"
                                                 DragOver="LibraryTarget_DragOver"
@@ -1127,7 +1128,7 @@
                                                     Width="28"
                                                     MinWidth="0"
                                                     MinHeight="28"
-                                                    Margin="0,-4,0,0"
+                                                    Margin="2,-4,-2,0"
                                                     Padding="0"
                                                     VerticalAlignment="Top"
                                                     AutomationProperties.Name="{x:Bind views:TypeThatPage.FolderToggleName(Name, IsExpanded)}"
@@ -1175,7 +1176,7 @@
                                                 <!-- In contrast themes the transparent toggle needs the row's foreground, not the button's. -->
                                                 <Grid
                                                     Height="28"
-                                                    Margin="0,-4,0,0"
+                                                    Margin="2,-4,-2,0"
                                                     VerticalAlignment="Top"
                                                     IsHitTestVisible="False"
                                                     Visibility="{x:Bind views:TypeThatPage.FolderToggleVisibility(IsFolderTarget)}">
@@ -1234,7 +1235,7 @@
                                                 <Border
                                                     x:Name="RowDropCue"
                                                     Grid.ColumnSpan="4"
-                                                    Margin="-4,-8,-8,-8"
+                                                    Margin="-3,-8,-8,-8"
                                                     BorderBrush="{ThemeResource FocusStrokeColorOuterBrush}"
                                                     BorderThickness="2"
                                                     CornerRadius="{ThemeResource ControlCornerRadius}"
@@ -1244,7 +1245,7 @@
                                                     x:Name="RowInsertBefore"
                                                     Grid.ColumnSpan="4"
                                                     Height="8"
-                                                    Margin="-4,-10,-8,0"
+                                                    Margin="-3,-10,-8,0"
                                                     VerticalAlignment="Top"
                                                     IsHitTestVisible="False"
                                                     Visibility="Collapsed">
@@ -1266,7 +1267,7 @@
                                                     x:Name="RowInsertAfter"
                                                     Grid.ColumnSpan="4"
                                                     Height="8"
-                                                    Margin="-4,0,-8,-10"
+                                                    Margin="-3,0,-8,-10"
                                                     VerticalAlignment="Bottom"
                                                     IsHitTestVisible="False"
                                                     Visibility="Collapsed">
