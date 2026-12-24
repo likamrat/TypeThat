@@ -1,7 +1,9 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <Package Name="TypeThat" Manufacturer="Lior Kamrat" Version="$(Version)"
            UpgradeCode="AD2B5370-1FE7-4645-B7A3-7C381E2AE751" Scope="perUser">
-    <MajorUpgrade Schedule="afterInstallInitialize" AllowSameVersionUpgrades="yes"
+    <!-- Rollback can't restore a per-user registration, so remove the old copy only after the new one is in place.
+         Files it shares with the new copy stay. If a version drops a file, add a RemoveFile for it here. -->
+    <MajorUpgrade Schedule="afterInstallFinalize" AllowSameVersionUpgrades="yes"
                   DowngradeErrorMessage="A newer version of TypeThat is already installed." />
     <Launch Condition="NOT ALLUSERS"
             Message="Setup installs TypeThat just for you. Run setup without the ALLUSERS option." />
@@ -9,6 +11,8 @@
     <Launch Condition="NOT RollbackDisabled AND DISABLEROLLBACK &lt;&gt; &quot;1&quot;"
             Message="Windows Installer rollback is disabled. Enable rollback before changing TypeThat so Windows can undo an interrupted setup." />
     <Property Id="PROMPTROLLBACKCOST" Value="F" />
+    <!-- Replace every file, even one with the same version as the old copy's. -->
+    <Property Id="REINSTALLMODE" Value="amus" />
     <MediaTemplate EmbedCab="yes" />
     <Icon Id="TypeThat.exe" SourceFile="$(PublishDir)\TypeThat.exe" />
     <Property Id="ARPPRODUCTICON" Value="TypeThat.exe" />

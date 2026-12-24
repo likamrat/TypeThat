@@ -81,7 +81,7 @@ Read-Table $current InstallExecuteSequence Action,Sequence,Condition | ForEach-O
 $last = 0
 foreach ($action in 'FindRelatedProducts','LaunchConditions','SetINSTALLFOLDER','FindInstallation','CostInitialize','CostFinalize','ValidateFolder',
                      'SetARPINSTALLLOCATION','SetupUnavailable','RequireClosed','CloseTypeThat','InstallValidate','InstallInitialize',
-                     'RemoveExistingProducts','InstallFiles','RegisterProduct','SetRemoveStartup','RemoveStartup','InstallFinalize') {
+                     'InstallFiles','RegisterProduct','SetRemoveStartup','RemoveStartup','InstallFinalize','RemoveExistingProducts') {
     $next = [int]$sequence[$action].Sequence
     if ($next -le $last) { throw "Missing or out-of-order installer action: $action" }
     $last = $next

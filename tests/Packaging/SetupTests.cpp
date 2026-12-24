@@ -704,6 +704,8 @@ int main()
     {
         fresh.mode = mode;
         checkProgress(L"RemoveExistingProducts", L"Replacing the previous installation...");
+        SendMessageW(window, WM_COMMAND, IDCANCEL, 0);
+        assert(!fresh.cancel); // The new copy is in place. Stopping here would leave both registered.
         checkProgress(L"InstallFiles", L"Copying TypeThat files...");
     }
     DestroyWindow(window);

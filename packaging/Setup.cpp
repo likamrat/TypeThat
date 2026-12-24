@@ -145,7 +145,12 @@ namespace setup
                 else if (!wcscmp(text, L"CreateShortcuts")) status = L"Updating the Start menu...";
                 else if (!wcscmp(text, L"InstallFinalize")) status = L"Finishing setup...";
                 else if ((mode == Mode::Replace || mode == Mode::Update) && !wcscmp(text, L"RemoveExistingProducts"))
+                {
+                    // The new copy is in place. Stopping now would leave both copies registered.
+                    canCancel = false;
+                    cancel = false;
                     status = L"Replacing the previous installation...";
+                }
                 PostMessageW(window, Refresh, 0, 0);
             }
             return IDOK;
