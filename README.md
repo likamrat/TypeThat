@@ -26,4 +26,4 @@ Download the installer from the [releases page](https://github.com/likamrat/Type
 
 ## License
 
-TypeThat is licensed under the [MIT License](LICENSE). The [Microsoft MIT notice](licenses/Microsoft-MIT.txt) applies to code with Microsoft copyright headers.
+[MIT](LICENSE) | [Microsoft MIT notice](licenses/Microsoft-MIT.txt)
