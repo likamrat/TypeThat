@@ -55,9 +55,11 @@ function Invoke-ReleaseSigning([string[]] $Path) {
 }
 
 function Write-ReleaseHashes([string[]] $Binaries, [string] $Msi) {
+    # One release lists both architectures. x64 keeps its original names.
+    $prefix = if ($Msi -like '*-win-arm64.msi') { 'arm64/' }
     $lines = foreach ($file in $Binaries + $Msi) {
         $hash = Get-FileHash -LiteralPath $file -Algorithm SHA256
-        "$($hash.Hash)  $([IO.Path]::GetFileName($file))"
+        "$($hash.Hash)  $(if ($file -ne $Msi) { $prefix })$([IO.Path]::GetFileName($file))"
     }
     $lines | Set-Content -LiteralPath (Join-Path (Split-Path $Msi) 'SHA256SUMS') -Encoding ascii
     $lines[-1] | Set-Content -LiteralPath "$Msi.sha256" -Encoding ascii

@@ -56,6 +56,14 @@ try {
     if ((Compare-Object $expectedSums $sums) -or (Get-Content -LiteralPath "$msi.sha256") -cne $expectedSums[-1]) {
         throw 'The release checksums do not match the final files.'
     }
+    # Both architectures share one list, and their app files have the same names.
+    $arm64 = "$stage\TypeThat-1.0.0-win-arm64.msi"
+    Set-Content -LiteralPath $arm64 -Value 'final ARM64 package bytes'
+    Write-ReleaseHashes -Binaries $files -Msi $arm64
+    $names = (Get-Content -LiteralPath "$stage\SHA256SUMS") -replace '^[0-9A-F]{64}  '
+    if (Compare-Object (@($app + $native | ForEach-Object { "arm64/$_" }) + 'TypeThat-1.0.0-win-arm64.msi') $names) {
+        throw 'The ARM64 checksums need their own names.'
+    }
 
     # No certificate or private key is required to check the publisher and timestamp policy.
     $certificate = [pscustomobject]@{ Publisher = 'Lior Kamrat' }

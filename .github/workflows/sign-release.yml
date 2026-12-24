@@ -2,6 +2,12 @@ name: Sign TypeThat installer
 
 on:
   workflow_dispatch:
+    inputs:
+      architectures:
+        description: Choose arm64 alone only to add it to a release whose x64 installer is already public
+        type: choice
+        options: [x64 and arm64, arm64]
+        default: x64 and arm64
 
 permissions:
   contents: read
@@ -14,6 +20,7 @@ jobs:
   sign:
     needs: checks
     # GitHub also reports skipped checks as success, so require that the Windows checks ran and passed.
+    # One job signs both installers, so one approval covers both and a failure uploads neither.
     if: >-
       !cancelled() && needs.checks.result == 'success' && needs.checks.outputs.windows == 'true' &&
       github.repository == 'likamrat/TypeThat' && github.ref == 'refs/heads/main'
@@ -64,18 +71,28 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
+      # The ARM64 setup checks ran on an ARM64 machine in the job above.
       - name: Build, sign and verify
         shell: pwsh
+        env:
+          ARCHITECTURES: ${{ inputs.architectures }}
         run: |
           Import-Module "$env:RUNNER_TEMP\ArtifactSigning\ArtifactSigning.psd1" -RequiredVersion 0.1.24
-          .\packaging\Build-Installer.ps1 -Wix "$env:RUNNER_TEMP\wix\wix.exe" -TestSetup -Sign
+          $sums = foreach ($architecture in 'x64', 'arm64') {
+            if ($env:ARCHITECTURES -cnotmatch "\b$architecture\b") { continue }
+            .\packaging\Build-Installer.ps1 -Wix "$env:RUNNER_TEMP\wix\wix.exe" -Architecture $architecture `
+              -TestSetup:($architecture -eq 'x64') -Sign | Out-Host
+            Get-Content -LiteralPath artifacts\installer\SHA256SUMS
+          }
+          if (!$sums) { throw 'Choose an architecture to sign.' }
+          $sums | Set-Content -LiteralPath artifacts\installer\SHA256SUMS -Encoding ascii
 
       - name: Save the installer and checksums
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: TypeThat-win-x64-${{ github.sha }}
+          name: TypeThat-${{ github.sha }}
           if-no-files-found: error
           path: |
-            artifacts/installer/TypeThat-*-win-x64.msi
-            artifacts/installer/TypeThat-*-win-x64.msi.sha256
+            artifacts/installer/TypeThat-*-win-*.msi
+            artifacts/installer/TypeThat-*-win-*.msi.sha256
             artifacts/installer/SHA256SUMS
