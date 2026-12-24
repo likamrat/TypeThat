@@ -1127,6 +1127,7 @@
                                                     Width="28"
                                                     MinWidth="0"
                                                     MinHeight="28"
+                                                    Margin="0,-4,0,0"
                                                     Padding="0"
                                                     VerticalAlignment="Top"
                                                     AutomationProperties.Name="{x:Bind views:TypeThatPage.FolderToggleName(Name, IsExpanded)}"
@@ -1174,6 +1175,7 @@
                                                 <!-- In contrast themes the transparent toggle needs the row's foreground, not the button's. -->
                                                 <Grid
                                                     Height="28"
+                                                    Margin="0,-4,0,0"
                                                     VerticalAlignment="Top"
                                                     IsHitTestVisible="False"
                                                     Visibility="{x:Bind views:TypeThatPage.FolderToggleVisibility(IsFolderTarget)}">
