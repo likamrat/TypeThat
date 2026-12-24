@@ -7,7 +7,7 @@ TypeThat ships as a Windows app. Its assemblies are internal to the app and don'
 Use Windows 11 on x64 or ARM64. To build the installer, you'll need:
 
 - PowerShell 7.2 or later (`pwsh`) and the **.NET 11 software development kit (SDK)**.
-- Visual Studio or Visual Studio Build Tools with the Windows SDK and the C++ build tools for the installer you want: x64, ARM64 or both. Setup uses C++ to check the installation folder, close TypeThat and handle startup and data removal on uninstall.
+- Visual Studio or Visual Studio Build Tools with the Windows SDK and the C++ x64/x86 build tools. The ARM64 installer also needs the C++ ARM64 build tools. Setup uses C++ to check the installation folder, close TypeThat and handle startup and data removal on uninstall.
 - The WiX Toolset command-line tool, version **5.0.2**. The build checks this version.
 
 Check out the [TypeThat source](https://github.com/likamrat/TypeThat) at the revision you want to build or extract its source archive. Check that `packaging\Build-Installer.ps1` is present.

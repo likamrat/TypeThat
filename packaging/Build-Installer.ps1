@@ -49,9 +49,9 @@ if ((& $Wix --version) -notmatch '^5\.0\.2(\+|$)') { throw 'Use the WiX 5.0.2 co
 
 function Build-InstallerActions {
     $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-    $component, $vcvars = if ($Architecture -eq 'arm64') { 'ARM64', 'vcvarsamd64_arm64.bat' } else { 'x86.x64', 'vcvars64.bat' }
-    $vs = & $vswhere -latest -products '*' -requires "Microsoft.VisualStudio.Component.VC.Tools.$component" -property installationPath
-    if (!$vs) { throw "Visual Studio C++ $Architecture build tools are required." }
+    $components, $vcvars = if ($Architecture -eq 'arm64') { @('ARM64', 'x86.x64'), 'vcvarsamd64_arm64.bat' } else { 'x86.x64', 'vcvars64.bat' }
+    $vs = & $vswhere -latest -products '*' -requires ($components -replace '^', 'Microsoft.VisualStudio.Component.VC.Tools.') -property installationPath
+    if (!$vs) { throw "Visual Studio C++ $($components -join ' and ') build tools are required." }
     Copy-Item -LiteralPath "$PSScriptRoot\StartupCleanup.cpp", "$PSScriptRoot\Uninstall.cpp", "$PSScriptRoot\InstallFolder.cpp",
         "$PSScriptRoot\SetupChecks.h", "$PSScriptRoot\Setup.h", "$PSScriptRoot\Setup.cpp", "$PSScriptRoot\SetupWindow.cpp",
         "$PSScriptRoot\Setup.rc", "$publish\Assets\TypeThat.ico" -Destination $stage
@@ -68,6 +68,14 @@ function Build-InstallerActions {
         if ($TestSetup) {
             & $env:ComSpec /d /c "$envSetup && cl /nologo /std:c++17 /W4 /WX /MT /EHsc `"$root\tests\Packaging\SetupTests.cpp`" Setup.obj SetupWindow.obj $setup && SetupTests.exe"
             if ($LASTEXITCODE) { throw 'The embedded setup checks failed.' }
+        }
+        if ($Architecture -eq 'arm64') {
+            # Windows Installer runs all 64-bit custom actions in one process, even when an x64 and an ARM64 package replace
+            # each other, and neither can load the other's code there. 32-bit actions get their own process.
+            $exports = 'CancelSetup', 'CloseTypeThat', 'FindInstallation', 'RemoveStartup', 'RequireClosed', 'ValidateFolder' |
+                ForEach-Object { "/export:$_=_$_@4" }
+            & $env:ComSpec /d /c "call `"$vs\VC\Auxiliary\Build\vcvarsamd64_x86.bat`" >nul && $cl StartupCleanup.cpp Uninstall.cpp InstallFolder.cpp advapi32.lib $libs /link /Brepro $exports"
+            if ($LASTEXITCODE) { throw 'Building the ARM64 installer actions failed.' }
         }
     }
     finally { Pop-Location }
