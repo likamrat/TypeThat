@@ -35,7 +35,7 @@ The script restores packages and publishes a self-contained Release build. Relea
 
 A successful build prints the path and SHA-256 hash of `artifacts\installer\TypeThat-<version>-win-<architecture>.msi`. The version comes from `src\TypeThat.App\TypeThat.App.csproj`. Local development builds are unsigned. If the build fails, don't use a file left there by an earlier run.
 
-Windows won't open the ARM64 installer on an x64 PC. On an ARM64 PC, either installer can replace the other, because both use the same upgrade code and folder. Some runtime files exist for only one of them. `Build-Installer.ps1` lists those files so that replacing one with the other leaves nothing behind, and `Test-Installer.ps1` checks it.
+Windows won't open the ARM64 installer on an x64 PC. On an ARM64 PC, the ARM64 installer can replace an x64 copy, because both use the same upgrade code and folder. Some runtime files exist for only one of them. `Build-Installer.ps1` lists those files so that the replacement leaves nothing behind, and `Test-Installer.ps1` checks it.
 
 ### Sign a release installer
 
