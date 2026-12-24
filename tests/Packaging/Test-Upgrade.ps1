@@ -15,13 +15,14 @@ collect its result and dispose of it. Guest account names cannot prove isolation
 #>
 param(
     [Parameter(Mandatory)] [string] $ManifestSha256,
-    [Parameter(Mandatory)] [ValidateSet('present', 'absent')] [string] $Startup
+    [Parameter(Mandatory)] [ValidateSet('present', 'absent')] [string] $Startup,
+    [Parameter(Mandatory)] [ValidateSet('x64', 'arm64')] [string] $Architecture
 )
 
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\UpgradeChecks.ps1"
-Assert-UpgradeRunner
-$Pair = Read-UpgradePair "$env:RUNNER_TEMP\baseline" "$env:RUNNER_TEMP\unsigned" $ManifestSha256 $env:GITHUB_SHA
+Assert-UpgradeRunner $Architecture
+$Pair = Read-UpgradePair "$env:RUNNER_TEMP\baseline" "$env:RUNNER_TEMP\unsigned" $ManifestSha256 $env:GITHUB_SHA $Architecture
 
 $installer = New-Object -ComObject WindowsInstaller.Installer
 $folder = "$env:LOCALAPPDATA\Upgrade sample\TypeThat"
@@ -114,6 +115,9 @@ if ($installer.ProductState($Pair.PreviousProductCode) -ne -1 -or
     throw 'The previous product is still registered.'
 }
 Assert-Installed $Pair.ProductCode $Pair.Version $Pair.ExeSha256
+if (@(Get-ChildItem -LiteralPath $folder -Recurse -File -Force).Count -ne $Pair.FileCount) {
+    throw 'The upgrade left files behind or did not install them all.'
+}
 Assert-Startup $command
 foreach ($file in $files) {
     $path = Join-Path $data ([IO.Path]::GetRelativePath($sample, $file.Path))

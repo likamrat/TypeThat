@@ -38,7 +38,7 @@ jobs:
       github.repository == 'likamrat/TypeThat' &&
       ((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) ||
        (github.event_name != 'pull_request' && github.ref == 'refs/heads/main'))
-    runs-on: windows-2025
+    runs-on: ${{ matrix.architecture == 'arm64' && 'windows-11-arm' || 'windows-2025' }}
     timeout-minutes: 30
     env:
       CHECKS: tests\Packaging
@@ -46,6 +46,8 @@ jobs:
       fail-fast: false
       matrix:
         startup: [present, absent]
+        # v1.0.0 had only an x64 installer, so on ARM64 this replaces that x64 copy with an ARM64 one.
+        architecture: [x64, arm64]
     steps:
       # Verify the original release with the base branch's pins, before running candidate code.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -113,7 +115,8 @@ jobs:
           if ($LASTEXITCODE) { throw 'WiX installation failed.' }
           & "$env:CHECKS\Test-UpgradeChecks.ps1" -BaselineDirectory "$env:RUNNER_TEMP\baseline"
           $digest = & "$env:CHECKS\New-UpgradeCandidate.ps1" -BaselineDirectory "$env:RUNNER_TEMP\baseline" `
-            -Wix "$env:RUNNER_TEMP\wix\wix.exe" -OutputDirectory "$env:RUNNER_TEMP\unsigned"
+            -Wix "$env:RUNNER_TEMP\wix\wix.exe" -OutputDirectory "$env:RUNNER_TEMP\unsigned" `
+            -Architecture '${{ matrix.architecture }}'
           "digest=$digest" >> $env:GITHUB_OUTPUT
 
       - name: Rehearse the per-user upgrade (startup entry ${{ matrix.startup }})
@@ -122,4 +125,5 @@ jobs:
         env:
           MANIFEST_SHA256: ${{ steps.prepare.outputs.digest }}
         run: |
-          & "$env:CHECKS\Test-Upgrade.ps1" -ManifestSha256 $env:MANIFEST_SHA256 -Startup '${{ matrix.startup }}'
+          & "$env:CHECKS\Test-Upgrade.ps1" -ManifestSha256 $env:MANIFEST_SHA256 -Startup '${{ matrix.startup }}' `
+            -Architecture '${{ matrix.architecture }}'
