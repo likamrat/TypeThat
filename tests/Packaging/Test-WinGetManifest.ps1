@@ -50,9 +50,9 @@ $published.assets[0].browser_download_url = "https://github.com/likamrat/TypeTha
 Expect-Rejection { Resolve-WinGetRelease v2.3.4 $published $commit } 'Missing or invalid release asset'
 
 # Accept v1.0.0 before and after its files are replaced, but never a mix or an older installer.
-$older = '5e858eb6fe83500b189a46370bbba88252d4f314', '8627CDB66B9E3B5D146F2E7E9F3738265C26BF5532BA157D19892905B6318040'
-$current = 'ff2515e901dfd0fc2a06767800f14bda2e1c7e70', '2CFBD7F035C0166D321CAA11943BAA593C9514D47FA4EE7DAF4020AEC0725AD3'
-$replacement = 'd899154cc471bf55e0f45e03bad595c512535a91', '5A3DAD56ABAEF2EFE88F5E3A51297BC1C91D5696B6EB89E2B757297902A35E53'
+$older = 'ff2515e901dfd0fc2a06767800f14bda2e1c7e70', '2CFBD7F035C0166D321CAA11943BAA593C9514D47FA4EE7DAF4020AEC0725AD3'
+$current = 'd899154cc471bf55e0f45e03bad595c512535a91', '5A3DAD56ABAEF2EFE88F5E3A51297BC1C91D5696B6EB89E2B757297902A35E53'
+$replacement = '3852afa3fa9b723f5c8785361ff7f21de2307c57', 'ED0100728112A7D43E7E803376E937A825B83B706E54F74F5F181D4C7C3951DE', 'FC84D9A747D4528AE4DF522C256FCAF5E45325A7377F1959B16449F44D465772'
 function Resolve-FirstRelease([string] $Commit, [string] $Hash, [string] $Arm64Hash) {
     $name = 'TypeThat-1.0.0-win-x64.msi'
     $arm64 = 'TypeThat-1.0.0-win-arm64.msi'
@@ -71,18 +71,16 @@ function Resolve-FirstRelease([string] $Commit, [string] $Hash, [string] $Arm64H
     Resolve-WinGetRelease v1.0.0 $first $Commit
 }
 $null = Resolve-FirstRelease @current
-$null = Resolve-FirstRelease @replacement
+$both = Resolve-FirstRelease @replacement
 Expect-Rejection { Resolve-FirstRelease @older } 'Unexpected v1.0.0'
 Expect-Rejection { Resolve-FirstRelease $current[0] $replacement[1] } 'Unexpected v1.0.0'
 Expect-Rejection { Resolve-FirstRelease $replacement[0] $current[1] } 'Unexpected v1.0.0'
 Expect-Rejection { Resolve-FirstRelease $commit $replacement[1] } 'Unexpected v1.0.0'
 # A commit with two installers needs exactly those two. The current release has only x64.
-$firstReleases[$commit] = ('AB' * 32), ('EF' * 32)
-$both = Resolve-FirstRelease $commit ('AB' * 32) ('EF' * 32)
 if (($both.Msi -join ',') -cne 'TypeThat-1.0.0-win-x64.msi,TypeThat-1.0.0-win-arm64.msi') { throw 'Expected both v1.0.0 installers.' }
-Expect-Rejection { Resolve-FirstRelease $commit ('AB' * 32) } 'Unexpected v1.0.0'
-Expect-Rejection { Resolve-FirstRelease $commit ('AB' * 32) ('AA' * 32) } 'Unexpected v1.0.0'
-Expect-Rejection { Resolve-FirstRelease @replacement ('EF' * 32) } 'Unexpected v1.0.0'
+Expect-Rejection { Resolve-FirstRelease $replacement[0] $replacement[1] } 'Unexpected v1.0.0'
+Expect-Rejection { Resolve-FirstRelease $replacement[0] $replacement[1] ('AA' * 32) } 'Unexpected v1.0.0'
+Expect-Rejection { Resolve-FirstRelease @current $replacement[2] } 'Unexpected v1.0.0'
 
 $hash = 'AB' * 32
 $line = "$hash  $msi"
