@@ -432,7 +432,7 @@ namespace TypeThat.App.Editor
         private void ControlCard_SizeChanged(object sender, SizeChangedEventArgs e)
         {
             var under = e.NewSize.Width < 476;
-            if (sender == SpeedCard)
+            if (ReferenceEquals(sender, SpeedCard))
             {
                 SpeedControls.Margin = new Thickness(under ? -32 : 0, 0, 0, 0);
             }
