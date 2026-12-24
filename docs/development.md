@@ -41,8 +41,6 @@ Windows won't open the ARM64 installer on an x64 PC. On an ARM64 PC, either inst
 
 **Sign TypeThat installer** (`.github/workflows/sign-release.yml`) runs only by manual dispatch (`workflow_dispatch`) on `main`. The managed tests and offline signing checks must run and pass for that commit before the protected signing job starts, on both x64 and ARM64. That one job builds and signs both installers from the same commit, so one approval covers both. If either fails, neither is uploaded.
 
-To add ARM64 to a release whose x64 installer is already public, choose **arm64** under **architectures**. See [Add ARM64 to a public release](#add-arm64-to-a-public-release).
-
 In GitHub Actions, restrict the protected `release` environment to `main`, require the repository owner's approval and disable bypass.
 
 Use GitHub OpenID Connect (OIDC) to sign in to Azure without a client secret. Grant the workflow identity the signer role only on the certificate profile. Configure these values in the `release` environment:
@@ -76,16 +74,6 @@ pwsh -NoProfile -File .\tests\Packaging\Test-ReleaseSigning.ps1
 7. Open the public release and check the notes and **Latest** label. Confirm the tag resolves to the signing run's commit. Download all five public assets, compare them with the originals and verify each MSI hash against both of its checksum files.
 
 These steps are for a new version number, not for replacing the installer in a public release. The [new-version check](usage.md#check-for-new-versions) reads the release marked **Latest** and compares only version numbers, so TypeThat won't tell anyone about a replaced installer. A WinGet request for that version also expects the old file until you update the request.
-
-### Add ARM64 to a public release
-
-Use this only when the x64 installer is already public and the app source hasn't changed since. Never replace the x64 file or move the tag.
-
-1. Check that `src` and `docs/help` on `main` match the release tag. Run **Sign TypeThat installer** on `main` with **arm64** chosen, and verify its files as above.
-2. For v1.0.0, put the signed MSI's SHA-256 in `$firstArm64Installer` in `packaging\WinGet.ps1` and merge that change first. Until then, the WinGet check rejects a v1.0.0 release that has an ARM64 installer.
-3. Add the run's eight `SHA256SUMS` lines after the published ones. Don't change the existing lines.
-4. After approval to publish, attach the ARM64 MSI and its `.msi.sha256` file, and replace `SHA256SUMS`. In the release notes, link the commit that the ARM64 installer was built from, because the tag's source can't build it.
-5. Download all five files and check them again. Confirm that the x64 file and the tag haven't changed.
 
 ### Automatic WinGet submission
 

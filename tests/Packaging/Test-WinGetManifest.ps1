@@ -76,14 +76,13 @@ Expect-Rejection { Resolve-FirstRelease @older } 'Unexpected v1.0.0'
 Expect-Rejection { Resolve-FirstRelease $current[0] $replacement[1] } 'Unexpected v1.0.0'
 Expect-Rejection { Resolve-FirstRelease $replacement[0] $current[1] } 'Unexpected v1.0.0'
 Expect-Rejection { Resolve-FirstRelease $commit $replacement[1] } 'Unexpected v1.0.0'
-# Only the approved ARM64 installer can join the current x64 one.
-$approved = $firstArm64Installer
-$firstArm64Installer = 'EF' * 32
-$both = Resolve-FirstRelease @replacement ('EF' * 32)
+# A commit with two installers needs exactly those two. The current release has only x64.
+$firstReleases[$commit] = ('AB' * 32), ('EF' * 32)
+$both = Resolve-FirstRelease $commit ('AB' * 32) ('EF' * 32)
 if (($both.Msi -join ',') -cne 'TypeThat-1.0.0-win-x64.msi,TypeThat-1.0.0-win-arm64.msi') { throw 'Expected both v1.0.0 installers.' }
-Expect-Rejection { Resolve-FirstRelease @replacement ('AA' * 32) } 'Unexpected v1.0.0'
-Expect-Rejection { Resolve-FirstRelease @current ('EF' * 32) } 'Unexpected v1.0.0'
-$firstArm64Installer = $approved
+Expect-Rejection { Resolve-FirstRelease $commit ('AB' * 32) } 'Unexpected v1.0.0'
+Expect-Rejection { Resolve-FirstRelease $commit ('AB' * 32) ('AA' * 32) } 'Unexpected v1.0.0'
+Expect-Rejection { Resolve-FirstRelease @replacement ('EF' * 32) } 'Unexpected v1.0.0'
 
 $hash = 'AB' * 32
 $line = "$hash  $msi"

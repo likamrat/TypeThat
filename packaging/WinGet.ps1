@@ -4,9 +4,13 @@
 
 . "$PSScriptRoot\ReleaseSigning.ps1"
 
-# v1.0.0 gets its ARM64 installer after publication. Add its signed SHA-256 here once it is approved.
-# Its source is later than the v1.0.0 tag, but the app source is the same.
-$firstArm64Installer = ''
+# GitHub doesn't lock v1.0.0. Accept only the last two signed releases, each with its own source commit
+# and exactly these installers (x64, then ARM64 if it has one), so it can be replaced or rolled back.
+# Add a new release here and merge it before changing the files or tag on GitHub.
+$firstReleases = @{
+    'ff2515e901dfd0fc2a06767800f14bda2e1c7e70' = @('2CFBD7F035C0166D321CAA11943BAA593C9514D47FA4EE7DAF4020AEC0725AD3')
+    'd899154cc471bf55e0f45e03bad595c512535a91' = @('5A3DAD56ABAEF2EFE88F5E3A51297BC1C91D5696B6EB89E2B757297902A35E53')
+}
 
 function Get-WinGetVersion([string] $Tag) {
     if ($Tag -cnotmatch '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\z') {
@@ -38,14 +42,7 @@ function Resolve-WinGetRelease([string] $Tag, $Release, [string] $Commit) {
         $hashes[$name] = $Matches[1].ToUpperInvariant()
     }
 
-    # GitHub doesn't lock v1.0.0. Accept only the last two signed installers, each with its own
-    # source commit, so the release can be replaced or rolled back.
-    $known = @{
-        'ff2515e901dfd0fc2a06767800f14bda2e1c7e70' = '2CFBD7F035C0166D321CAA11943BAA593C9514D47FA4EE7DAF4020AEC0725AD3'
-        'd899154cc471bf55e0f45e03bad595c512535a91' = '5A3DAD56ABAEF2EFE88F5E3A51297BC1C91D5696B6EB89E2B757297902A35E53'
-    }
-    if ($Tag -ceq 'v1.0.0' -and ($hashes[$msi[0]] -cne $known[$Commit] -or
-        ($msi[1] -and ($Commit -cne 'd899154cc471bf55e0f45e03bad595c512535a91' -or $hashes[$msi[1]] -cne $firstArm64Installer)))) {
+    if ($Tag -ceq 'v1.0.0' -and ($hashes[$msi] -join ',') -cne ($firstReleases[$Commit] -join ',')) {
         throw 'Unexpected v1.0.0 commit or installer.'
     }
     [pscustomobject]@{

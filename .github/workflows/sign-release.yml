@@ -2,12 +2,6 @@ name: Sign TypeThat installer
 
 on:
   workflow_dispatch:
-    inputs:
-      architectures:
-        description: Choose arm64 alone only to add it to a release whose x64 installer is already public
-        type: choice
-        options: [x64 and arm64, arm64]
-        default: x64 and arm64
 
 permissions:
   contents: read
@@ -74,17 +68,13 @@ jobs:
       # The ARM64 setup checks ran on an ARM64 machine in the job above.
       - name: Build, sign and verify
         shell: pwsh
-        env:
-          ARCHITECTURES: ${{ inputs.architectures }}
         run: |
           Import-Module "$env:RUNNER_TEMP\ArtifactSigning\ArtifactSigning.psd1" -RequiredVersion 0.1.24
           $sums = foreach ($architecture in 'x64', 'arm64') {
-            if ($env:ARCHITECTURES -cnotmatch "\b$architecture\b") { continue }
             .\packaging\Build-Installer.ps1 -Wix "$env:RUNNER_TEMP\wix\wix.exe" -Architecture $architecture `
               -TestSetup:($architecture -eq 'x64') -Sign | Out-Host
             Get-Content -LiteralPath artifacts\installer\SHA256SUMS
           }
-          if (!$sums) { throw 'Choose an architecture to sign.' }
           $sums | Set-Content -LiteralPath artifacts\installer\SHA256SUMS -Encoding ascii
 
       - name: Save the installer and checksums
