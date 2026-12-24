@@ -28,11 +28,11 @@ function Assert-UpgradeSource([string] $EventName, [string] $Ref, $PullRequest) 
     throw 'Expected main or a same-repository pull request to main.'
 }
 
-function Assert-UpgradeRunner {
+function Assert-UpgradeRunner([string] $Architecture) {
     if ($env:GITHUB_ACTIONS -ne 'true' -or $env:GITHUB_REPOSITORY -cne 'likamrat/TypeThat' -or
         $env:GITHUB_JOB -cne 'upgrade' -or $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or
-        $env:RUNNER_OS -cne 'Windows' -or $env:RUNNER_ARCH -cne 'X64' -or ![Environment]::Is64BitProcess) {
-        throw 'Run only in the disposable GitHub-hosted TypeThat upgrade job on Windows x64.'
+        $env:RUNNER_OS -cne 'Windows' -or $env:RUNNER_ARCH -cne $Architecture.ToUpperInvariant() -or ![Environment]::Is64BitProcess) {
+        throw 'Run only in the disposable GitHub-hosted TypeThat upgrade job for the chosen architecture.'
     }
     $event = Get-Content -LiteralPath $env:GITHUB_EVENT_PATH -Raw | ConvertFrom-Json
     Assert-UpgradeSource $env:GITHUB_EVENT_NAME $env:GITHUB_REF $event.pull_request
@@ -66,14 +66,14 @@ function Assert-UpgradePair($Pair, [string] $ExpectedVersion) {
     }
 }
 
-function Read-UpgradePair([string] $BaselineDirectory, [string] $CandidateDirectory, [string] $ManifestSha256, [string] $Revision) {
+function Read-UpgradePair([string] $BaselineDirectory, [string] $CandidateDirectory, [string] $ManifestSha256, [string] $Revision, [string] $Architecture) {
     $manifest = Join-Path $CandidateDirectory 'upgrade.json'
     if ((Get-FileHash -LiteralPath $manifest).Hash -cne $ManifestSha256) { throw 'Upgrade manifest digest mismatch.' }
     $pair = Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json
     $version = Get-UpgradeVersion $pair.SourceVersion '1.0.0'
     Assert-UpgradePair $pair $version
     if ($Revision -cnotmatch '^[0-9a-f]{40}\z' -or $pair.Revision -cne $Revision -or
-        $pair.PreviousMsi -cne 'TypeThat-1.0.0-win-x64.msi' -or $pair.Msi -cne "TypeThat-$version-win-x64.msi") {
+        $pair.PreviousMsi -cne 'TypeThat-1.0.0-win-x64.msi' -or $pair.Msi -cne "TypeThat-$version-win-$Architecture.msi") {
         throw 'Unexpected upgrade revision or installer names.'
     }
     $pair.PreviousMsi = Join-Path $BaselineDirectory $pair.PreviousMsi

@@ -163,12 +163,33 @@ foreach ($removal in $removals) {
     if (!$folder) { throw 'Setup must never remove the chosen parent folder or an unrelated directory.' }
 }
 if ((Read-Table $current Registry Root,Key | Where-Object { $_.Root -ne 1 -or $_.Key -ne 'Software\TypeThat\Installer' }) -or
-    ($removals | Where-Object FileName) -or
     !($removals | Where-Object { $_.DirProperty -eq 'INSTALLFOLDER' -and $_.InstallMode -eq '2' })) {
-    throw 'Setup must own only per-user installer markers and remove only empty folders outside the file list.'
+    throw 'Setup must own only per-user installer markers and remove its own empty folder.'
 }
 $files = Read-Table $current File FileName,Version,Language,Component_
-$components = Read-Table $current Component Component,Directory_
+$components = Read-Table $current Component Component,Directory_,ComponentId
+# Windows keeps every file of a component that both packages share, even one that the new package no longer has.
+# Such a file would outlive TypeThat, and setup refuses a folder that isn't empty.
+$owner = @{}
+foreach ($component in $components) { $owner[$component.ComponentId] = $component }
+$previousId = @{}
+Read-Table $previous Component Component,ComponentId | ForEach-Object { $previousId[$_.Component] = $_.ComponentId }
+$packaged = @{}
+foreach ($file in $files) { $packaged["$($file.Component_)\$(($file.FileName -split '\|')[-1])"] = $true }
+$named = @($removals | Where-Object FileName)
+foreach ($removal in $named) {
+    $name = ($removal.FileName -split '\|')[-1]
+    if ($removal.InstallMode -ne '1' -or ($files.FileName | Where-Object { ($_ -split '\|')[-1] -like $name })) {
+        throw "Setup must not remove a file that it installs: $name"
+    }
+}
+$kept = foreach ($file in Read-Table $previous File FileName,Component_) {
+    $component = $owner[$previousId[$file.Component_]]
+    $name = ($file.FileName -split '\|')[-1]
+    if ($component -and !$packaged["$($component.Component)\$name"] -and
+        !($named | Where-Object { $_.DirProperty -eq $component.Directory_ -and $name -like ($_.FileName -split '\|')[-1] })) { $name }
+}
+if ($kept) { throw "Replacing the previous package would leave files behind: $($kept -join ', ')" }
 foreach ($locale in 'gd-GB','mi-NZ','ug-CN','en-US') {
     $folder = $directories | Where-Object { $_.Directory_Parent -eq 'INSTALLFOLDER' -and $_.DefaultDir -eq $locale }
     $owners = $components | Where-Object Directory_ -eq $folder.Directory

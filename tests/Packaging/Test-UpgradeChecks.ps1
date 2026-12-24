@@ -78,13 +78,14 @@ try {
     }
     $record | ConvertTo-Json | Set-Content -LiteralPath $manifest
     $digest = (Get-FileHash -LiteralPath $manifest).Hash
-    Expect-Rejection { Read-UpgradePair $stage $stage $digest $revision } 'Unexpected upgrade revision or installer names'
+    Expect-Rejection { Read-UpgradePair $stage $stage $digest $revision x64 } 'Unexpected upgrade revision or installer names'
     $record.Msi = 'TypeThat-1.0.1-win-x64.msi'
     $record | ConvertTo-Json | Set-Content -LiteralPath $manifest
-    Expect-Rejection { Read-UpgradePair $stage $stage $digest $revision } 'Upgrade manifest digest mismatch'
+    Expect-Rejection { Read-UpgradePair $stage $stage $digest $revision x64 } 'Upgrade manifest digest mismatch'
     $digest = (Get-FileHash -LiteralPath $manifest).Hash
     $null = New-Item -ItemType File -Path "$stage\$($record.PreviousMsi)"
-    Expect-Rejection { Read-UpgradePair $stage $stage $digest $revision } 'Unexpected v1.0.0 baseline'
+    Expect-Rejection { Read-UpgradePair $stage $stage $digest $revision arm64 } 'Unexpected upgrade revision or installer names'
+    Expect-Rejection { Read-UpgradePair $stage $stage $digest $revision x64 } 'Unexpected v1.0.0 baseline'
 }
 finally {
     Remove-Item -LiteralPath $stage.FullName -Recurse -Force

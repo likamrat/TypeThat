@@ -16,7 +16,8 @@ The manifest names files relative to the baseline and candidate directories.
 param(
     [Parameter(Mandatory)] [string] $BaselineDirectory,
     [Parameter(Mandatory)] [string] $OutputDirectory,
-    [string] $Wix = 'wix.exe'
+    [string] $Wix = 'wix.exe',
+    [ValidateSet('x64', 'arm64')] [string] $Architecture = 'x64'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -46,8 +47,8 @@ try {
         $xml.Save($project)
     }
     Write-Host "Upgrade rehearsal only: $revision, source $source, testing 1.0.0 -> $version"
-    & "$stage\source\packaging\Build-Installer.ps1" -TestSetup -Wix $Wix | Out-Host
-    $msi = "$stage\source\artifacts\installer\TypeThat-$version-win-x64.msi"
+    & "$stage\source\packaging\Build-Installer.ps1" -Architecture $Architecture -TestSetup -Wix $Wix | Out-Host
+    $msi = "$stage\source\artifacts\installer\TypeThat-$version-win-$Architecture.msi"
     & $Wix msi decompile $msi -o "$stage\package.wxs" -x "$stage\payload" | Out-Host
     if ($LASTEXITCODE) { throw 'Could not extract the candidate payload.' }
     $exeHash = (Get-FileHash -LiteralPath "$stage\payload\File\TypeThatExe").Hash
@@ -61,9 +62,10 @@ try {
     Assert-UpgradePair $pair $version
     foreach ($path in $previous, $copy.FullName) {
         $package = Read-WinGetInstaller $path
-        if ($package.Template -cnotlike 'x64;*' -or $package.ALLUSERS -or $package.Manufacturer -cne 'Lior Kamrat' -or
+        $template = if ($path -eq $previous) { 'x64;*' } else { "$Architecture;*" }
+        if ($package.Template -notlike $template -or $package.ALLUSERS -or $package.Manufacturer -cne 'Lior Kamrat' -or
             $package.ProductName -cne 'TypeThat' -or $package.Producer -cnotlike 'WiX Toolset *') {
-            throw 'Expected only per-user x64 TypeThat installers.'
+            throw 'Expected only per-user TypeThat installers for the chosen architecture.'
         }
     }
     $pair | Add-Member -NotePropertyMembers @{

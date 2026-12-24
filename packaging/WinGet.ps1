@@ -4,6 +4,14 @@
 
 . "$PSScriptRoot\ReleaseSigning.ps1"
 
+# GitHub doesn't lock v1.0.0. Accept only the last two signed releases, each with its own source commit
+# and exactly these installers (x64, then ARM64 if it has one), so it can be replaced or rolled back.
+# Add a new release here and merge it before changing the files or tag on GitHub.
+$firstReleases = @{
+    'ff2515e901dfd0fc2a06767800f14bda2e1c7e70' = @('2CFBD7F035C0166D321CAA11943BAA593C9514D47FA4EE7DAF4020AEC0725AD3')
+    'd899154cc471bf55e0f45e03bad595c512535a91' = @('5A3DAD56ABAEF2EFE88F5E3A51297BC1C91D5696B6EB89E2B757297902A35E53')
+}
+
 function Get-WinGetVersion([string] $Tag) {
     if ($Tag -cnotmatch '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\z') {
         throw 'Expected a stable TypeThat tag such as v1.0.0.'
@@ -19,10 +27,12 @@ function Resolve-WinGetRelease([string] $Tag, $Release, [string] $Commit) {
         throw 'Expected a published stable release targeting the exact tagged commit.'
     }
 
-    $msi = "TypeThat-$version-win-x64.msi"
+    # x64 is required. ARM64 is included when the release has it.
+    $msi = @("TypeThat-$version-win-x64.msi", "TypeThat-$version-win-arm64.msi" |
+        Where-Object { $_ -like '*-x64.msi' -or $Release.assets.name -ccontains $_ })
     $url = "https://github.com/likamrat/TypeThat/releases/download/$Tag"
     $hashes = [ordered]@{}
-    foreach ($name in $msi, "$msi.sha256", 'SHA256SUMS') {
+    foreach ($name in @($msi | ForEach-Object { $_, "$_.sha256" }) + 'SHA256SUMS') {
         $asset = @($Release.assets | Where-Object name -CEQ $name)
         if ($asset.Count -ne 1 -or $asset[0].state -cne 'uploaded' -or
             $asset[0].browser_download_url -cne "$url/$name" -or
@@ -32,13 +42,7 @@ function Resolve-WinGetRelease([string] $Tag, $Release, [string] $Commit) {
         $hashes[$name] = $Matches[1].ToUpperInvariant()
     }
 
-    # GitHub doesn't lock v1.0.0. Accept only the last two signed installers, each with its own
-    # source commit, so the release can be replaced or rolled back.
-    $known = @{
-        'ff2515e901dfd0fc2a06767800f14bda2e1c7e70' = '2CFBD7F035C0166D321CAA11943BAA593C9514D47FA4EE7DAF4020AEC0725AD3'
-        'd899154cc471bf55e0f45e03bad595c512535a91' = '5A3DAD56ABAEF2EFE88F5E3A51297BC1C91D5696B6EB89E2B757297902A35E53'
-    }
-    if ($Tag -ceq 'v1.0.0' -and $hashes[$msi] -cne $known[$Commit]) {
+    if ($Tag -ceq 'v1.0.0' -and ($hashes[$msi] -join ',') -cne ($firstReleases[$Commit] -join ',')) {
         throw 'Unexpected v1.0.0 commit or installer.'
     }
     [pscustomobject]@{
@@ -74,14 +78,28 @@ function Read-WinGetInstaller([string] $Path) {
     $properties
 }
 
-function Write-WinGetManifest($Release, $Installer, [string] $OutputRoot) {
+# Pass the installers in the same order as $Release.Msi.
+function Write-WinGetManifest($Release, [object[]] $Installers, [string] $OutputRoot) {
     $version = $Release.Version
-    if ($Installer.ProductName -cne 'TypeThat' -or $Installer.Manufacturer -cne 'Lior Kamrat' -or
-        $Installer.ProductVersion -cne $version -or $Installer.Template -cnotlike 'x64;*' -or
-        $Installer.Producer -cnotlike 'WiX Toolset *' -or $Installer.ALLUSERS -or
-        $Installer.UpgradeCode -cne '{AD2B5370-1FE7-4645-B7A3-7C381E2AE751}' -or
-        $Installer.ProductCode -cnotmatch '^\{[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}\}\z') {
-        throw 'Expected the matching TypeThat per-user x64 WiX installer.'
+    $entries = foreach ($index in 0..(@($Release.Msi).Count - 1)) {
+        $msi = @($Release.Msi)[$index]
+        $installer = $Installers[$index]
+        $architecture = $msi -creplace '^.*-win-(x64|arm64)\.msi$', '$1'
+        if ($installer.ProductName -cne 'TypeThat' -or $installer.Manufacturer -cne 'Lior Kamrat' -or
+            $installer.ProductVersion -cne $version -or $installer.Template -notlike "$architecture;*" -or
+            $installer.Producer -cnotlike 'WiX Toolset *' -or $installer.ALLUSERS -or
+            $installer.UpgradeCode -cne '{AD2B5370-1FE7-4645-B7A3-7C381E2AE751}' -or
+            $installer.ProductCode -cnotmatch '^\{[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}\}\z') {
+            throw "Expected the matching TypeThat per-user $architecture WiX installer."
+        }
+        @"
+- Architecture: $architecture
+  InstallerUrl: $($Release.Url)/$msi
+  InstallerSha256: $($Release.Hashes[$msi])
+  ProductCode: '$($installer.ProductCode)'
+  AppsAndFeaturesEntries:
+  - UpgradeCode: '$($installer.UpgradeCode)'
+"@
     }
 
     $folder = New-Item -ItemType Directory -Path "$OutputRoot\manifests\l\LiorKamrat\TypeThat\$version" -ErrorAction Stop
@@ -126,12 +144,7 @@ UpgradeBehavior: install
 UnsupportedArguments:
 - location
 Installers:
-- Architecture: x64
-  InstallerUrl: $($Release.Url)/$($Release.Msi)
-  InstallerSha256: $($Release.Hashes[$Release.Msi])
-  ProductCode: '$($Installer.ProductCode)'
-  AppsAndFeaturesEntries:
-  - UpgradeCode: '$($Installer.UpgradeCode)'
+$($entries -join [Environment]::NewLine)
 ManifestType: installer
 ManifestVersion: 1.28.0
 "@ | Set-Content -LiteralPath "$base.installer.yaml" -Encoding utf8NoBOM
@@ -139,10 +152,9 @@ ManifestVersion: 1.28.0
 }
 
 function Assert-WinGetChecksums($Release, [string[]] $Sidecar, [string[]] $Sums) {
-    $expected = "$($Release.Hashes[$Release.Msi])  $($Release.Msi)"
-    $entries = @($Sums | Where-Object { $_ -match '\.msi$' })
-    if ($Sidecar.Count -ne 1 -or $Sidecar[0] -cne $expected -or $entries.Count -ne 1 -or $entries[0] -cne $expected) {
-        throw 'The MSI must match both release checksum files.'
+    $expected = @($Release.Msi | ForEach-Object { "$($Release.Hashes[$_])  $_" }) -join "`n"
+    if (($Sidecar -join "`n") -cne $expected -or (@($Sums | Where-Object { $_ -match '\.msi$' }) -join "`n") -cne $expected) {
+        throw 'Every MSI must match both release checksum files.'
     }
 }
 
@@ -165,10 +177,10 @@ function New-WinGetManifest($Release, [string] $ReleaseDirectory, [string] $Outp
         $hash = Get-FileHash -LiteralPath "$ReleaseDirectory\$name" -Algorithm SHA256 -ErrorAction Stop
         if ($hash.Hash -cne $Release.Hashes[$name]) { throw "Release digest mismatch: $name" }
     }
-    $msi = Join-Path $ReleaseDirectory $Release.Msi
-    Assert-WinGetChecksums $Release (Get-Content -LiteralPath "$msi.sha256") (Get-Content -LiteralPath "$ReleaseDirectory\SHA256SUMS")
-    Assert-ReleaseSignature (Get-AuthenticodeSignature -LiteralPath $msi -ErrorAction Stop)
-    Write-WinGetManifest $Release (Read-WinGetInstaller (Resolve-Path -LiteralPath $msi).Path) $OutputRoot
+    $msi = @($Release.Msi | ForEach-Object { (Resolve-Path -LiteralPath (Join-Path $ReleaseDirectory $_)).Path })
+    Assert-WinGetChecksums $Release @($msi | ForEach-Object { Get-Content -LiteralPath "$_.sha256" }) (Get-Content -LiteralPath "$ReleaseDirectory\SHA256SUMS")
+    $msi | ForEach-Object { Assert-ReleaseSignature (Get-AuthenticodeSignature -LiteralPath $_ -ErrorAction Stop) }
+    Write-WinGetManifest $Release @($msi | ForEach-Object { Read-WinGetInstaller $_ }) $OutputRoot
 }
 
 function Assert-WinGetSubmissionAvailable([string] $Tag) {

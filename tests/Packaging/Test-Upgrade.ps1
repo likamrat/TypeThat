@@ -15,13 +15,14 @@ collect its result and dispose of it. Guest account names cannot prove isolation
 #>
 param(
     [Parameter(Mandatory)] [string] $ManifestSha256,
-    [Parameter(Mandatory)] [ValidateSet('present', 'absent')] [string] $Startup
+    [Parameter(Mandatory)] [ValidateSet('present', 'absent')] [string] $Startup,
+    [Parameter(Mandatory)] [ValidateSet('x64', 'arm64')] [string] $Architecture
 )
 
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\UpgradeChecks.ps1"
-Assert-UpgradeRunner
-$Pair = Read-UpgradePair "$env:RUNNER_TEMP\baseline" "$env:RUNNER_TEMP\unsigned" $ManifestSha256 $env:GITHUB_SHA
+Assert-UpgradeRunner $Architecture
+$Pair = Read-UpgradePair "$env:RUNNER_TEMP\baseline" "$env:RUNNER_TEMP\unsigned" $ManifestSha256 $env:GITHUB_SHA $Architecture
 
 $installer = New-Object -ComObject WindowsInstaller.Installer
 $folder = "$env:LOCALAPPDATA\Upgrade sample\TypeThat"
@@ -39,11 +40,38 @@ function Assert-Startup([string] $Expected) {
     Assert-StartupValue $runEntry $approvedEntry $Expected
 }
 
+# Prints why an install failed and what it left. It must never change the result.
+function Show-InstallFailure([string] $Log) {
+    try {
+        $lines = @(Get-Content -LiteralPath $Log)
+        $next = 0
+        foreach ($match in $lines | Select-String 'Return value 3\.|returned actual error code') {
+            for ($i = [Math]::Max($next, $match.LineNumber - 21); $i -lt [Math]::Min($lines.Count, $match.LineNumber + 2); $i++) {
+                if ($lines[$i] -notmatch 'CustomActionData') { Write-Host "$($i + 1) | $($lines[$i])" }
+            }
+            $next = [Math]::Max($next, $i)
+        }
+        foreach ($product in $Pair.PreviousProductCode, $Pair.ProductCode) {
+            Write-Host "Product $product has state $($installer.ProductState($product)). 5 is installed, -1 is unknown."
+        }
+        foreach ($root in 'HKCU:\Software', 'HKLM:\Software', 'HKLM:\Software\WOW6432Node') {
+            Get-ItemProperty "$root\Microsoft\Windows\CurrentVersion\Uninstall\*" -ErrorAction Ignore |
+                Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName -eq 'TypeThat' } |
+                ForEach-Object { Write-Host "Installed apps: $($_.PSChildName), $($_.DisplayVersion), $($_.InstallLocation)" }
+        }
+        Write-Host "Files in ${folder}: $(@(Get-ChildItem -LiteralPath $folder -Recurse -File -Force -ErrorAction Ignore).Count)"
+    }
+    catch { Write-Host "Could not describe the failed install: $_" }
+}
+
 function Install-PackageFile([string] $Path, [string] $Hash, [string] $Log, [string] $Options) {
     if ((Get-FileHash -LiteralPath $Path).Hash -cne $Hash) { throw 'The prepared MSI changed.' }
     $arguments = "/i `"$Path`" /qn /norestart /L*v `"$Log`" $Options"
     $client = Start-Process -FilePath "$env:SystemRoot\System32\msiexec.exe" -ArgumentList $arguments -PassThru -Wait
-    if ($client.ExitCode -ne 0) { throw "Windows Installer returned $($client.ExitCode) for $Path." }
+    if ($client.ExitCode -ne 0) {
+        Show-InstallFailure $Log
+        throw "Windows Installer returned $($client.ExitCode) for $Path."
+    }
 }
 
 function Assert-Installed([string] $Product, [string] $Version, [string] $ExeHash) {
@@ -114,6 +142,9 @@ if ($installer.ProductState($Pair.PreviousProductCode) -ne -1 -or
     throw 'The previous product is still registered.'
 }
 Assert-Installed $Pair.ProductCode $Pair.Version $Pair.ExeSha256
+if (@(Get-ChildItem -LiteralPath $folder -Recurse -File -Force).Count -ne $Pair.FileCount) {
+    throw 'The upgrade left files behind or did not install them all.'
+}
 Assert-Startup $command
 foreach ($file in $files) {
     $path = Join-Path $data ([IO.Path]::GetRelativePath($sample, $file.Path))

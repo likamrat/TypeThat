@@ -2,7 +2,7 @@
   <Package Name="TypeThat" Manufacturer="Lior Kamrat" Version="$(Version)"
            UpgradeCode="AD2B5370-1FE7-4645-B7A3-7C381E2AE751" Scope="perUser">
     <!-- Rollback can't restore a per-user registration, so remove the old copy only after the new one is in place.
-         Files it shares with the new copy stay. If a version drops a file, add a RemoveFile for it here. -->
+         Files it shares with the new copy stay. If a version drops a file, add a RemoveFile for it. Test-Installer.ps1 checks this. -->
     <MajorUpgrade Schedule="afterInstallFinalize" AllowSameVersionUpgrades="yes"
                   DowngradeErrorMessage="A newer version of TypeThat is already installed." />
     <Launch Condition="NOT ALLUSERS"

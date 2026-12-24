@@ -427,6 +427,21 @@ namespace TypeThat.App.Editor
             SpeedSlider.MinWidth = Math.Clamp(e.NewSize.Width - Beside - label, 96, (double)Resources["SettingActionControlMinWidth"]);
         }
 
+        // Below 476, a settings card puts its controls under the label. Start them where the label does: the space kept for the speed
+        // warning and the shortcut button's padding go to the left of it.
+        private void ControlCard_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            var under = e.NewSize.Width < 476;
+            if (ReferenceEquals(sender, SpeedCard))
+            {
+                SpeedControls.Margin = new Thickness(under ? -32 : 0, 0, 0, 0);
+            }
+            else
+            {
+                TextShortcutControl.Margin = under ? new Thickness(-12, 0, 0, 0) : new Thickness(0, 0, -12, 0);
+            }
+        }
+
         private void MatchLibraryHeight() =>
             LibraryPanel.Height = IsStacked ? double.NaN : EditorPanel.ActualHeight;
 

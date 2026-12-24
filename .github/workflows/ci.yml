@@ -12,6 +12,7 @@ on:
         default: true
     outputs:
       windows:
+        # A failed architecture fails the whole job, so callers must also require its success.
         description: Set to true only when the Windows checks ran and passed
         value: ${{ jobs.windows.outputs.passed }}
 
@@ -44,12 +45,18 @@ jobs:
         run: ./tests/Workflows/Test-SelectChecks.ps1
 
   windows:
-    name: Windows x64
+    name: Windows ${{ matrix.architecture }}
     needs: changes
     # Run unless the check above clearly said to skip, even if it failed.
     if: ${{ !cancelled() && needs.changes.outputs.skip != 'true' }}
-    runs-on: windows-2025
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { architecture: x64, runner: windows-2025 }
+          - { architecture: arm64, runner: windows-11-arm }
     outputs:
       passed: ${{ steps.finish.outputs.passed }}
     steps:
@@ -88,14 +95,14 @@ jobs:
         shell: pwsh
         run: .\tests\Packaging\Test-WinGetManifest.ps1
 
-      # The manual signing workflow runs -TestSetup in its own build before signing.
+      # The manual signing workflow runs -TestSetup in its own x64 build. Only an ARM64 machine can run the ARM64 checks.
       - name: Build the unsigned installer and run native setup checks
-        if: github.event_name != 'workflow_dispatch'
+        if: github.event_name != 'workflow_dispatch' || matrix.architecture == 'arm64'
         shell: pwsh
         run: |
           dotnet tool install wix --version 5.0.2 --tool-path "$env:RUNNER_TEMP\wix"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          .\packaging\Build-Installer.ps1 -Wix "$env:RUNNER_TEMP\wix\wix.exe" -TestSetup
+          .\packaging\Build-Installer.ps1 -Wix "$env:RUNNER_TEMP\wix\wix.exe" -Architecture ${{ matrix.architecture }} -TestSetup
 
       - name: Confirm that every check passed
         id: finish
