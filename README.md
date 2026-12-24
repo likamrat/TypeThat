@@ -10,9 +10,14 @@ TypeThat is an open-source Windows app that types saved text into the field you 
 
 ## Install TypeThat
 
-TypeThat requires Windows 11 (x64) with Windows Installer rollback enabled. It installs only for your Windows account and doesn't require administrator permissions.
+TypeThat runs on Windows 11 and has an installer for each kind of PC:
 
-1. On the [TypeThat releases page](https://github.com/likamrat/TypeThat/releases), choose a release whose **Assets** include a file ending in `-win-x64.msi`. Download that installer, not the source code ZIP.
+- **x64:** the file ending in `-win-x64.msi`
+- **ARM64:** the file ending in `-win-arm64.msi`
+
+It installs only for your Windows account and doesn't require administrator permissions. Windows Installer rollback must be enabled.
+
+1. Download the installer for your PC from **Assets** on the [TypeThat releases page](https://github.com/likamrat/TypeThat/releases), not the source code ZIP.
 2. Open the `.msi` file and select **Install**.
 3. To launch the app right away, check **Open TypeThat** before selecting **Finish**. You can also open **TypeThat** from the Start menu.
 
