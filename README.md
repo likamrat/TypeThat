@@ -21,8 +21,8 @@ Download the installer from the [releases page](https://github.com/likamrat/Type
 
 ## Guides
 
-- [Use TypeThat](docs/usage.md), including [installation options and updates](docs/usage.md#install-or-update-typethat)
-- [Build and test the Windows app](docs/development.md)
+- [User guide](docs/usage.md)
+- [Development](docs/development.md)
 
 ## License
 
