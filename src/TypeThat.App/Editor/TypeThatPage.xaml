@@ -1417,6 +1417,11 @@
                                             ContentAlignment="Vertical"
                                             CornerRadius="0"
                                             HeaderIcon="{ui:FontIcon Glyph=&#xE8D2;}">
+                                            <toolkit:SettingsCard.Resources>
+                                                <!--  The box is always under its heading. The card's narrow layout would shrink it to fit its content.  -->
+                                                <x:Double x:Key="SettingsCardWrapThreshold">0</x:Double>
+                                                <x:Double x:Key="SettingsCardWrapNoIconThreshold">0</x:Double>
+                                            </toolkit:SettingsCard.Resources>
                                             <StackPanel>
                                                 <TextBox
                                                     x:Name="ContentBox"
@@ -1487,8 +1492,11 @@
                                                         AutomationProperties.AutomationId="TypeThatKeyDriven"
                                                         AutomationProperties.Name="Type as I press keys" />
                                                 </toolkit:SettingsCard>
-                                                <toolkit:SettingsCard x:Name="SpeedCard" x:Uid="/Editor/TypeThatLibrary_Speed">
-                                                    <StackPanel Orientation="Horizontal" Spacing="12">
+                                                <toolkit:SettingsCard
+                                                    x:Name="SpeedCard"
+                                                    x:Uid="/Editor/TypeThatLibrary_Speed"
+                                                    SizeChanged="ControlCard_SizeChanged">
+                                                    <StackPanel x:Name="SpeedControls" Orientation="Horizontal" Spacing="12">
                                                         <Grid
                                                             x:Name="SpeedWarningTarget"
                                                             Width="20"
@@ -1556,7 +1564,8 @@
                                             Background="Transparent"
                                             BorderThickness="0,1,0,0"
                                             CornerRadius="0"
-                                            HeaderIcon="{ui:FontIcon Glyph=&#xEDA7;}">
+                                            HeaderIcon="{ui:FontIcon Glyph=&#xEDA7;}"
+                                            SizeChanged="ControlCard_SizeChanged">
                                             <Button
                                                 x:Name="TextShortcutControl"
                                                 Margin="0,0,-12,0"
@@ -1597,6 +1606,11 @@
                                             </StackPanel>
                                             <toolkit:SettingsExpander.Items>
                                                 <toolkit:SettingsCard HorizontalContentAlignment="Stretch" ContentAlignment="Vertical">
+                                                    <toolkit:SettingsCard.Resources>
+                                                        <!--  Fill the row, like the text box above.  -->
+                                                        <x:Double x:Key="SettingsCardWrapThreshold">0</x:Double>
+                                                        <x:Double x:Key="SettingsCardWrapNoIconThreshold">0</x:Double>
+                                                    </toolkit:SettingsCard.Resources>
                                                     <StackPanel>
                                                         <TextBox
                                                             x:Name="PreviewBox"
