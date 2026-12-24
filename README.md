@@ -6,6 +6,8 @@
 
 TypeThat is an open-source Windows app that types saved text into the field you choose, one character at a time. Press a shortcut to start. Switching fields pauses typing. Press <kbd>Esc</kbd> to stop.
 
+https://github.com/user-attachments/assets/b277bee0-d74c-47a2-9823-3655fa85cf17
+
 ## Install TypeThat
 
 TypeThat requires Windows 11 (x64) with Windows Installer rollback enabled. It installs only for your Windows account and doesn't require administrator permissions.
@@ -19,7 +21,7 @@ TypeThat checks GitHub for new versions and tells you when there's one. You can 
 > [!NOTE]
 > The [request for WinGet support](https://github.com/microsoft/winget-pkgs/pull/511263) is awaiting approval.
 
-<img src="docs/images/typethat-overview-light.png" width="720" alt="TypeThat Settings with Welcome script selected in the Customer calls folder. The editor shows its four parts separated by [end] lines, and Saved texts lists folders and texts in their title colors.">
+<img src="docs/images/typethat-readme-light.png" width="720" alt="TypeThat Settings with a saved text called Look, no hands. The text to type is: Look, no hands! This text is typing itself.">
 
 ## Guides
 

@@ -526,8 +526,12 @@ namespace setup
             break;
         case Page::Error:
             show(Title, mode == Mode::Uninstall ? L"Setup couldn't confirm removal" :
-                 notInstalled ? L"TypeThat wasn't installed" : L"Setup couldn't confirm installation");
-            show(Intro, notInstalled ? L"Setup left no app files on this PC." : L"Check Installed apps before trying again.");
+                 !undone ? L"Setup couldn't confirm installation" : mode == Mode::Update ? L"TypeThat wasn't updated" :
+                 mode == Mode::Replace ? L"TypeThat wasn't replaced" :
+                 mode == Mode::Repair ? L"TypeThat wasn't repaired" : L"TypeThat wasn't installed");
+            show(Intro, !undone ? L"Check Installed apps before trying again." :
+                 mode == Mode::Update ? L"The version you had is still installed." :
+                 mode == Mode::Fresh ? L"Setup left no app files on this PC." : L"The copy you had is still installed.");
             show(IDOK, L"Close");
             break;
         }

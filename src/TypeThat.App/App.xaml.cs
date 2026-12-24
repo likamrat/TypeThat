@@ -28,6 +28,7 @@ public partial class App : Application
     private UpdateCheck? _updates;
     private DispatcherQueueTimer? _updateTimer;
     private TrayIcon? _tray;
+    private DispatcherQueueTimer? _trayWait;
     private IDisposable? _foregroundShortcuts;
     private AppMessage? _pickerWarning;
     private bool _showRequested;
@@ -143,10 +144,9 @@ public partial class App : Application
         {
             ShowEditor();
         }
-        else if (_tray?.IsAvailable == true && window.HasWarning && _pickerWarning is not null)
+        else if (_tray?.IsAvailable == true)
         {
-            // A sign-in shortcut conflict can arrive before the notification icon exists.
-            NotifyInBackground(window, _pickerWarning);
+            NotifyOfEarlierWarning();
         }
 
         // Look every hour, so that a PC that was asleep or offline doesn't wait another day.
@@ -182,6 +182,12 @@ public partial class App : Application
     private void ShowEditor()
     {
         _showRequested = true;
+        if (_trayWait?.IsRunning == true)
+        {
+            _trayWait.Stop();
+            ShowTrayWarning();
+        }
+
         _window?.ShowEditor();
     }
 
@@ -241,12 +247,38 @@ public partial class App : Application
     private void TrayAvailable()
     {
         _window?.ClearWarning(_resources.GetString("TrayUnavailable"));
+        if (_trayWait?.IsRunning == true)
+        {
+            _trayWait.Stop();
+            if (NotifyOfEarlierWarning())
+            {
+                // A second notification would replace the warning. The new version can wait.
+                return;
+            }
+        }
+
         AnnounceNewVersion();
     }
 
     private void TrayUnavailable()
     {
         _data?.Log("operation.failed");
+        if (_tray?.IsRetrying == true && _window?.AppWindow.IsVisible == false)
+        {
+            // The icon is often just late. Don't open a window that nobody asked for unless it stays missing.
+            _trayWait = _dispatcher.CreateTimer();
+            _trayWait.IsRepeating = false;
+            _trayWait.Interval = TimeSpan.FromMinutes(1);
+            _trayWait.Tick += (_, _) => ShowTrayWarning();
+            _trayWait.Start();
+            return;
+        }
+
+        ShowTrayWarning();
+    }
+
+    private void ShowTrayWarning()
+    {
         _window?.ShowWarning(_resources.GetString("TrayUnavailable"));
         if (_window is not null && !_window.AppWindow.IsVisible)
         {
@@ -266,6 +298,18 @@ public partial class App : Application
         }
     }
 
+    // A sign-in shortcut conflict can arrive before the notification icon exists.
+    private bool NotifyOfEarlierWarning()
+    {
+        if (_window is not { HasWarning: true } window || _pickerWarning is not { } warning)
+        {
+            return false;
+        }
+
+        NotifyInBackground(window, warning);
+        return true;
+    }
+
     private void NotifyInBackground(MainWindow window, AppMessage message)
     {
         // Never activate a window over the typing target.
@@ -273,6 +317,10 @@ public partial class App : Application
         {
             _data?.Log("operation.failed");
             window.AnnounceWarning(message);
+        }
+        else
+        {
+            _pickerWarning = null;
         }
     }
 
@@ -404,6 +452,7 @@ public partial class App : Application
     private void Closed(object sender, WindowEventArgs args)
     {
         _updateTimer?.Stop();
+        _trayWait?.Stop();
         _tray?.Dispose();
         _tray = null;
         if (_window is not null)

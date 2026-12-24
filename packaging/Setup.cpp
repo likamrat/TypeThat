@@ -63,11 +63,30 @@ namespace setup
         return result == Result::Succeeded || mode == Mode::Fresh || mode == Mode::Replace || mode == Mode::Update;
     }
 
-    bool Setup::NotInstalled(INSTALLSTATE state, DWORD shortcutError) const
+    Files AppFiles(const std::wstring& folder)
     {
-        // Rollback skips errors, so also check that the destination is as empty as it was before Install.
-        return mode == Mode::Fresh && rolledBack && (state == INSTALLSTATE_UNKNOWN || state == INSTALLSTATE_ABSENT) &&
-               Missing(shortcutError) && WritableDestination(folder, longest);
+        Files files;
+        std::error_code error;
+        for (std::filesystem::recursive_directory_iterator entry(folder, error), end; !error && entry != end; entry.increment(error))
+        {
+            const bool directory = entry->is_directory(error);
+            if (error) break;
+            if (directory) continue;
+            const auto size = entry->file_size(error);
+            if (!error) files[entry->path().native()] = { size, entry->last_write_time(error) };
+            if (error) break;
+        }
+        return error ? Files{} : files;
+    }
+
+    bool Setup::Undone(INSTALLSTATE state, DWORD shortcutError) const
+    {
+        // Rollback skips errors, so also check that the PC is as it was before setup.
+        if (!rolledBack) return false;
+        if (mode == Mode::Fresh)
+            return (state == INSTALLSTATE_UNKNOWN || state == INSTALLSTATE_ABSENT) && Missing(shortcutError) &&
+                   WritableDestination(folder, longest);
+        return state == INSTALLSTATE_DEFAULT && before.count(folder + L"TypeThat.exe") && AppFiles(folder) == before;
     }
 
     bool Setup::FinishRemoval(INSTALLSTATE state, DWORD fileError, bool (*removeData)())
@@ -126,7 +145,12 @@ namespace setup
                 else if (!wcscmp(text, L"CreateShortcuts")) status = L"Updating the Start menu...";
                 else if (!wcscmp(text, L"InstallFinalize")) status = L"Finishing setup...";
                 else if ((mode == Mode::Replace || mode == Mode::Update) && !wcscmp(text, L"RemoveExistingProducts"))
+                {
+                    // The new copy is in place. Stopping now would leave both copies registered.
+                    canCancel = false;
+                    cancel = false;
                     status = L"Replacing the previous installation...";
+                }
                 PostMessageW(window, Refresh, 0, 0);
             }
             return IDOK;
@@ -221,7 +245,11 @@ namespace
             swscanf_s(version, L"%u.%u.%u", &major, &minor, &build) != 3)
             return false;
         run.mode = ChooseMode(product, previous, (major << 24) | (minor << 16) | build, wcstoul(packed, nullptr, 10));
-        return run.mode == Mode::Newer || RegisteredFolder(previous, run.folder);
+        if (run.mode == Mode::Newer) return true;
+        if (!RegisteredFolder(previous, run.folder)) return false;
+        run.earlier = previous;
+        run.before = AppFiles(run.folder);
+        return true;
     }
 
     bool ConfirmInstallation(const Setup& run)
@@ -232,14 +260,14 @@ namespace
                run.Confirmed(folder, GetFileAttributesW((run.folder + L"TypeThat.exe").c_str()));
     }
 
-    bool ConfirmNotInstalled(const Setup& run)
+    bool ConfirmUndone(const Setup& run)
     {
         wchar_t programs[MAX_PATH]{};
         if (SHGetFolderPathW(nullptr, CSIDL_PROGRAMS | CSIDL_FLAG_DONT_VERIFY, nullptr, SHGFP_TYPE_CURRENT, programs) != S_OK)
             return false;
         const auto attributes = GetFileAttributesW((std::wstring(programs) + L"\\TypeThat.lnk").c_str());
         const auto error = attributes == INVALID_FILE_ATTRIBUTES ? GetLastError() : ERROR_SUCCESS;
-        return run.NotInstalled(MsiQueryProductStateW(run.product.c_str()), error);
+        return run.Undone(MsiQueryProductStateW((run.earlier.empty() ? run.product : run.earlier).c_str()), error);
     }
 
     bool FinishUninstall(Setup& run)
@@ -333,7 +361,7 @@ extern "C" __declspec(dllexport) DWORD __stdcall ShutdownEmbeddedUI()
         return ERROR_SUCCESS;
     }
     const bool finished = ConfirmInstallation(*run);
-    run->notInstalled = !finished && ConfirmNotInstalled(*run);
+    run->undone = !finished && ConfirmUndone(*run);
     Stop(*run, finished);
     if (finished && run->launch && run->mode != Mode::Repair && ConfirmInstallation(*run))
     {
