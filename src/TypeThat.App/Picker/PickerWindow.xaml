@@ -76,9 +76,11 @@
                 PreviewKeyDown="PickerSearch_PreviewKeyDown"
                 SizeChanged="Footer_SizeChanged"
                 TextChanged="PickerSearch_TextChanged" />
+            <!-- WinUI draws a row's background 4 inside its sides. The margin lines it up with the search box. -->
             <ListView
                 x:Name="PickerList"
                 Grid.Row="1"
+                Margin="-4,0"
                 AutomationProperties.AutomationId="TypeThatPickerList"
                 AutomationProperties.Name="{Binding PlaceholderText, ElementName=PickerSearch}"
                 ContainerContentChanging="PickerList_ContainerContentChanging"
