@@ -4,7 +4,7 @@
 
 # TypeThat
 
-TypeThat is an open-source Windows app that types saved text into the field you choose, one character at a time. Press a shortcut to start. Switching fields pauses typing. Press <kbd>Esc</kbd> to stop.
+TypeThat is an open-source Windows app that types your saved text for you. Save a text once, press a shortcut and watch it type itself into another app.
 
 ![TypeThat demo: a shortcut types a saved text, the text moves into a folder and gets a new speed, and a second shortcut types another text.](https://github.com/user-attachments/assets/8264e684-9f5d-4c5e-8ee2-72c1be10b2d0)
 
