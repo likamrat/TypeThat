@@ -138,3 +138,26 @@ jobs:
           path: |
             ${{ runner.temp }}/baseline.log
             ${{ runner.temp }}/upgrade.log
+
+  # main's rules require this job, because the names above change with the architecture and when they are skipped.
+  result:
+    name: Upgrade result
+    needs: [changes, upgrade]
+    if: always() && github.repository == 'likamrat/TypeThat'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      FORK: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+    steps:
+      - name: Require every check to pass, unless only documentation changed or this is a fork
+        if: >-
+          !((needs.upgrade.result == 'success' && needs.changes.result != 'failure' && needs.changes.result != 'cancelled') ||
+            (needs.upgrade.result == 'skipped' && needs.changes.result == 'success' &&
+             (needs.changes.outputs.skip == 'true' || env.FORK == 'true')))
+        run: |
+          echo '::error::A check above failed, was cancelled or did not run.'
+          exit 1
+
+      - name: Say when a fork's upgrade checks will run
+        if: env.FORK == 'true' && needs.changes.outputs.skip != 'true'
+        run: echo '::notice::The upgrade checks will run on main after merging.'
