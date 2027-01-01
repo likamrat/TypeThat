@@ -127,6 +127,11 @@ try {
         "  InstallerSha256: $hash", "  ProductCode: '$($installer.ProductCode)'", "  - UpgradeCode: '$($installer.UpgradeCode)'") {
         if ($lines -cnotcontains $field) { throw "Incorrect installer field: $field" }
     }
+    $lines = Get-Content -LiteralPath "$folder\LiorKamrat.TypeThat.locale.en-US.yaml"
+    foreach ($field in 'Description: TypeThat types your saved text for you. Save a text once, press a shortcut and watch it type itself into another app.',
+        'Tags:', '- typing', '- autotype', '- keyboard', '- snippets', '- productivity') {
+        if ($lines -cnotcontains $field) { throw "Missing listing field: $field" }
+    }
     $arm = $installer.Clone()
     $arm.Template = 'Arm64;0'
     $arm.ProductCode = '{5B0C1F0E-3C0B-4E0B-9C55-0B7C1C0E6A11}'
