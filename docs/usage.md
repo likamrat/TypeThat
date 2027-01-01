@@ -33,7 +33,7 @@ Check the [supported Windows versions](../README.md#install-typethat), then inst
 To use WinGet, run this command in a terminal:
 
 ```powershell
-winget install TypeThat
+winget install LiorKamrat.TypeThat
 ```
 
 WinGet skips the setup screens and uses the default folder, `%LOCALAPPDATA%\Programs\TypeThat`. When it finishes, open **TypeThat** from the Start menu.

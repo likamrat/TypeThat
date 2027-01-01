@@ -18,7 +18,7 @@ Supported versions:
 Install it with WinGet:
 
 ```powershell
-winget install TypeThat
+winget install LiorKamrat.TypeThat
 ```
 
 Or download the installer from the [releases page](https://github.com/likamrat/TypeThat/releases) and run it.
