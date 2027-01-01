@@ -15,7 +15,13 @@ Supported versions:
 - Windows 11 x64
 - Windows 11 on ARM64
 
-Download the installer from the [releases page](https://github.com/likamrat/TypeThat/releases) and run it.
+Install it with WinGet:
+
+```powershell
+winget install LiorKamrat.TypeThat
+```
+
+Or download the installer from the [releases page](https://github.com/likamrat/TypeThat/releases) and run it.
 
 <img src="docs/images/typethat-readme-light.png" width="720" alt="TypeThat Settings with a saved text called Look, no hands. The text to type is: Look, no hands! This text is typing itself.">
 
@@ -26,4 +32,5 @@ Download the installer from the [releases page](https://github.com/likamrat/Type
 
 ## License
 
-[MIT](LICENSE) | [Microsoft MIT notice](licenses/Microsoft-MIT.txt)
+- [MIT](LICENSE)
+- [Microsoft MIT notice](licenses/Microsoft-MIT.txt)

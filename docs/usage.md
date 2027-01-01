@@ -28,7 +28,17 @@ In Settings, **Learn more about TypeThat** opens the offline guide. **Learn more
 
 ## Install or update TypeThat
 
-See [Windows requirements and installer download instructions](../README.md#install-typethat). Open the TypeThat `.msi` file. If TypeThat is already installed, setup skips the folder choice.
+Check the [supported Windows versions](../README.md#install-typethat), then install TypeThat with WinGet or the installer.
+
+To use WinGet, run this command in a terminal:
+
+```powershell
+winget install LiorKamrat.TypeThat
+```
+
+WinGet skips the setup screens and uses the default folder, `%LOCALAPPDATA%\Programs\TypeThat`. When it finishes, open **TypeThat** from the Start menu.
+
+To choose the folder or update TypeThat, download the installer from the [releases page](https://github.com/likamrat/TypeThat/releases) and open the `.msi` file. If TypeThat is already installed, setup skips the folder choice.
 
 ### New installation
 
