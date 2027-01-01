@@ -127,7 +127,13 @@ PackageUrl: https://github.com/likamrat/TypeThat
 License: MIT
 LicenseUrl: https://github.com/likamrat/TypeThat/blob/v$version/LICENSE
 ShortDescription: Type saved text into the field you choose, one character at a time.
-Description: Press a shortcut to start typing saved text. Switching fields pauses typing. Press Esc to stop.
+Description: TypeThat types your saved text for you. Save a text once, press a shortcut and watch it type itself into another app.
+Tags:
+- typing
+- autotype
+- keyboard
+- snippets
+- productivity
 ReleaseNotesUrl: https://github.com/likamrat/TypeThat/releases/tag/v$version
 ManifestType: defaultLocale
 ManifestVersion: 1.28.0
